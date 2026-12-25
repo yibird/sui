@@ -1,4 +1,4 @@
-import { For, Show, type ParentProps } from "solid-js";
+import { For, Show, untrack, type ParentProps } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { resolveSemantic, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -21,13 +21,15 @@ export interface CardTabListType {
   disabled?: boolean;
 }
 
+export type CardTabBarExtraContent = JSX.Element | { left?: JSX.Element; right?: JSX.Element };
+
 export interface CardProps extends ParentProps, SemanticProps<CardSlots> {
   prefixCls?: string;
   title?: JSX.Element;
   extra?: JSX.Element;
   cover?: JSX.Element;
   actions?: JSX.Element[];
-  size?: "default" | "small";
+  size?: "default" | "medium" | "small";
   variant?: "outlined" | "borderless";
   bordered?: boolean;
   hoverable?: boolean;
@@ -36,11 +38,25 @@ export interface CardProps extends ParentProps, SemanticProps<CardSlots> {
   tabList?: CardTabListType[];
   activeTabKey?: string;
   defaultActiveTabKey?: string;
-  tabBarExtraContent?: JSX.Element;
+  tabBarExtraContent?: CardTabBarExtraContent;
   onTabChange?: (key: string) => void;
 }
 
-export interface CardMetaProps extends SemanticProps<"root" | "avatar" | "detail" | "title" | "description"> {
+function isTabBarExtraPair(
+  val: CardTabBarExtraContent | undefined
+): val is { left?: JSX.Element; right?: JSX.Element } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    !Array.isArray(val) &&
+    !(typeof Node !== "undefined" && val instanceof Node) &&
+    ("left" in val || "right" in val)
+  );
+}
+
+export interface CardMetaProps extends SemanticProps<
+  "root" | "avatar" | "detail" | "title" | "description"
+> {
   prefixCls?: string;
   avatar?: JSX.Element;
   title?: JSX.Element;
@@ -60,12 +76,11 @@ function CardBase(props: CardProps) {
 
   const [activeTab, setActiveTab] = useControlledState<string>({
     value: () => props.activeTabKey,
-    defaultValue: props.defaultActiveTabKey ?? props.tabList?.[0]?.key ?? "",
+    defaultValue: untrack(() => props.defaultActiveTabKey ?? props.tabList?.[0]?.key ?? ""),
     onChange: (k) => props.onTabChange?.(k),
   });
 
-  const variant = () =>
-    props.bordered === false ? "borderless" : (props.variant ?? "outlined");
+  const variant = () => (props.bordered === false ? "borderless" : (props.variant ?? "outlined"));
   const size = () => props.size ?? "default";
   const hasHeader = () =>
     props.title !== undefined ||
@@ -119,6 +134,16 @@ function CardBase(props: CardProps) {
               style={semantic.sty("tabs")}
               role="tablist"
             >
+              <Show
+                when={
+                  isTabBarExtraPair(props.tabBarExtraContent) &&
+                  props.tabBarExtraContent.left !== undefined
+                }
+              >
+                <div class={`${prefix()}-tabs-extra ${prefix()}-tabs-extra-left`}>
+                  {(props.tabBarExtraContent as { left?: JSX.Element }).left}
+                </div>
+              </Show>
               <div class={`${prefix()}-tabs-list`}>
                 <For each={props.tabList}>
                   {(tab) => (
@@ -137,8 +162,18 @@ function CardBase(props: CardProps) {
                   )}
                 </For>
               </div>
-              <Show when={props.tabBarExtraContent !== undefined}>
-                <div class={`${prefix()}-tabs-extra`}>{props.tabBarExtraContent}</div>
+              <Show
+                when={
+                  isTabBarExtraPair(props.tabBarExtraContent)
+                    ? props.tabBarExtraContent.right !== undefined
+                    : props.tabBarExtraContent !== undefined
+                }
+              >
+                <div class={`${prefix()}-tabs-extra ${prefix()}-tabs-extra-right`}>
+                  {isTabBarExtraPair(props.tabBarExtraContent)
+                    ? props.tabBarExtraContent.right
+                    : props.tabBarExtraContent}
+                </div>
               </Show>
             </div>
           </Show>
@@ -168,10 +203,7 @@ function CardBase(props: CardProps) {
       </div>
 
       <Show when={props.actions && props.actions.length > 0}>
-        <ul
-          class={semantic.cls("actions", `${prefix()}-actions`)}
-          style={semantic.sty("actions")}
-        >
+        <ul class={semantic.cls("actions", `${prefix()}-actions`)} style={semantic.sty("actions")}>
           <For each={props.actions}>
             {(action) => <li class={`${prefix()}-action-item`}>{action}</li>}
           </For>
@@ -183,7 +215,10 @@ function CardBase(props: CardProps) {
 
 function CardMeta(props: CardMetaProps) {
   const config = useConfig();
-  const semantic = resolveSemantic(() => undefined, () => props);
+  const semantic = resolveSemantic(
+    () => undefined,
+    () => props
+  );
   const prefix = () => config().getPrefixCls("card-meta", props.prefixCls);
 
   return (
@@ -214,16 +249,15 @@ function CardMeta(props: CardMetaProps) {
 
 function CardGrid(props: CardGridProps) {
   const config = useConfig();
-  const semantic = resolveSemantic(() => undefined, () => props);
+  const semantic = resolveSemantic(
+    () => undefined,
+    () => props
+  );
   const prefix = () => config().getPrefixCls("card-grid", props.prefixCls);
 
   return (
     <div
-      class={semantic.cls(
-        "root",
-        prefix(),
-        props.hoverable !== false && `${prefix()}-hoverable`
-      )}
+      class={semantic.cls("root", prefix(), props.hoverable !== false && `${prefix()}-hoverable`)}
       style={semantic.sty("root")}
     >
       {props.children}

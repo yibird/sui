@@ -1,9 +1,9 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Button styling
-.sui-btn {
-  .sui-reset();
-  .sui-focus-ring();
+.@{prefix}-btn {
+  .s-reset();
+  .s-focus-ring();
 
   position: relative;
   display: inline-flex;
@@ -17,45 +17,50 @@
   touch-action: manipulation;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: var(--sui-radius);
+  border-radius: var(--s-radius);
   background: transparent;
   text-decoration: none;
-  transition: all var(--sui-transition);
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition),
+    border-color var(--s-transition),
+    box-shadow var(--s-transition),
+    opacity var(--s-transition);
 
-  // Antd 5 exact heights: 24px / 32px / 40px
+  // Antd 5 exact heights: 24px / 32px / 40px (compact: 22px / 28px / 36px)
   &-small {
-    height: var(--sui-control-height-sm);
+    height: var(--s-control-height-sm);
     padding: 0 7px;
-    font-size: var(--sui-font-size);
-    border-radius: var(--sui-radius-sm);
+    font-size: var(--s-font-size);
+    border-radius: var(--s-radius-sm);
     gap: 6px;
   }
 
   &-middle {
-    height: var(--sui-control-height);
-    padding: 4px 15px;
-    font-size: var(--sui-font-size);
+    height: var(--s-control-height);
+    padding: 0 15px;
+    font-size: var(--s-font-size);
   }
 
   &-large {
-    height: var(--sui-control-height-lg);
-    padding: 6.428571px 15px;
-    font-size: var(--sui-font-size-lg);
-    border-radius: var(--sui-radius-lg);
+    height: var(--s-control-height-lg);
+    padding: 0 15px;
+    font-size: var(--s-font-size-lg);
+    border-radius: var(--s-radius-lg);
   }
 
   // Shapes
   &-round {
-    border-radius: var(--sui-control-height);
+    border-radius: var(--s-control-height);
     padding-inline: 16px;
 
-    &.sui-btn-small {
-      border-radius: var(--sui-control-height-sm);
+    &.@{prefix}-btn-small {
+      border-radius: var(--s-control-height-sm);
       padding-inline: 12px;
     }
 
-    &.sui-btn-large {
-      border-radius: var(--sui-control-height-lg);
+    &.@{prefix}-btn-large {
+      border-radius: var(--s-control-height-lg);
       padding-inline: 20px;
     }
   }
@@ -63,21 +68,52 @@
   &-circle {
     border-radius: 50%;
     padding: 0;
+
+    &.@{prefix}-btn-small {
+      min-width: var(--s-control-height-sm);
+    }
+
+    &.@{prefix}-btn-middle {
+      min-width: var(--s-control-height);
+    }
+
+    &.@{prefix}-btn-large {
+      min-width: var(--s-control-height-lg);
+    }
+  }
+
+  &-square {
+    border-radius: var(--s-radius);
+    padding: 0;
+
+    &.@{prefix}-btn-small {
+      min-width: var(--s-control-height-sm);
+      border-radius: var(--s-radius-sm);
+    }
+
+    &.@{prefix}-btn-middle {
+      min-width: var(--s-control-height);
+    }
+
+    &.@{prefix}-btn-large {
+      min-width: var(--s-control-height-lg);
+      border-radius: var(--s-radius-lg);
+    }
   }
 
   &-icon-only {
     padding: 0;
 
-    &.sui-btn-small {
-      width: var(--sui-control-height-sm);
+    &.@{prefix}-btn-small {
+      width: var(--s-control-height-sm);
     }
 
-    &.sui-btn-middle {
-      width: var(--sui-control-height);
+    &.@{prefix}-btn-middle {
+      width: var(--s-control-height);
     }
 
-    &.sui-btn-large {
-      width: var(--sui-control-height-lg);
+    &.@{prefix}-btn-large {
+      width: var(--s-control-height-lg);
     }
   }
 
@@ -93,6 +129,15 @@
     justify-content: center;
     line-height: 0;
     flex-shrink: 0;
+    transition:
+      width 0.2s var(--s-motion-ease-out),
+      opacity 0.2s ease,
+      transform 0.2s var(--s-motion-ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.75);
+    }
   }
 
   &-content {
@@ -101,208 +146,338 @@
   }
 
   &-spin {
-    animation: sui-spin 1s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: s-spin 1s linear infinite;
+    }
   }
 
-  // === Variants × Colors (Ant Design 5.x exact specs) ===
+  // === Variants × Colors (Ant Design v6 exact specs) ===
   &-variant-solid {
-    &.sui-btn-color-primary,
-    &.sui-btn-color-default {
-      background: var(--sui-primary);
-      color: var(--sui-primary-fg);
+    // Ant Design v6 inverted dark/light solid default button
+    &.@{prefix}-btn-color-default {
+      background: var(--s-color-text);
+      color: var(--s-color-bg-container);
       border-color: transparent;
-      box-shadow: var(--sui-shadow-primary);
+      box-shadow: var(--s-shadow-xs);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-primary-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        opacity: 0.85;
       }
 
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-primary-active);
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        opacity: 0.72;
       }
     }
 
-    &.sui-btn-color-danger {
-      background: var(--sui-error);
+    &.@{prefix}-btn-color-primary {
+      background: var(--s-primary);
+      color: var(--s-primary-fg);
+      border-color: transparent;
+      box-shadow: var(--s-shadow-primary);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-primary-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-danger {
+      background: var(--s-error);
       color: #ffffff;
       border-color: transparent;
-      box-shadow: var(--sui-shadow-danger);
+      box-shadow: var(--s-shadow-danger);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-error-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-error-hover);
       }
 
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-error-active);
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-error-active);
       }
     }
 
-    &.sui-btn-color-success {
-      background: var(--sui-success);
+    &.@{prefix}-btn-color-success {
+      background: var(--s-success);
       color: #ffffff;
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-success-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-success-hover);
       }
 
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-success-active);
-      }
-    }
-
-    &.sui-btn-color-warning {
-      background: var(--sui-warning);
-      color: #ffffff;
-
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-warning-hover);
-      }
-
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-warning-active);
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-success-active);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-warning {
+      background: var(--s-warning);
+      color: rgba(0, 0, 0, 0.88);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-warning-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       background: var(--btn-color);
-      color: #ffffff;
+      color: var(--btn-solid-fg, #ffffff);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
         background: var(--btn-hover);
       }
 
-      &:active:not(:disabled):not(.sui-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
         background: var(--btn-active);
       }
     }
   }
 
   &-variant-outlined {
-    background: var(--sui-color-bg-container);
-    border-color: var(--sui-color-border);
-    color: var(--sui-color-text);
-    box-shadow: var(--sui-shadow-xs);
+    background: var(--s-color-bg-container);
+    border-color: var(--s-color-border);
+    color: var(--s-color-text);
+    box-shadow: var(--s-shadow-xs);
 
-    &:hover:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-hover);
-      border-color: var(--sui-primary-hover);
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-hover);
+      border-color: var(--s-primary-hover);
     }
 
-    &:active:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-active);
-      border-color: var(--sui-primary-active);
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-active);
+      border-color: var(--s-primary-active);
     }
 
-    &.sui-btn-color-primary {
-      border-color: var(--sui-primary);
-      color: var(--sui-primary);
+    &.@{prefix}-btn-color-primary {
+      border-color: var(--s-primary);
+      color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-primary-hover);
-        border-color: var(--sui-primary-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-primary-hover);
+        border-color: var(--s-primary-hover);
       }
 
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-primary-active);
-        border-color: var(--sui-primary-active);
-      }
-    }
-
-    &.sui-btn-color-danger {
-      border-color: var(--sui-error);
-      color: var(--sui-error);
-
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        border-color: var(--sui-error-hover);
-        color: var(--sui-error-hover);
-      }
-
-      &:active:not(:disabled):not(.sui-btn-disabled) {
-        border-color: var(--sui-error-active);
-        color: var(--sui-error-active);
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-primary-active);
+        border-color: var(--s-primary-active);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-danger {
+      border-color: var(--s-error);
+      color: var(--s-error);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-error-hover);
+        color: var(--s-error-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-error-active);
+        color: var(--s-error-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-success {
+      border-color: var(--s-success);
+      color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-success-hover);
+        color: var(--s-success-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-success-active);
+        color: var(--s-success-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      border-color: var(--s-warning);
+      color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-warning-hover);
+        color: var(--s-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-warning-active);
+        color: var(--s-warning-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       border-color: var(--btn-color);
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
         border-color: var(--btn-hover);
         color: var(--btn-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--btn-active);
+        color: var(--btn-active);
       }
     }
   }
 
   &-variant-dashed {
-    background: var(--sui-color-bg-container);
+    background: var(--s-color-bg-container);
     border-style: dashed;
-    border-color: var(--sui-color-border);
-    color: var(--sui-color-text);
-    box-shadow: var(--sui-shadow-xs);
+    border-color: var(--s-color-border);
+    color: var(--s-color-text);
+    box-shadow: var(--s-shadow-xs);
 
-    &:hover:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-hover);
-      border-color: var(--sui-primary-hover);
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-hover);
+      border-color: var(--s-primary-hover);
     }
 
-    &:active:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-active);
-      border-color: var(--sui-primary-active);
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-active);
+      border-color: var(--s-primary-active);
     }
 
-    &.sui-btn-color-danger {
-      border-color: var(--sui-error);
-      color: var(--sui-error);
+    &.@{prefix}-btn-color-primary {
+      border-color: var(--s-primary);
+      color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        border-color: var(--sui-error-hover);
-        color: var(--sui-error-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-primary-hover);
+        color: var(--s-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-primary-active);
+        color: var(--s-primary-active);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-danger {
+      border-color: var(--s-error);
+      color: var(--s-error);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-error-hover);
+        color: var(--s-error-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-error-active);
+        color: var(--s-error-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-success {
+      border-color: var(--s-success);
+      color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-success-hover);
+        color: var(--s-success-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-success-active);
+        color: var(--s-success-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      border-color: var(--s-warning);
+      color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-warning-hover);
+        color: var(--s-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--s-warning-active);
+        color: var(--s-warning-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       border-color: var(--btn-color);
       color: var(--btn-color);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--btn-hover);
+        color: var(--btn-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        border-color: var(--btn-active);
+        color: var(--btn-active);
+      }
     }
   }
 
   &-variant-filled {
-    background: var(--sui-color-fill-tertiary);
+    background: var(--s-color-fill-tertiary);
     border-color: transparent;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
 
-    &:hover:not(:disabled):not(.sui-btn-disabled) {
-      background: var(--sui-color-fill-secondary);
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      background: var(--s-color-fill-secondary);
     }
 
-    &:active:not(:disabled):not(.sui-btn-disabled) {
-      background: var(--sui-color-fill);
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      background: var(--s-color-fill);
     }
 
-    &.sui-btn-color-primary {
-      background: var(--sui-primary-bg);
-      color: var(--sui-primary);
+    &.@{prefix}-btn-color-primary {
+      background: var(--s-primary-bg);
+      color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-primary-bg-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-primary-bg-hover);
       }
     }
 
-    &.sui-btn-color-danger {
-      background: var(--sui-error-bg);
-      color: var(--sui-error);
+    &.@{prefix}-btn-color-danger {
+      background: var(--s-error-bg);
+      color: var(--s-error);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-error-border);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-error-border);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-success {
+      background: var(--s-success-bg);
+      color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-success-border);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      background: var(--s-warning-bg);
+      color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-warning-border);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       background: var(--btn-bg);
       color: var(--btn-text);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
         background: var(--btn-border);
       }
     }
@@ -311,36 +486,52 @@
   &-variant-text {
     background: transparent;
     border-color: transparent;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
 
-    &:hover:not(:disabled):not(.sui-btn-disabled) {
-      background: var(--sui-color-bg-text-hover);
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      background: var(--s-color-bg-text-hover);
     }
 
-    &:active:not(:disabled):not(.sui-btn-disabled) {
-      background: var(--sui-color-bg-text-active);
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      background: var(--s-color-bg-text-active);
     }
 
-    &.sui-btn-color-primary {
-      color: var(--sui-primary);
+    &.@{prefix}-btn-color-primary {
+      color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-primary-bg);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-primary-bg);
       }
     }
 
-    &.sui-btn-color-danger {
-      color: var(--sui-error);
+    &.@{prefix}-btn-color-danger {
+      color: var(--s-error);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        background: var(--sui-error-bg);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-error-bg);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-success {
+      color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-success-bg);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        background: var(--s-warning-bg);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
         background: var(--btn-bg);
       }
     }
@@ -350,29 +541,45 @@
   &-variant-link {
     background: transparent;
     border-color: transparent;
-    color: var(--sui-primary-text);
+    color: var(--s-primary-text);
     box-shadow: none;
 
-    &:hover:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-text-hover);
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-text-hover);
     }
 
-    &:active:not(:disabled):not(.sui-btn-disabled) {
-      color: var(--sui-primary-text-active);
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      color: var(--s-primary-text-active);
     }
 
-    &.sui-btn-color-danger {
-      color: var(--sui-error);
+    &.@{prefix}-btn-color-danger {
+      color: var(--s-error);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-error-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-error-hover);
       }
     }
 
-    &.sui-btn-color-preset {
+    &.@{prefix}-btn-color-success {
+      color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-success-hover);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-warning-hover);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
         color: var(--btn-hover);
       }
     }
@@ -383,33 +590,68 @@
     background: transparent !important;
     box-shadow: none;
 
-    &.sui-btn-color-default {
+    &.@{prefix}-btn-color-default {
       color: #ffffff;
       border-color: #ffffff;
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-primary-hover);
-        border-color: var(--sui-primary-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-primary-hover);
+        border-color: var(--s-primary-hover);
       }
     }
 
-    &.sui-btn-color-primary {
-      color: var(--sui-primary);
-      border-color: var(--sui-primary);
+    &.@{prefix}-btn-color-primary {
+      color: var(--s-primary);
+      border-color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-primary-hover);
-        border-color: var(--sui-primary-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-primary-hover);
+        border-color: var(--s-primary-hover);
       }
     }
 
-    &.sui-btn-color-danger {
-      color: var(--sui-error);
-      border-color: var(--sui-error);
+    &.@{prefix}-btn-color-danger {
+      color: var(--s-error);
+      border-color: var(--s-error);
 
-      &:hover:not(:disabled):not(.sui-btn-disabled) {
-        color: var(--sui-error-hover);
-        border-color: var(--sui-error-hover);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-error-hover);
+        border-color: var(--s-error-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-error-active);
+        border-color: var(--s-error-active);
+      }
+    }
+
+    &.@{prefix}-btn-color-success {
+      color: var(--s-success);
+      border-color: var(--s-success);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-success-hover);
+        border-color: var(--s-success-hover);
+      }
+    }
+
+    &.@{prefix}-btn-color-warning {
+      color: var(--s-warning);
+      border-color: var(--s-warning);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--s-warning-hover);
+        border-color: var(--s-warning-hover);
+      }
+    }
+
+    &.@{prefix}-btn-color-preset {
+      color: var(--btn-color);
+      border-color: var(--btn-color);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+        color: var(--btn-hover);
+        border-color: var(--btn-hover);
       }
     }
   }
@@ -424,19 +666,26 @@
   &:disabled,
   &-disabled {
     cursor: not-allowed;
-    color: var(--sui-color-text-disabled) !important;
+    color: var(--s-color-text-disabled) !important;
     box-shadow: none !important;
-    pointer-events: none;
 
-    &:not(.sui-btn-variant-text):not(.sui-btn-variant-link) {
-      border-color: var(--sui-color-border) !important;
-      background: var(--sui-color-bg-disabled) !important;
+    &:not(.@{prefix}-btn-variant-text):not(.@{prefix}-btn-variant-link):not(
+        .@{prefix}-btn-background-ghost
+      ) {
+      border-color: var(--s-color-border) !important;
+      background: var(--s-color-bg-disabled) !important;
+    }
+
+    &.@{prefix}-btn-background-ghost {
+      color: rgba(255, 255, 255, 0.25) !important;
+      border-color: rgba(255, 255, 255, 0.25) !important;
+      background: transparent !important;
     }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-btn {
+  .@{prefix}-btn {
     transition: none;
   }
 }

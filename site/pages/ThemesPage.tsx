@@ -9,11 +9,14 @@ import {
   Flex,
   message,
   Segmented,
+  Slider,
   Space,
   Steps,
+  Switch,
   Tag,
 } from "@sui";
 import { copyToClipboard, CopyIcon, THEME_PRESETS } from "_utils/index";
+import { CodeBlock } from "../components/CodeBlock";
 import {
   activePrimaryColor,
   borderRadius,
@@ -21,11 +24,15 @@ import {
   componentSize,
   customPrimary,
   lang,
+  maskBlur,
+  motionEnabled,
   setBorderRadius,
   setCompactMode,
   setComponentSize,
   setCustomPrimary,
   setLang,
+  setMaskBlur,
+  setMotionEnabled,
   setThemeMode,
   setThemePreset,
   t,
@@ -48,6 +55,8 @@ export function ThemesPage() {
     algorithm: [${algos.join(", ")}],
     token: {${color ? `\n      colorPrimary: "${color}",` : ""}
       borderRadius: ${borderRadius()},
+      motion: ${motionEnabled()},
+      maskBlur: ${maskBlur()},
     },
   }}
 >
@@ -58,12 +67,14 @@ export function ThemesPage() {
   return (
     <div>
       <div class="site-page-header">
-        <Tag color="blue" bordered={false}>{t("主题", "Themes")}</Tag>
-        <h1 class="site-page-title">{t("Antd 5 主题定制器", "Antd 5 Theme Customizer")}</h1>
+        <Tag color="primary" bordered={false}>
+          {t("主题", "Themes")}
+        </Tag>
+        <h1 class="site-page-title">{t("Antd 6 主题定制器", "Antd 6 Theme Customizer")}</h1>
         <p class="site-page-desc">
           {t(
-            "实时调整主色（自动生成 HSV 10 阶色板）、明暗/紧凑算法、圆角与组件尺寸，并复制 ConfigProvider 配置代码。",
-            "Tune primary color (auto-generating the Antd 5 HSV 10-step palette), dark/compact algorithms, border radius, and size live."
+            "实时调整主色（HSV 10 阶色板）、明暗/紧凑算法、圆角、动效开关与毛玻璃遮罩模糊，并复制 ConfigProvider 配置代码。",
+            "Tune primary color (HSV 10-step palette), dark/compact algorithms, radius, motion toggle, and frosted-glass mask blur live."
           )}
         </p>
       </div>
@@ -91,14 +102,21 @@ export function ThemesPage() {
                   </For>
                 </div>
                 <Flex align="center" gap="small" styles={{ root: { "margin-top": "10px" } }}>
-                  <span style={{ "font-size": "12.5px", color: "var(--sui-color-text-tertiary)" }}>
+                  <span style={{ "font-size": "12.5px", color: "var(--s-color-text-tertiary)" }}>
                     {t("自定义 Hex:", "Custom hex:")}
                   </span>
                   <input
                     type="color"
                     value={activePrimaryColor() ?? "#1677ff"}
                     onInput={(e) => setCustomPrimary(e.currentTarget.value)}
-                    style={{ border: "1px solid var(--sui-color-border)", background: "transparent", width: "36px", height: "28px", "border-radius": "6px", cursor: "pointer" }}
+                    style={{
+                      border: "1px solid var(--s-color-border)",
+                      background: "transparent",
+                      width: "36px",
+                      height: "28px",
+                      "border-radius": "6px",
+                      cursor: "pointer",
+                    }}
                   />
                 </Flex>
               </div>
@@ -150,6 +168,42 @@ export function ThemesPage() {
 
               <div>
                 <div style={{ "font-weight": 500, "margin-bottom": "8px", "font-size": "13px" }}>
+                  {t("Antd 6 动效与毛玻璃遮罩", "Antd 6 Motion & Frosted Glass Mask")}
+                </div>
+                <Flex vertical gap="small">
+                  <Flex align="center" justify="space-between">
+                    <span style={{ "font-size": "13px", color: "var(--s-color-text-secondary)" }}>
+                      {t("全局动效 (motion)", "Global motion")}
+                    </span>
+                    <Switch
+                      checked={motionEnabled()}
+                      checkedChildren={t("开启", "ON")}
+                      unCheckedChildren={t("关闭", "OFF")}
+                      onChange={(v) => setMotionEnabled(v)}
+                    />
+                  </Flex>
+                  <div>
+                    <Flex align="center" justify="space-between">
+                      <span style={{ "font-size": "13px", color: "var(--s-color-text-secondary)" }}>
+                        {t("遮罩模糊半径 (maskBlur)", "Mask blur radius")}
+                      </span>
+                      <span style={{ "font-size": "12px", color: "var(--s-color-text-tertiary)" }}>
+                        {maskBlur()}px
+                      </span>
+                    </Flex>
+                    <Slider
+                      min={0}
+                      max={16}
+                      step={1}
+                      value={maskBlur()}
+                      onChange={(v) => setMaskBlur(Number(v))}
+                    />
+                  </div>
+                </Flex>
+              </div>
+
+              <div>
+                <div style={{ "font-weight": 500, "margin-bottom": "8px", "font-size": "13px" }}>
                   {t("全局尺寸与语言", "Size & Locale")}
                 </div>
                 <Flex gap="small" wrap>
@@ -194,7 +248,10 @@ export function ThemesPage() {
                 <Alert
                   type="success"
                   showIcon
-                  title={t("已通过 HSV 算法自动推导 hover / active / bg / border 衍生色", "Derived hover / active / bg / border via Antd HSV algorithm")}
+                  title={t(
+                    "已通过 HSV 算法自动推导 hover / active / bg / border 衍生色",
+                    "Derived hover / active / bg / border via Antd HSV algorithm"
+                  )}
                 />
                 <Flex align="center" gap="middle">
                   <Avatar.Group max={{ count: 3 }}>
@@ -223,9 +280,7 @@ export function ThemesPage() {
                 </Button>
               }
             >
-              <pre class="site-code-block" style={{ margin: 0 }}>
-                <code>{generatedCode()}</code>
-              </pre>
+              <CodeBlock code={generatedCode()} style={{ margin: 0 }} />
             </Card>
           </Flex>
         </div>

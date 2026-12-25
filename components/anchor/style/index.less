@@ -1,0 +1,106 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-anchor-wrapper {
+  .s-reset();
+  position: relative;
+}
+
+.@{prefix}-anchor-affix {
+  position: sticky;
+  top: 0;
+  z-index: var(--s-z-sticky);
+  background: var(--s-color-bg-container);
+}
+
+.@{prefix}-anchor {
+  position: relative;
+  padding-inline-start: 2px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    border-inline-start: 2px solid var(--s-color-split);
+  }
+}
+
+.@{prefix}-anchor-ink {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  height: 22px;
+  background: var(--s-primary);
+  border-radius: 1px;
+  pointer-events: none;
+  transition:
+    transform 0.22s var(--s-motion-ease-out-quint),
+    opacity 0.18s ease;
+}
+
+.@{prefix}-anchor-link {
+  padding-block: 4px;
+  padding-inline: 16px 0;
+}
+
+.@{prefix}-anchor-link-title {
+  .s-focus-ring();
+  display: block;
+  overflow: hidden;
+  color: var(--s-color-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  border-radius: var(--s-radius-xs);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  transition: color var(--s-transition);
+
+  &:hover {
+    color: var(--s-primary-hover);
+  }
+}
+
+.@{prefix}-anchor-link-active > .@{prefix}-anchor-link-title {
+  color: var(--s-primary);
+  font-weight: 500;
+}
+
+.@{prefix}-anchor-horizontal {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 0;
+  border-bottom: 1px solid var(--s-color-split);
+
+  &::before {
+    display: none;
+  }
+
+  .@{prefix}-anchor-ink {
+    top: auto;
+    bottom: -1px;
+    left: 0;
+    right: auto;
+    inset-inline-start: auto;
+    height: 2px;
+    width: 0;
+    transition:
+      transform 0.22s var(--s-motion-ease-out-quint),
+      width 0.22s var(--s-motion-ease-out-quint),
+      opacity 0.18s ease;
+  }
+
+  .@{prefix}-anchor-link {
+    padding-block: 8px;
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-anchor-ink,
+  .@{prefix}-anchor-link-title {
+    transition: none;
+  }
+}

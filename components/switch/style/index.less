@@ -1,0 +1,175 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-switch {
+  .s-reset();
+  .s-focus-ring();
+  position: relative;
+  display: inline-block;
+  min-width: 44px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: var(--s-color-text-quaternary);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.2s var(--s-motion-ease-out);
+
+  &:hover:not(.@{prefix}-switch-disabled):not(.@{prefix}-switch-checked) {
+    background: var(--s-color-text-tertiary);
+  }
+
+  // Ant Design v6 signature handle press-stretch interaction
+  &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
+    width: 22px;
+  }
+
+  &-checked {
+    background: var(--s-primary);
+
+    &:hover:not(.@{prefix}-switch-disabled) {
+      background: var(--s-primary-hover);
+    }
+
+    &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
+      inset-inline-start: calc(100% - 24px);
+    }
+
+    .@{prefix}-switch-handle {
+      inset-inline-start: calc(100% - 20px);
+    }
+
+    .@{prefix}-switch-inner-checked {
+      margin-inline-start: 0;
+      margin-inline-end: 0;
+    }
+
+    .@{prefix}-switch-inner-unchecked {
+      margin-inline-start: calc(100% - 22px + 48px);
+      margin-inline-end: calc(-100% + 22px - 48px);
+    }
+
+    .@{prefix}-switch-loading-icon {
+      color: var(--s-primary);
+    }
+  }
+
+  &-small {
+    min-width: 28px;
+    height: 16px;
+    line-height: 16px;
+
+    &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
+      width: 15px;
+    }
+
+    .@{prefix}-switch-handle {
+      width: 12px;
+      height: 12px;
+    }
+
+    &.@{prefix}-switch-checked .@{prefix}-switch-handle {
+      inset-inline-start: calc(100% - 14px);
+    }
+
+    &.@{prefix}-switch-checked:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
+      inset-inline-start: calc(100% - 17px);
+    }
+
+    .@{prefix}-switch-inner {
+      padding-inline-start: 18px;
+      padding-inline-end: 6px;
+      font-size: 10px;
+      line-height: 16px;
+    }
+
+    &.@{prefix}-switch-checked .@{prefix}-switch-inner {
+      padding-inline-start: 6px;
+      padding-inline-end: 18px;
+    }
+  }
+
+  &-disabled,
+  &-loading {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.@{prefix}-switch-handle {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 4px 0 rgba(0, 35, 11, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    inset-inline-start 0.2s var(--s-motion-ease-in-out),
+    width 0.16s var(--s-motion-ease-out);
+}
+
+.@{prefix}-switch-loading-icon {
+  color: var(--s-color-text-tertiary);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-spin 1s linear infinite;
+  }
+}
+
+// Dual sliding inner tracks prevent abrupt width jump when switching labels
+.@{prefix}-switch-inner {
+  display: block;
+  overflow: hidden;
+  border-radius: 100px;
+  height: 100%;
+  padding-inline-start: 24px;
+  padding-inline-end: 9px;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 22px;
+  white-space: nowrap;
+  transition: padding 0.2s var(--s-motion-ease-in-out);
+}
+
+.@{prefix}-switch-checked .@{prefix}-switch-inner {
+  padding-inline-start: 9px;
+  padding-inline-end: 24px;
+}
+
+.@{prefix}-switch-inner-checked,
+.@{prefix}-switch-inner-unchecked {
+  display: block;
+  transition:
+    margin-inline-start 0.2s var(--s-motion-ease-in-out),
+    margin-inline-end 0.2s var(--s-motion-ease-in-out);
+}
+
+.@{prefix}-switch-inner-checked {
+  margin-inline-start: calc(-100% + 22px - 48px);
+  margin-inline-end: calc(100% - 22px + 48px);
+}
+
+.@{prefix}-switch-inner-unchecked {
+  margin-top: -22px;
+}
+
+.@{prefix}-switch-small .@{prefix}-switch-inner-unchecked {
+  margin-top: -16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-switch,
+  .@{prefix}-switch-handle,
+  .@{prefix}-switch-inner,
+  .@{prefix}-switch-inner-checked,
+  .@{prefix}-switch-inner-unchecked {
+    transition: none;
+  }
+  .@{prefix}-switch-loading-icon {
+    animation-duration: 3s;
+  }
+}

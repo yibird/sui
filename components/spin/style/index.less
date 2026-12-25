@@ -1,14 +1,16 @@
+@import "../../style/mixins.less";
+
 // Authentic Ant Design 5.x Spin (iconic 4-dot rotating pulse + percent progress ring + white veil)
-.sui-spin {
+.@{prefix}-spin {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--sui-primary);
-  font-family: var(--sui-font-sans);
-  font-size: var(--sui-font-size);
-  line-height: var(--sui-line-height);
+  color: var(--s-primary);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
   text-align: center;
   vertical-align: middle;
 
@@ -29,7 +31,7 @@
 
   &-dot-spin {
     transform: rotate(45deg);
-    animation: sui-ant-spin-rotate 1.2s infinite linear;
+    animation: s-ant-spin-rotate 1.2s infinite linear;
   }
 
   &-dot-item {
@@ -42,7 +44,7 @@
     transform: scale(0.75);
     transform-origin: 50% 50%;
     opacity: 0.3;
-    animation: sui-ant-spin-move 1s infinite linear alternate;
+    animation: s-ant-spin-move 1s infinite linear alternate;
 
     &:nth-child(1) {
       top: 0;
@@ -70,22 +72,22 @@
 
   // Sizes (14 / 20 / 32px)
   &-small {
-    .sui-spin-dot {
+    .@{prefix}-spin-dot {
       font-size: 14px;
     }
 
-    .sui-spin-dot-item {
+    .@{prefix}-spin-dot-item {
       width: 6px;
       height: 6px;
     }
   }
 
   &-large {
-    .sui-spin-dot {
+    .@{prefix}-spin-dot {
       font-size: 32px;
     }
 
-    .sui-spin-dot-item {
+    .@{prefix}-spin-dot-item {
       width: 14px;
       height: 14px;
     }
@@ -100,19 +102,26 @@
   }
 
   &-text {
-    font-size: var(--sui-font-size);
-    color: var(--sui-primary);
-    text-shadow: 0 1px 2px var(--sui-color-bg-container);
+    font-size: var(--s-font-size);
+    color: var(--s-primary);
+    text-shadow: 0 1px 2px var(--s-color-bg-container);
   }
 
   &-fullscreen {
     position: fixed;
     inset: 0;
-    z-index: var(--sui-z-message);
-    background: var(--sui-color-bg-mask);
-    color: var(--sui-primary);
+    z-index: var(--s-z-message);
+    background: var(--s-color-bg-mask);
+    backdrop-filter: blur(var(--s-mask-blur, 4px));
+    color: var(--s-primary);
+    opacity: 1;
+    transition: opacity 0.2s ease;
 
-    .sui-spin-text {
+    @starting-style {
+      opacity: 0;
+    }
+
+    .@{prefix}-spin-text {
       color: #ffffff;
       text-shadow: none;
     }
@@ -140,7 +149,7 @@
       position: absolute;
       inset: 0;
       z-index: 3;
-      background: var(--sui-color-bg-container);
+      background: var(--s-color-bg-container);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.3s;
@@ -161,7 +170,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-spin-dot-spin {
+  .@{prefix}-spin-dot-spin {
     animation-duration: 3s;
+  }
+  .@{prefix}-spin-dot-item {
+    animation: none;
+    opacity: 0.7;
+  }
+  .@{prefix}-spin-fullscreen,
+  .@{prefix}-spin-container,
+  .@{prefix}-spin-container::after,
+  .@{prefix}-spin-percent-svg circle:last-child {
+    transition: none;
   }
 }

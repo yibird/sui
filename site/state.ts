@@ -1,5 +1,12 @@
 import { createSignal } from "solid-js";
-import { enUS, zhCN, type Locale, type SizeType, type ThemeAlgorithm, type ThemeAlgorithmPreset } from "@sui";
+import {
+  enUS,
+  zhCN,
+  type Locale,
+  type SizeType,
+  type ThemeAlgorithm,
+  type ThemeAlgorithmPreset,
+} from "@sui";
 import { isBrowser, THEME_PRESETS } from "_utils/index";
 
 export type SiteLang = "zh" | "en";
@@ -62,9 +69,7 @@ export const t = (zh: string, en: string) => (lang() === "zh" ? zh : en);
 
 const storedMode = readStorage("sui-theme-mode");
 const initialMode: ThemeAlgorithm =
-  storedMode === "light" || storedMode === "dark" || storedMode === "system"
-    ? storedMode
-    : "light";
+  storedMode === "light" || storedMode === "dark" || storedMode === "system" ? storedMode : "light";
 export const [themeMode, setThemeModeSignal] = createSignal<ThemeAlgorithm>(initialMode);
 export const setThemeMode = (next: ThemeAlgorithm) => {
   setThemeModeSignal(next);
@@ -92,6 +97,8 @@ export const activePrimaryColor = (): string | undefined => {
 };
 
 export const [compactMode, setCompactMode] = createSignal<boolean>(false);
+export const [motionEnabled, setMotionEnabled] = createSignal<boolean>(true);
+export const [maskBlur, setMaskBlur] = createSignal<number>(4);
 export const [borderRadius, setBorderRadius] = createSignal<number>(6);
 export const [componentSize, setComponentSize] = createSignal<SizeType>("middle");
 

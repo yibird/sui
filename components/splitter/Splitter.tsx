@@ -1,4 +1,15 @@
-import { createContext, createEffect, createMemo, createSignal, For, Show, untrack, useContext, type ParentProps } from "solid-js";
+import {
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+  untrack,
+  useContext,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ChevronDownIcon,
@@ -6,6 +17,8 @@ import {
   ChevronRightIcon,
   ChevronUpIcon,
   clamp,
+  cx,
+  mergeStyle,
   resolveSemantic,
   type SemanticProps,
 } from "_utils/index";
@@ -15,7 +28,9 @@ import { useResizeObserver } from "_hooks/useResizeObserver";
 import "./style/index.less";
 
 export type SplitterSlots = "root" | "bar" | "dragger";
-export type CollapsibleConfig = boolean | { start?: boolean; end?: boolean };
+export type CollapsibleConfig =
+  | boolean
+  | { start?: boolean; end?: boolean; showCollapsibleIcon?: boolean | "auto" };
 
 export interface SplitterPanelProps extends ParentProps, SemanticProps<"root"> {
   defaultSize?: number | string;
@@ -68,10 +83,17 @@ function parseSizeToPx(val: number | string | undefined, total: number): number 
 export interface SplitterProps extends ParentProps, SemanticProps<SplitterSlots> {
   prefixCls?: string;
   layout?: "horizontal" | "vertical";
+  /** Ant Design 6 alias for layout */
+  orientation?: "horizontal" | "vertical";
+  /** Ant Design 6 shorthand for vertical orientation */
+  vertical?: boolean;
   lazy?: boolean;
+  showCollapsibleIcon?: boolean | "auto";
   onResizeStart?: (sizes: number[]) => void;
   onResize?: (sizes: number[]) => void;
   onResizeEnd?: (sizes: number[]) => void;
+  onCollapse?: (collapsed: boolean[], sizes: number[]) => void;
+  onDraggerDoubleClick?: (index: number) => void;
 }
 
 function SplitterPanel(props: SplitterPanelProps) {
@@ -101,11 +123,7 @@ function SplitterPanel(props: SplitterPanelProps) {
   return (
     <div
       class={`${prefix()} ${props.class ?? ""} ${props.classes?.root ?? ""}`.trim()}
-      style={
-        typeof props.style === "string"
-          ? props.style
-          : { ...panelStyle(), ...props.style, ...props.styles?.root }
-      }
+      style={mergeStyle(panelStyle(), props.style, props.styles?.root)}
       data-panel-index={index()}
     >
       {props.children}
@@ -120,7 +138,8 @@ function SplitterBase(props: SplitterProps) {
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("splitter", props.prefixCls);
 
-  const layout = () => props.layout ?? "horizontal";
+  const layout = () =>
+    props.vertical ? "vertical" : (props.orientation ?? props.layout ?? "horizontal");
   const [panels, setPanels] = createSignal<RegisteredPanel[]>([]);
   const [sizes, setSizes] = createSignal<number[]>([]);
   const [draggingIdx, setDraggingIdx] = createSignal<number | null>(null);
@@ -131,20 +150,26 @@ function SplitterBase(props: SplitterProps) {
   const getContainerExtent = () => {
     const el = untrack(() => containerEl());
     if (!el) return 600;
-    return layout() === "horizontal" ? el.clientWidth || 600 : el.clientHeight || 400;
+    return untrack(() => layout()) === "horizontal"
+      ? el.clientWidth || 600
+      : el.clientHeight || 400;
   };
 
-  const initializeSizes = (list: RegisteredPanel[]) => {
-    if (list.length === 0) return;
+  const computeInitialSizes = (list: RegisteredPanel[]): number[] => {
     const total = getContainerExtent();
     const resolved: (number | undefined)[] = list.map((p) => {
-      const target = p.props.size ?? p.props.defaultSize;
+      const target = untrack(() => p.props.size ?? p.props.defaultSize);
       return parseSizeToPx(target, total);
     });
     const fixedSum = resolved.reduce<number>((acc, v) => acc + (v ?? 0), 0);
     const flexCount = resolved.filter((v) => v === undefined).length;
     const flexSize = flexCount > 0 ? Math.max(0, (total - fixedSum) / flexCount) : 0;
-    setSizes(resolved.map((v) => v ?? flexSize));
+    return resolved.map((v) => v ?? flexSize);
+  };
+
+  const initializeSizes = (list: RegisteredPanel[]) => {
+    if (list.length === 0) return;
+    setSizes(computeInitialSizes(list));
   };
 
   createEffect(
@@ -169,23 +194,22 @@ function SplitterBase(props: SplitterProps) {
     setSizes(cur.map((v) => v * ratio));
   });
 
-  // Sync controlled sizes when provided
+  // Sync controlled sizes when provided — recalculate uncontrolled siblings from remaining space
   createEffect(
     () => panels().map((p) => p.props.size),
     (controlledList) => {
       if (controlledList.every((s) => s === undefined)) return;
       const total = getContainerExtent();
-      setSizes((prev) =>
-        controlledList.map((s, idx) => {
-          const parsed = parseSizeToPx(s, total);
-          return parsed !== undefined ? parsed : (prev[idx] ?? total / controlledList.length);
-        })
-      );
+      const parsed = controlledList.map((s) => parseSizeToPx(s, total));
+      const controlledSum = parsed.reduce<number>((acc, v) => acc + (v ?? 0), 0);
+      const flexCount = parsed.filter((v) => v === undefined).length;
+      const flexEach = flexCount > 0 ? Math.max(0, (total - controlledSum) / flexCount) : 0;
+      setSizes(parsed.map((v) => v ?? flexEach));
     }
   );
 
   const registerPanel = (id: number, panelProps: SplitterPanelProps) => {
-    setPanels((prev) => [...prev, { id, props: panelProps }]);
+    setPanels((prev) => [...prev, { id, props: panelProps }].toSorted((a, b) => a.id - b.id));
   };
 
   const unregisterPanel = (id: number) => {
@@ -195,7 +219,11 @@ function SplitterBase(props: SplitterProps) {
   const ctx: SplitterContextValue = {
     registerPanel,
     unregisterPanel,
-    getPanelIndex: (id) => Math.max(0, panels().findIndex((p) => p.id === id)),
+    getPanelIndex: (id) =>
+      Math.max(
+        0,
+        panels().findIndex((p) => p.id === id)
+      ),
     getPanelSize: (index) => sizes()[index],
     layout,
   };
@@ -232,9 +260,17 @@ function SplitterBase(props: SplitterProps) {
   const getCollapseFlags = (barIdx: number) => {
     const p1 = panels()[barIdx]?.props.collapsible;
     const p2 = panels()[barIdx + 1]?.props.collapsible;
-    const start = Boolean(p1 === true || (typeof p1 === "object" && p1.end));
-    const end = Boolean(p2 === true || (typeof p2 === "object" && p2.start));
-    return { start, end };
+    const start = Boolean(p1 === true || (typeof p1 === "object" && p1.start));
+    const end = Boolean(p2 === true || (typeof p2 === "object" && p2.end));
+    const startIcon =
+      typeof p1 === "object" && p1.showCollapsibleIcon !== undefined
+        ? p1.showCollapsibleIcon
+        : (props.showCollapsibleIcon ?? "auto");
+    const endIcon =
+      typeof p2 === "object" && p2.showCollapsibleIcon !== undefined
+        ? p2.showCollapsibleIcon
+        : (props.showCollapsibleIcon ?? "auto");
+    return { start, end, startIcon, endIcon };
   };
 
   const handleToggleCollapse = (barIdx: number, side: "start" | "end") => {
@@ -253,14 +289,33 @@ function SplitterBase(props: SplitterProps) {
         delete copy[targetIdx];
         return copy;
       });
-    } else {
+    } else if (cur[targetIdx] > 1) {
       setCollapsedBefore((prev) => ({ ...prev, [targetIdx]: cur[targetIdx] }));
       cur[siblingIdx] += cur[targetIdx];
       cur[targetIdx] = 0;
+    } else {
+      return;
     }
     setSizes(cur);
+    props.onCollapse?.(
+      cur.map((s) => s <= 1),
+      cur
+    );
     props.onResize?.(cur);
     props.onResizeEnd?.(cur);
+  };
+
+  const handleDoubleClick = (barIdx: number, e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest(`.${prefix()}-bar-collapse`)) return;
+    if (!isResizable(barIdx)) return;
+    const initial = computeInitialSizes(panels());
+    if (initial.length > 0) {
+      setCollapsedBefore({});
+      setSizes(initial);
+      props.onResize?.(initial);
+      props.onResizeEnd?.(initial);
+    }
+    props.onDraggerDoubleClick?.(barIdx);
   };
 
   const handlePointerDown = (barIdx: number, e: PointerEvent) => {
@@ -268,29 +323,41 @@ function SplitterBase(props: SplitterProps) {
     if ((e.target as HTMLElement).closest(`.${prefix()}-bar-collapse`)) return;
     e.preventDefault();
 
+    const isRtl = () => config().direction === "rtl";
     const startPos = layout() === "horizontal" ? e.clientX : e.clientY;
     const startSizes = [...sizes()];
     setDraggingIdx(barIdx);
     setLazyOffset(0);
     props.onResizeStart?.(startSizes);
 
-    const onMove = (ev: PointerEvent) => {
+    const calcDelta = (ev: PointerEvent) => {
       const currentPos = layout() === "horizontal" ? ev.clientX : ev.clientY;
-      const delta = currentPos - startPos;
+      const raw = currentPos - startPos;
+      return layout() === "horizontal" && isRtl() ? -raw : raw;
+    };
+
+    const cleanupDrag = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onCancel);
+      activeDragCleanup = undefined;
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const delta = calcDelta(ev);
+      const next = applyDelta(barIdx, startSizes, delta);
       if (props.lazy) {
-        setLazyOffset(delta);
+        setLazyOffset(next[barIdx] - startSizes[barIdx]);
       } else {
-        const next = applyDelta(barIdx, startSizes, delta);
         setSizes(next);
         props.onResize?.(next);
       }
     };
 
     const onUp = (ev: PointerEvent) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      const currentPos = layout() === "horizontal" ? ev.clientX : ev.clientY;
-      const delta = currentPos - startPos;
+      cleanupDrag();
+      const delta = calcDelta(ev);
       const finalSizes = applyDelta(barIdx, startSizes, delta);
       setSizes(finalSizes);
       setDraggingIdx(null);
@@ -299,17 +366,31 @@ function SplitterBase(props: SplitterProps) {
       props.onResizeEnd?.(finalSizes);
     };
 
+    const onCancel = () => {
+      cleanupDrag();
+      setDraggingIdx(null);
+      setLazyOffset(0);
+    };
+
+    activeDragCleanup?.();
+    activeDragCleanup = cleanupDrag;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onCancel);
   };
+
+  let activeDragCleanup: (() => void) | undefined;
+  onSettled(() => () => activeDragCleanup?.());
 
   const handleKeyDown = (barIdx: number, e: KeyboardEvent) => {
     if (!isResizable(barIdx)) return;
     const step = e.shiftKey ? 40 : 12;
+    const rtlMul = config().direction === "rtl" ? -1 : 1;
     let delta = 0;
     if (layout() === "horizontal") {
-      if (e.key === "ArrowLeft") delta = -step;
-      if (e.key === "ArrowRight") delta = step;
+      if (e.key === "ArrowLeft") delta = -step * rtlMul;
+      if (e.key === "ArrowRight") delta = step * rtlMul;
     } else {
       if (e.key === "ArrowUp") delta = -step;
       if (e.key === "ArrowDown") delta = step;
@@ -322,16 +403,20 @@ function SplitterBase(props: SplitterProps) {
     props.onResizeEnd?.(next);
   };
 
-  const barPositions = createMemo(() => {
-    const arr: number[] = [];
+  // Use stable bar indices so dragging/keyboard resizing never unmounts the focused separator DOM node
+  const barIndices = createMemo(() => {
+    const count = Math.max(0, sizes().length - 1);
+    return Array.from({ length: count }, (_, i) => i);
+  });
+
+  const getBarPos = (barIdx: number) => {
     const list = sizes();
     let acc = 0;
-    for (let i = 0; i < list.length - 1; i++) {
+    for (let i = 0; i <= barIdx && i < list.length; i++) {
       acc += list[i];
-      arr.push(acc);
     }
-    return arr;
-  });
+    return acc;
+  };
 
   return (
     <SplitterContext value={ctx}>
@@ -346,18 +431,30 @@ function SplitterBase(props: SplitterProps) {
         style={semantic.sty("root")}
       >
         {props.children}
-        <For each={barPositions()}>
-          {(pos, barIdx) => {
-            const flags = () => getCollapseFlags(barIdx());
+        <For each={barIndices()}>
+          {(barIdxVal) => {
+            const barIdx = () => barIdxVal;
+            const pos = () => getBarPos(barIdxVal);
+            const flags = () => getCollapseFlags(barIdxVal);
             const horiz = () => layout() === "horizontal";
             const total = () => getContainerExtent();
+            const startCollapsed = () => (sizes()[barIdxVal] ?? 0) <= 1;
+            const endCollapsed = () => (sizes()[barIdxVal + 1] ?? 0) <= 1;
+            const nearStart = () => pos() <= 6;
+            const nearEnd = () => total() - pos() <= 6;
+            const isRtl = () => config().direction === "rtl";
             const barStyle = (): JSX.CSSProperties =>
-              horiz() ? { left: `${pos}px` } : { top: `${pos}px` };
+              horiz()
+                ? isRtl()
+                  ? { right: `${pos()}px` }
+                  : { left: `${pos()}px` }
+                : { top: `${pos()}px` };
 
             const draggerStyle = (): JSX.CSSProperties | undefined => {
-              if (!props.lazy || draggingIdx() !== barIdx()) return undefined;
+              if (!props.lazy || draggingIdx() !== barIdxVal) return undefined;
+              const off = isRtl() && horiz() ? -lazyOffset() : lazyOffset();
               return horiz()
-                ? { transform: `translateX(${lazyOffset()}px)` }
+                ? { transform: `translateX(${off}px)` }
                 : { transform: `translateY(${lazyOffset()}px)` };
             };
 
@@ -367,7 +464,9 @@ function SplitterBase(props: SplitterProps) {
                   "bar",
                   `${prefix()}-bar`,
                   !isResizable(barIdx()) && `${prefix()}-bar-disabled`,
-                  draggingIdx() === barIdx() && `${prefix()}-bar-active`
+                  draggingIdx() === barIdx() && `${prefix()}-bar-active`,
+                  nearStart() && `${prefix()}-bar-at-start`,
+                  nearEnd() && `${prefix()}-bar-at-end`
                 )}
                 style={semantic.sty("bar", barStyle())}
                 role="separator"
@@ -378,6 +477,7 @@ function SplitterBase(props: SplitterProps) {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 onPointerDown={(e) => handlePointerDown(barIdx(), e)}
+                onDblClick={(e) => handleDoubleClick(barIdx(), e)}
                 onKeyDown={(e) => handleKeyDown(barIdx(), e)}
               >
                 <div
@@ -386,24 +486,52 @@ function SplitterBase(props: SplitterProps) {
                 >
                   <span class={`${prefix()}-bar-grip`} aria-hidden="true" />
                 </div>
-                <Show when={flags().start}>
+                <Show when={flags().start && !endCollapsed() && flags().startIcon !== false}>
                   <button
                     type="button"
-                    class={`${prefix()}-bar-collapse ${prefix()}-bar-collapse-start`}
-                    aria-label={sizes()[barIdx()] <= 1 ? locale().expand : locale().collapse}
+                    class={cx(
+                      `${prefix()}-bar-collapse`,
+                      `${prefix()}-bar-collapse-start`,
+                      flags().startIcon === true && `${prefix()}-bar-collapse-visible`
+                    )}
+                    aria-label={startCollapsed() ? locale().expand : locale().collapse}
                     onClick={() => handleToggleCollapse(barIdx(), "start")}
                   >
-                    {horiz() ? <ChevronLeftIcon size={10} /> : <ChevronUpIcon size={10} />}
+                    {horiz() ? (
+                      startCollapsed() ? (
+                        <ChevronRightIcon size={10} />
+                      ) : (
+                        <ChevronLeftIcon size={10} />
+                      )
+                    ) : startCollapsed() ? (
+                      <ChevronDownIcon size={10} />
+                    ) : (
+                      <ChevronUpIcon size={10} />
+                    )}
                   </button>
                 </Show>
-                <Show when={flags().end}>
+                <Show when={flags().end && !startCollapsed() && flags().endIcon !== false}>
                   <button
                     type="button"
-                    class={`${prefix()}-bar-collapse ${prefix()}-bar-collapse-end`}
-                    aria-label={sizes()[barIdx() + 1] <= 1 ? locale().expand : locale().collapse}
+                    class={cx(
+                      `${prefix()}-bar-collapse`,
+                      `${prefix()}-bar-collapse-end`,
+                      flags().endIcon === true && `${prefix()}-bar-collapse-visible`
+                    )}
+                    aria-label={endCollapsed() ? locale().expand : locale().collapse}
                     onClick={() => handleToggleCollapse(barIdx(), "end")}
                   >
-                    {horiz() ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
+                    {horiz() ? (
+                      endCollapsed() ? (
+                        <ChevronLeftIcon size={10} />
+                      ) : (
+                        <ChevronRightIcon size={10} />
+                      )
+                    ) : endCollapsed() ? (
+                      <ChevronUpIcon size={10} />
+                    ) : (
+                      <ChevronDownIcon size={10} />
+                    )}
                   </button>
                 </Show>
               </div>

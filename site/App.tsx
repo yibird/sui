@@ -14,7 +14,9 @@ import {
   borderRadius,
   componentSize,
   currentLocale,
+  maskBlur,
   mobileNavOpen,
+  motionEnabled,
   parseHash,
   route,
   setMobileNavOpen,
@@ -25,9 +27,21 @@ import {
 
 export function App() {
   onSettled(() => {
-    const onHash = () => setRouteSignal(parseHash(window.location.hash));
+    const onHash = () => {
+      setRouteSignal(parseHash(window.location.hash));
+      window.scrollTo({ top: 0, behavior: "auto" });
+    };
+    const onResize = () => {
+      if (window.innerWidth > 820 && mobileNavOpen()) {
+        setMobileNavOpen(false);
+      }
+    };
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("resize", onResize);
+    };
   });
 
   const activeDoc = createMemo(() => {
@@ -39,11 +53,35 @@ export function App() {
   const tocItems = createMemo(() => {
     const doc = activeDoc();
     if (!doc) return [];
-    return [
-      ...doc.demos.map((d) => ({ id: d.id, label: t(d.title.zh, d.title.en) })),
-      { id: "api", label: "API" },
-      { id: "semantic-dom", label: t("语义化 DOM", "Semantic DOM") },
-    ];
+    const items: Array<{ id: string; label: string; level: 1 | 2 }> = [];
+    if (doc.whenToUse) {
+      items.push({ id: "when-to-use", label: t("何时使用", "When To Use"), level: 1 });
+    }
+    if (doc.howToUse) {
+      items.push({ id: "how-to-use", label: t("如何使用", "How To Use"), level: 1 });
+    }
+    items.push({ id: "examples", label: t("代码演示", "Examples"), level: 1 });
+    for (const d of doc.demos) {
+      items.push({ id: d.id, label: t(d.title.zh, d.title.en), level: 2 });
+    }
+    items.push({ id: "api", label: "API", level: 1 });
+    if (doc.extraTables) {
+      doc.extraTables.forEach((tbl, i) => {
+        items.push({
+          id: tbl.id ?? `api-sub-${i}`,
+          label: t(tbl.title.zh, tbl.title.en),
+          level: 2,
+        });
+      });
+    }
+    items.push({ id: "semantic-dom", label: t("语义化 DOM", "Semantic DOM"), level: 1 });
+    if (doc.designTokens && doc.designTokens.length > 0) {
+      items.push({ id: "design-token", label: t("主题变量", "Design Token"), level: 1 });
+    }
+    if (doc.faq && doc.faq.length > 0) {
+      items.push({ id: "faq", label: "FAQ", level: 1 });
+    }
+    return items;
   });
 
   const scrollToSection = (id: string) => {
@@ -62,6 +100,8 @@ export function App() {
         token: {
           colorPrimary: activePrimaryColor(),
           borderRadius: borderRadius(),
+          motion: motionEnabled(),
+          maskBlur: maskBlur(),
         },
       }}
     >
@@ -98,7 +138,11 @@ export function App() {
                     {(item) => (
                       <button
                         type="button"
-                        class="site-toc-link"
+                        class={{
+                          "site-toc-link": true,
+                          "site-toc-link-sub": item.level === 2,
+                        }}
+                        title={item.label}
                         onClick={() => scrollToSection(item.id)}
                       >
                         {item.label}

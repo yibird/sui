@@ -1,15 +1,15 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Layout (#f5f5f5 bg, #001529 dark header/sider, zero-width protruding trigger)
-.sui-layout {
+.@{prefix}-layout {
   display: flex;
   flex: auto;
   flex-direction: column;
   min-height: 0;
-  background: var(--sui-color-bg-layout);
-  color: var(--sui-color-text);
-  font-family: var(--sui-font-sans);
-  font-size: var(--sui-font-size);
+  background: var(--s-color-bg-layout);
+  color: var(--s-color-text);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
   box-sizing: border-box;
 
   &-has-sider {
@@ -23,7 +23,7 @@
     padding: 0 50px;
     display: flex;
     align-items: center;
-    background: var(--sui-sider-dark-bg);
+    background: var(--s-sider-dark-bg);
     color: rgba(255, 255, 255, 0.85);
     box-sizing: border-box;
   }
@@ -31,9 +31,9 @@
   &-footer {
     flex: 0 0 auto;
     padding: 24px 50px;
-    background: var(--sui-color-bg-layout);
-    color: var(--sui-color-text);
-    font-size: var(--sui-font-size);
+    background: var(--s-color-bg-layout);
+    color: var(--s-color-text);
+    font-size: var(--s-font-size);
     box-sizing: border-box;
   }
 
@@ -48,30 +48,37 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: var(--sui-sider-dark-bg);
+    background: var(--s-sider-dark-bg);
     color: rgba(255, 255, 255, 0.85);
-    transition: all 0.2s, background 0s;
+    transition:
+      all 0.2s,
+      background 0s;
     box-sizing: border-box;
 
     &-light {
-      background: var(--sui-color-bg-container);
-      color: var(--sui-color-text);
+      background: var(--s-color-bg-container);
+      color: var(--s-color-text);
 
-      .sui-layout-sider-trigger {
-        background: var(--sui-color-bg-container);
-        color: var(--sui-color-text);
-        border-top: 1px solid var(--sui-color-border-secondary);
+      .@{prefix}-layout-sider-trigger {
+        background: var(--s-color-bg-container);
+        color: var(--s-color-text);
+        border-top: 1px solid var(--s-color-border-secondary);
 
         &:hover {
-          background: var(--sui-color-fill-tertiary);
+          background: var(--s-color-fill-tertiary);
         }
       }
 
-      .sui-layout-sider-zero-width-trigger {
-        background: var(--sui-color-bg-container);
-        color: var(--sui-color-text);
-        border: 1px solid var(--sui-color-border-secondary);
+      .@{prefix}-layout-sider-zero-width-trigger {
+        background: var(--s-color-bg-container);
+        color: var(--s-color-text);
+        border: 1px solid var(--s-color-border-secondary);
         border-inline-start: 0;
+
+        &:hover {
+          background: var(--s-color-fill-tertiary);
+          color: var(--s-primary);
+        }
       }
     }
 
@@ -81,7 +88,11 @@
       margin-top: -0.1px;
       padding-top: 0.1px;
       overflow: auto;
-      .sui-scrollbar();
+      .s-scrollbar();
+    }
+
+    &-zero-width {
+      overflow: visible;
     }
 
     &-zero-width &-children {
@@ -89,7 +100,7 @@
     }
 
     &-trigger {
-      .sui-focus-ring();
+      .s-focus-ring();
       flex: 0 0 auto;
       display: flex;
       align-items: center;
@@ -99,7 +110,7 @@
       line-height: 48px;
       padding: 0;
       border: 0;
-      background: var(--sui-sider-dark-trigger);
+      background: var(--s-sider-dark-trigger);
       color: #ffffff;
       cursor: pointer;
       transition: all 0.2s;
@@ -111,7 +122,7 @@
 
     // Authentic Antd protruding zero-width trigger button
     &-zero-width-trigger {
-      .sui-focus-ring();
+      .s-focus-ring();
       position: absolute;
       top: 64px;
       inset-inline-end: -36px;
@@ -122,9 +133,9 @@
       align-items: center;
       justify-content: center;
       border: 0;
-      border-start-end-radius: var(--sui-radius);
-      border-end-end-radius: var(--sui-radius);
-      background: var(--sui-sider-dark-bg);
+      border-start-end-radius: var(--s-radius);
+      border-end-end-radius: var(--s-radius);
+      background: var(--s-sider-dark-bg);
       color: #ffffff;
       cursor: pointer;
       transition: background 0.2s ease;
@@ -137,7 +148,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-layout-sider {
+  .@{prefix}-layout-sider,
+  .@{prefix}-layout-sider-trigger,
+  .@{prefix}-layout-sider-zero-width-trigger {
     transition: none;
   }
 }

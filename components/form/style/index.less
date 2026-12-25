@@ -1,0 +1,199 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-form {
+  .s-reset();
+  color: var(--s-color-text);
+
+  &-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 16px;
+
+    .@{prefix}-form-item {
+      flex: none;
+      margin-bottom: 0;
+    }
+  }
+
+  &-vertical {
+    .@{prefix}-form-item-row {
+      flex-direction: column;
+    }
+
+    .@{prefix}-form-item-label {
+      padding: 0 0 8px;
+      line-height: var(--s-line-height);
+      white-space: initial;
+      text-align: start;
+      width: 100%;
+    }
+
+    .@{prefix}-form-item-label > label {
+      height: auto;
+      min-height: 0;
+    }
+  }
+}
+
+.@{prefix}-form-item {
+  margin-bottom: 24px;
+  vertical-align: top;
+  transition: margin-bottom 0.2s var(--s-motion-ease-out);
+
+  &-with-help {
+    margin-bottom: 4px;
+  }
+
+  &-hidden {
+    display: none;
+  }
+}
+
+.@{prefix}-form-item-row {
+  display: flex;
+  flex-flow: row wrap;
+  min-width: 0;
+}
+
+.@{prefix}-form-item-label {
+  display: inline-block;
+  flex-grow: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: end;
+  vertical-align: middle;
+
+  &-left {
+    text-align: start;
+  }
+
+  &-wrap {
+    white-space: normal;
+  }
+
+  > label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    height: var(--s-control-height);
+    color: var(--s-color-text);
+    font-size: var(--s-font-size);
+
+    &.@{prefix}-form-item-required:not(.@{prefix}-form-item-required-mark-optional)::before {
+      display: inline-block;
+      margin-inline-end: 4px;
+      color: var(--s-error);
+      font-size: var(--s-font-size);
+      font-family: SimSun, sans-serif;
+      line-height: 1;
+      content: "*";
+    }
+
+    &::after {
+      content: ":";
+      position: relative;
+      margin-block: 0;
+      margin-inline: 2px 8px;
+    }
+
+    &.@{prefix}-form-item-no-colon::after {
+      content: "";
+      margin-inline: 0;
+    }
+  }
+}
+
+.@{prefix}-form-item-optional {
+  display: inline-block;
+  margin-inline-start: 4px;
+  color: var(--s-color-text-tertiary);
+}
+
+.@{prefix}-form-item-tooltip {
+  color: var(--s-color-text-tertiary);
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 2px;
+}
+
+.@{prefix}-form-inline .@{prefix}-form-item-control {
+  flex: 1 1 auto;
+}
+
+.@{prefix}-form-item-control {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.@{prefix}-form-item-control-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--s-control-height);
+}
+
+.@{prefix}-form-item-control-input-content {
+  flex: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.@{prefix}-form-item-explain {
+  min-height: 22px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  transition: color var(--s-transition);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-slide-down 0.18s var(--s-motion-ease-out);
+  }
+}
+
+.@{prefix}-form-item-explain-error {
+  color: var(--s-error-fg);
+}
+
+.@{prefix}-form-item-explain-warning {
+  color: var(--s-warning-fg);
+}
+
+.@{prefix}-form-item-explain-success {
+  color: var(--s-success-fg);
+}
+
+.@{prefix}-form-item-explain-validating {
+  color: var(--s-primary);
+}
+
+.@{prefix}-form-item-extra {
+  min-height: 22px;
+  color: var(--s-color-text-tertiary);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+}
+
+// Form size adjustments (min-height so multi-line TextArea/Checkbox/Slider never clip)
+.@{prefix}-form-small:not(.@{prefix}-form-vertical) .@{prefix}-form-item-label > label,
+.@{prefix}-form-small .@{prefix}-form-item-control-input {
+  min-height: var(--s-control-height-sm);
+}
+
+.@{prefix}-form-large:not(.@{prefix}-form-vertical) .@{prefix}-form-item-label > label,
+.@{prefix}-form-large .@{prefix}-form-item-control-input {
+  min-height: var(--s-control-height-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-form-item,
+  .@{prefix}-form-item-explain {
+    transition: none;
+    animation: none;
+  }
+}

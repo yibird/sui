@@ -1,7 +1,17 @@
-import { createEffect, createMemo, createSignal, omit, Show, useContext, type ParentProps } from "solid-js";
+import {
+  children as resolveChildren,
+  createEffect,
+  createMemo,
+  createSignal,
+  omit,
+  Show,
+  useContext,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLORS,
+  computeContrastForeground,
   LoaderIcon,
   resolveSemantic,
   triggerWave,
@@ -9,16 +19,22 @@ import {
   type SemanticProps,
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
-import { useResolvedDark } from "_hooks/useTheme";
-import type { SizeType } from "../config-provider/context";
+import { useResolvedDarkFromTheme } from "_hooks/useTheme";
+import { normalizeSize, type SizeType } from "../config-provider/context";
 import { SpaceCompactContext } from "../space/context";
 import "./style/index.less";
 
 export type ButtonSlots = "root" | "icon" | "content";
 export type ButtonType = "primary" | "default" | "dashed" | "text" | "link" | "secondary" | "ghost";
 export type ButtonVariant = "solid" | "outlined" | "dashed" | "filled" | "text" | "link";
-export type ButtonColor = "default" | "primary" | "danger" | "success" | "warning" | AntdPresetColorKey;
-export type ButtonShape = "default" | "circle" | "round";
+export type ButtonColor =
+  | "default"
+  | "primary"
+  | "danger"
+  | "success"
+  | "warning"
+  | AntdPresetColorKey;
+export type ButtonShape = "default" | "circle" | "round" | "square";
 export type ButtonHTMLType = "submit" | "button" | "reset";
 
 export type ButtonLoadingConfig = {
@@ -71,12 +87,12 @@ export function Button(props: ButtonProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("button");
   const compact = useContext(SpaceCompactContext);
-  const isDark = useResolvedDark(() => config().theme?.mode);
+  const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("btn", props.prefixCls);
 
-  const [innerLoading, setInnerLoading] = createSignal(false);
-  let btnRef: HTMLButtonElement | HTMLAnchorElement | undefined;
+  const resolvedKids = resolveChildren(() => props.children);
+  const resolvedIcon = resolveChildren(() => props.icon);
 
   const loadingDelay = createMemo(() => {
     if (typeof props.loading === "object" && props.loading?.delay) {
@@ -85,28 +101,33 @@ export function Button(props: ButtonProps) {
     return 0;
   });
 
+  const [delayedLoading, setDelayedLoading] = createSignal(false);
+  let btnRef: HTMLButtonElement | HTMLAnchorElement | undefined;
+
   createEffect(
     () => ({ loading: Boolean(props.loading), delay: loadingDelay() }),
     ({ loading, delay }) => {
-      if (!loading) {
-        setInnerLoading(false);
+      if (!loading || delay <= 0) {
+        setDelayedLoading(false);
         return;
       }
-      if (delay > 0) {
-        const timer = window.setTimeout(() => setInnerLoading(true), delay);
-        return () => window.clearTimeout(timer);
-      }
-      setInnerLoading(true);
+      setDelayedLoading(false);
+      const timer = window.setTimeout(() => setDelayedLoading(true), delay);
+      return () => window.clearTimeout(timer);
     }
   );
 
-  const resolvedSize = createMemo<SizeType>(
-    () => props.size ?? compact().compactSize ?? config().componentSize ?? "middle"
+  const innerLoading = createMemo(() => {
+    if (!props.loading) return false;
+    if (loadingDelay() <= 0) return true;
+    return delayedLoading();
+  });
+
+  const resolvedSize = createMemo(() =>
+    normalizeSize(props.size ?? compact().compactSize ?? config().componentSize)
   );
 
-  const resolvedDisabled = createMemo(
-    () => Boolean(props.disabled ?? config().componentDisabled)
-  );
+  const resolvedDisabled = createMemo(() => Boolean(props.disabled ?? config().componentDisabled));
 
   const autoInsertSpace = createMemo(
     () => props.autoInsertSpace ?? cfgPart()?.autoInsertSpace ?? true
@@ -164,6 +185,7 @@ export function Button(props: ButtonProps) {
       "--btn-bg": mode.bg,
       "--btn-border": mode.border,
       "--btn-text": mode.text,
+      "--btn-solid-fg": computeContrastForeground(mode.solid),
     } as JSX.CSSProperties;
   });
 
@@ -174,11 +196,14 @@ export function Button(props: ButtonProps) {
     return <LoaderIcon class={`${prefix()}-spin`} />;
   });
 
-  const isIconOnly = createMemo(
-    () =>
-      (props.children === undefined || props.children === null || props.children === "") &&
-      Boolean(props.icon || innerLoading())
-  );
+  const hasLabel = createMemo(() => {
+    const c = resolvedKids();
+    return c !== undefined && c !== null && c !== "" && c !== false;
+  });
+
+  const hasIcon = createMemo(() => Boolean(resolvedIcon() || innerLoading()));
+
+  const isIconOnly = createMemo(() => !hasLabel() && hasIcon());
 
   const iconPos = () => props.iconPlacement ?? props.iconPosition ?? "start";
   const hasWave = () => {
@@ -197,7 +222,7 @@ export function Button(props: ButtonProps) {
       `${prefix()}-${resolvedSize()}`,
       props.shape && props.shape !== "default" && `${prefix()}-${props.shape}`,
       props.block && `${prefix()}-block`,
-      props.ghost && `${prefix()}-background-ghost`,
+      (props.ghost || props.type === "ghost") && `${prefix()}-background-ghost`,
       innerLoading() && `${prefix()}-loading`,
       resolvedDisabled() && `${prefix()}-disabled`,
       isIconOnly() && `${prefix()}-icon-only`,
@@ -213,18 +238,21 @@ export function Button(props: ButtonProps) {
       return;
     }
     if (hasWave() && btnRef) {
-      const { color } = resolvedVisual();
+      const { variant, color } = resolvedVisual();
       const waveColor =
-        color === "danger"
-          ? "var(--sui-error)"
-          : color === "success"
-            ? "var(--sui-success)"
-            : color === "warning"
-              ? "var(--sui-warning)"
-              : color in ANTD_PRESET_COLORS
-                ? ANTD_PRESET_COLORS[color as AntdPresetColorKey][isDark() ? "dark" : "light"].solid
-                : "var(--sui-primary)";
-      triggerWave(btnRef, waveColor);
+        variant === "solid" && color === "default"
+          ? "var(--s-color-text)"
+          : color === "danger"
+            ? "var(--s-error)"
+            : color === "success"
+              ? "var(--s-success)"
+              : color === "warning"
+                ? "var(--s-warning)"
+                : color in ANTD_PRESET_COLORS
+                  ? ANTD_PRESET_COLORS[color as AntdPresetColorKey][isDark() ? "dark" : "light"]
+                      .solid
+                  : "var(--s-primary)";
+      triggerWave(btnRef, waveColor, config().prefixCls);
     }
     if (props.onClick) {
       (props.onClick as (ev: MouseEvent) => void)(e);
@@ -232,23 +260,34 @@ export function Button(props: ButtonProps) {
   };
 
   const renderIcon = () => (
-    <Show when={innerLoading() || props.icon}>
-      <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
-        {innerLoading() ? loadingIcon() : props.icon}
+    <Show when={hasIcon()}>
+      <span
+        class={semantic.cls(
+          "icon",
+          `${prefix()}-icon`,
+          innerLoading() && `${prefix()}-loading-icon`
+        )}
+        style={semantic.sty("icon")}
+      >
+        {innerLoading() ? loadingIcon() : resolvedIcon()}
       </span>
     </Show>
   );
 
   const formattedChildren = createMemo(() => {
-    if (props.icon || innerLoading()) return props.children;
-    return formatTwoCnChars(props.children, autoInsertSpace());
+    const c = resolvedKids();
+    if (resolvedIcon() || innerLoading()) return c;
+    return formatTwoCnChars(c, autoInsertSpace());
   });
 
   const renderContent = () => (
     <>
       <Show when={iconPos() === "start"}>{renderIcon()}</Show>
-      <Show when={props.children !== undefined && props.children !== null && props.children !== ""}>
-        <span class={semantic.cls("content", `${prefix()}-content`)} style={semantic.sty("content")}>
+      <Show when={hasLabel()}>
+        <span
+          class={semantic.cls("content", `${prefix()}-content`)}
+          style={semantic.sty("content")}
+        >
           {formattedChildren()}
         </span>
       </Show>
@@ -287,7 +326,7 @@ export function Button(props: ButtonProps) {
 
   return (
     <Show
-      when={props.href !== undefined && !resolvedDisabled()}
+      when={props.href !== undefined}
       fallback={
         <button
           {...(rest as JSX.ButtonHTMLAttributes<HTMLButtonElement>)}
@@ -312,12 +351,14 @@ export function Button(props: ButtonProps) {
           btnRef = el;
           props.ref?.(el);
         }}
-        href={props.href}
+        href={resolvedDisabled() ? undefined : props.href}
         target={props.target}
         rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
         class={rootClass()}
         style={semantic.sty("root", presetVars())}
+        aria-disabled={resolvedDisabled() ? "true" : undefined}
         aria-busy={innerLoading() ? "true" : undefined}
+        tabindex={resolvedDisabled() ? -1 : props.tabindex}
         onClick={handleClick}
       >
         {renderContent()}

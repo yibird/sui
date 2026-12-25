@@ -1,13 +1,14 @@
+@import "./mixins.less";
 @import "./tokens.less";
 @import "./motion.less";
 
 // Global safe defaults scoped lightly so consumer apps aren't broken
-.sui-config-provider {
-  font-family: var(--sui-font-sans);
-  color: var(--sui-fg);
+.@{prefix}-config-provider {
+  font-family: var(--s-font-sans);
+  color: var(--s-fg);
 }
 
-.sui-sr-only {
+.@{prefix}-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

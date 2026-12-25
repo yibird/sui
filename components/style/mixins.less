@@ -1,11 +1,13 @@
-// Shared Less mixins for sui components (Ant Design 5.x style)
+// Shared Less mixins and prefix variable for sui components (Ant Design 6.x style)
 
-.sui-reset() {
+@prefix: s;
+
+.s-reset() {
   box-sizing: border-box;
-  font-family: var(--sui-font-sans);
-  font-size: var(--sui-font-size);
-  line-height: var(--sui-line-height);
-  color: var(--sui-color-text);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text);
 
   &,
   &::before,
@@ -14,23 +16,25 @@
   }
 }
 
-.sui-focus-ring() {
+.s-focus-ring() {
   &:focus-visible {
-    outline: 3px solid var(--sui-primary-border);
+    outline: 3px solid var(--s-primary-border);
     outline-offset: 1px;
-    transition: outline-offset 0s, outline 0s;
+    transition:
+      outline-offset 0s,
+      outline 0s;
   }
 }
 
-.sui-ellipsis() {
+.s-ellipsis() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sui-scrollbar() {
+.s-scrollbar() {
   scrollbar-width: thin;
-  scrollbar-color: var(--sui-color-fill) transparent;
+  scrollbar-color: var(--s-color-fill) transparent;
 
   @supports not (scrollbar-color: auto) {
     scrollbar-width: auto;
@@ -41,7 +45,7 @@
     }
 
     &::-webkit-scrollbar-thumb {
-      background: var(--sui-color-fill);
+      background: var(--s-color-fill);
       border-radius: 9999px;
     }
 
@@ -51,7 +55,7 @@
   }
 }
 
-.sui-sr-only() {
+.s-sr-only() {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -61,4 +65,16 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.s-visually-hidden() {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }

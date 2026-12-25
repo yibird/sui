@@ -40,11 +40,11 @@ describe("ConfigProvider", () => {
     const wrapper = app.container.querySelector(".my-config-provider") as HTMLElement;
     expect(wrapper).toBeTruthy();
     expect(wrapper.getAttribute("data-theme")).toBe("dark");
-    expect(wrapper.style.getPropertyValue("--sui-primary-light")).toBe("#2563eb");
-    expect(wrapper.style.getPropertyValue("--sui-primary")).toBe(
+    expect(wrapper.style.getPropertyValue("--s-primary-light")).toBe("#2563eb");
+    expect(wrapper.style.getPropertyValue("--s-primary")).toBe(
       generateAntdPalette("#2563eb", true)[5]
     );
-    expect(wrapper.style.getPropertyValue("--sui-radius")).toBe("12px");
+    expect(wrapper.style.getPropertyValue("--s-radius")).toBe("12px");
 
     const btn = app.container.querySelector("button")!;
     expect(btn.classList.contains("my-btn")).toBe(true);
@@ -100,11 +100,11 @@ describe("ConfigProvider", () => {
       </ConfigProvider>
     ));
 
-    const wrapper = app.container.querySelector(".sui-config-provider") as HTMLElement;
+    const wrapper = app.container.querySelector(".s-config-provider") as HTMLElement;
     expect(wrapper.getAttribute("data-theme")).toBe("dark");
     expect(wrapper.getAttribute("data-compact")).toBe("true");
-    expect(wrapper.style.getPropertyValue("--sui-primary-hover")).toBeTruthy();
-    expect(wrapper.style.getPropertyValue("--sui-primary-bg")).toBeTruthy();
+    expect(wrapper.style.getPropertyValue("--s-primary-hover")).toBeTruthy();
+    expect(wrapper.style.getPropertyValue("--s-primary-bg")).toBeTruthy();
     // autoInsertSpace between 2 Chinese characters
     expect(app.container.querySelector("button")?.textContent).toBe("确 定");
     app.dispose();

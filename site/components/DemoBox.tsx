@@ -1,12 +1,28 @@
-import { createSignal } from "solid-js";
-import { Button, message, Segmented } from "@sui";
-import { copyToClipboard, CopyIcon, CheckIcon } from "_utils/index";
+import { createEffect, createSignal, Show } from "solid-js";
+import { Button, message } from "@sui";
+import { CheckIcon, CopyIcon, copyToClipboard } from "_utils/index";
 import { t } from "../state";
 import type { DemoItem } from "../demos/types";
+import { HighlightedCode } from "./CodeBlock";
 
-export function DemoBox(props: { demo: DemoItem }) {
-  const [tab, setTab] = createSignal<"preview" | "code">("preview");
+export interface DemoBoxProps {
+  demo: DemoItem;
+  forceShowCode?: boolean;
+  expandSignalVersion?: number;
+}
+
+export function DemoBox(props: DemoBoxProps) {
+  const [showCode, setShowCode] = createSignal(false);
   const [copied, setCopied] = createSignal(false);
+
+  createEffect(
+    () => props.expandSignalVersion,
+    (ver) => {
+      if (ver && props.forceShowCode !== undefined) {
+        setShowCode(props.forceShowCode);
+      }
+    }
+  );
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(props.demo.code);
@@ -17,45 +33,68 @@ export function DemoBox(props: { demo: DemoItem }) {
     }
   };
 
+  const scrollToDemo = (e: MouseEvent) => {
+    e.preventDefault();
+    const el = document.getElementById(props.demo.id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <section class="site-demo" id={props.demo.id}>
-      <div class="site-demo-head">
-        <div>
-          <h3 class="site-demo-title">{t(props.demo.title.zh, props.demo.title.en)}</h3>
+      <div class="site-demo-frame">
+        <div class="site-demo-canvas">{props.demo.render()}</div>
+
+        <div class="site-demo-meta">
+          <div class="site-demo-title-row">
+            <a class="site-demo-title" href={`#${props.demo.id}`} onClick={scrollToDemo}>
+              {t(props.demo.title.zh, props.demo.title.en)}
+            </a>
+          </div>
           <p class="site-demo-desc">{t(props.demo.description.zh, props.demo.description.en)}</p>
         </div>
-      </div>
 
-      <div class="site-demo-frame">
-        <div class="site-demo-toolbar">
-          <Segmented
-            size="small"
-            value={tab()}
-            onChange={(val) => setTab(val as "preview" | "code")}
-            options={[
-              { label: t("预览", "Preview"), value: "preview" },
-              { label: t("代码", "Code"), value: "code" },
-            ]}
-          />
+        <div class="site-demo-actions">
           <Button
             type="text"
             size="small"
             icon={copied() ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
             onClick={handleCopy}
           >
-            {copied() ? t("已复制", "Copied") : t("复制", "Copy")}
+            {copied() ? t("已复制", "Copied") : t("复制代码", "Copy Code")}
+          </Button>
+          <Button
+            type="text"
+            size="small"
+            aria-expanded={showCode() ? "true" : "false"}
+            icon={
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+            }
+            onClick={() => setShowCode((v) => !v)}
+          >
+            {showCode() ? t("收起代码", "Hide Code") : t("查看代码", "Show Code")}
           </Button>
         </div>
 
-        {tab() === "preview" ? (
-          <div class="site-demo-canvas">{props.demo.render()}</div>
-        ) : (
+        <Show when={showCode()}>
           <div class="site-demo-code">
             <pre>
-              <code>{props.demo.code}</code>
+              <HighlightedCode code={props.demo.code} />
             </pre>
           </div>
-        )}
+        </Show>
       </div>
     </section>
   );

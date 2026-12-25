@@ -1,0 +1,345 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 6 Modal (native <dialog> Top Layer, frosted-glass mask blur, zoom motion)
+.@{prefix}-modal-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  transition-property: display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  transition-behavior: allow-discrete;
+
+  &[open] {
+    display: block;
+    pointer-events: auto;
+  }
+
+  &::backdrop {
+    background: transparent;
+    pointer-events: none;
+  }
+
+  &[open]:where(:not([data-closing])) {
+    .@{prefix}-modal-mask {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    .@{prefix}-modal-mask-blur {
+      backdrop-filter: blur(var(--s-mask-blur, 4px));
+
+      @starting-style {
+        backdrop-filter: blur(0px);
+      }
+    }
+
+    .@{prefix}-modal-container {
+      opacity: 1;
+      transform: scale(1);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+    }
+  }
+}
+
+.@{prefix}-modal-portal,
+.@{prefix}-modal-inline {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+
+  &.@{prefix}-modal-inline {
+    position: absolute;
+    overflow: hidden;
+  }
+
+  &.@{prefix}-modal-open {
+    pointer-events: auto;
+
+    .@{prefix}-modal-mask {
+      opacity: 1;
+      pointer-events: auto;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    .@{prefix}-modal-mask-blur {
+      backdrop-filter: blur(var(--s-mask-blur, 4px));
+
+      @starting-style {
+        backdrop-filter: blur(0px);
+      }
+    }
+
+    .@{prefix}-modal-container {
+      opacity: 1;
+      transform: scale(1);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+    }
+  }
+
+  &.@{prefix}-modal-no-mask {
+    pointer-events: none;
+
+    .@{prefix}-modal-wrapper {
+      pointer-events: none;
+    }
+
+    .@{prefix}-modal-container {
+      pointer-events: auto;
+    }
+  }
+}
+
+.@{prefix}-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--s-color-bg-mask);
+  opacity: 0;
+  pointer-events: auto;
+  transition:
+    opacity 0.24s var(--s-motion-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
+    backdrop-filter 0.24s var(--s-motion-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+
+  .@{prefix}-modal-inline & {
+    position: absolute;
+  }
+}
+
+.@{prefix}-modal-mask-blur {
+  backdrop-filter: blur(0px);
+}
+
+.@{prefix}-modal-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 100px 16px 24px;
+  overflow: auto;
+  .s-scrollbar();
+
+  .@{prefix}-modal-inline & {
+    position: absolute;
+  }
+
+  &-centered {
+    align-items: center;
+    padding-top: 24px;
+  }
+}
+
+.@{prefix}-modal-container {
+  .s-reset();
+  position: relative;
+  width: 520px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+  border: 1px solid var(--s-color-bg-elevated-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
+  box-shadow: var(--s-shadow-secondary);
+  pointer-events: auto;
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: center center;
+  transition:
+    opacity 0.24s var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 0.24s var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  word-wrap: break-word;
+
+  .@{prefix}-modal-rtl & {
+    direction: rtl;
+  }
+}
+
+.@{prefix}-modal-close {
+  .s-focus-ring();
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--s-radius-sm);
+  background: transparent;
+  color: var(--s-color-icon);
+  cursor: pointer;
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition);
+
+  &:hover:not(:disabled) {
+    color: var(--s-color-icon-hover);
+    background: var(--s-color-bg-text-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--s-color-bg-text-active);
+  }
+
+  &-disabled,
+  &:disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
+
+    &:hover {
+      color: var(--s-color-text-disabled);
+      background: transparent;
+    }
+  }
+}
+
+.@{prefix}-modal-header {
+  margin-bottom: 8px;
+  padding-inline-end: 28px;
+  background: transparent;
+  border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+}
+
+.@{prefix}-modal-title {
+  margin: 0;
+  font-size: var(--s-font-size-lg);
+  font-weight: 600;
+  line-height: var(--s-line-height-lg);
+  color: var(--s-color-text);
+  word-wrap: break-word;
+}
+
+.@{prefix}-modal-body {
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text);
+  word-wrap: break-word;
+}
+
+.@{prefix}-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  background: transparent;
+}
+
+// Confirm static / hook dialog layout
+.@{prefix}-modal-confirm {
+  .@{prefix}-modal-container {
+    width: 416px;
+  }
+
+  .@{prefix}-modal-confirm-body-wrapper {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .@{prefix}-modal-confirm-body {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .@{prefix}-modal-confirm-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    line-height: 1;
+    margin-top: 1px;
+  }
+
+  .@{prefix}-modal-confirm-paragraph {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .@{prefix}-modal-confirm-title {
+    display: block;
+    overflow: hidden;
+    font-size: var(--s-font-size-lg);
+    font-weight: 600;
+    line-height: var(--s-line-height-lg);
+    color: var(--s-color-text);
+  }
+
+  .@{prefix}-modal-confirm-content {
+    margin-top: 8px;
+    font-size: var(--s-font-size);
+    line-height: var(--s-line-height);
+    color: var(--s-color-text);
+    word-wrap: break-word;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .@{prefix}-modal-confirm-btns {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  &-info .@{prefix}-modal-confirm-icon {
+    color: var(--s-info);
+  }
+
+  &-success .@{prefix}-modal-confirm-icon {
+    color: var(--s-success);
+  }
+
+  &-error .@{prefix}-modal-confirm-icon {
+    color: var(--s-error);
+  }
+
+  &-warning .@{prefix}-modal-confirm-icon,
+  &-warn .@{prefix}-modal-confirm-icon,
+  &-confirm .@{prefix}-modal-confirm-icon {
+    color: var(--s-warning);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-modal-dialog,
+  .@{prefix}-modal-mask,
+  .@{prefix}-modal-container {
+    transition-duration: 0.01ms !important;
+  }
+}

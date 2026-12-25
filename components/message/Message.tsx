@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { render, type JSX } from "@solidjs/web";
 import {
   AlertTriangleIcon,
@@ -14,7 +14,7 @@ import {
   XCircleIcon,
   type SemanticProps,
 } from "_utils/index";
-import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import "./style/index.less";
 
@@ -28,6 +28,7 @@ export interface MessageArgsProps extends SemanticProps<MessageSlots> {
   type?: MessageType;
   icon?: JSX.Element;
   closable?: boolean;
+  pauseOnHover?: boolean;
   onClose?: () => void;
   onClick?: (e: MouseEvent) => void;
 }
@@ -37,6 +38,7 @@ export interface MessageConfigOptions {
   duration?: number;
   maxCount?: number;
   prefixCls?: string;
+  pauseOnHover?: boolean;
 }
 
 export interface MessageTypeHandle {
@@ -74,27 +76,54 @@ export interface MessageInstance {
   destroy: (key?: string | number) => void;
 }
 
-interface InternalNotice extends MessageArgsProps {
+interface InternalNotice {
   id: string;
-  type: MessageType;
-  duration: number;
-  closing?: boolean;
+  content: () => JSX.Element;
+  type: () => MessageType;
+  duration: () => number;
+  icon: () => JSX.Element | undefined;
+  closable: () => boolean | undefined;
+  pauseOnHover: () => boolean;
+  class: () => string | undefined;
+  style: () => MessageArgsProps["style"];
+  classes: () => MessageArgsProps["classes"];
+  styles: () => MessageArgsProps["styles"];
+  entering: () => boolean;
+  setEntering: (v: boolean) => void;
+  closing: () => boolean;
+  setClosing: (v: boolean) => void;
+  height: () => number;
+  setHeight: (h: number) => void;
+  frozenY: number | null;
+  setData: (
+    args: MessageArgsProps,
+    type: MessageType,
+    duration: number,
+    pauseOnHover: boolean
+  ) => void;
+  onClose?: () => void;
+  onClick?: (e: MouseEvent) => void;
+  remaining: number;
+  startedAt: number;
 }
 
-const DEFAULT_CONFIG: Required<Pick<MessageConfigOptions, "top" | "duration" | "maxCount">> = {
+const DEFAULT_GAP = 16;
+const DEFAULT_ITEM_HEIGHT = 40;
+
+const DEFAULT_CONFIG: Required<Pick<MessageConfigOptions, "top" | "duration" | "pauseOnHover">> & {
+  maxCount?: number;
+} = {
   top: 8,
   duration: 3,
-  maxCount: 6,
+  maxCount: undefined,
+  pauseOnHover: true,
 };
 
 let noticeSeed = 0;
 
 function MessageIcon(props: { type: MessageType; custom?: JSX.Element; prefix: string }) {
   return (
-    <Show
-      when={props.custom === undefined}
-      fallback={props.custom}
-    >
+    <Show when={props.custom === undefined} fallback={props.custom}>
       {props.type === "success" && <CheckCircleIcon size={16} />}
       {props.type === "error" && <XCircleIcon size={16} />}
       {props.type === "warning" && <AlertTriangleIcon size={16} />}
@@ -104,21 +133,56 @@ function MessageIcon(props: { type: MessageType; custom?: JSX.Element; prefix: s
   );
 }
 
-function createMessageController(getOpts: () => {
-  prefixCls: string;
-  top: number;
-  duration: number;
-  maxCount: number;
-  regionLabel: string;
-  closeLabel: string;
-  configClasses?: MessageArgsProps["classes"];
-  configStyles?: MessageArgsProps["styles"];
-}) {
+function createMessageController(
+  getOpts: () => {
+    prefixCls: string;
+    top: number;
+    duration: number;
+    maxCount?: number;
+    pauseOnHover: boolean;
+    regionLabel: string;
+    closeLabel: string;
+    configClasses?: MessageArgsProps["classes"];
+    configStyles?: MessageArgsProps["styles"];
+  }
+) {
   const [notices, setNotices] = createSignal<InternalNotice[]>([]);
+  const [isDecreasing, setIsDecreasing] = createSignal(false);
   const timers = new Map<string, number>();
   const resolvers = new Map<string, () => void>();
   let liveRegionEl: HTMLDivElement | undefined;
   let hostEl: HTMLDivElement | undefined;
+  let lastActiveCount = 0;
+
+  // Track exact vertical positions matching Antdv Next: newest at index 0 (y = 0), 16px gap
+  const layout = createMemo(() => {
+    const list = notices();
+    const active: InternalNotice[] = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (!list[i].closing()) active.push(list[i]);
+    }
+    const yMap = new Map<string, number>();
+    const indexMap = new Map<string, number>();
+    let cursor = 0;
+    for (let idx = 0; idx < active.length; idx++) {
+      const item = active[idx];
+      indexMap.set(item.id, idx);
+      yMap.set(item.id, cursor);
+      const h = item.height() || DEFAULT_ITEM_HEIGHT;
+      cursor += h + DEFAULT_GAP;
+    }
+    const totalHeight = active.length > 0 ? cursor - DEFAULT_GAP : 0;
+    return { yMap, indexMap, totalHeight, activeCount: active.length };
+  });
+
+  createEffect(
+    () => layout().activeCount,
+    (count) => {
+      if (count < lastActiveCount) setIsDecreasing(true);
+      else if (count > lastActiveCount) setIsDecreasing(false);
+      lastActiveCount = count;
+    }
+  );
 
   const clearTimer = (id: string) => {
     const t = timers.get(id);
@@ -131,9 +195,12 @@ function createMessageController(getOpts: () => {
   const removeNotice = (id: string) => {
     clearTimer(id);
     const target = notices().find((n) => n.id === id);
-    if (!target) return;
+    if (!target || target.closing()) return;
 
-    setNotices((prev) => prev.map((n) => (n.id === id ? { ...n, closing: true } : n)));
+    // Freeze closing notice's vertical position so it fades/slides up in place while siblings glide up
+    target.frozenY = layout().yMap.get(id) ?? 0;
+    target.setEntering(false);
+    target.setClosing(true);
     window.setTimeout(() => {
       setNotices((prev) => prev.filter((n) => n.id !== id));
       target.onClose?.();
@@ -142,51 +209,154 @@ function createMessageController(getOpts: () => {
         resolve();
         resolvers.delete(id);
       }
-    }, 180);
+    }, 200);
   };
 
-  const scheduleTimer = (id: string, durationSec: number) => {
-    clearTimer(id);
-    if (durationSec > 0) {
+  const scheduleTimer = (notice: InternalNotice, ms?: number) => {
+    clearTimer(notice.id);
+    const dur = ms ?? notice.duration() * 1000;
+    if (dur > 0) {
+      notice.remaining = dur;
+      notice.startedAt = Date.now();
       timers.set(
-        id,
-        window.setTimeout(() => removeNotice(id), durationSec * 1000)
+        notice.id,
+        window.setTimeout(() => removeNotice(notice.id), dur)
       );
+    }
+  };
+
+  const pauseTimer = (notice: InternalNotice) => {
+    if (timers.has(notice.id)) {
+      const elapsed = Date.now() - notice.startedAt;
+      notice.remaining = Math.max(200, notice.remaining - elapsed);
+      clearTimer(notice.id);
+    }
+  };
+
+  const resumeTimer = (notice: InternalNotice) => {
+    if (notice.duration() > 0 && !notice.closing()) {
+      scheduleTimer(notice, notice.remaining);
+    }
+  };
+
+  const promotePopover = () => {
+    if (!isBrowser || !hostEl || !supportsPopover()) return;
+    try {
+      hostEl.setAttribute("popover", "manual");
+      if (typeof hostEl.showPopover === "function" && !hostEl.matches(":popover-open")) {
+        hostEl.showPopover();
+      }
+    } catch {
+      // Fallback: positioned via CSS fixed
     }
   };
 
   const open = (args: MessageArgsProps): MessageTypeHandle => {
     const opts = getOpts();
-    const id = args.key !== undefined ? String(args.key) : `sui-msg-${++noticeSeed}`;
+    const id = args.key !== undefined ? String(args.key) : `s-msg-${++noticeSeed}`;
     const type: MessageType = args.type ?? "info";
     const duration =
-      args.duration !== undefined
-        ? args.duration
-        : type === "loading"
-          ? 0
-          : opts.duration;
+      args.duration !== undefined ? args.duration : type === "loading" ? 0 : opts.duration;
+    const pauseOnHover = args.pauseOnHover ?? opts.pauseOnHover;
 
     const promise = new Promise<void>((resolve) => {
       resolvers.set(id, resolve);
     });
 
-    setNotices((prev) => {
-      const idx = prev.findIndex((n) => n.id === id);
-      const nextNotice: InternalNotice = { ...args, id, type, duration, closing: false };
-      if (idx !== -1) {
-        const copy = [...prev];
-        copy[idx] = nextNotice;
-        return copy;
-      }
-      const next = [...prev, nextNotice];
-      if (next.length > opts.maxCount) {
-        const dropped = next.shift();
-        if (dropped) clearTimer(dropped.id);
-      }
-      return next;
-    });
+    const existing = notices().find((n) => n.id === id);
+    if (existing) {
+      existing.frozenY = null;
+      existing.setClosing(false);
+      existing.setEntering(false);
+      existing.setData(args, type, duration, pauseOnHover);
+      existing.onClose = args.onClose;
+      existing.onClick = args.onClick;
+      scheduleTimer(existing, duration * 1000);
+      promotePopover();
+    } else {
+      const [content, setContent] = createSignal<JSX.Element>(args.content);
+      const [noticeType, setNoticeType] = createSignal<MessageType>(type);
+      const [noticeDur, setNoticeDur] = createSignal<number>(duration);
+      const [icon, setIcon] = createSignal<JSX.Element | undefined>(args.icon);
+      const [closable, setClosable] = createSignal<boolean | undefined>(args.closable);
+      const [noticePauseOnHover, setNoticePauseOnHover] = createSignal<boolean>(pauseOnHover);
+      const [cls, setCls] = createSignal<string | undefined>(args.class);
+      const [sty, setSty] = createSignal<MessageArgsProps["style"]>(args.style);
+      const [classes, setClasses] = createSignal<MessageArgsProps["classes"]>(args.classes);
+      const [styles, setStyles] = createSignal<MessageArgsProps["styles"]>(args.styles);
+      const [entering, setEntering] = createSignal(true);
+      const [closing, setClosing] = createSignal(false);
+      const [height, setHeight] = createSignal(DEFAULT_ITEM_HEIGHT);
 
-    scheduleTimer(id, duration);
+      const nextNotice: InternalNotice = {
+        id,
+        content,
+        type: noticeType,
+        duration: noticeDur,
+        icon,
+        closable,
+        pauseOnHover: noticePauseOnHover,
+        class: cls,
+        style: sty,
+        classes,
+        styles,
+        entering,
+        setEntering,
+        closing,
+        setClosing,
+        height,
+        setHeight,
+        frozenY: null,
+        setData: (a, t, d, p) => {
+          setContent(() => a.content);
+          setNoticeType(t);
+          setNoticeDur(d);
+          setIcon(() => a.icon);
+          setClosable(a.closable);
+          setNoticePauseOnHover(p);
+          setCls(a.class);
+          setSty(a.style);
+          setClasses(a.classes);
+          setStyles(a.styles);
+        },
+        onClose: args.onClose,
+        onClick: args.onClick,
+        remaining: duration * 1000,
+        startedAt: Date.now(),
+      };
+
+      setNotices((prev) => {
+        const next = [...prev, nextNotice];
+        const max = opts.maxCount;
+        if (max !== undefined && max > 0) {
+          let activeCount = 0;
+          for (const n of next) {
+            if (!n.closing()) activeCount++;
+          }
+          while (activeCount > max) {
+            const oldestIdx = next.findIndex((n) => !n.closing());
+            if (oldestIdx < 0) break;
+            const [dropped] = next.splice(oldestIdx, 1);
+            clearTimer(dropped.id);
+            activeCount--;
+          }
+        }
+        return next;
+      });
+
+      if (isBrowser) {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            if (!nextNotice.closing()) nextNotice.setEntering(false);
+          });
+        });
+      } else {
+        setEntering(false);
+      }
+
+      scheduleTimer(nextNotice, duration * 1000);
+      promotePopover();
+    }
 
     if (typeof args.content === "string") {
       announceToScreenReader(args.content, type === "error" ? "high" : "normal", liveRegionEl);
@@ -249,85 +419,151 @@ function createMessageController(getOpts: () => {
     }
   );
 
+  const srCls = () => {
+    const p = getOpts().prefixCls;
+    const idx = p.lastIndexOf("-");
+    return idx > 0 ? `${p.slice(0, idx)}-sr-only` : "s-sr-only";
+  };
+
   const Holder = () => {
     const opts = () => getOpts();
     return (
       <>
-        <p class="sui-sr-only">{opts().regionLabel}</p>
-        <div ref={liveRegionEl} class="sui-sr-only" aria-live="polite" aria-atomic="true" />
+        <p class={srCls()}>{opts().regionLabel}</p>
+        <div ref={liveRegionEl} class={srCls()} aria-live="polite" aria-atomic="true" />
         <div
           ref={hostEl}
           role="region"
           aria-label={opts().regionLabel}
-          class={`${opts().prefixCls}-container`}
-          style={{ top: `${opts().top}px` }}
+          class={cx(`${opts().prefixCls}-container`, `${opts().prefixCls}-list`)}
+          style={
+            {
+              "--s-message-top": `${opts().top}px`,
+            } as JSX.CSSProperties
+          }
         >
-          <For each={notices()}>
-            {(item) => {
-              const prefix = () => opts().prefixCls;
-              return (
-                <div
-                  class={cx(
-                    prefix(),
-                    `${prefix()}-${item.type}`,
-                    item.closing && `${prefix()}-closing`,
-                    opts().configClasses?.root,
-                    item.class,
-                    item.classes?.root
-                  )}
-                  style={mergeStyle(opts().configStyles?.root, item.style, item.styles?.root)}
-                  onMouseEnter={() => clearTimer(item.id)}
-                  onMouseLeave={() => scheduleTimer(item.id, item.duration)}
-                  onFocusIn={() => clearTimer(item.id)}
-                  onFocusOut={() => scheduleTimer(item.id, item.duration)}
-                  onClick={(e) => item.onClick?.(e)}
-                >
-                  <div
-                    class={cx(
-                      `${prefix()}-content`,
-                      opts().configClasses?.content,
-                      item.classes?.content
-                    )}
-                    style={mergeStyle(opts().configStyles?.content, item.styles?.content)}
-                  >
-                    <span
-                      class={cx(
-                        `${prefix()}-icon`,
-                        opts().configClasses?.icon,
-                        item.classes?.icon
-                      )}
-                      style={mergeStyle(opts().configStyles?.icon, item.styles?.icon)}
-                    >
-                      <MessageIcon type={item.type} custom={item.icon} prefix={prefix()} />
-                    </span>
-                    <span
-                      class={cx(
-                        `${prefix()}-text`,
-                        opts().configClasses?.text,
-                        item.classes?.text
-                      )}
-                      style={mergeStyle(opts().configStyles?.text, item.styles?.text)}
-                    >
-                      {item.content}
-                    </span>
-                    <Show when={item.closable}>
-                      <button
-                        type="button"
-                        class={`${prefix()}-close`}
-                        aria-label={opts().closeLabel}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeNotice(item.id);
-                        }}
-                      >
-                        <CloseIcon size={13} />
-                      </button>
-                    </Show>
-                  </div>
-                </div>
-              );
+          <div
+            class={cx(
+              `${opts().prefixCls}-list-content`,
+              isDecreasing() && `${opts().prefixCls}-list-content-decrease`
+            )}
+            style={{
+              height: `${layout().totalHeight}px`,
             }}
-          </For>
+          >
+            <For each={notices()}>
+              {(item) => {
+                const prefix = () => opts().prefixCls;
+                const noticeIndex = () => layout().indexMap.get(item.id);
+                const noticeY = () =>
+                  item.closing() ? (item.frozenY ?? 0) : (layout().yMap.get(item.id) ?? 0);
+
+                let wrapEl: HTMLDivElement | undefined;
+                const measure = () => {
+                  if (!wrapEl) return;
+                  const h = wrapEl.offsetHeight;
+                  if (h > 0 && h !== item.height()) {
+                    item.setHeight(h);
+                  }
+                };
+
+                onSettled(() => {
+                  measure();
+                  if (!isBrowser || !wrapEl || typeof ResizeObserver === "undefined") return;
+                  const ro = new ResizeObserver(measure);
+                  ro.observe(wrapEl);
+                  return () => ro.disconnect();
+                });
+
+                return (
+                  <div
+                    ref={wrapEl}
+                    role="alert"
+                    data-notification-index={noticeIndex()}
+                    data-entering={item.entering() ? "" : undefined}
+                    class={cx(
+                      `${prefix()}-notice-wrap`,
+                      item.closing() && `${prefix()}-notice-wrap-closing`
+                    )}
+                    style={
+                      {
+                        "--s-msg-index": noticeIndex() ?? 0,
+                        "--s-msg-y": `${noticeY()}px`,
+                      } as JSX.CSSProperties
+                    }
+                  >
+                    <div
+                      class={cx(
+                        prefix(),
+                        `${prefix()}-${item.type()}`,
+                        item.closing() && `${prefix()}-closing`,
+                        opts().configClasses?.root,
+                        item.class(),
+                        item.classes()?.root
+                      )}
+                      style={mergeStyle(
+                        opts().configStyles?.root,
+                        item.style(),
+                        item.styles()?.root
+                      )}
+                      onMouseEnter={() => {
+                        if (item.pauseOnHover()) pauseTimer(item);
+                      }}
+                      onMouseLeave={() => {
+                        if (item.pauseOnHover()) resumeTimer(item);
+                      }}
+                      onFocusIn={() => pauseTimer(item)}
+                      onFocusOut={() => resumeTimer(item)}
+                      onClick={(e) => item.onClick?.(e)}
+                    >
+                      <div
+                        class={cx(
+                          `${prefix()}-content`,
+                          opts().configClasses?.content,
+                          item.classes()?.content
+                        )}
+                        style={mergeStyle(opts().configStyles?.content, item.styles()?.content)}
+                      >
+                        <span
+                          class={cx(
+                            `${prefix()}-icon`,
+                            opts().configClasses?.icon,
+                            item.classes()?.icon
+                          )}
+                          style={mergeStyle(opts().configStyles?.icon, item.styles()?.icon)}
+                        >
+                          <MessageIcon type={item.type()} custom={item.icon()} prefix={prefix()} />
+                        </span>
+                        <span
+                          class={cx(
+                            `${prefix()}-text`,
+                            opts().configClasses?.text,
+                            item.classes()?.text
+                          )}
+                          style={mergeStyle(opts().configStyles?.text, item.styles()?.text)}
+                        >
+                          {item.content()}
+                        </span>
+                        <Show when={item.closable()}>
+                          <button
+                            type="button"
+                            class={`${prefix()}-close`}
+                            aria-label={opts().closeLabel}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeNotice(item.id);
+                            }}
+                          >
+                            <CloseIcon size={13} />
+                          </button>
+                        </Show>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }}
+            </For>
+          </div>
         </div>
       </>
     );
@@ -346,21 +582,37 @@ function createMessageController(getOpts: () => {
   return [api, Holder] as const;
 }
 
-export function useMessage(): readonly [MessageInstance, JSX.Element] {
-  const config = useConfig();
-  const cfgPart = useComponentConfig("message");
-  const locale = useLocale("Message");
+export function useMessage(
+  options?: MessageConfigOptions
+): readonly [MessageInstance, JSX.Element] {
+  const outerConfig = useConfig();
+  const outerLocale = useLocale("Message");
 
-  const [api, Holder] = createMessageController(() => ({
-    prefixCls: config().getPrefixCls("message"),
-    top: staticConfig.top ?? DEFAULT_CONFIG.top,
-    duration: staticConfig.duration ?? DEFAULT_CONFIG.duration,
-    maxCount: staticConfig.maxCount ?? DEFAULT_CONFIG.maxCount,
-    regionLabel: locale().regionLabel,
-    closeLabel: locale().close,
-    configClasses: cfgPart()?.classes,
-    configStyles: cfgPart()?.styles,
-  }));
+  const buildOpts = (cfg: ReturnType<typeof outerConfig>, loc: ReturnType<typeof outerLocale>) => {
+    const cfgPart = cfg.components.message;
+    return {
+      prefixCls: cfg.getPrefixCls("message", options?.prefixCls),
+      top: options?.top ?? staticConfig.top ?? DEFAULT_CONFIG.top,
+      duration: options?.duration ?? staticConfig.duration ?? DEFAULT_CONFIG.duration,
+      maxCount: options?.maxCount ?? staticConfig.maxCount ?? DEFAULT_CONFIG.maxCount,
+      pauseOnHover:
+        options?.pauseOnHover ?? staticConfig.pauseOnHover ?? DEFAULT_CONFIG.pauseOnHover,
+      regionLabel: loc.regionLabel,
+      closeLabel: loc.close,
+      configClasses: cfgPart?.classes,
+      configStyles: cfgPart?.styles,
+    };
+  };
+
+  let readOpts = () => buildOpts(outerConfig(), outerLocale());
+  const [api, InnerHolder] = createMessageController(() => readOpts());
+
+  const Holder = (): JSX.Element => {
+    const innerConfig = useConfig();
+    const innerLocale = useLocale("Message");
+    readOpts = () => buildOpts(innerConfig(), innerLocale());
+    return <InnerHolder />;
+  };
 
   return [api, <Holder />] as const;
 }
@@ -388,15 +640,16 @@ function ensureStaticApi(): MessageInstance {
     };
   }
   staticMountEl = document.createElement("div");
-  staticMountEl.setAttribute("data-sui-message-root", "");
+  staticMountEl.setAttribute("data-s-message-root", "");
   document.body.appendChild(staticMountEl);
   let createdApi!: MessageInstance;
   render(() => {
     const [api, Holder] = createMessageController(() => ({
-      prefixCls: staticConfig.prefixCls ?? "sui-message",
+      prefixCls: staticConfig.prefixCls ?? "s-message",
       top: staticConfig.top ?? DEFAULT_CONFIG.top,
       duration: staticConfig.duration ?? DEFAULT_CONFIG.duration,
       maxCount: staticConfig.maxCount ?? DEFAULT_CONFIG.maxCount,
+      pauseOnHover: staticConfig.pauseOnHover ?? DEFAULT_CONFIG.pauseOnHover,
       regionLabel: "Notifications",
       closeLabel: "Dismiss notification",
     }));

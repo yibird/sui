@@ -1,7 +1,8 @@
-import { createEffect, createMemo, useContext, type ParentProps } from "solid-js";
+import { createEffect, createMemo, untrack, useContext, type ParentProps } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   cx,
+  ensureRuntimePrefixStyles,
   generateThemeCssVars,
   isBrowser,
   mergeStyle,
@@ -75,6 +76,52 @@ function mergeComponentConfigs(
     "message",
     "spin",
     "watermark",
+    "tooltip",
+    "popover",
+    "typography",
+    "skeleton",
+    "image",
+    "tour",
+    "masonry",
+    "anchor",
+    "menu",
+    "dropdown",
+    "pagination",
+    "form",
+    "input",
+    "inputNumber",
+    "checkbox",
+    "radio",
+    "switch",
+    "slider",
+    "rate",
+    "mentions",
+    "select",
+    "autoComplete",
+    "tree",
+    "treeSelect",
+    "cascader",
+    "timePicker",
+    "datePicker",
+    "calendar",
+    "colorPicker",
+    "transfer",
+    "upload",
+    "table",
+    "tabs",
+    "carousel",
+    "timeline",
+    "listy",
+    "qrCode",
+    "statistic",
+    "borderBeam",
+    "modal",
+    "notification",
+    "popconfirm",
+    "progress",
+    "result",
+    "affix",
+    "app",
   ];
   const merged: ComponentConfigMap = { ...parent };
   for (const key of keys) {
@@ -151,6 +198,14 @@ function ConfigProviderInner(props: ConfigProviderProps) {
   });
 
   const cssVars = createMemo(() => generateThemeCssVars(mergedTheme()?.token, isDark()));
+  const motionAttr = createMemo(() => (mergedTheme()?.token?.motion === false ? "off" : undefined));
+
+  createEffect(
+    () => config().prefixCls,
+    (prefix) => {
+      ensureRuntimePrefixStyles(prefix, defaultPrefixCls);
+    }
+  );
   const explicitThemeAttr = createMemo(() => {
     const mode = algos().mode;
     if (mode === "light" || mode === "dark") return mode;
@@ -164,14 +219,16 @@ function ConfigProviderInner(props: ConfigProviderProps) {
       global: Boolean(props.global),
       mode: algos().mode,
       compact: algos().isCompact,
+      motion: motionAttr(),
       vars: cssVars(),
       direction: props.direction,
     }),
-    ({ global, mode, compact, vars, direction }) => {
+    ({ global, mode, compact, motion, vars, direction }) => {
       if (!isBrowser || !global) return;
       const root = document.documentElement;
       const prevTheme = root.getAttribute("data-theme");
       const prevCompact = root.getAttribute("data-compact");
+      const prevMotion = root.getAttribute("data-motion");
       const prevDir = root.getAttribute("dir");
       const appliedKeys: string[] = [];
 
@@ -185,6 +242,12 @@ function ConfigProviderInner(props: ConfigProviderProps) {
         root.setAttribute("data-compact", "true");
       } else {
         root.removeAttribute("data-compact");
+      }
+
+      if (motion === "off") {
+        root.setAttribute("data-motion", "off");
+      } else {
+        root.removeAttribute("data-motion");
       }
 
       if (direction) {
@@ -204,6 +267,8 @@ function ConfigProviderInner(props: ConfigProviderProps) {
         else root.removeAttribute("data-theme");
         if (prevCompact !== null) root.setAttribute("data-compact", prevCompact);
         else root.removeAttribute("data-compact");
+        if (prevMotion !== null) root.setAttribute("data-motion", prevMotion);
+        else root.removeAttribute("data-motion");
         if (prevDir !== null) root.setAttribute("dir", prevDir);
         else root.removeAttribute("dir");
       };
@@ -215,15 +280,23 @@ function ConfigProviderInner(props: ConfigProviderProps) {
       !props.global &&
       Boolean(
         props.class ||
-          props.style ||
-          props.direction ||
-          explicitThemeAttr() ||
-          compactAttr() ||
-          Object.keys(cssVars()).length > 0
+        props.style ||
+        props.direction ||
+        explicitThemeAttr() ||
+        compactAttr() ||
+        motionAttr() ||
+        Object.keys(cssVars()).length > 0
       )
   );
 
   const wrapperStyle = createMemo(() => mergeStyle(cssVars() as JSX.CSSProperties, props.style));
+
+  if (isBrowser) {
+    const initialPrefix = untrack(() => props.prefixCls ?? parent().prefixCls ?? defaultPrefixCls);
+    if (initialPrefix && initialPrefix !== defaultPrefixCls) {
+      ensureRuntimePrefixStyles(initialPrefix, defaultPrefixCls);
+    }
+  }
 
   return (
     <ConfigContext value={config}>
@@ -233,6 +306,7 @@ function ConfigProviderInner(props: ConfigProviderProps) {
           style={wrapperStyle()}
           data-theme={explicitThemeAttr()}
           data-compact={compactAttr()}
+          data-motion={motionAttr()}
           dir={props.direction}
         >
           {props.children}

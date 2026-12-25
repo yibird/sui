@@ -42,11 +42,14 @@ export function HomePage() {
   return (
     <div class="site-home">
       <section class="site-hero">
-        <Tag color="blue" bordered={false}>
+        <Tag color="primary" bordered={false}>
           SolidJS 2.0 + Ant Design 5.x Style
         </Tag>
         <h1 class="site-hero-title">
-          {t("为 SolidJS 2.0 打造的 Ant Design 风格组件库", "Ant Design 5 aesthetics for SolidJS 2.0.")}
+          {t(
+            "为 SolidJS 2.0 打造的 Ant Design 风格组件库",
+            "Ant Design 5 aesthetics for SolidJS 2.0."
+          )}
         </h1>
         <p class="site-hero-desc">
           {t(
@@ -63,10 +66,7 @@ export function HomePage() {
           >
             {t("开始使用", "Get Started")}
           </Button>
-          <Button
-            size="large"
-            onClick={() => navigate({ kind: "component", name: "button" })}
-          >
+          <Button size="large" onClick={() => navigate({ kind: "component", name: "button" })}>
             {t("浏览组件", "Browse Components")}
           </Button>
         </Space>
@@ -93,16 +93,25 @@ export function HomePage() {
               current={step()}
               onChange={setStep}
               items={[
-                { title: t("令牌校准", "Design Tokens"), description: t("Antd 5 HSV 色板与算法", "Antd 5 HSV palette & algorithms") },
-                { title: t("组件构建", "Component Build"), description: t("23 个按需加载入口", "23 tree-shakeable entries") },
-                { title: t("线上发布", "Production Ship"), description: t("自动化测试验证", "Verified with Vitest") },
+                {
+                  title: t("令牌校准", "Design Tokens"),
+                  description: t("Antd 5 HSV 色板与算法", "Antd 5 HSV palette & algorithms"),
+                },
+                {
+                  title: t("组件构建", "Component Build"),
+                  description: t("55 个按需加载入口", "55 tree-shakeable entries"),
+                },
+                {
+                  title: t("线上发布", "Production Ship"),
+                  description: t("自动化测试验证", "Verified with Vitest"),
+                },
               ]}
             />
           </Card>
         </div>
 
         <div class="site-bento-span-8">
-          <Badge.Ribbon text={t("Antd 5 风格", "Antd 5")} color="blue">
+          <Badge.Ribbon text={t("Antd 5 风格", "Antd 5")}>
             <Card
               title={t("工作区概览", "Workspace Snapshot")}
               styles={{ root: { height: "100%" } }}
@@ -163,7 +172,10 @@ export function HomePage() {
         </div>
 
         <div class="site-bento-span-6">
-          <Card title={t("快速交互面板", "Interactive Controls")} styles={{ root: { height: "100%" } }}>
+          <Card
+            title={t("快速交互面板", "Interactive Controls")}
+            styles={{ root: { height: "100%" } }}
+          >
             <Flex vertical gap="middle">
               <Space wrap size="small">
                 <Button
@@ -173,9 +185,7 @@ export function HomePage() {
                 >
                   {t("确定", "Confirm")}
                 </Button>
-                <Button onClick={() => setDrawerOpen(true)}>
-                  {t("抽屉", "Open Drawer")}
-                </Button>
+                <Button onClick={() => setDrawerOpen(true)}>{t("抽屉", "Open Drawer")}</Button>
                 <Badge count={5}>
                   <Button icon={<BellIcon size={14} />}>{t("通知", "Alerts")}</Button>
                 </Badge>
@@ -220,7 +230,10 @@ export function HomePage() {
 
         <div class="site-bento-span-6">
           <Watermark content={["sui Design", "Antd 5 Style"]}>
-            <Card title={t("水印与空状态", "Watermark & Empty")} styles={{ root: { height: "100%" } }}>
+            <Card
+              title={t("水印与空状态", "Watermark & Empty")}
+              styles={{ root: { height: "100%" } }}
+            >
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}>
                 <Button type="primary" size="small" onClick={() => navigate({ kind: "themes" })}>
                   {t("前往主题定制器", "Open Theme Customizer")}

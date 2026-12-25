@@ -1,13 +1,6 @@
 import { For } from "solid-js";
 import { THEME_PRESETS } from "_utils/index";
-import {
-  GlobeIcon,
-  MenuIcon,
-  MonitorIcon,
-  MoonIcon,
-  SearchIcon,
-  SunIcon,
-} from "_utils/icons";
+import { GlobeIcon, MenuIcon, MonitorIcon, MoonIcon, SearchIcon, SunIcon } from "_utils/icons";
 import {
   lang,
   navigate,
@@ -55,12 +48,18 @@ export function SiteHeader() {
             <MenuIcon size={17} />
           </button>
 
-          <button
-            type="button"
-            class="site-brand"
-            onClick={() => navigate({ kind: "home" })}
-          >
-            <span class="site-brand-mark">s</span>
+          <button type="button" class="site-brand" onClick={() => navigate({ kind: "home" })}>
+            <svg class="site-brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M11 10L21 22"
+                stroke="#ffffff"
+                stroke-opacity="0.72"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <rect x="8.5" y="7.5" width="15" height="5" rx="2.5" fill="#ffffff" />
+              <rect x="8.5" y="19.5" width="15" height="5" rx="2.5" fill="#ffffff" />
+            </svg>
             <span>sui</span>
           </button>
 
@@ -93,6 +92,7 @@ export function SiteHeader() {
           <button
             type="button"
             class="site-search-trigger"
+            aria-label={t("搜索组件", "Search docs")}
             onClick={() => setSearchOpen(true)}
           >
             <div style={{ display: "inline-flex", "align-items": "center", gap: "6px" }}>

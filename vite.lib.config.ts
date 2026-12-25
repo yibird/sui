@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin } from "vite-plus";
 import solid from "@solidjs/vite-plugin";
 import path from "node:path";
 import fs from "node:fs";
@@ -7,7 +7,9 @@ const root = import.meta.dirname;
 const componentsDir = path.resolve(root, "components");
 const componentDirs = fs
   .readdirSync(componentsDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && d.name !== "style" && d.name !== "locale")
+  .filter(
+    (d) => d.isDirectory() && d.name !== "style" && d.name !== "locale" && !d.name.startsWith("_")
+  )
   .filter((d) => fs.existsSync(path.join(componentsDir, d.name, "index.ts")))
   .map((d) => d.name);
 
@@ -16,8 +18,8 @@ const entries: Record<string, string> = {
   "components/locale/index": path.resolve(componentsDir, "locale/index.ts"),
   "components/locale/zh_CN": path.resolve(componentsDir, "locale/zh_CN.ts"),
   "components/locale/en_US": path.resolve(componentsDir, "locale/en_US.ts"),
-  "_utils/index": path.resolve(root, "_utils/index.ts"),
-  "_hooks/index": path.resolve(root, "_hooks/index.ts"),
+  "components/_utils/index": path.resolve(componentsDir, "_utils/index.ts"),
+  "components/_hooks/index": path.resolve(componentsDir, "_hooks/index.ts"),
 };
 
 for (const name of componentDirs) {
@@ -72,8 +74,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@sui": componentsDir,
-      _utils: path.resolve(root, "_utils"),
-      _hooks: path.resolve(root, "_hooks"),
+      _utils: path.resolve(componentsDir, "_utils"),
+      _hooks: path.resolve(componentsDir, "_hooks"),
     },
   },
   css: {

@@ -16,11 +16,19 @@
     "paths": {
       "@sui/*": ["./components/*"],
       "@sui": ["./components/index.ts"],
-      "_utils/*": ["./_utils/*"],
-      "_utils": ["./_utils/index.ts"],
-      "_hooks/*": ["./_hooks/*"],
-      "_hooks": ["./_hooks/index.ts"]
+      "_utils/*": ["./components/_utils/*"],
+      "_utils": ["./components/_utils/index.ts"],
+      "_hooks/*": ["./components/_hooks/*"],
+      "_hooks": ["./components/_hooks/index.ts"]
     }
   },
-  "include": ["env.d.ts", "components", "_utils", "_hooks", "site", "tests", "vite.config.ts", "vite.lib.config.ts", "vitest.config.ts"]
+  "include": [
+    "env.d.ts",
+    "components",
+    "site",
+    "tests",
+    "vite.config.ts",
+    "vite.lib.config.ts",
+    "vitest.config.ts"
+  ]
 }

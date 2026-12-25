@@ -6,6 +6,7 @@ import type { ComponentDoc } from "../demos/types";
 
 export function CommandSearch(props: { docs: ComponentDoc[] }) {
   const [query, setQuery] = createSignal("");
+  const [activeIndex, setActiveIndex] = createSignal(0);
   let dialogRef: HTMLDialogElement | undefined;
   let inputRef: HTMLInputElement | undefined;
 
@@ -26,6 +27,7 @@ export function CommandSearch(props: { docs: ComponentDoc[] }) {
       if (!dialogRef) return;
       if (open) {
         setQuery("");
+        setActiveIndex(0);
         if (!dialogRef.open && typeof dialogRef.showModal === "function") {
           dialogRef.showModal();
         }
@@ -84,7 +86,28 @@ export function CommandSearch(props: { docs: ComponentDoc[] }) {
           type="text"
           value={query()}
           placeholder={t("输入组件名或关键词...", "Type a component or keyword...")}
-          onInput={(e) => setQuery(e.currentTarget.value)}
+          onInput={(e) => {
+            setQuery(e.currentTarget.value);
+            setActiveIndex(0);
+          }}
+          onKeyDown={(e) => {
+            const list = entries();
+            if (list.length === 0) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActiveIndex((idx) => (idx + 1) % list.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActiveIndex((idx) => (idx - 1 + list.length) % list.length);
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              const chosen = list[Math.min(activeIndex(), list.length - 1)];
+              if (chosen) {
+                chosen.action();
+                setSearchOpen(false);
+              }
+            }
+          }}
         />
         <button
           type="button"
@@ -99,15 +122,16 @@ export function CommandSearch(props: { docs: ComponentDoc[] }) {
         <For
           each={entries()}
           fallback={
-            <div style={{ padding: "24px", "text-align": "center", color: "var(--sui-fg-muted)" }}>
+            <div style={{ padding: "24px", "text-align": "center", color: "var(--s-fg-muted)" }}>
               {t("未找到匹配项", "No results found")}
             </div>
           }
         >
-          {(entry) => (
+          {(entry, idx) => (
             <button
               type="button"
-              class="site-search-item"
+              class={{ "site-search-item": true, active: idx() === activeIndex() }}
+              onMouseEnter={() => setActiveIndex(idx())}
               onClick={() => {
                 entry.action();
                 setSearchOpen(false);
@@ -117,7 +141,7 @@ export function CommandSearch(props: { docs: ComponentDoc[] }) {
               <span
                 style={{
                   "font-size": "12px",
-                  color: "var(--sui-fg-muted)",
+                  color: "var(--s-fg-muted)",
                   "max-width": "260px",
                   overflow: "hidden",
                   "text-overflow": "ellipsis",

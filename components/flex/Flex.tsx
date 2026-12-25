@@ -7,9 +7,15 @@ import "./style/index.less";
 
 export type FlexSlots = "root";
 
-export interface FlexProps extends ParentProps, SemanticProps<FlexSlots> {
+export interface FlexProps
+  extends
+    ParentProps,
+    SemanticProps<FlexSlots>,
+    Omit<JSX.HTMLAttributes<HTMLElement>, "style" | "class" | "children"> {
   prefixCls?: string;
   vertical?: boolean;
+  /** Ant Design v6 orientation alias */
+  orientation?: "horizontal" | "vertical";
   wrap?: boolean | "wrap" | "nowrap" | "wrap-reverse";
   justify?: JSX.CSSProperties["justify-content"];
   align?: JSX.CSSProperties["align-items"];
@@ -21,6 +27,7 @@ export interface FlexProps extends ParentProps, SemanticProps<FlexSlots> {
 const GAP_MAP: Record<SizeType, string> = {
   small: "8px",
   middle: "16px",
+  medium: "16px",
   large: "24px",
 };
 
@@ -51,10 +58,13 @@ export function Flex(props: FlexProps) {
     return s;
   });
 
+  const isVertical = () => props.vertical ?? props.orientation === "vertical";
+
   const rest = omit(
     props,
     "prefixCls",
     "vertical",
+    "orientation",
     "wrap",
     "justify",
     "align",
@@ -74,7 +84,7 @@ export function Flex(props: FlexProps) {
       class={semantic.cls(
         "root",
         prefix(),
-        props.vertical && `${prefix()}-vertical`,
+        isVertical() && `${prefix()}-vertical`,
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
       style={semantic.sty("root", computedStyle())}

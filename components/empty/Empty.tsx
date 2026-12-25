@@ -17,10 +17,11 @@ export interface EmptyProps extends ParentProps, SemanticProps<EmptySlots> {
   image?: JSX.Element;
   imageStyle?: JSX.CSSProperties;
   description?: JSX.Element | false | null;
+  rootClass?: string;
 }
 
-const PRESENTED_IMAGE_DEFAULT = Symbol("sui-empty-default");
-const PRESENTED_IMAGE_SIMPLE = Symbol("sui-empty-simple");
+const PRESENTED_IMAGE_DEFAULT = Symbol("s-empty-default");
+const PRESENTED_IMAGE_SIMPLE = Symbol("s-empty-simple");
 
 function EmptyBase(props: EmptyProps) {
   const config = useConfig();
@@ -30,8 +31,10 @@ function EmptyBase(props: EmptyProps) {
   const prefix = () => config().getPrefixCls("empty", props.prefixCls);
 
   const isSimple = () => (props.image as unknown) === PRESENTED_IMAGE_SIMPLE;
-  const desc = () =>
-    props.description === undefined ? locale().description : props.description;
+  const desc = () => (props.description === undefined ? locale().description : props.description);
+  const hasDescription = () => desc() !== false && desc() !== null;
+  const hasFooter = () =>
+    props.children !== undefined && props.children !== null && props.children !== false;
 
   const renderImage = () => {
     const img = props.image as unknown;
@@ -49,7 +52,13 @@ function EmptyBase(props: EmptyProps) {
 
   return (
     <div
-      class={semantic.cls("root", prefix(), isSimple() && `${prefix()}-simple`)}
+      class={semantic.cls(
+        "root",
+        prefix(),
+        isSimple() && `${prefix()}-simple`,
+        !hasDescription() && !hasFooter() && `${prefix()}-image-only`,
+        props.rootClass
+      )}
       style={semantic.sty("root")}
     >
       <div
@@ -58,7 +67,7 @@ function EmptyBase(props: EmptyProps) {
       >
         {renderImage()}
       </div>
-      <Show when={desc() !== false && desc() !== null}>
+      <Show when={hasDescription()}>
         <p
           class={semantic.cls("description", `${prefix()}-description`)}
           style={semantic.sty("description")}
@@ -66,11 +75,8 @@ function EmptyBase(props: EmptyProps) {
           {desc()}
         </p>
       </Show>
-      <Show when={props.children !== undefined}>
-        <div
-          class={semantic.cls("footer", `${prefix()}-footer`)}
-          style={semantic.sty("footer")}
-        >
+      <Show when={hasFooter()}>
+        <div class={semantic.cls("footer", `${prefix()}-footer`)} style={semantic.sty("footer")}>
           {props.children}
         </div>
       </Show>

@@ -1,25 +1,34 @@
 @import "../../style/mixins.less";
 
-// Authentic Ant Design 5.x Message (borderless elevated white pill, top: 8px, filled icons, box-shadow-secondary)
-.sui-message-container {
+// Authentic Ant Design 6 / Antdv Next Message:
+// newest at top (--s-msg-y: 0px), 16px gap, scrollable viewport list, smooth --s-msg-y & -64px enter/leave transitions
+.@{prefix}-message-container {
+  --s-message-edge: 24px;
   position: fixed;
+  top: calc(var(--s-message-top, 8px) - var(--s-message-edge));
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--sui-z-message);
+  z-index: var(--s-z-message);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  max-width: min(92vw, 520px);
-  padding: 0;
+  width: 100%;
+  max-width: 100vw;
+  max-height: 100vh;
+  padding: var(--s-message-edge);
   margin: 0;
   border: 0;
   background: transparent;
-  overflow: visible;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   pointer-events: none;
 
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
   &[popover] {
-    inset: 8px auto auto 50%;
+    inset: calc(var(--s-message-top, 8px) - var(--s-message-edge)) auto auto 50%;
     transform: translateX(-50%);
   }
 
@@ -28,22 +37,72 @@
   }
 }
 
-.sui-message {
-  .sui-reset();
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  border: 0;
-  border-radius: var(--sui-radius-lg);
-  background: var(--sui-color-bg-elevated);
-  color: var(--sui-color-text);
-  box-shadow: var(--sui-shadow-secondary);
-  animation: sui-slide-down 0.24s cubic-bezier(0.23, 1, 0.32, 1);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+.@{prefix}-message-list-content {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  will-change: height, transform;
+  transition: none;
+
+  &-decrease {
+    transition: height calc(var(--s-motion-duration-slow) * 2) var(--s-motion-ease-in-out)
+      var(--s-motion-duration-mid);
+  }
+}
+
+.@{prefix}-message-notice-wrap {
+  position: absolute;
+  top: var(--s-msg-y, 0px);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: bottom center;
+  pointer-events: none;
+  transition:
+    transform var(--s-motion-duration-mid) var(--s-motion-ease-in-out),
+    top var(--s-motion-duration-mid) var(--s-motion-ease-in-out),
+    opacity var(--s-motion-duration-mid) var(--s-motion-ease-in-out);
+
+  &[data-entering] {
+    transition: none;
+    opacity: 0;
+    transform: translate3d(-50%, -64px, 0);
+  }
 
   &-closing {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translate3d(-50%, -64px, 0);
+    pointer-events: none;
+    z-index: 0;
+  }
+}
+
+.@{prefix}-message {
+  .s-reset();
+  position: relative;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--s-color-bg-elevated-border);
+  border-radius: var(--s-radius-lg);
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
+  box-shadow: var(--s-shadow-secondary);
+
+  // Invisible 16px hover bridge matching Antdv Next so moving between stacked notices keeps pauseOnHover
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -16px;
+    height: 16px;
+  }
+
+  &-closing {
+    pointer-events: none;
   }
 
   &-content {
@@ -51,9 +110,9 @@
     align-items: center;
     gap: 8px;
     padding: 9px 12px;
-    font-size: var(--sui-font-size);
+    font-size: var(--s-font-size);
     font-weight: 400;
-    line-height: var(--sui-line-height);
+    line-height: var(--s-line-height);
   }
 
   &-icon {
@@ -67,11 +126,11 @@
 
   &-text {
     word-break: break-word;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
   }
 
   &-close {
-    .sui-focus-ring();
+    .s-focus-ring();
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -80,41 +139,44 @@
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: var(--sui-color-icon);
+    color: var(--s-color-icon);
     cursor: pointer;
 
     &:hover {
-      color: var(--sui-color-icon-hover);
+      color: var(--s-color-icon-hover);
     }
   }
 
   &-spin {
-    animation: sui-spin 1s linear infinite;
+    animation: s-spin 1s linear infinite;
   }
 
-  &-info .sui-message-icon {
-    color: var(--sui-info);
+  &-info .@{prefix}-message-icon {
+    color: var(--s-info);
   }
 
-  &-success .sui-message-icon {
-    color: var(--sui-success);
+  &-success .@{prefix}-message-icon {
+    color: var(--s-success);
   }
 
-  &-warning .sui-message-icon {
-    color: var(--sui-warning);
+  &-warning .@{prefix}-message-icon {
+    color: var(--s-warning);
   }
 
-  &-error .sui-message-icon {
-    color: var(--sui-error);
+  &-error .@{prefix}-message-icon {
+    color: var(--s-error);
   }
 
-  &-loading .sui-message-icon {
-    color: var(--sui-primary);
+  &-loading .@{prefix}-message-icon {
+    color: var(--s-primary);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-message {
+  .@{prefix}-message-list-content-decrease,
+  .@{prefix}-message-notice-wrap,
+  .@{prefix}-message,
+  .@{prefix}-message-spin {
     animation: none;
     transition: none;
   }

@@ -1,6 +1,8 @@
-// Shared keyframes for Ant Design 5.x wave, spin, shimmer & transitions
+@import "./mixins.less";
 
-@keyframes sui-spin {
+// Shared keyframes & helpers for Ant Design v6 / Antdv Next wave, spin, shimmer & transitions
+
+@keyframes s-spin {
   from {
     transform: rotate(0deg);
   }
@@ -9,27 +11,21 @@
   }
 }
 
-@keyframes sui-ant-spin-rotate {
+@keyframes s-ant-spin-rotate {
   to {
     transform: rotate(405deg);
   }
 }
 
-@keyframes sui-ant-spin-move {
+@keyframes s-ant-spin-move {
   to {
     opacity: 1;
   }
 }
 
-@keyframes sui-wave-effect {
-  to {
-    box-shadow: 0 0 0 6px var(--sui-wave-color, var(--sui-primary));
-    opacity: 0;
-  }
-}
-
-@keyframes sui-pulse {
-  0%, 100% {
+@keyframes s-pulse {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
@@ -37,7 +33,7 @@
   }
 }
 
-@keyframes sui-shimmer {
+@keyframes s-shimmer {
   0% {
     background-position: 100% 50%;
   }
@@ -46,7 +42,7 @@
   }
 }
 
-@keyframes sui-fade-in {
+@keyframes s-fade-in {
   from {
     opacity: 0;
   }
@@ -55,7 +51,7 @@
   }
 }
 
-@keyframes sui-slide-down {
+@keyframes s-slide-down {
   from {
     opacity: 0;
     transform: translateY(-8px);
@@ -66,7 +62,29 @@
   }
 }
 
-@keyframes sui-progress-dot-wave {
+@keyframes s-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes s-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes s-progress-dot-wave {
   0% {
     transform: scale(0.8);
     opacity: 0.5;
@@ -77,23 +95,65 @@
   }
 }
 
-.sui-wave-node {
-  position: fixed;
+.@{prefix}-spin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--s-primary);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-spin 1s linear infinite;
+  }
+}
+
+// Exact Antdv Next / Ant Design 6 click wave halo (box-shadow 0 -> 6px, opacity 0.2 -> 0)
+.@{prefix}-wave {
+  position: absolute;
   pointer-events: none;
+  box-sizing: border-box;
+  color: var(--s-wave-color, var(--s-primary));
+  opacity: 0.2;
+  background: transparent;
+  box-shadow: 0 0 0 0 currentColor;
+  z-index: 1;
+}
+
+.@{prefix}-wave-fixed {
+  position: fixed;
   z-index: 9999;
-  border-radius: inherit;
-  box-shadow: 0 0 0 0 var(--sui-wave-color, var(--sui-primary));
-  opacity: 0.25;
-  animation: sui-wave-effect 0.4s cubic-bezier(0.08, 0.82, 0.17, 1) forwards;
+}
+
+.@{prefix}-wave-motion-appear {
+  transition:
+    box-shadow 0.4s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1)),
+    opacity 2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
+}
+
+.@{prefix}-wave-motion-appear-active {
+  opacity: 0;
+  box-shadow: 0 0 0 6px currentColor;
+}
+
+.@{prefix}-wave-motion-appear.@{prefix}-wave-quick {
+  transition:
+    box-shadow var(--s-motion-duration-slow) var(--s-motion-ease-in-out),
+    opacity var(--s-motion-duration-slow) var(--s-motion-ease-in-out);
+}
+
+// Ant Design v6 global motion: false opt-out (preserves final visible state)
+[data-motion="off"],
+[data-motion="off"] * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+[data-motion="off"] .@{prefix}-wave {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-wave-node {
+  .@{prefix}-wave {
     display: none !important;
-  }
-
-  .sui-motion-safe {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
   }
 }

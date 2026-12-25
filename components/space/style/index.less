@@ -1,7 +1,9 @@
-.sui-space {
+@import "../../style/mixins.less";
+
+.@{prefix}-space {
   display: inline-flex;
   box-sizing: border-box;
-  font-family: var(--sui-font-sans);
+  font-family: var(--s-font-sans);
 
   &-horizontal {
     flex-direction: row;
@@ -9,6 +11,14 @@
 
   &-vertical {
     flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+
+    > .@{prefix}-space-item {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+    }
   }
 
   &-wrap {
@@ -31,6 +41,10 @@
     align-items: baseline;
   }
 
+  &-align-stretch {
+    align-items: stretch;
+  }
+
   &-item {
     display: inline-flex;
     align-items: center;
@@ -39,12 +53,12 @@
   &-item-split {
     display: inline-flex;
     align-items: center;
-    color: var(--sui-color-split);
+    color: var(--s-color-split);
   }
 }
 
 // Authentic Ant Design 5.x Space.Compact (joined radii + translucent solid button separator)
-.sui-space-compact {
+.@{prefix}-space-compact {
   display: inline-flex;
   flex-direction: row;
   align-items: stretch;
@@ -56,22 +70,53 @@
 
   &-vertical {
     flex-direction: column;
+    max-width: 100%;
+    min-width: 0;
+
+    > .@{prefix}-space-item {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+    }
   }
 
   &:not(&-vertical) {
-    > .sui-btn:not(:first-child) {
+    > .@{prefix}-btn:not(:first-child),
+    > .@{prefix}-input:not(:first-child),
+    > .@{prefix}-input-affix-wrapper:not(:first-child),
+    > .@{prefix}-input-number:not(:first-child),
+    > .@{prefix}-select:not(:first-child),
+    > .@{prefix}-picker:not(:first-child),
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-btn,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-number,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-picker {
       border-start-start-radius: 0;
       border-end-start-radius: 0;
       margin-inline-start: -1px;
     }
 
-    > .sui-btn:not(:last-child) {
+    > .@{prefix}-btn:not(:last-child),
+    > .@{prefix}-input:not(:last-child),
+    > .@{prefix}-input-affix-wrapper:not(:last-child),
+    > .@{prefix}-input-number:not(:last-child),
+    > .@{prefix}-select:not(:last-child),
+    > .@{prefix}-picker:not(:last-child),
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-number,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-picker {
       border-start-end-radius: 0;
       border-end-end-radius: 0;
     }
 
     // Antd translucent hairline between adjacent solid buttons
-    > .sui-btn-compact-solid:not(:last-child)::after {
+    > .@{prefix}-btn-compact-solid:not(:last-child)::after,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn-compact-solid::after {
       content: "";
       position: absolute;
       inset-inline-end: 0;
@@ -82,27 +127,62 @@
       pointer-events: none;
     }
 
-    > .sui-btn:hover,
-    > .sui-btn:focus-visible,
-    > .sui-btn:active {
+    > .@{prefix}-btn:hover,
+    > .@{prefix}-btn:focus-visible,
+    > .@{prefix}-btn:active,
+    > .@{prefix}-input:hover,
+    > .@{prefix}-input:focus-within,
+    > .@{prefix}-input-affix-wrapper:hover,
+    > .@{prefix}-input-affix-wrapper:focus-within,
+    > .@{prefix}-input-number:hover,
+    > .@{prefix}-input-number:focus-within,
+    > .@{prefix}-select:hover,
+    > .@{prefix}-select:focus-within,
+    > .@{prefix}-picker:hover,
+    > .@{prefix}-picker:focus-within,
+    > .@{prefix}-popup-trigger-wrap:hover,
+    > .@{prefix}-popup-trigger-wrap:focus-within {
       position: relative;
       z-index: 2;
     }
   }
 
   &-vertical {
-    > .sui-btn:not(:first-child) {
+    > .@{prefix}-btn:not(:first-child),
+    > .@{prefix}-input:not(:first-child),
+    > .@{prefix}-input-affix-wrapper:not(:first-child),
+    > .@{prefix}-input-number:not(:first-child),
+    > .@{prefix}-select:not(:first-child),
+    > .@{prefix}-picker:not(:first-child),
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-btn,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-number,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-picker {
       border-start-start-radius: 0;
       border-start-end-radius: 0;
       margin-top: -1px;
     }
 
-    > .sui-btn:not(:last-child) {
+    > .@{prefix}-btn:not(:last-child),
+    > .@{prefix}-input:not(:last-child),
+    > .@{prefix}-input-affix-wrapper:not(:last-child),
+    > .@{prefix}-input-number:not(:last-child),
+    > .@{prefix}-select:not(:last-child),
+    > .@{prefix}-picker:not(:last-child),
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-number,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-picker {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
     }
 
-    > .sui-btn-compact-solid:not(:last-child)::after {
+    > .@{prefix}-btn-compact-solid:not(:last-child)::after,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn-compact-solid::after {
       content: "";
       position: absolute;
       left: 0;
@@ -113,9 +193,21 @@
       pointer-events: none;
     }
 
-    > .sui-btn:hover,
-    > .sui-btn:focus-visible,
-    > .sui-btn:active {
+    > .@{prefix}-btn:hover,
+    > .@{prefix}-btn:focus-visible,
+    > .@{prefix}-btn:active,
+    > .@{prefix}-input:hover,
+    > .@{prefix}-input:focus-within,
+    > .@{prefix}-input-affix-wrapper:hover,
+    > .@{prefix}-input-affix-wrapper:focus-within,
+    > .@{prefix}-input-number:hover,
+    > .@{prefix}-input-number:focus-within,
+    > .@{prefix}-select:hover,
+    > .@{prefix}-select:focus-within,
+    > .@{prefix}-picker:hover,
+    > .@{prefix}-picker:focus-within,
+    > .@{prefix}-popup-trigger-wrap:hover,
+    > .@{prefix}-popup-trigger-wrap:focus-within {
       position: relative;
       z-index: 2;
     }

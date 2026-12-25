@@ -30,22 +30,31 @@ export interface DescriptionsProps extends SemanticProps<DescriptionsSlots> {
   extra?: JSX.Element;
   bordered?: boolean;
   column?: number | Partial<Record<Breakpoint, number>>;
-  size?: "default" | "middle" | "small";
+  size?: "large" | "medium" | "small" | "default" | "middle";
   layout?: "horizontal" | "vertical";
   colon?: boolean;
   items?: DescriptionsItemType[];
 }
+
+const DEFAULT_COLUMN_MAP: Partial<Record<Breakpoint, number>> = {
+  xxl: 3,
+  xl: 3,
+  lg: 3,
+  md: 3,
+  sm: 2,
+  xs: 1,
+};
 
 function resolveColumn(
   col: number | Partial<Record<Breakpoint, number>> | undefined,
   screens: Partial<Record<Breakpoint, boolean>>
 ): number {
   if (typeof col === "number") return Math.max(1, col);
-  if (col && typeof col === "object") {
-    for (const bp of RESPONSIVE_ARRAY) {
-      if (screens[bp] && col[bp] !== undefined) return Math.max(1, col[bp] as number);
-    }
+  const map = col && typeof col === "object" ? col : DEFAULT_COLUMN_MAP;
+  for (const bp of RESPONSIVE_ARRAY) {
+    if (screens[bp] && map[bp] !== undefined) return Math.max(1, map[bp] as number);
   }
+  if (map.xs !== undefined) return Math.max(1, map.xs);
   return 3;
 }
 
@@ -63,7 +72,12 @@ export function Descriptions(props: DescriptionsProps) {
 
   const colCount = createMemo(() => resolveColumn(props.column, screens()));
   const layout = () => props.layout ?? "horizontal";
-  const size = () => props.size ?? "default";
+  const size = () => {
+    const s = props.size;
+    if (s === "small") return "small";
+    if (s === "middle" || s === "medium") return "middle";
+    return "default";
+  };
   const colon = () => (props.bordered ? false : (props.colon ?? true));
 
   const rows = createMemo<RowCell[][]>(() => {
@@ -77,7 +91,7 @@ export function Descriptions(props: DescriptionsProps) {
       const item = items[i];
       const remaining = maxCols - used;
       const isLast = i === items.length - 1;
-      const rawSpan = item.span === "filled" ? remaining : (item.span ?? 1);
+      const rawSpan = item.span === "filled" ? remaining : Math.max(1, item.span ?? 1);
       const span = Math.min(rawSpan, maxCols);
 
       if (span > remaining && currentRow.length > 0) {
@@ -116,10 +130,7 @@ export function Descriptions(props: DescriptionsProps) {
       style={semantic.sty("root")}
     >
       <Show when={props.title !== undefined || props.extra !== undefined}>
-        <div
-          class={semantic.cls("header", `${prefix()}-header`)}
-          style={semantic.sty("header")}
-        >
+        <div class={semantic.cls("header", `${prefix()}-header`)} style={semantic.sty("header")}>
           <Show when={props.title !== undefined}>
             <div class={semantic.cls("title", `${prefix()}-title`)} style={semantic.sty("title")}>
               {props.title}
@@ -149,12 +160,14 @@ export function Descriptions(props: DescriptionsProps) {
                             fallback={
                               <td class={`${prefix()}-item`} colspan={cell.colSpan}>
                                 <div class={`${prefix()}-item-container`}>
-                                  <span
-                                    class={semantic.cls("label", `${prefix()}-item-label`)}
-                                    style={semantic.sty("label", cell.item.labelStyle)}
-                                  >
-                                    {cell.item.label}
-                                  </span>
+                                  <Show when={cell.item.label !== undefined}>
+                                    <span
+                                      class={semantic.cls("label", `${prefix()}-item-label`)}
+                                      style={semantic.sty("label", cell.item.labelStyle)}
+                                    >
+                                      {cell.item.label}
+                                    </span>
+                                  </Show>
                                   <span
                                     class={semantic.cls("content", `${prefix()}-item-content`)}
                                     style={semantic.sty("content", cell.item.contentStyle)}

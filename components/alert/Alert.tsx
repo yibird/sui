@@ -14,26 +14,30 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import "./style/index.less";
 
-export type AlertSlots =
-  | "root"
-  | "icon"
-  | "content"
-  | "title"
-  | "description"
-  | "action"
-  | "close";
+export type AlertSlots = "root" | "icon" | "content" | "title" | "description" | "action" | "close";
 
 export type AlertType = "success" | "info" | "warning" | "error";
+export type AlertVariant = "outlined" | "filled";
+
+export interface AlertClosableConfig {
+  closeIcon?: JSX.Element;
+  disabled?: boolean;
+  afterClose?: () => void;
+  onClose?: (e: MouseEvent) => void;
+  "aria-label"?: string;
+}
 
 export interface AlertProps extends SemanticProps<AlertSlots> {
   prefixCls?: string;
   type?: AlertType;
+  variant?: AlertVariant;
+  role?: JSX.HTMLAttributes<HTMLDivElement>["role"];
   message?: JSX.Element;
   title?: JSX.Element;
   description?: JSX.Element;
   showIcon?: boolean;
   icon?: JSX.Element;
-  closable?: boolean | { closeIcon?: JSX.Element; "aria-label"?: string };
+  closable?: boolean | AlertClosableConfig;
   closeIcon?: JSX.Element;
   closeText?: JSX.Element;
   banner?: boolean;
@@ -61,21 +65,33 @@ export function Alert(props: AlertProps) {
   let alertRef: HTMLDivElement | undefined;
 
   const type = (): AlertType => props.type ?? (props.banner ? "warning" : "info");
+  const variant = (): AlertVariant => props.variant ?? "outlined";
   const showIcon = () => props.showIcon ?? Boolean(props.banner);
   const heading = () => props.title ?? props.message;
-  const isClosable = () => Boolean(props.closable || props.closeIcon || props.closeText);
+  const closableCfg = () => (typeof props.closable === "object" ? props.closable : undefined);
+  const isClosable = () =>
+    props.closable !== false && Boolean(props.closable || props.closeIcon || props.closeText);
+  const isCloseDisabled = () => Boolean(closableCfg()?.disabled);
 
   const handleClose = (e: MouseEvent) => {
+    if (isCloseDisabled()) return;
     props.onClose?.(e);
+    closableCfg()?.onClose?.(e);
     if (e.defaultPrevented || closing()) return;
     setClosing(true);
 
     const finalize = () => {
       setClosed(true);
       props.afterClose?.();
+      closableCfg()?.afterClose?.();
     };
 
-    if (!alertRef || prefersReducedMotion() || typeof alertRef.getAnimations !== "function") {
+    if (
+      !alertRef ||
+      prefersReducedMotion() ||
+      alertRef.closest('[data-motion="off"]') ||
+      typeof alertRef.getAnimations !== "function"
+    ) {
       finalize();
       return;
     }
@@ -98,8 +114,8 @@ export function Alert(props: AlertProps) {
   };
 
   const closeAriaLabel = () => {
-    if (typeof props.closable === "object" && props.closable?.["aria-label"]) {
-      return props.closable["aria-label"];
+    if (closableCfg()?.["aria-label"]) {
+      return closableCfg()!["aria-label"];
     }
     return locale().close;
   };
@@ -107,8 +123,8 @@ export function Alert(props: AlertProps) {
   const closeIconNode = () => {
     if (props.closeText !== undefined) return props.closeText;
     if (props.closeIcon !== undefined) return props.closeIcon;
-    if (typeof props.closable === "object" && props.closable?.closeIcon !== undefined) {
-      return props.closable.closeIcon;
+    if (closableCfg()?.closeIcon !== undefined) {
+      return closableCfg()!.closeIcon;
     }
     return <CloseIcon size={12} />;
   };
@@ -117,11 +133,12 @@ export function Alert(props: AlertProps) {
     <Show when={!closed()}>
       <div
         ref={alertRef}
-        role="alert"
+        role={props.role ?? "alert"}
         class={semantic.cls(
           "root",
           prefix(),
           `${prefix()}-${type()}`,
+          `${prefix()}-${variant()}`,
           props.banner && `${prefix()}-banner`,
           props.description !== undefined && `${prefix()}-with-description`,
           closing() && `${prefix()}-closing`,
@@ -135,9 +152,15 @@ export function Alert(props: AlertProps) {
               {props.icon ?? DEFAULT_ICONS[type()]()}
             </span>
           </Show>
-          <div class={semantic.cls("content", `${prefix()}-content`)} style={semantic.sty("content")}>
+          <div
+            class={semantic.cls("content", `${prefix()}-content`)}
+            style={semantic.sty("content")}
+          >
             <Show when={heading() !== undefined}>
-              <div class={semantic.cls("title", `${prefix()}-message`)} style={semantic.sty("title")}>
+              <div
+                class={semantic.cls("title", `${prefix()}-message`)}
+                style={semantic.sty("title")}
+              >
                 {heading()}
               </div>
             </Show>
@@ -151,17 +174,22 @@ export function Alert(props: AlertProps) {
             </Show>
           </div>
           <Show when={props.action !== undefined}>
-            <div class={semantic.cls("action", `${prefix()}-action`)} style={semantic.sty("action")}>
+            <div
+              class={semantic.cls("action", `${prefix()}-action`)}
+              style={semantic.sty("action")}
+            >
               {props.action}
             </div>
           </Show>
           <Show when={isClosable()}>
             <button
               type="button"
+              disabled={isCloseDisabled()}
               class={semantic.cls(
                 "close",
                 `${prefix()}-close-icon`,
-                props.closeText !== undefined && `${prefix()}-close-text`
+                props.closeText !== undefined && `${prefix()}-close-text`,
+                isCloseDisabled() && `${prefix()}-close-icon-disabled`
               )}
               style={semantic.sty("close")}
               aria-label={closeAriaLabel()}

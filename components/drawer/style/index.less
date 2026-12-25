@@ -1,7 +1,7 @@
 @import "../../style/mixins.less";
 
-// Authentic Ant Design 5.x Drawer (378px/736px, start-aligned × close, crisp #f0f0f0 dividers, white footer, native <dialog> Top Layer)
-.sui-drawer-dialog {
+// Authentic Ant Design 6 / Antdv Next Drawer (378px/736px, start-aligned × close, 0.3s ease transform + 0.7->1 opacity)
+.@{prefix}-drawer-dialog {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -15,8 +15,8 @@
   overflow: hidden;
   pointer-events: none;
   transition-property: display, overlay;
-  transition-duration: 0.28s;
-  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  transition-duration: var(--s-motion-duration-slow, 0.3s);
+  transition-timing-function: ease;
   transition-behavior: allow-discrete;
 
   &[open] {
@@ -26,177 +26,185 @@
 
   &::backdrop {
     background-color: rgba(0, 0, 0, 0);
-    transition-property: background-color, display, overlay;
-    transition-duration: 0.28s;
-    transition-timing-function: ease-out;
+    backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, display, overlay;
+    transition-duration: var(--s-motion-duration-slow, 0.3s);
+    transition-timing-function: ease;
     transition-behavior: allow-discrete;
   }
 
-  &[open]:where(:not([data-closing]))::backdrop {
-    background-color: var(--sui-color-bg-mask);
-
-    @starting-style {
-      background-color: rgba(0, 0, 0, 0);
-    }
+  &[open][data-entering]::backdrop {
+    transition: none !important;
+    background-color: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
   }
 
-  &.sui-drawer-right {
+  &[open]:not([data-entering]):not([data-closing])::backdrop {
+    background-color: var(--s-color-bg-mask);
+  }
+
+  &.@{prefix}-drawer-mask-blur[open]:not([data-entering]):not([data-closing])::backdrop {
+    backdrop-filter: blur(var(--s-mask-blur, 4px));
+  }
+
+  &.@{prefix}-drawer-right {
     justify-content: flex-end;
     align-items: stretch;
   }
 
-  &.sui-drawer-left {
+  &.@{prefix}-drawer-left {
     justify-content: flex-start;
     align-items: stretch;
   }
 
-  &.sui-drawer-top {
+  &.@{prefix}-drawer-top {
     flex-direction: column;
     justify-content: flex-start;
     align-items: stretch;
   }
 
-  &.sui-drawer-bottom {
+  &.@{prefix}-drawer-bottom {
     flex-direction: column;
     justify-content: flex-end;
     align-items: stretch;
   }
 
-  .sui-drawer-content {
-    transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  .@{prefix}-drawer-content {
+    opacity: 0.7;
+    transition:
+      transform var(--s-motion-duration-slow, 0.3s) ease,
+      opacity var(--s-motion-duration-slow, 0.3s) ease;
   }
 
-  &.sui-drawer-right .sui-drawer-content {
+  &[data-entering] .@{prefix}-drawer-content {
+    transition: none !important;
+  }
+
+  &.@{prefix}-drawer-right .@{prefix}-drawer-content {
     transform: translateX(100%);
   }
 
-  &.sui-drawer-left .sui-drawer-content {
+  &.@{prefix}-drawer-left .@{prefix}-drawer-content {
     transform: translateX(-100%);
   }
 
-  &.sui-drawer-top .sui-drawer-content {
+  &.@{prefix}-drawer-top .@{prefix}-drawer-content {
     transform: translateY(-100%);
   }
 
-  &.sui-drawer-bottom .sui-drawer-content {
+  &.@{prefix}-drawer-bottom .@{prefix}-drawer-content {
     transform: translateY(100%);
   }
 
-  &[open]:where(:not([data-closing])) .sui-drawer-content {
+  &[open]:not([data-entering]):not([data-closing]) .@{prefix}-drawer-content {
     transform: translate(0, 0);
-  }
-
-  &[open]:where(:not([data-closing])).sui-drawer-right .sui-drawer-content {
-    @starting-style {
-      transform: translateX(100%);
-    }
-  }
-
-  &[open]:where(:not([data-closing])).sui-drawer-left .sui-drawer-content {
-    @starting-style {
-      transform: translateX(-100%);
-    }
-  }
-
-  &[open]:where(:not([data-closing])).sui-drawer-top .sui-drawer-content {
-    @starting-style {
-      transform: translateY(-100%);
-    }
-  }
-
-  &[open]:where(:not([data-closing])).sui-drawer-bottom .sui-drawer-content {
-    @starting-style {
-      transform: translateY(100%);
-    }
+    opacity: 1;
   }
 }
 
-.sui-drawer-portal,
-.sui-drawer-inline {
+.@{prefix}-drawer-portal,
+.@{prefix}-drawer-inline {
   position: fixed;
   inset: 0;
-  z-index: var(--sui-z-drawer);
+  z-index: var(--s-z-drawer);
   pointer-events: none;
 
-  &.sui-drawer-inline {
+  &.@{prefix}-drawer-inline {
     position: absolute;
     overflow: hidden;
   }
 
-  .sui-drawer-mask {
+  .@{prefix}-drawer-mask {
     position: absolute;
     inset: 0;
-    background: var(--sui-color-bg-mask);
+    background: var(--s-color-bg-mask);
     opacity: 0;
-    transition: opacity 0.28s ease;
+    transition: opacity var(--s-motion-duration-slow, 0.3s) ease;
     pointer-events: none;
+
+    &-nested {
+      background: transparent;
+    }
   }
 
-  .sui-drawer-wrapper {
+  &.@{prefix}-drawer-mask-blur .@{prefix}-drawer-mask:not(.@{prefix}-drawer-mask-nested) {
+    backdrop-filter: blur(var(--s-mask-blur, 4px));
+  }
+
+  .@{prefix}-drawer-wrapper {
     position: absolute;
     inset: 0;
     display: flex;
     pointer-events: none;
   }
 
-  &.sui-drawer-right .sui-drawer-wrapper {
+  &.@{prefix}-drawer-right .@{prefix}-drawer-wrapper {
     justify-content: flex-end;
   }
 
-  &.sui-drawer-left .sui-drawer-wrapper {
+  &.@{prefix}-drawer-left .@{prefix}-drawer-wrapper {
     justify-content: flex-start;
   }
 
-  &.sui-drawer-top .sui-drawer-wrapper {
+  &.@{prefix}-drawer-top .@{prefix}-drawer-wrapper {
     flex-direction: column;
     justify-content: flex-start;
   }
 
-  &.sui-drawer-bottom .sui-drawer-wrapper {
+  &.@{prefix}-drawer-bottom .@{prefix}-drawer-wrapper {
     flex-direction: column;
     justify-content: flex-end;
   }
 
-  .sui-drawer-content {
+  .@{prefix}-drawer-content {
     pointer-events: auto;
-    transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+    opacity: 0.7;
+    transition:
+      transform var(--s-motion-duration-slow, 0.3s) ease,
+      opacity var(--s-motion-duration-slow, 0.3s) ease;
   }
 
-  &.sui-drawer-right .sui-drawer-content {
+  &[data-entering] .@{prefix}-drawer-mask,
+  &[data-entering] .@{prefix}-drawer-content {
+    transition: none !important;
+  }
+
+  &.@{prefix}-drawer-right .@{prefix}-drawer-content {
     transform: translateX(100%);
   }
 
-  &.sui-drawer-left .sui-drawer-content {
+  &.@{prefix}-drawer-left .@{prefix}-drawer-content {
     transform: translateX(-100%);
   }
 
-  &.sui-drawer-top .sui-drawer-content {
+  &.@{prefix}-drawer-top .@{prefix}-drawer-content {
     transform: translateY(-100%);
   }
 
-  &.sui-drawer-bottom .sui-drawer-content {
+  &.@{prefix}-drawer-bottom .@{prefix}-drawer-content {
     transform: translateY(100%);
   }
 
-  &.sui-drawer-open {
-    .sui-drawer-mask {
+  &.@{prefix}-drawer-open:not([data-entering]) {
+    .@{prefix}-drawer-mask {
       opacity: 1;
       pointer-events: auto;
     }
 
-    .sui-drawer-content {
+    .@{prefix}-drawer-content {
       transform: translate(0, 0);
+      opacity: 1;
     }
   }
 }
 
-.sui-drawer-content {
-  .sui-reset();
+.@{prefix}-drawer-content {
+  .s-reset();
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--sui-color-bg-elevated);
-  color: var(--sui-color-text);
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
   overflow: hidden;
 
   &-right {
@@ -230,61 +238,123 @@
       0 -3px 6px -4px rgba(0, 0, 0, 0.12),
       0 -9px 28px 8px rgba(0, 0, 0, 0.05);
   }
+
+  &-dragging {
+    transition: none !important;
+    user-select: none;
+  }
 }
 
-.sui-drawer-header {
+.@{prefix}-drawer-dragger {
+  position: absolute;
+  z-index: 2;
+  background: transparent;
+  touch-action: none;
+  transition: background-color var(--s-transition);
+
+  &:hover,
+  &-dragging {
+    background: var(--s-primary-border);
+  }
+
+  &-right {
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 6px;
+    cursor: col-resize;
+  }
+
+  &-left {
+    top: 0;
+    bottom: 0;
+    inset-inline-end: 0;
+    width: 6px;
+    cursor: col-resize;
+  }
+
+  &-top {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    cursor: row-resize;
+  }
+
+  &-bottom {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 6px;
+    cursor: row-resize;
+  }
+}
+
+.@{prefix}-drawer-header {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 16px 24px;
-  border-bottom: 1px solid var(--sui-color-split);
+  border-bottom: 1px solid var(--s-color-split);
 }
 
-.sui-drawer-header-title {
+.@{prefix}-drawer-header-title {
   display: flex;
   align-items: center;
   min-width: 0;
   flex: 1 1 auto;
 }
 
-.sui-drawer-title {
+.@{prefix}-drawer-title {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
-  color: var(--sui-color-text);
-  .sui-ellipsis();
+  color: var(--s-color-text);
+  .s-ellipsis();
 }
 
-.sui-drawer-header-actions {
+.@{prefix}-drawer-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.sui-drawer-close {
-  .sui-focus-ring();
+.@{prefix}-drawer-close {
+  .s-focus-ring();
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
   padding: 0;
-  margin-inline-end: 12px;
+  margin-inline-end: 8px;
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--sui-color-icon);
+  color: var(--s-color-icon);
   cursor: pointer;
   flex-shrink: 0;
-  transition: color var(--sui-transition), background-color var(--sui-transition);
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition);
 
   &:hover {
-    color: var(--sui-color-icon-hover);
-    background: var(--sui-color-bg-text-hover);
+    color: var(--s-color-icon-hover);
+    background: var(--s-color-bg-text-hover);
+  }
+
+  &-disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
+
+    &:hover {
+      color: var(--s-color-text-disabled);
+      background: transparent;
+    }
   }
 
   &-end {
@@ -293,55 +363,59 @@
   }
 }
 
-.sui-drawer-body {
+.@{prefix}-drawer-body {
   flex: 1 1 auto;
   overflow: auto;
   padding: 24px;
-  font-size: var(--sui-font-size);
-  line-height: var(--sui-line-height);
-  color: var(--sui-color-text);
-  .sui-scrollbar();
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text);
+  .s-scrollbar();
 }
 
 // Antd 5 Drawer white footer
-.sui-drawer-footer {
+.@{prefix}-drawer-footer {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   padding: 8px 16px;
-  border-top: 1px solid var(--sui-color-split);
-  background: var(--sui-color-bg-elevated);
+  border-top: 1px solid var(--s-color-split);
+  background: var(--s-color-bg-elevated);
 }
 
-.sui-drawer-skeleton {
+.@{prefix}-drawer-skeleton {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.sui-drawer-skeleton-line {
+.@{prefix}-drawer-skeleton-line {
   height: 14px;
   border-radius: 4px;
   background: linear-gradient(
     90deg,
-    var(--sui-color-fill-tertiary) 25%,
-    var(--sui-color-fill-secondary) 37%,
-    var(--sui-color-fill-tertiary) 63%
+    var(--s-color-fill-tertiary) 25%,
+    var(--s-color-fill-secondary) 37%,
+    var(--s-color-fill-tertiary) 63%
   );
   background-size: 400% 100%;
-  animation: sui-shimmer 1.4s ease infinite;
+  animation: s-shimmer 1.4s ease infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-drawer-dialog,
-  .sui-drawer-dialog::backdrop,
-  .sui-drawer-dialog .sui-drawer-content,
-  .sui-drawer-portal .sui-drawer-mask,
-  .sui-drawer-portal .sui-drawer-content,
-  .sui-drawer-inline .sui-drawer-mask,
-  .sui-drawer-inline .sui-drawer-content {
+  .@{prefix}-drawer-dialog,
+  .@{prefix}-drawer-dialog::backdrop,
+  .@{prefix}-drawer-dialog .@{prefix}-drawer-content,
+  .@{prefix}-drawer-portal .@{prefix}-drawer-mask,
+  .@{prefix}-drawer-portal .@{prefix}-drawer-content,
+  .@{prefix}-drawer-inline .@{prefix}-drawer-mask,
+  .@{prefix}-drawer-inline .@{prefix}-drawer-content {
     transition-duration: 0.01ms !important;
+  }
+
+  .@{prefix}-drawer-skeleton-line {
+    animation: none;
   }
 }

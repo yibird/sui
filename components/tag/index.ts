@@ -1,8 +1,12 @@
 export {
   Tag,
   CheckableTag,
+  CheckableTagGroup,
   type TagProps,
   type CheckableTagProps,
+  type CheckableTagGroupProps,
+  type CheckableTagGroupOption,
+  type CheckableTagGroupValue,
   type TagPresetColor,
   type TagStatusColor,
   type TagInverseColor,

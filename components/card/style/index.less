@@ -1,31 +1,33 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Card (56px bordered head, 24px body, white actions w/ 16px hairline, Card.Grid shadow borders)
-.sui-card {
-  .sui-reset();
-  background: var(--sui-color-bg-container);
-  border-radius: var(--sui-radius-lg);
-  transition: box-shadow 0.2s, border-color 0.2s;
+.@{prefix}-card {
+  .s-reset();
+  background: var(--s-color-bg-container);
+  border-radius: var(--s-radius-lg);
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
 
   &-outlined {
-    border: 1px solid var(--sui-color-border-secondary);
+    border: 1px solid var(--s-color-border-secondary);
   }
 
   &-borderless {
     border: 0;
-    box-shadow: var(--sui-shadow-sm);
+    box-shadow: none;
   }
 
   &-type-inner {
-    border: 1px solid var(--sui-color-border-secondary);
+    border: 1px solid var(--s-color-border-secondary);
 
-    .sui-card-head {
-      background: var(--sui-color-fill-alter);
+    .@{prefix}-card-head {
+      background: var(--s-color-fill-alter);
       padding-inline: 24px;
       min-height: 48px;
     }
 
-    .sui-card-head-title {
+    .@{prefix}-card-head-title {
       font-size: 14px;
       padding: 12px 0;
     }
@@ -36,15 +38,20 @@
 
     &:hover {
       border-color: transparent;
-      box-shadow: var(--sui-shadow-sm);
+      box-shadow:
+        0 1px 2px -2px rgba(0, 0, 0, 0.16),
+        0 3px 6px 0 rgba(0, 0, 0, 0.12),
+        0 5px 12px 4px rgba(0, 0, 0, 0.09);
     }
   }
 
   &-head {
     min-height: 56px;
+    margin-bottom: -1px;
     padding: 0 24px;
-    border-bottom: 1px solid var(--sui-color-border-secondary);
-    border-radius: var(--sui-radius-lg) var(--sui-radius-lg) 0 0;
+    border-bottom: 1px solid var(--s-color-border-secondary);
+    border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -64,17 +71,18 @@
     &-title {
       flex: 1;
       padding: 16px 0;
-      font-size: var(--sui-font-size-lg);
+      font-size: var(--s-font-size-lg);
       font-weight: 600;
-      color: var(--sui-color-text);
-      .sui-ellipsis();
+      line-height: var(--s-line-height-lg);
+      color: var(--s-color-text);
+      .s-ellipsis();
     }
   }
 
   &-extra {
     flex-shrink: 0;
-    font-size: var(--sui-font-size);
-    color: var(--sui-color-text);
+    font-size: var(--s-font-size);
+    color: var(--s-color-text);
   }
 
   &-tabs {
@@ -89,34 +97,42 @@
     display: flex;
     align-items: center;
     gap: 32px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &-tabs-extra {
+    flex-shrink: 0;
   }
 
   &-tab-item {
-    .sui-focus-ring();
+    .s-focus-ring();
     position: relative;
     border: 0;
     background: transparent;
     padding: 12px 0;
     font-family: inherit;
-    font-size: var(--sui-font-size);
+    font-size: var(--s-font-size);
     font-weight: 400;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
     cursor: pointer;
     border-bottom: 2px solid transparent;
-    transition: color var(--sui-transition), border-color var(--sui-transition);
+    transition:
+      color var(--s-transition),
+      border-color var(--s-transition);
 
     &:hover:not(:disabled) {
-      color: var(--sui-primary-hover);
+      color: var(--s-primary-hover);
     }
 
     &-active {
-      color: var(--sui-primary);
-      border-bottom-color: var(--sui-primary);
+      color: var(--s-primary);
+      border-bottom-color: var(--s-primary);
       font-weight: 500;
     }
 
     &:disabled {
-      color: var(--sui-color-text-disabled);
+      color: var(--s-color-text-disabled);
       cursor: not-allowed;
     }
   }
@@ -124,19 +140,34 @@
   &-cover {
     display: block;
     width: 100%;
+    overflow: hidden;
 
     > img {
       display: block;
       width: 100%;
       object-fit: cover;
-      border-radius: var(--sui-radius-lg) var(--sui-radius-lg) 0 0;
+    }
+  }
+
+  & > &-cover:first-child {
+    border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+
+    > img {
+      border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
     }
   }
 
   &-body {
     padding: 24px;
-    font-size: var(--sui-font-size);
-    color: var(--sui-color-text);
+    font-size: var(--s-font-size);
+    color: var(--s-color-text);
+
+    &:has(> .@{prefix}-card-grid) {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0;
+      margin: -1px 0 0 -1px;
+    }
 
     &::after {
       content: "";
@@ -146,21 +177,22 @@
   }
 
   &-small {
-    .sui-card-head {
+    .@{prefix}-card-head {
       min-height: 38px;
       padding: 0 12px;
     }
 
-    .sui-card-head-title {
+    .@{prefix}-card-head-title {
       padding: 8px 0;
-      font-size: var(--sui-font-size);
+      font-size: var(--s-font-size);
+      line-height: var(--s-line-height);
     }
 
-    .sui-card-body {
+    .@{prefix}-card-body {
       padding: 12px;
     }
 
-    .sui-card-tab-item {
+    .@{prefix}-card-tab-item {
       padding: 8px 0;
     }
   }
@@ -171,9 +203,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    background: var(--sui-color-bg-container);
-    border-top: 1px solid var(--sui-color-border-secondary);
-    border-radius: 0 0 var(--sui-radius-lg) var(--sui-radius-lg);
+    background: var(--s-color-bg-container);
+    border-top: 1px solid var(--s-color-border-secondary);
+    border-radius: 0 0 var(--s-radius-lg) var(--s-radius-lg);
   }
 
   &-action-item {
@@ -183,17 +215,17 @@
     align-items: center;
     justify-content: center;
     margin: 12px 0;
-    color: var(--sui-color-text-tertiary);
-    font-size: var(--sui-font-size);
+    color: var(--s-color-text-tertiary);
+    font-size: var(--s-font-size);
     cursor: pointer;
-    transition: color var(--sui-transition);
+    transition: color var(--s-transition);
 
     &:not(:last-child) {
-      border-inline-end: 1px solid var(--sui-color-border-secondary);
+      border-inline-end: 1px solid var(--s-color-border-secondary);
     }
 
     &:hover {
-      color: var(--sui-primary);
+      color: var(--s-primary);
     }
   }
 
@@ -208,16 +240,16 @@
     border-radius: 4px;
     background: linear-gradient(
       90deg,
-      var(--sui-color-fill-tertiary) 25%,
-      var(--sui-color-fill-secondary) 37%,
-      var(--sui-color-fill-tertiary) 63%
+      var(--s-color-fill-tertiary) 25%,
+      var(--s-color-fill-secondary) 37%,
+      var(--s-color-fill-tertiary) 63%
     );
     background-size: 400% 100%;
-    animation: sui-shimmer 1.4s ease infinite;
+    animation: s-shimmer 1.4s ease infinite;
   }
 }
 
-.sui-card-meta {
+.@{prefix}-card-meta {
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -232,38 +264,50 @@
   }
 
   &-title {
-    font-size: var(--sui-font-size-lg);
+    font-size: var(--s-font-size-lg);
     font-weight: 600;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
     margin-bottom: 8px;
-    .sui-ellipsis();
+    .s-ellipsis();
   }
 
   &-description {
-    font-size: var(--sui-font-size);
-    color: var(--sui-color-text-tertiary);
-    line-height: var(--sui-line-height);
+    font-size: var(--s-font-size);
+    color: var(--s-color-text-tertiary);
+    line-height: var(--s-line-height);
   }
 }
 
 // Seamless Antd Card.Grid using inset box-shadow borders
-.sui-card-grid {
+.@{prefix}-card-grid {
   float: left;
+  flex: 0 0 auto;
   width: 33.333333%;
   padding: 24px;
   border: 0;
   box-shadow:
-    1px 0 0 0 var(--sui-color-border-secondary),
-    0 1px 0 0 var(--sui-color-border-secondary),
-    1px 1px 0 0 var(--sui-color-border-secondary),
-    1px 0 0 0 var(--sui-color-border-secondary) inset,
-    0 1px 0 0 var(--sui-color-border-secondary) inset;
+    1px 0 0 0 var(--s-color-border-secondary),
+    0 1px 0 0 var(--s-color-border-secondary),
+    1px 1px 0 0 var(--s-color-border-secondary),
+    1px 0 0 0 var(--s-color-border-secondary) inset,
+    0 1px 0 0 var(--s-color-border-secondary) inset;
   box-sizing: border-box;
   transition: box-shadow 0.2s;
 
   &-hoverable:hover {
     position: relative;
     z-index: 1;
-    box-shadow: var(--sui-shadow-sm);
+    box-shadow: var(--s-shadow-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-card,
+  .@{prefix}-card-tab-item,
+  .@{prefix}-card-action-item,
+  .@{prefix}-card-grid,
+  .@{prefix}-card-skeleton-line {
+    transition: none;
+    animation: none;
   }
 }

@@ -1,8 +1,8 @@
 import { children, createMemo, For, Show, type ParentProps } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { cx, resolveSemantic, toPx, type SemanticProps } from "_utils/index";
+import { cx, mergeStyle, resolveSemantic, toPx, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
-import type { SizeType } from "../config-provider/context";
+import { normalizeSize, type SizeType } from "../config-provider/context";
 import { SpaceCompactContext } from "./context";
 import "./style/index.less";
 
@@ -11,8 +11,12 @@ export type SpaceSize = SizeType | number;
 
 export interface SpaceProps extends ParentProps, SemanticProps<SpaceSlots> {
   prefixCls?: string;
-  align?: "start" | "end" | "center" | "baseline";
+  align?: "start" | "end" | "center" | "baseline" | "stretch";
   direction?: "horizontal" | "vertical";
+  /** Ant Design 6 alias for direction */
+  orientation?: "horizontal" | "vertical";
+  /** Ant Design 6 shorthand for vertical orientation */
+  vertical?: boolean;
   size?: SpaceSize | [SpaceSize, SpaceSize];
   split?: JSX.Element;
   wrap?: boolean;
@@ -22,12 +26,17 @@ export interface SpaceCompactProps extends ParentProps, SemanticProps<"root"> {
   prefixCls?: string;
   block?: boolean;
   direction?: "horizontal" | "vertical";
+  /** Ant Design 6 alias for direction */
+  orientation?: "horizontal" | "vertical";
+  /** Ant Design 6 shorthand for vertical orientation */
+  vertical?: boolean;
   size?: SizeType;
 }
 
 const SIZE_MAP: Record<SizeType, number> = {
   small: 8,
   middle: 16,
+  medium: 16,
   large: 24,
 };
 
@@ -47,7 +56,10 @@ function SpaceBase(props: SpaceProps) {
   const childList = createMemo(() =>
     resolvedChildren
       .toArray()
-      .filter((item) => item !== null && item !== undefined && item !== false)
+      .filter(
+        (item) =>
+          item !== null && item !== undefined && item !== false && item !== true && item !== ""
+      )
   );
 
   const gapStyle = createMemo<JSX.CSSProperties>(() => {
@@ -62,7 +74,8 @@ function SpaceBase(props: SpaceProps) {
     return { gap: g };
   });
 
-  const dir = () => props.direction ?? "horizontal";
+  const dir = () =>
+    props.vertical ? "vertical" : (props.orientation ?? props.direction ?? "horizontal");
   const align = () => props.align ?? (dir() === "horizontal" ? "center" : undefined);
 
   return (
@@ -102,11 +115,12 @@ function SpaceBase(props: SpaceProps) {
 function Compact(props: SpaceCompactProps) {
   const config = useConfig();
   const prefix = () => config().getPrefixCls("space-compact", props.prefixCls);
-  const direction = () => props.direction ?? "horizontal";
+  const direction = () =>
+    props.vertical ? "vertical" : (props.orientation ?? props.direction ?? "horizontal");
 
   const ctxValue = createMemo(() => ({
     isCompact: true,
-    compactSize: props.size ?? config().componentSize,
+    compactSize: props.size ? normalizeSize(props.size) : config().componentSize,
     compactDirection: direction(),
   }));
 
@@ -120,11 +134,7 @@ function Compact(props: SpaceCompactProps) {
           props.class,
           props.classes?.root
         )}
-        style={
-          typeof props.style === "string"
-            ? props.style
-            : { ...props.style, ...props.styles?.root }
-        }
+        style={mergeStyle(props.style, props.styles?.root)}
         role="group"
       >
         {props.children}

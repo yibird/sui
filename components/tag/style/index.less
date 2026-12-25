@@ -1,8 +1,8 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Tag (4px rectangular radius, 22px height, 13 presets, custom solid color)
-.sui-tag {
-  .sui-reset();
+.@{prefix}-tag {
+  .s-reset();
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -10,16 +10,27 @@
   padding-inline: 7px;
   padding-block: 0;
   margin-inline-end: 0;
-  border-radius: var(--sui-radius-sm);
-  border: 1px solid var(--sui-color-border);
+  border-radius: var(--s-radius-sm);
+  border: 1px solid var(--s-color-border);
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
   white-space: nowrap;
-  background: var(--sui-color-fill-alter);
-  color: var(--sui-color-text);
+  background: var(--s-color-fill-alter);
+  color: var(--s-color-text);
   vertical-align: middle;
-  transition: all 0.2s;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+
+  &-closing {
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+  }
 
   &-icon {
     display: inline-flex;
@@ -33,7 +44,7 @@
   }
 
   &-close-icon {
-    .sui-focus-ring();
+    .s-focus-ring();
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -41,13 +52,35 @@
     margin-inline-start: 1px;
     border: 0;
     background: transparent;
-    color: var(--sui-color-icon);
+    color: var(--s-color-icon);
     cursor: pointer;
     border-radius: 2px;
     transition: color 0.2s;
 
     &:hover {
-      color: var(--sui-color-icon-hover);
+      color: var(--s-color-icon-hover);
+    }
+  }
+
+  &-link {
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  &-disabled {
+    color: var(--s-color-text-disabled);
+    background: var(--s-color-bg-disabled);
+    border-color: var(--s-color-border);
+    cursor: not-allowed;
+    text-decoration: none;
+
+    .@{prefix}-tag-close-icon {
+      color: var(--s-color-text-disabled);
+      cursor: not-allowed;
+
+      &:hover {
+        color: var(--s-color-text-disabled);
+      }
     }
   }
 
@@ -59,7 +92,7 @@
   &-variant-solid {
     border-color: transparent;
 
-    .sui-tag-close-icon {
+    .@{prefix}-tag-close-icon {
       color: rgba(255, 255, 255, 0.85);
 
       &:hover {
@@ -67,30 +100,30 @@
       }
     }
 
-    &.sui-tag-color-default {
-      background: var(--sui-color-fill);
-      color: var(--sui-color-text);
+    &.@{prefix}-tag-color-default {
+      background: var(--s-color-fill);
+      color: var(--s-color-text);
     }
 
-    &.sui-tag-color-primary,
-    &.sui-tag-color-info,
-    &.sui-tag-color-processing {
-      background: var(--sui-primary);
-      color: var(--sui-primary-fg);
+    &.@{prefix}-tag-color-primary,
+    &.@{prefix}-tag-color-info,
+    &.@{prefix}-tag-color-processing {
+      background: var(--s-primary);
+      color: var(--s-primary-fg);
     }
 
-    &.sui-tag-color-success {
-      background: var(--sui-success);
+    &.@{prefix}-tag-color-success {
+      background: var(--s-success);
       color: #ffffff;
     }
 
-    &.sui-tag-color-warning {
-      background: var(--sui-warning);
+    &.@{prefix}-tag-color-warning {
+      background: var(--s-warning);
       color: #ffffff;
     }
 
-    &.sui-tag-color-error {
-      background: var(--sui-error);
+    &.@{prefix}-tag-color-error {
+      background: var(--s-error);
       color: #ffffff;
     }
   }
@@ -98,77 +131,115 @@
   // Variant outlined & filled (status colors)
   &-variant-outlined,
   &-variant-filled {
-    &.sui-tag-color-primary,
-    &.sui-tag-color-info,
-    &.sui-tag-color-processing {
-      background: var(--sui-primary-bg);
-      color: var(--sui-primary);
-      border-color: var(--sui-primary-border);
+    &.@{prefix}-tag-color-primary,
+    &.@{prefix}-tag-color-info,
+    &.@{prefix}-tag-color-processing {
+      background: var(--s-primary-bg);
+      color: var(--s-primary);
+      border-color: var(--s-primary-border);
     }
 
-    &.sui-tag-color-success {
-      background: var(--sui-success-bg);
-      color: var(--sui-success-fg);
-      border-color: var(--sui-success-border);
+    &.@{prefix}-tag-color-success {
+      background: var(--s-success-bg);
+      color: var(--s-success-fg);
+      border-color: var(--s-success-border);
     }
 
-    &.sui-tag-color-warning {
-      background: var(--sui-warning-bg);
-      color: var(--sui-warning-fg);
-      border-color: var(--sui-warning-border);
+    &.@{prefix}-tag-color-warning {
+      background: var(--s-warning-bg);
+      color: var(--s-warning-fg);
+      border-color: var(--s-warning-border);
     }
 
-    &.sui-tag-color-error {
-      background: var(--sui-error-bg);
-      color: var(--sui-error-fg);
-      border-color: var(--sui-error-border);
+    &.@{prefix}-tag-color-error {
+      background: var(--s-error-bg);
+      color: var(--s-error-fg);
+      border-color: var(--s-error-border);
     }
   }
 
   &-variant-filled {
     border-color: transparent !important;
 
-    &.sui-tag-color-default {
-      background: var(--sui-color-fill-tertiary);
+    &.@{prefix}-tag-color-default {
+      background: var(--s-color-fill-tertiary);
+    }
+
+    &.@{prefix}-tag-disabled {
+      background: var(--s-color-bg-disabled);
+      color: var(--s-color-text-disabled);
     }
   }
 }
 
-// Authentic Ant Design 5.x CheckableTag (transparent -> #1677ff)
-.sui-tag-checkable {
-  .sui-reset();
-  .sui-focus-ring();
+.@{prefix}-tag-checkable-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Authentic Ant Design 6.x CheckableTag (transparent -> #1677ff)
+.@{prefix}-tag-checkable {
+  .s-reset();
+  .s-focus-ring();
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding-inline: 7px;
   padding-block: 0;
-  border-radius: var(--sui-radius-sm);
+  border-radius: var(--s-radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--sui-color-text);
+  color: var(--s-color-text);
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  &-closing {
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+  }
 
   &:hover:not(:disabled) {
-    color: var(--sui-primary);
-    background: var(--sui-color-fill-secondary);
+    color: var(--s-primary);
+    background: var(--s-color-fill-secondary);
   }
 
   &-checked {
-    background: var(--sui-primary);
-    color: var(--sui-primary-fg);
+    background: var(--s-primary);
+    color: var(--s-primary-fg);
 
     &:hover:not(:disabled) {
-      background: var(--sui-primary-hover);
-      color: var(--sui-primary-fg);
+      background: var(--s-primary-hover);
+      color: var(--s-primary-fg);
     }
   }
 
   &-disabled {
-    color: var(--sui-color-text-disabled);
+    color: var(--s-color-text-disabled);
     cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-tag,
+  .@{prefix}-tag-close-icon,
+  .@{prefix}-tag-checkable {
+    transition: none;
   }
 }

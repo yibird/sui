@@ -1,24 +1,26 @@
-// Authentic Ant Design 5.x Divider
-.sui-divider {
+@import "../../style/mixins.less";
+
+// Authentic Ant Design v6 Divider
+.@{prefix}-divider {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  color: var(--sui-color-text);
-  font-family: var(--sui-font-sans);
-  font-size: var(--sui-font-size);
-  line-height: var(--sui-line-height);
-  --sui-divider-style: solid;
+  color: var(--s-color-text);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  --s-divider-style: solid;
 
   &-solid {
-    --sui-divider-style: solid;
+    --s-divider-style: solid;
   }
 
   &-dashed {
-    --sui-divider-style: dashed;
+    --s-divider-style: dashed;
   }
 
   &-dotted {
-    --sui-divider-style: dotted;
+    --s-divider-style: dotted;
   }
 
   &-horizontal {
@@ -27,13 +29,13 @@
     width: 100%;
     min-width: 100%;
     margin: 24px 0;
-    border-block-start: 1px var(--sui-divider-style) var(--sui-color-split);
+    border-block-start: 1px var(--s-divider-style) var(--s-color-split);
 
-    &.sui-divider-size-small {
+    &.@{prefix}-divider-size-small {
       margin: 8px 0;
     }
 
-    &.sui-divider-size-middle {
+    &.@{prefix}-divider-size-middle {
       margin: 16px 0;
     }
   }
@@ -42,21 +44,33 @@
     align-items: center;
     margin: 16px 0;
     border-block-start: 0;
-    white-space: nowrap;
     font-size: 16px;
     font-weight: 500;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
+
+    &.@{prefix}-divider-size-small {
+      margin: 8px 0;
+    }
+
+    &.@{prefix}-divider-size-middle {
+      margin: 12px 0;
+    }
+
+    &.@{prefix}-divider-size-large {
+      margin: 16px 0;
+    }
   }
 
-  &-plain {
+  &-horizontal&-with-text&-plain {
     font-weight: 400;
     font-size: 14px;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
   }
 
   &-rail {
     flex: 1 1 0%;
-    border-block-start: 1px var(--sui-divider-style) var(--sui-color-split);
+    min-width: 0;
+    border-block-start: 1px var(--s-divider-style) var(--s-color-split);
   }
 
   &-with-text-left &-rail-start {
@@ -70,6 +84,9 @@
   &-inner-text {
     display: inline-block;
     padding-inline: 1em;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
   }
 
   &-vertical {
@@ -79,6 +96,18 @@
     height: 0.9em;
     margin: 0 8px;
     vertical-align: middle;
-    border-inline-start: 1px var(--sui-divider-style) var(--sui-color-split);
+    border-inline-start: 1px var(--s-divider-style) var(--s-color-split);
+
+    &.@{prefix}-divider-size-small {
+      margin: 0 4px;
+    }
+
+    &.@{prefix}-divider-size-middle {
+      margin: 0 8px;
+    }
+
+    &.@{prefix}-divider-size-large {
+      margin: 0 12px;
+    }
   }
 }

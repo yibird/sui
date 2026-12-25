@@ -1,10 +1,12 @@
+@import "../../style/mixins.less";
+
 // Authentic Ant Design 5.x Badge (#ff4d4f 20px, 6px dot, 3D folded Ribbon corner)
-.sui-badge {
+.@{prefix}-badge {
   position: relative;
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  font-family: var(--sui-font-sans);
+  font-family: var(--s-font-sans);
   line-height: 1;
 
   &-not-a-wrapper {
@@ -12,23 +14,38 @@
   }
 
   &-count,
-  &-dot {
+  &-dot,
+  &-custom-component {
     position: absolute;
     top: 0;
     inset-inline-end: 0;
     z-index: 2;
     transform: translate(50%, -50%);
     transform-origin: 100% 0%;
-    background: var(--sui-error);
-    color: #ffffff;
-    box-shadow: 0 0 0 1px var(--sui-color-bg-container);
+    pointer-events: none;
     box-sizing: border-box;
+  }
+
+  &-count,
+  &-dot {
+    background: var(--s-error);
+    color: #ffffff;
+    box-shadow: 0 0 0 1px var(--s-color-bg-container);
+  }
+
+  &-custom-component {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
   }
 
   &-standalone {
     position: static;
     transform: none;
     box-shadow: none;
+    pointer-events: auto;
   }
 
   &-count {
@@ -45,12 +62,16 @@
     white-space: nowrap;
   }
 
+  &-count&-multiple-words {
+    padding: 0 8px;
+  }
+
   &-count&-sm {
     min-width: 14px;
     height: 14px;
     padding: 0 4px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 14px;
   }
 
@@ -63,8 +84,8 @@
 
   &-status {
     gap: 8px;
-    font-size: var(--sui-font-size);
-    color: var(--sui-color-text);
+    font-size: var(--s-font-size);
+    color: var(--s-color-text);
   }
 
   &-status-dot {
@@ -73,62 +94,62 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--sui-color-text-quaternary);
+    background: var(--s-color-text-quaternary);
     flex-shrink: 0;
   }
 
   &-status-success {
-    background: var(--sui-success);
+    background: var(--s-success);
   }
 
   &-status-error {
-    background: var(--sui-error);
+    background: var(--s-error);
   }
 
   &-status-warning {
-    background: var(--sui-warning);
+    background: var(--s-warning);
   }
 
   &-status-default {
-    background: var(--sui-color-text-quaternary);
+    background: var(--s-color-text-quaternary);
   }
 
   &-status-processing {
-    background: var(--sui-primary);
+    background: var(--s-primary);
 
     &::after {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      border: 1px solid var(--sui-primary);
-      animation: sui-progress-dot-wave 1.2s ease-in-out infinite;
+      border: 1px solid var(--s-primary);
+      animation: s-progress-dot-wave 1.2s ease-in-out infinite;
     }
   }
 
   &-status-text {
-    color: var(--sui-color-text);
-    line-height: var(--sui-line-height);
+    color: var(--s-color-text);
+    line-height: var(--s-line-height);
   }
 }
 
-.sui-ribbon-wrapper {
+.@{prefix}-ribbon-wrapper {
   position: relative;
 }
 
 // Authentic Ant Design 5.x Ribbon with 3D folded corner triangle
-.sui-ribbon {
+.@{prefix}-ribbon {
   position: absolute;
   top: 8px;
   z-index: 2;
   height: 22px;
   padding: 0 8px;
-  font-family: var(--sui-font-sans);
+  font-family: var(--s-font-sans);
   font-size: 14px;
   font-weight: 400;
   line-height: 22px;
-  color: var(--sui-primary);
-  background: var(--sui-primary);
+  color: var(--s-primary);
+  background: var(--s-primary);
   border-radius: 4px;
   white-space: nowrap;
 
@@ -152,7 +173,7 @@
     inset-inline-end: -8px;
     border-end-end-radius: 0;
 
-    .sui-ribbon-corner {
+    .@{prefix}-ribbon-corner {
       inset-inline-end: 0;
       border-color: currentColor transparent transparent currentColor;
     }
@@ -162,9 +183,16 @@
     inset-inline-start: -8px;
     border-end-start-radius: 0;
 
-    .sui-ribbon-corner {
+    .@{prefix}-ribbon-corner {
       inset-inline-start: 0;
       border-color: currentColor currentColor transparent transparent;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-badge-status-processing::after,
+  .@{prefix}-ribbon {
+    animation: none;
   }
 }

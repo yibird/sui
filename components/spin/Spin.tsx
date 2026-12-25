@@ -10,13 +10,19 @@ export type SpinSlots = "root" | "wrapper" | "indicator" | "dot" | "tip" | "cont
 export interface SpinProps extends ParentProps, SemanticProps<SpinSlots> {
   prefixCls?: string;
   spinning?: boolean;
-  size?: "small" | "default" | "large";
+  size?: "small" | "default" | "middle" | "medium" | "large";
   tip?: JSX.Element;
+  description?: JSX.Element;
   delay?: number;
   indicator?: JSX.Element;
   fullscreen?: boolean;
   percent?: number | "auto";
+  wrapperClassName?: string;
+  rootClass?: string;
 }
+
+const PERCENT_RING_RADIUS = 40;
+const PERCENT_RING_CIRCUMFERENCE = 2 * Math.PI * PERCENT_RING_RADIUS;
 
 export function Spin(props: SpinProps) {
   const config = useConfig();
@@ -45,7 +51,7 @@ export function Spin(props: SpinProps) {
     }
   );
 
-  // Authentic Ant Design 5 percent="auto" smooth asymptotic progress ring
+  // Authentic Ant Design 6 percent="auto" smooth asymptotic progress ring
   createEffect(
     () => ({ isAuto: props.percent === "auto", isActive: active() }),
     ({ isAuto, isActive }) => {
@@ -65,7 +71,12 @@ export function Spin(props: SpinProps) {
     }
   );
 
-  const size = () => props.size ?? "default";
+  const size = () => {
+    const s = props.size;
+    if (s === "small" || s === "large") return s;
+    return "default";
+  };
+  const description = () => props.description ?? props.tip;
   const hasChildren = () =>
     props.children !== undefined && props.children !== null && props.children !== "";
 
@@ -82,7 +93,7 @@ export function Spin(props: SpinProps) {
       <Show
         when={displayPercent() !== undefined}
         fallback={
-          // Iconic Ant Design 5 4-dot rotating pulsing indicator!
+          // Iconic Ant Design 6 4-dot rotating pulsing indicator!
           <span
             class={semantic.cls("dot", `${prefix()}-dot`, `${prefix()}-dot-spin`)}
             style={semantic.sty("dot")}
@@ -98,29 +109,33 @@ export function Spin(props: SpinProps) {
         <svg
           class={semantic.cls("dot", `${prefix()}-percent-svg`)}
           style={semantic.sty("dot")}
-          width={indicatorSize() + 4}
-          height={indicatorSize() + 4}
+          width={indicatorSize()}
+          height={indicatorSize()}
           viewBox="0 0 100 100"
           aria-hidden="true"
         >
           <circle
             cx="50"
             cy="50"
-            r="42"
+            r={PERCENT_RING_RADIUS}
             fill="none"
-            stroke="var(--sui-color-fill-secondary)"
-            stroke-width="10"
+            stroke="var(--s-color-fill-secondary)"
+            stroke-width="20"
           />
           <circle
             cx="50"
             cy="50"
-            r="42"
+            r={PERCENT_RING_RADIUS}
             fill="none"
             stroke="currentColor"
-            stroke-width="10"
+            stroke-width="20"
             stroke-linecap="round"
-            stroke-dasharray="263.89"
-            stroke-dashoffset={263.89 - ((displayPercent() ?? 0) / 100) * 263.89}
+            stroke-opacity={(displayPercent() ?? 0) > 0 ? 1 : 0}
+            stroke-dasharray={String(PERCENT_RING_CIRCUMFERENCE)}
+            stroke-dashoffset={
+              PERCENT_RING_CIRCUMFERENCE -
+              ((displayPercent() ?? 0) / 100) * PERCENT_RING_CIRCUMFERENCE
+            }
           />
         </svg>
       </Show>
@@ -134,12 +149,13 @@ export function Spin(props: SpinProps) {
         prefix(),
         `${prefix()}-${size()}`,
         active() && `${prefix()}-spinning`,
-        props.fullscreen && `${prefix()}-fullscreen`
+        props.fullscreen && `${prefix()}-fullscreen`,
+        props.rootClass
       )}
       style={semantic.sty("root")}
       role="status"
       aria-live="polite"
-      aria-label={typeof props.tip === "string" ? props.tip : locale().loading}
+      aria-label={typeof description() === "string" ? (description() as string) : locale().loading}
     >
       <span
         class={semantic.cls("indicator", `${prefix()}-indicator`)}
@@ -147,9 +163,9 @@ export function Spin(props: SpinProps) {
       >
         {renderIndicator()}
       </span>
-      <Show when={props.tip !== undefined}>
+      <Show when={description() !== undefined}>
         <div class={semantic.cls("tip", `${prefix()}-text`)} style={semantic.sty("tip")}>
-          {props.tip}
+          {description()}
         </div>
       </Show>
     </div>
@@ -166,7 +182,7 @@ export function Spin(props: SpinProps) {
     >
       <Show when={hasChildren()} fallback={<Show when={active()}>{spinElement()}</Show>}>
         <div
-          class={semantic.cls("wrapper", `${prefix()}-nested-loading`)}
+          class={semantic.cls("wrapper", `${prefix()}-nested-loading`, props.wrapperClassName)}
           style={semantic.sty("wrapper")}
         >
           <Show when={active()}>

@@ -1,30 +1,44 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x FloatButton (40x40, elevated secondary shadow, unified square group bar)
-.sui-float-btn {
-  .sui-reset();
-  .sui-focus-ring();
+.@{prefix}-float-btn {
+  .s-reset();
+  .s-focus-ring();
 
   position: fixed;
   inset-inline-end: 24px;
   bottom: 48px;
-  z-index: var(--sui-z-fixed);
+  z-index: var(--s-z-fixed);
   width: 40px;
-  height: 40px;
+  min-height: 40px;
+  height: auto;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  background: var(--sui-color-bg-elevated);
-  color: var(--sui-color-text);
-  box-shadow: var(--sui-shadow-secondary);
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
+  box-shadow: var(--s-shadow-secondary);
   cursor: pointer;
   text-decoration: none;
-  transition: all var(--sui-transition);
+  transition:
+    background-color var(--s-transition),
+    color var(--s-transition),
+    box-shadow var(--s-transition),
+    opacity var(--s-transition),
+    transform var(--s-transition);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-zoom-in 160ms var(--s-motion-ease-out);
+  }
 
   &:hover {
-    background: var(--sui-color-fill-tertiary);
+    background: color-mix(in srgb, var(--s-color-bg-elevated) 94%, var(--s-color-text));
+  }
+
+  &:active {
+    background: color-mix(in srgb, var(--s-color-bg-elevated) 88%, var(--s-color-text));
   }
 
   &-circle {
@@ -32,15 +46,35 @@
   }
 
   &-square {
-    border-radius: var(--sui-radius-lg);
+    border-radius: var(--s-radius-lg);
+
+    &.@{prefix}-float-btn-with-description,
+    &:has(.@{prefix}-float-btn-description) {
+      min-height: 40px;
+      height: auto;
+      padding: 6px 4px;
+
+      .@{prefix}-float-btn-body {
+        min-height: 0;
+        padding: 0;
+      }
+
+      .@{prefix}-float-btn-content {
+        gap: 2px;
+      }
+    }
   }
 
   &-primary {
-    background: var(--sui-primary);
-    color: var(--sui-primary-fg);
+    background: var(--s-primary);
+    color: var(--s-primary-fg);
 
     &:hover {
-      background: var(--sui-primary-hover);
+      background: var(--s-primary-hover);
+    }
+
+    &:active {
+      background: var(--s-primary-active);
     }
   }
 
@@ -55,8 +89,10 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 100%;
+    min-height: 40px;
+    padding: 4px 2px;
     border-radius: inherit;
+    pointer-events: none;
   }
 
   &-content {
@@ -91,14 +127,15 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 9999px;
-    background: var(--sui-error);
+    background: var(--s-error);
     color: #fff;
     font-size: 11px;
     line-height: 18px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 0 1px var(--sui-color-bg-container);
+    box-shadow: 0 0 0 1px var(--s-color-bg-elevated);
+    pointer-events: none;
 
     &-dot {
       min-width: 6px;
@@ -110,31 +147,69 @@
     }
   }
 
-  // Classic Antd dark hover tooltip pill
+  // Classic Antd dark hover tooltip pill (rendered via Portal fixed coords)
   &-tooltip {
-    position: absolute;
-    inset-inline-end: calc(100% + 12px);
-    top: 50%;
-    transform: translateY(-50%);
+    position: fixed;
     white-space: nowrap;
     padding: 6px 8px;
     font-size: 12px;
     line-height: 1.4;
-    border-radius: var(--sui-radius);
-    background: var(--sui-color-bg-spotlight);
+    border-radius: var(--s-radius);
+    background: var(--s-color-bg-spotlight);
     color: #ffffff;
-    box-shadow: var(--sui-shadow-secondary);
+    box-shadow: var(--s-shadow-secondary);
     pointer-events: none;
-    z-index: 10;
-    animation: sui-fade-in 120ms ease;
+    z-index: var(--s-z-tooltip);
+    animation: s-fade-in 120ms ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: var(--s-color-bg-spotlight);
+      transform: rotate(45deg);
+    }
+
+    &-left {
+      transform: translate(-100%, -50%);
+      &::after {
+        right: -3px;
+        top: calc(50% - 3px);
+      }
+    }
+
+    &-right {
+      transform: translate(0, -50%);
+      &::after {
+        left: -3px;
+        top: calc(50% - 3px);
+      }
+    }
+
+    &-top {
+      transform: translate(-50%, -100%);
+      &::after {
+        bottom: -3px;
+        left: calc(50% - 3px);
+      }
+    }
+
+    &-bottom {
+      transform: translate(-50%, 0);
+      &::after {
+        top: -3px;
+        left: calc(50% - 3px);
+      }
+    }
   }
 }
 
-.sui-float-btn-group {
+.@{prefix}-float-btn-group {
   position: fixed;
   inset-inline-end: 24px;
   bottom: 48px;
-  z-index: var(--sui-z-fixed);
+  z-index: var(--s-z-fixed);
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -144,23 +219,93 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: sui-slide-down 160ms ease-out;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: s-slide-up 160ms var(--s-motion-ease-out);
+    }
   }
 
-  // Square group renders a single unified elevated bar with hairline dividers (exact Antd 5)
+  // Trigger mode keeps list out of flow so opening never displaces the trigger button
+  &-trigger-mode {
+    .@{prefix}-float-btn-group-list {
+      position: absolute;
+      bottom: calc(100% + 16px);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    &.@{prefix}-float-btn-group-placement-bottom .@{prefix}-float-btn-group-list {
+      top: calc(100% + 16px);
+      bottom: auto;
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-slide-down;
+      }
+    }
+
+    &.@{prefix}-float-btn-group-placement-left .@{prefix}-float-btn-group-list {
+      top: 50%;
+      bottom: auto;
+      left: auto;
+      inset-inline-end: calc(100% + 16px);
+      transform: translateY(-50%);
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-fade-in;
+      }
+    }
+
+    &.@{prefix}-float-btn-group-placement-right .@{prefix}-float-btn-group-list {
+      top: 50%;
+      bottom: auto;
+      left: auto;
+      inset-inline-start: calc(100% + 16px);
+      transform: translateY(-50%);
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-fade-in;
+      }
+    }
+  }
+
+  // Unified compact pill container for circle groups (Ant Design 6)
+  &-circle &-list {
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9999px;
+    border: 1px solid var(--s-color-bg-elevated-border);
+    box-shadow: var(--s-shadow-secondary);
+    background: var(--s-color-bg-elevated);
+
+    .@{prefix}-float-btn {
+      box-shadow: none;
+    }
+  }
+
+  // Square group renders a single unified elevated bar with hairline dividers (no overflow clip so badges show)
   &-square &-list {
     gap: 0;
-    border-radius: var(--sui-radius-lg);
-    box-shadow: var(--sui-shadow-secondary);
-    overflow: hidden;
-    background: var(--sui-color-bg-elevated);
+    border-radius: var(--s-radius-lg);
+    border: 1px solid var(--s-color-bg-elevated-border);
+    box-shadow: var(--s-shadow-secondary);
+    background: var(--s-color-bg-elevated);
 
-    .sui-float-btn {
+    .@{prefix}-float-btn {
       box-shadow: none;
       border-radius: 0;
 
+      &:first-child {
+        border-start-start-radius: var(--s-radius-lg);
+        border-start-end-radius: var(--s-radius-lg);
+      }
+
+      &:last-child {
+        border-end-start-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+
+      &:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+
       &:not(:last-child) {
-        border-bottom: 1px solid var(--sui-color-border-secondary);
+        border-bottom: 1px solid var(--s-color-split);
       }
     }
   }
@@ -172,23 +317,64 @@
   &-placement-left {
     flex-direction: row;
 
-    .sui-float-btn-group-list {
+    .@{prefix}-float-btn-group-list {
       flex-direction: row;
+    }
+
+    &.@{prefix}-float-btn-group-square .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--s-color-split);
+      }
     }
   }
 
   &-placement-right {
     flex-direction: row-reverse;
 
-    .sui-float-btn-group-list {
+    .@{prefix}-float-btn-group-list {
       flex-direction: row-reverse;
+    }
+
+    &.@{prefix}-float-btn-group-square .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-start: 1px solid var(--s-color-split);
+      }
     }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-float-btn,
-  .sui-float-btn-group-list {
+  .@{prefix}-float-btn,
+  .@{prefix}-float-btn-group-list,
+  .@{prefix}-float-btn-tooltip {
     transition: none;
     animation: none;
   }

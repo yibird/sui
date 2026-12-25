@@ -1,13 +1,31 @@
-import { children, createContext, createEffect, createMemo, createSignal, For, Show, useContext, type ParentProps } from "solid-js";
-import type { JSX } from "@solidjs/web";
-import { resolveSemantic, UserIcon, type SemanticProps } from "_utils/index";
+import {
+  children,
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+  useContext,
+  type Accessor,
+  type ParentProps,
+} from "solid-js";
+import { Portal, type JSX } from "@solidjs/web";
+import { isBrowser, resolveSemantic, UserIcon, type SemanticProps } from "_utils/index";
 import { RESPONSIVE_ARRAY, useBreakpoint, type Breakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import "./style/index.less";
 
 export type AvatarSlots = "root" | "image" | "string" | "icon";
-export type AvatarSize = number | "small" | "default" | "large" | Partial<Record<Breakpoint, number>>;
+export type AvatarSize =
+  | number
+  | "small"
+  | "default"
+  | "medium"
+  | "large"
+  | Partial<Record<Breakpoint, number>>;
 export type AvatarShape = "circle" | "square";
 
 interface AvatarGroupContextValue {
@@ -15,7 +33,7 @@ interface AvatarGroupContextValue {
   shape?: AvatarShape;
 }
 
-const AvatarGroupContext = createContext<AvatarGroupContextValue>({});
+const AvatarGroupContext = createContext<Accessor<AvatarGroupContextValue>>(() => ({}));
 
 export interface AvatarProps extends ParentProps, SemanticProps<AvatarSlots> {
   prefixCls?: string;
@@ -50,10 +68,11 @@ export interface AvatarGroupProps extends ParentProps, SemanticProps<"root" | "e
   };
 }
 
-// Authentic Ant Design 5.x exact Avatar sizes: 24 / 32 / 40
-const PRESET_SIZES: Record<"small" | "default" | "large", number> = {
+// Authentic Ant Design 6.x exact Avatar sizes: 24 / 32 / 40
+const PRESET_SIZES: Record<"small" | "default" | "medium" | "large", number> = {
   small: 24,
   default: 32,
+  medium: 32,
   large: 40,
 };
 
@@ -77,44 +96,69 @@ function AvatarBase(props: AvatarProps) {
     }
   );
 
+  const rawSize = () => props.size ?? groupCtx().size ?? "default";
   const resolvedSize = createMemo<number>(() => {
-    const raw = props.size ?? groupCtx.size ?? "default";
+    const raw = rawSize();
     if (typeof raw === "number") return raw;
     if (typeof raw === "string") return PRESET_SIZES[raw] ?? PRESET_SIZES.default;
     const current = screens();
     for (const bp of RESPONSIVE_ARRAY) {
       if (current[bp] && raw[bp] !== undefined) return raw[bp] as number;
     }
+    if (raw.xs !== undefined) return raw.xs;
     return PRESET_SIZES.default;
   });
 
-  const shape = () => props.shape ?? groupCtx.shape ?? "circle";
+  // Ant Design 6 exact icon font sizes: 14px (sm) / 18px (md/default) / 24px (lg) / size / 2 (numeric)
+  const iconFontSize = createMemo<number>(() => {
+    const raw = rawSize();
+    if (typeof raw === "string") {
+      if (raw === "small") return 14;
+      if (raw === "large") return 24;
+      return 18;
+    }
+    return resolvedSize() / 2;
+  });
+
+  const shape = () => props.shape ?? groupCtx().shape ?? "circle";
   const showImage = () => Boolean(props.src && !imgError());
   const hasChildren = () =>
     props.children !== undefined && props.children !== null && props.children !== "";
 
+  const measureScale = (size: number, gap: number, img: boolean) => {
+    if (img || !textRef || !avatarRef) {
+      setScale(1);
+      return;
+    }
+    const textWidth = textRef.offsetWidth;
+    const boxWidth = avatarRef.offsetWidth || size;
+    if (textWidth > 0 && boxWidth > 0) {
+      const available = Math.max(1, boxWidth - gap * 2);
+      setScale(available < textWidth ? available / textWidth : 1);
+    }
+  };
+
   createEffect(
     () => ({ text: props.children, size: resolvedSize(), gap: props.gap ?? 4, img: showImage() }),
     ({ size, gap, img }) => {
-      if (img || !textRef || !avatarRef) {
-        setScale(1);
-        return;
-      }
-      const textWidth = textRef.offsetWidth;
-      const boxWidth = avatarRef.offsetWidth || size;
-      if (textWidth > 0 && boxWidth > 0) {
-        const available = Math.max(1, boxWidth - gap * 2);
-        setScale(available < textWidth ? available / textWidth : 1);
+      measureScale(size, gap, img);
+      if (isBrowser) {
+        const raf = requestAnimationFrame(() => measureScale(size, gap, img));
+        return () => cancelAnimationFrame(raf);
       }
     }
   );
+
+  onSettled(() => {
+    measureScale(resolvedSize(), props.gap ?? 4, showImage());
+  });
 
   const sizeStyle = createMemo<JSX.CSSProperties>(() => {
     const px = resolvedSize();
     return {
       width: `${px}px`,
       height: `${px}px`,
-      "font-size": `${Math.max(12, Math.round(px * 0.42))}px`,
+      "font-size": `${iconFontSize()}px`,
     };
   });
 
@@ -138,8 +182,11 @@ function AvatarBase(props: AvatarProps) {
               <Show
                 when={hasChildren()}
                 fallback={
-                  <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
-                    <UserIcon size={Math.round(resolvedSize() * 0.56)} />
+                  <span
+                    class={semantic.cls("icon", `${prefix()}-icon`)}
+                    style={semantic.sty("icon")}
+                  >
+                    <UserIcon size={iconFontSize()} />
                   </span>
                 }
               >
@@ -165,7 +212,11 @@ function AvatarBase(props: AvatarProps) {
           src={props.src}
           srcset={props.srcSet}
           alt={props.alt ?? ""}
-          draggable={props.draggable === undefined ? undefined : (String(props.draggable) as "true" | "false")}
+          draggable={
+            props.draggable === undefined
+              ? undefined
+              : (String(props.draggable) as "true" | "false")
+          }
           crossorigin={props.crossOrigin}
           class={semantic.cls("image", `${prefix()}-img`)}
           style={semantic.sty("image")}
@@ -182,33 +233,112 @@ function AvatarBase(props: AvatarProps) {
 function AvatarGroup(props: AvatarGroupProps) {
   const config = useConfig();
   const locale = useLocale("Avatar");
-  const semantic = resolveSemantic(() => undefined, () => props);
+  const semantic = resolveSemantic(
+    () => undefined,
+    () => props
+  );
   const prefix = () => config().getPrefixCls("avatar-group", props.prefixCls);
 
   const [popoverOpen, setPopoverOpen] = createSignal(false);
+  const [popoverPos, setPopoverPos] = createSignal<{
+    top: number;
+    left: number;
+    bottom: boolean;
+    arrowShift: number;
+  }>({
+    top: 0,
+    left: 0,
+    bottom: false,
+    arrowShift: 0,
+  });
+  let excessRef: HTMLSpanElement | undefined;
+  let popoverRef: HTMLDivElement | undefined;
+  let closeTimer: number | undefined;
 
-  const resolved = children(() => props.children);
-  const allItems = createMemo(() =>
-    resolved.toArray().filter((c) => c !== null && c !== undefined && c !== false)
+  const cancelClose = () => {
+    if (closeTimer !== undefined) {
+      window.clearTimeout(closeTimer);
+      closeTimer = undefined;
+    }
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer = window.setTimeout(() => setPopoverOpen(false), 120);
+  };
+
+  const updatePopoverPos = () => {
+    if (!isBrowser || !excessRef) return;
+    const rect = excessRef.getBoundingClientRect();
+    const preferBottom = props.max?.popover?.placement === "bottom" || rect.top < 64;
+    const vw = window.innerWidth;
+    const estHalf = 90;
+    const triggerCenter = rect.left + rect.width / 2;
+    const left = Math.max(estHalf + 8, Math.min(triggerCenter, vw - estHalf - 8));
+    setPopoverPos({
+      top: preferBottom ? rect.bottom + 10 : rect.top - 10,
+      left,
+      bottom: preferBottom,
+      arrowShift: triggerCenter - left,
+    });
+  };
+
+  const openPopover = () => {
+    cancelClose();
+    updatePopoverPos();
+    setPopoverOpen(true);
+  };
+
+  createEffect(
+    () => popoverOpen(),
+    (isOpen) => {
+      if (!isBrowser || !isOpen) return;
+      const onDocClick = (e: MouseEvent) => {
+        const target = e.target as Node;
+        if (excessRef?.contains(target) || popoverRef?.contains(target)) return;
+        setPopoverOpen(false);
+      };
+      const onScroll = () => updatePopoverPos();
+      document.addEventListener("mousedown", onDocClick);
+      window.addEventListener("scroll", onScroll, true);
+      window.addEventListener("resize", onScroll);
+      return () => {
+        cancelClose();
+        document.removeEventListener("mousedown", onDocClick);
+        window.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("resize", onScroll);
+      };
+    }
   );
 
   const maxCount = () => props.max?.count ?? props.maxCount;
   const trigger = () => props.max?.popover?.trigger ?? props.maxPopoverTrigger ?? "hover";
 
-  const visibleItems = createMemo(() => {
-    const m = maxCount();
-    const list = allItems();
-    return m !== undefined && list.length > m ? list.slice(0, m) : list;
-  });
+  const groupCtxValue = createMemo<AvatarGroupContextValue>(() => ({
+    size: props.size,
+    shape: props.shape,
+  }));
 
-  const hiddenItems = createMemo(() => {
-    const m = maxCount();
-    const list = allItems();
-    return m !== undefined && list.length > m ? list.slice(m) : [];
-  });
+  function AvatarGroupInner() {
+    // Evaluate children inside <AvatarGroupContext> so child <Avatar>s inherit size & shape!
+    const resolved = children(() => props.children);
+    const allItems = createMemo(() =>
+      resolved.toArray().filter((c) => c !== null && c !== undefined && c !== false)
+    );
 
-  return (
-    <AvatarGroupContext value={{ size: props.size, shape: props.shape }}>
+    const visibleItems = createMemo(() => {
+      const m = maxCount();
+      const list = allItems();
+      return m !== undefined && list.length > m ? list.slice(0, m) : list;
+    });
+
+    const hiddenItems = createMemo(() => {
+      const m = maxCount();
+      const list = allItems();
+      return m !== undefined && list.length > m ? list.slice(m) : [];
+    });
+
+    return (
       <div
         class={semantic.cls("root", prefix(), config().direction === "rtl" && `${prefix()}-rtl`)}
         style={semantic.sty("root")}
@@ -216,15 +346,19 @@ function AvatarGroup(props: AvatarGroupProps) {
         <For each={visibleItems()}>{(node) => node}</For>
         <Show when={hiddenItems().length > 0}>
           <span
+            ref={excessRef}
             class={`${prefix()}-excess-wrap`}
             onMouseEnter={() => {
-              if (trigger() === "hover") setPopoverOpen(true);
+              if (trigger() === "hover") openPopover();
             }}
             onMouseLeave={() => {
-              if (trigger() === "hover") setPopoverOpen(false);
+              if (trigger() === "hover") scheduleClose();
             }}
             onClick={() => {
-              if (trigger() === "click") setPopoverOpen((v) => !v);
+              if (trigger() === "click") {
+                if (popoverOpen()) setPopoverOpen(false);
+                else openPopover();
+              }
             }}
           >
             <AvatarBase
@@ -237,16 +371,44 @@ function AvatarGroup(props: AvatarGroupProps) {
               {`+${hiddenItems().length}`}
             </AvatarBase>
             <Show when={popoverOpen()}>
-              <div
-                class={`${prefix()}-popover ${props.max?.popover?.placement === "bottom" ? `${prefix()}-popover-bottom` : ""}`}
-                role="tooltip"
-              >
-                <For each={hiddenItems()}>{(node) => node}</For>
-              </div>
+              <Portal>
+                <div
+                  ref={popoverRef}
+                  class={`${prefix()}-popover ${prefix()}-popover-portal ${popoverPos().bottom ? `${prefix()}-popover-bottom` : ""}`}
+                  style={{ top: `${popoverPos().top}px`, left: `${popoverPos().left}px` }}
+                  role={trigger() === "click" ? "dialog" : "tooltip"}
+                  aria-label={locale().more}
+                  onMouseEnter={() => {
+                    if (trigger() === "hover") cancelClose();
+                  }}
+                  onMouseLeave={() => {
+                    if (trigger() === "hover") scheduleClose();
+                  }}
+                >
+                  <div
+                    class={`${prefix()}-popover-arrow`}
+                    style={
+                      popoverPos().arrowShift !== 0
+                        ? { left: `calc(50% + ${popoverPos().arrowShift}px)` }
+                        : undefined
+                    }
+                    aria-hidden="true"
+                  />
+                  <AvatarGroupContext value={groupCtxValue}>
+                    <For each={hiddenItems()}>{(node) => node}</For>
+                  </AvatarGroupContext>
+                </div>
+              </Portal>
             </Show>
           </span>
         </Show>
       </div>
+    );
+  }
+
+  return (
+    <AvatarGroupContext value={groupCtxValue}>
+      <AvatarGroupInner />
     </AvatarGroupContext>
   );
 }

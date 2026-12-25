@@ -1,6 +1,25 @@
-import { createContext, createEffect, createMemo, createSignal, Show, useContext, type ParentProps } from "solid-js";
+import {
+  children as resolveChildren,
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  Show,
+  untrack,
+  useContext,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { ChevronLeftIcon, ChevronRightIcon, MenuIcon, resolveSemantic, toPx, type SemanticProps } from "_utils/index";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  cx,
+  MenuIcon,
+  mergeStyle,
+  resolveSemantic,
+  toPx,
+  type SemanticProps,
+} from "_utils/index";
 import { useBreakpoint, type Breakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -76,8 +95,8 @@ function Header(props: BasicLayoutProps) {
   const prefix = () => config().getPrefixCls("layout-header", props.prefixCls);
   return (
     <header
-      class={props.classes?.root || props.class ? `${prefix()} ${props.class ?? ""} ${props.classes?.root ?? ""}`.trim() : prefix()}
-      style={typeof props.style === "string" ? props.style : { ...props.style, ...props.styles?.root }}
+      class={cx(prefix(), props.class, props.classes?.root)}
+      style={mergeStyle(props.style, props.styles?.root)}
     >
       {props.children}
     </header>
@@ -89,8 +108,8 @@ function Footer(props: BasicLayoutProps) {
   const prefix = () => config().getPrefixCls("layout-footer", props.prefixCls);
   return (
     <footer
-      class={props.classes?.root || props.class ? `${prefix()} ${props.class ?? ""} ${props.classes?.root ?? ""}`.trim() : prefix()}
-      style={typeof props.style === "string" ? props.style : { ...props.style, ...props.styles?.root }}
+      class={cx(prefix(), props.class, props.classes?.root)}
+      style={mergeStyle(props.style, props.styles?.root)}
     >
       {props.children}
     </footer>
@@ -102,8 +121,8 @@ function Content(props: BasicLayoutProps) {
   const prefix = () => config().getPrefixCls("layout-content", props.prefixCls);
   return (
     <main
-      class={props.classes?.root || props.class ? `${prefix()} ${props.class ?? ""} ${props.classes?.root ?? ""}`.trim() : prefix()}
-      style={typeof props.style === "string" ? props.style : { ...props.style, ...props.styles?.root }}
+      class={cx(prefix(), props.class, props.classes?.root)}
+      style={mergeStyle(props.style, props.styles?.root)}
     >
       {props.children}
     </main>
@@ -115,9 +134,12 @@ function Sider(props: SiderProps) {
   const layoutCtx = useContext(LayoutContext);
   const screens = useBreakpoint();
   const prefix = () => config().getPrefixCls("layout-sider", props.prefixCls);
-  const semantic = resolveSemantic(() => undefined, () => props);
+  const semantic = resolveSemantic(
+    () => undefined,
+    () => props
+  );
 
-  const siderId = `sui-sider-${++siderSeq}`;
+  const siderId = `s-sider-${++siderSeq}`;
   createEffect(
     () => siderId,
     (id) => {
@@ -128,17 +150,24 @@ function Sider(props: SiderProps) {
 
   const [collapsed, setCollapsed] = useControlledState<boolean>({
     value: () => props.collapsed,
-    defaultValue: props.defaultCollapsed ?? false,
+    defaultValue: untrack(() => props.defaultCollapsed ?? false),
   });
 
   createEffect(
     () => {
       const bp = props.breakpoint;
       if (!bp) return undefined;
-      return !screens()[bp];
+      const sc = screens();
+      // xs is max-width:575px (true on mobile), while sm..xxl are min-width queries
+      return bp === "xs" ? Boolean(sc.xs) : !sc[bp];
     },
     (broken, prev) => {
       if (broken === undefined || broken === prev) return;
+      // Do not override defaultCollapsed={true} on initial desktop mount when not broken
+      if (prev === undefined && !broken) {
+        props.onBreakpoint?.(false);
+        return;
+      }
       props.onBreakpoint?.(broken);
       if (broken !== collapsed()) {
         setCollapsed(broken);
@@ -157,9 +186,18 @@ function Sider(props: SiderProps) {
     props.onCollapse?.(next, "clickTrigger");
   };
 
-  const isZeroWidth = () =>
-    props.collapsedWidth === 0 || props.collapsedWidth === "0px";
-  const showTrigger = () => Boolean(props.collapsible && props.trigger !== null);
+  const isZeroWidth = () => props.collapsedWidth === 0 || props.collapsedWidth === "0px";
+  const resolvedTrigger = resolveChildren(() => props.trigger);
+  const showTrigger = () => Boolean(props.collapsible && resolvedTrigger() !== null);
+  const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh");
+  const triggerAriaLabel = () =>
+    collapsed()
+      ? isZh()
+        ? "展开侧边栏"
+        : "Expand sidebar"
+      : isZh()
+        ? "收起侧边栏"
+        : "Collapse sidebar";
   // Antd default Sider theme is "dark" (#001529)
   const theme = () => props.theme ?? "dark";
 
@@ -192,10 +230,10 @@ function Sider(props: SiderProps) {
           class={semantic.cls("trigger", `${prefix()}-zero-width-trigger`)}
           style={semantic.sty("trigger", props.zeroWidthTriggerStyle)}
           aria-expanded={!collapsed() ? "true" : "false"}
-          aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={triggerAriaLabel()}
           onClick={handleToggle}
         >
-          {props.trigger ?? <MenuIcon size={16} />}
+          {resolvedTrigger() ?? <MenuIcon size={16} />}
         </button>
       </Show>
       <Show when={showTrigger() && !isZeroWidth()}>
@@ -204,11 +242,11 @@ function Sider(props: SiderProps) {
           class={semantic.cls("trigger", `${prefix()}-trigger`)}
           style={semantic.sty("trigger")}
           aria-expanded={!collapsed() ? "true" : "false"}
-          aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={triggerAriaLabel()}
           onClick={handleToggle}
         >
           <Show
-            when={props.trigger !== undefined}
+            when={resolvedTrigger() !== undefined}
             fallback={
               (props.reverseArrow ? !collapsed() : collapsed()) ? (
                 <ChevronRightIcon size={15} />
@@ -217,7 +255,7 @@ function Sider(props: SiderProps) {
               )
             }
           >
-            {props.trigger}
+            {resolvedTrigger()}
           </Show>
         </button>
       </Show>
@@ -226,5 +264,10 @@ function Sider(props: SiderProps) {
 }
 
 export const Layout = Object.assign(LayoutBase, { Header, Footer, Content, Sider });
-export { Header as LayoutHeader, Footer as LayoutFooter, Content as LayoutContent, Sider as LayoutSider };
+export {
+  Header as LayoutHeader,
+  Footer as LayoutFooter,
+  Content as LayoutContent,
+  Sider as LayoutSider,
+};
 export default Layout;

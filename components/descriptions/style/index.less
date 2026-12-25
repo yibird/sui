@@ -1,8 +1,10 @@
+@import "../../style/mixins.less";
+
 // Authentic Ant Design 5.x Descriptions (16x24 / 12x24 / 8x16 padding, colorFillAlter labels, #f0f0f0 borders)
-.sui-descriptions {
+.@{prefix}-descriptions {
   box-sizing: border-box;
-  font-family: var(--sui-font-sans);
-  color: var(--sui-color-text);
+  font-family: var(--s-font-sans);
+  color: var(--s-color-text);
 
   &-header {
     display: flex;
@@ -13,10 +15,10 @@
   }
 
   &-title {
-    font-size: var(--sui-font-size-lg);
+    font-size: var(--s-font-size-lg);
     font-weight: 600;
     line-height: 1.5;
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
   }
 
   &-extra {
@@ -32,12 +34,13 @@
     width: 100%;
     table-layout: auto;
     border-collapse: collapse;
-    font-size: var(--sui-font-size);
-    line-height: var(--sui-line-height);
+    font-size: var(--s-font-size);
+    line-height: var(--s-line-height);
   }
 
   &-item {
-    padding: 0 16px 16px 0;
+    padding-block: 0 16px;
+    padding-inline: 0 16px;
     vertical-align: top;
   }
 
@@ -47,7 +50,7 @@
   }
 
   &-item-label {
-    color: var(--sui-color-text-tertiary);
+    color: var(--s-color-text-tertiary);
     font-weight: 400;
     text-align: start;
     white-space: nowrap;
@@ -66,39 +69,51 @@
   }
 
   &-item-content {
-    color: var(--sui-color-text);
+    color: var(--s-color-text);
     word-break: break-word;
   }
 
   th&-item-label {
-    padding: 0 16px 4px 0;
+    padding-block: 0 4px;
+    padding-inline: 0 16px;
+  }
+
+  &:not(&-bordered) th&-item-label {
+    height: 22px;
+    line-height: 22px;
+    padding-block: 0;
+    vertical-align: top;
   }
 
   td&-item-content {
-    padding: 0 16px 16px 0;
+    padding-block: 0 16px;
+    padding-inline: 0 16px;
   }
 
   // Bordered mode (exact Antd 5 table styling)
   &-bordered {
-    .sui-descriptions-view {
-      border: 1px solid var(--sui-color-split);
-      border-radius: var(--sui-radius-lg);
+    .@{prefix}-descriptions-view {
+      border: 1px solid var(--s-color-split);
+      border-radius: var(--s-radius-lg);
     }
 
-    .sui-descriptions-row {
-      border-bottom: 1px solid var(--sui-color-split);
+    .@{prefix}-descriptions-row {
+      border-bottom: 1px solid var(--s-color-split);
 
       &:last-child {
         border-bottom: 0;
       }
     }
 
-    .sui-descriptions-item-label {
+    .@{prefix}-descriptions-item-label {
       padding: 16px 24px;
-      background: var(--sui-color-fill-alter);
-      color: var(--sui-color-text-tertiary);
+      background: var(--s-color-fill-alter);
+      color: var(--s-color-text-tertiary);
       font-weight: 400;
-      border-inline-end: 1px solid var(--sui-color-split);
+
+      &:not(:last-child) {
+        border-inline-end: 1px solid var(--s-color-split);
+      }
 
       &::after {
         content: "";
@@ -106,26 +121,40 @@
       }
     }
 
-    .sui-descriptions-item-content {
+    .@{prefix}-descriptions-item-content {
       padding: 16px 24px;
-      color: var(--sui-color-text);
+      color: var(--s-color-text);
 
       &:not(:last-child) {
-        border-inline-end: 1px solid var(--sui-color-split);
+        border-inline-end: 1px solid var(--s-color-split);
       }
     }
   }
 
+  &-middle:not(&-bordered) {
+    .@{prefix}-descriptions-item,
+    td.@{prefix}-descriptions-item-content {
+      padding-bottom: 12px;
+    }
+  }
+
+  &-small:not(&-bordered) {
+    .@{prefix}-descriptions-item,
+    td.@{prefix}-descriptions-item-content {
+      padding-bottom: 8px;
+    }
+  }
+
   &-middle&-bordered {
-    .sui-descriptions-item-label,
-    .sui-descriptions-item-content {
+    .@{prefix}-descriptions-item-label,
+    .@{prefix}-descriptions-item-content {
       padding: 12px 24px;
     }
   }
 
   &-small&-bordered {
-    .sui-descriptions-item-label,
-    .sui-descriptions-item-content {
+    .@{prefix}-descriptions-item-label,
+    .@{prefix}-descriptions-item-content {
       padding: 8px 16px;
     }
   }

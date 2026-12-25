@@ -1,5 +1,19 @@
-import { createContext, createEffect, createSignal, onSettled, Show, useContext, type ParentProps } from "solid-js";
-import type { JSX } from "@solidjs/web";
+import {
+  children as resolveChildren,
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  omit,
+  onSettled,
+  Show,
+  untrack,
+  useContext,
+  type Accessor,
+  type ParentProps,
+} from "solid-js";
+import { Portal, type JSX } from "@solidjs/web";
 import {
   ArrowUpIcon,
   CloseIcon,
@@ -32,18 +46,19 @@ export interface FloatButtonProps extends SemanticProps<FloatButtonSlots> {
   icon?: JSX.Element;
   description?: JSX.Element;
   tooltip?: JSX.Element;
+  tooltipPlacement?: "top" | "bottom" | "left" | "right";
   type?: FloatButtonType;
   shape?: FloatButtonShape;
   badge?: FloatButtonBadgeProps;
   href?: string;
   target?: string;
   "aria-label"?: string;
+  "aria-expanded"?: "true" | "false";
   onClick?: JSX.EventHandler<HTMLButtonElement | HTMLAnchorElement, MouseEvent>;
 }
 
 export interface FloatButtonGroupProps
-  extends ParentProps,
-    SemanticProps<"root" | "list" | "trigger"> {
+  extends ParentProps, SemanticProps<"root" | "list" | "trigger"> {
   prefixCls?: string;
   shape?: FloatButtonShape;
   type?: FloatButtonType;
@@ -62,9 +77,9 @@ export interface BackTopProps extends Omit<FloatButtonProps, "target"> {
   duration?: number;
 }
 
-const FloatButtonGroupContext = createContext<{ inGroup: boolean; shape?: FloatButtonShape }>({
-  inGroup: false,
-});
+const FloatButtonGroupContext = createContext<
+  Accessor<{ inGroup: boolean; shape?: FloatButtonShape }>
+>(() => ({ inGroup: false }));
 
 function FloatButtonBase(props: FloatButtonProps) {
   const config = useConfig();
@@ -73,9 +88,23 @@ function FloatButtonBase(props: FloatButtonProps) {
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("float-btn", props.prefixCls);
 
-  const shape = () => props.shape ?? groupCtx.shape ?? "circle";
+  const shape = () => props.shape ?? groupCtx().shape ?? "circle";
   const type = () => props.type ?? "default";
+  const resolvedIcon = resolveChildren(() => props.icon);
+  const resolvedDesc = resolveChildren(() => props.description);
+  const resolvedTip = resolveChildren(() => props.tooltip);
+  const tipId = `s-fb-tip-${createUniqueId()}`;
+
   const [hovered, setHovered] = createSignal(false);
+  const [tooltipPos, setTooltipPos] = createSignal<{
+    top: number;
+    left: number;
+    place: "top" | "bottom" | "left" | "right";
+  }>({
+    top: 0,
+    left: 0,
+    place: "left",
+  });
   let btnEl: HTMLButtonElement | HTMLAnchorElement | undefined;
 
   const rootClass = () =>
@@ -84,28 +113,89 @@ function FloatButtonBase(props: FloatButtonProps) {
       prefix(),
       `${prefix()}-${type()}`,
       `${prefix()}-${shape()}`,
-      groupCtx.inGroup && `${prefix()}-in-group`
+      resolvedDesc() !== undefined && `${prefix()}-with-description`,
+      groupCtx().inGroup && `${prefix()}-in-group`
     );
 
-  const titleStr = () => (typeof props.tooltip === "string" ? props.tooltip : undefined);
+  const titleStr = () => {
+    const t = resolvedTip();
+    return typeof t === "string" ? t : undefined;
+  };
+
+  const updateTooltipPos = () => {
+    if (!isBrowser || !btnEl) return;
+    const rect = btnEl.getBoundingClientRect();
+    let place = props.tooltipPlacement ?? "left";
+    if (!props.tooltipPlacement) {
+      if (rect.left < 110) place = "top";
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (place === "top") {
+      setTooltipPos({
+        top: Math.max(8, rect.top - 10),
+        left: Math.max(16, Math.min(vw - 16, rect.left + rect.width / 2)),
+        place,
+      });
+    } else if (place === "bottom") {
+      setTooltipPos({
+        top: Math.min(vh - 8, rect.bottom + 10),
+        left: Math.max(16, Math.min(vw - 16, rect.left + rect.width / 2)),
+        place,
+      });
+    } else if (place === "right") {
+      setTooltipPos({
+        top: Math.max(16, Math.min(vh - 16, rect.top + rect.height / 2)),
+        left: Math.min(vw - 16, rect.right + 10),
+        place,
+      });
+    } else {
+      setTooltipPos({
+        top: Math.max(16, Math.min(vh - 16, rect.top + rect.height / 2)),
+        left: Math.max(16, rect.left - 10),
+        place: "left",
+      });
+    }
+  };
+
+  createEffect(hovered, (isHov) => {
+    if (!isBrowser || !isHov) return;
+    const onMove = () => updateTooltipPos();
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    return () => {
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  });
+
+  const showTooltip = () => {
+    if (resolvedTip() === undefined || resolvedTip() === null) return;
+    updateTooltipPos();
+    setHovered(true);
+  };
+
+  const hideTooltip = () => {
+    setHovered(false);
+  };
 
   const renderInner = () => (
-    <div class={semantic.cls("body", `${prefix()}-body`)} style={semantic.sty("body")}>
-      <div class={semantic.cls("content", `${prefix()}-content`)} style={semantic.sty("content")}>
-        <Show when={props.icon !== undefined || props.description === undefined}>
+    <span class={semantic.cls("body", `${prefix()}-body`)} style={semantic.sty("body")}>
+      <span class={semantic.cls("content", `${prefix()}-content`)} style={semantic.sty("content")}>
+        <Show when={resolvedIcon() !== undefined || resolvedDesc() === undefined}>
           <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
-            {props.icon ?? <FileTextIcon size={18} />}
+            {resolvedIcon() ?? <FileTextIcon size={18} />}
           </span>
         </Show>
-        <Show when={props.description !== undefined}>
+        <Show when={resolvedDesc() !== undefined}>
           <span
             class={semantic.cls("description", `${prefix()}-description`)}
             style={semantic.sty("description")}
           >
-            {props.description}
+            {resolvedDesc()}
           </span>
         </Show>
-      </div>
+      </span>
       <Show when={props.badge && (props.badge.dot || (props.badge.count ?? 0) > 0)}>
         <span
           class={`${prefix()}-badge ${props.badge?.dot ? `${prefix()}-badge-dot` : ""}`}
@@ -114,100 +204,133 @@ function FloatButtonBase(props: FloatButtonProps) {
           {props.badge?.dot ? null : props.badge?.count}
         </span>
       </Show>
-      <Show when={props.tooltip !== undefined && hovered()}>
-        <span class={`${prefix()}-tooltip`} role="tooltip">
-          {props.tooltip}
-        </span>
-      </Show>
-    </div>
+    </span>
   );
 
   const handleClick = (e: MouseEvent) => {
     if (!config().wave?.disabled && btnEl) {
-      triggerWave(btnEl, type() === "primary" ? "var(--sui-primary)" : undefined);
+      triggerWave(btnEl, "var(--s-primary)", config().prefixCls);
     }
-    (props.onClick as ((ev: MouseEvent) => void) | undefined)?.(e);
+    if (props.onClick) {
+      (props.onClick as (ev: MouseEvent) => void)(e);
+    }
   };
 
+  const sharedProps = () => ({
+    class: rootClass(),
+    style: semantic.sty("root"),
+    "aria-label": props["aria-label"] ?? titleStr(),
+    "aria-expanded": props["aria-expanded"],
+    "aria-describedby": hovered() && resolvedTip() !== undefined ? tipId : undefined,
+  });
+
   return (
-    <Show
-      when={props.href !== undefined}
-      fallback={
-        <button
+    <>
+      <Show
+        when={props.href !== undefined}
+        fallback={
+          <button
+            {...sharedProps()}
+            ref={(el) => {
+              btnEl = el;
+            }}
+            type="button"
+            onMouseEnter={showTooltip}
+            onMouseLeave={hideTooltip}
+            onFocus={showTooltip}
+            onBlur={hideTooltip}
+            onClick={handleClick}
+          >
+            {renderInner()}
+          </button>
+        }
+      >
+        <a
+          {...sharedProps()}
           ref={(el) => {
             btnEl = el;
           }}
-          type="button"
-          class={rootClass()}
-          style={semantic.sty("root")}
-          aria-label={props["aria-label"] ?? titleStr()}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          onFocus={() => setHovered(true)}
-          onBlur={() => setHovered(false)}
+          href={props.href}
+          target={props.target}
+          rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
+          onMouseEnter={showTooltip}
+          onMouseLeave={hideTooltip}
+          onFocus={showTooltip}
+          onBlur={hideTooltip}
           onClick={handleClick}
         >
           {renderInner()}
-        </button>
-      }
-    >
-      <a
-        ref={(el) => {
-          btnEl = el;
-        }}
-        href={props.href}
-        target={props.target}
-        rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
-        class={rootClass()}
-        style={semantic.sty("root")}
-        aria-label={props["aria-label"] ?? titleStr()}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onClick={handleClick}
-      >
-        {renderInner()}
-      </a>
-    </Show>
+        </a>
+      </Show>
+      <Show when={resolvedTip() !== undefined && hovered()}>
+        <Portal>
+          <span
+            id={tipId}
+            class={`${prefix()}-tooltip ${prefix()}-tooltip-${tooltipPos().place}`}
+            style={{ top: `${tooltipPos().top}px`, left: `${tooltipPos().left}px` }}
+            role="tooltip"
+          >
+            {resolvedTip()}
+          </span>
+        </Portal>
+      </Show>
+    </>
   );
 }
 
 function FloatButtonGroup(props: FloatButtonGroupProps) {
   const config = useConfig();
+  const cfgPart = useComponentConfig("floatButton");
   const locale = useLocale("FloatButton");
-  const semantic = resolveSemantic(() => undefined, () => props);
+  const semantic = resolveSemantic(cfgPart as never, () => props);
   const prefix = () => config().getPrefixCls("float-btn-group", props.prefixCls);
 
   const [open, setOpen] = useControlledState<boolean>({
     value: () => props.open,
-    defaultValue: props.defaultOpen ?? false,
+    defaultValue: untrack(() => props.defaultOpen ?? false),
     onChange: (next) => props.onOpenChange?.(next),
   });
 
   let groupRef: HTMLDivElement | undefined;
+  let leaveTimer: number | undefined;
 
-  // Outside click dismiss for trigger="click" (Antd behavior)
+  // Outside click & Escape dismiss for trigger modes
   createEffect(
     () => ({ isOpen: open(), trigger: props.trigger }),
     ({ isOpen, trigger }) => {
-      if (!isBrowser || !isOpen || trigger !== "click") return;
+      if (!isBrowser || !isOpen) return;
       const onDocClick = (e: MouseEvent) => {
-        if (groupRef && !groupRef.contains(e.target as Node)) {
+        if (trigger === "click" && groupRef && !groupRef.contains(e.target as Node)) {
           setOpen(false);
         }
       };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setOpen(false);
+      };
       document.addEventListener("mousedown", onDocClick);
-      return () => document.removeEventListener("mousedown", onDocClick);
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("mousedown", onDocClick);
+        document.removeEventListener("keydown", onKey);
+      };
     }
   );
+
+  onSettled(() => () => {
+    if (leaveTimer !== undefined) window.clearTimeout(leaveTimer);
+  });
 
   const shape = () => props.shape ?? "circle";
   const placement = () => props.placement ?? "top";
   const isTriggerMode = () => props.trigger === "click" || props.trigger === "hover";
+  const groupCtxValue = createMemo(() => ({ inGroup: true, shape: shape() }));
 
   return (
-    <FloatButtonGroupContext value={{ inGroup: true, shape: shape() }}>
+    <FloatButtonGroupContext value={groupCtxValue}>
       <div
-        ref={groupRef}
+        ref={(el) => {
+          groupRef = el;
+        }}
         class={semantic.cls(
           "root",
           prefix(),
@@ -218,10 +341,27 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
         )}
         style={semantic.sty("root")}
         onMouseEnter={() => {
+          if (leaveTimer !== undefined) {
+            window.clearTimeout(leaveTimer);
+            leaveTimer = undefined;
+          }
           if (props.trigger === "hover") setOpen(true);
         }}
         onMouseLeave={() => {
-          if (props.trigger === "hover") setOpen(false);
+          if (props.trigger === "hover") {
+            leaveTimer = window.setTimeout(() => setOpen(false), 120);
+          }
+        }}
+        onFocusIn={() => {
+          if (props.trigger === "hover") setOpen(true);
+        }}
+        onFocusOut={(e) => {
+          if (
+            props.trigger === "hover" &&
+            !e.currentTarget.contains(e.relatedTarget as Node | null)
+          ) {
+            setOpen(false);
+          }
         }}
       >
         <Show when={!isTriggerMode() || open()}>
@@ -236,6 +376,7 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
             class={semantic.cls("trigger", `${prefix()}-trigger`)}
             style={semantic.sty("trigger")}
             aria-label={open() ? locale().closeMenu : locale().openMenu}
+            aria-expanded={open() ? "true" : "false"}
             icon={
               open()
                 ? (props.closeIcon ?? <CloseIcon size={18} />)
@@ -257,37 +398,37 @@ function BackTop(props: BackTopProps) {
   const [visible, setVisible] = createSignal(false);
 
   const getTarget = () => (props.target ? props.target() : window);
-  const omitTarget = () => {
-    const { target: _, visibilityHeight: __, duration: ___, ...rest } = props;
-    return rest;
+  const rest = omit(props, "target", "visibilityHeight", "duration");
+
+  const bindScroll = (threshold: number, target: HTMLElement | Window | Document | undefined) => {
+    if (!isBrowser) return;
+    if (!target) {
+      setVisible(false);
+      return;
+    }
+    const onScroll = () => setVisible(getScrollTop(target) >= threshold);
+    onScroll();
+    target.addEventListener("scroll", onScroll, { passive: true });
+    return () => target.removeEventListener("scroll", onScroll);
   };
 
   createEffect(
-    () => visibilityHeight(),
-    (threshold) => {
-      if (!isBrowser) return;
-      const target = getTarget();
-      const onScroll = () => setVisible(getScrollTop(target) >= threshold);
-      onScroll();
-      target.addEventListener("scroll", onScroll, { passive: true });
-      return () => target.removeEventListener("scroll", onScroll);
-    }
+    () => ({ threshold: visibilityHeight(), target: props.target ? props.target() : window }),
+    ({ threshold, target }) => bindScroll(threshold, target)
   );
 
-  onSettled(() => {
-    if (!isBrowser) return;
-    setVisible(getScrollTop(getTarget()) >= visibilityHeight());
-  });
-
   const handleClick = (e: MouseEvent) => {
-    scrollToTarget(getTarget(), 0, props.duration ?? 450);
+    const target = getTarget();
+    if (target) {
+      scrollToTarget(target, 0, props.duration ?? 450);
+    }
     (props.onClick as ((ev: MouseEvent) => void) | undefined)?.(e);
   };
 
   return (
     <Show when={visible()}>
       <FloatButtonBase
-        {...omitTarget()}
+        {...rest}
         icon={props.icon ?? <ArrowUpIcon size={18} />}
         tooltip={props.tooltip ?? locale().backTop}
         aria-label={props["aria-label"] ?? locale().backTop}

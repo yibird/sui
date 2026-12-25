@@ -1,8 +1,20 @@
-import { createEffect, createMemo, createSignal, Show, untrack, type ParentProps } from "solid-js";
+import {
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  onSettled,
+  Show,
+  untrack,
+  useContext,
+  type ParentProps,
+} from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
   CloseIcon,
   closeTopLayer,
+  cx,
   isBrowser,
   resolveSemantic,
   toPx,
@@ -31,6 +43,14 @@ export type DrawerClosableConfig =
   | {
       placement?: "start" | "end";
       closeIcon?: JSX.Element;
+      disabled?: boolean;
+    };
+
+export type DrawerMaskConfig =
+  | boolean
+  | {
+      blur?: boolean;
+      closable?: boolean;
     };
 
 export interface DrawerProps extends ParentProps, SemanticProps<DrawerSlots> {
@@ -40,37 +60,63 @@ export interface DrawerProps extends ParentProps, SemanticProps<DrawerSlots> {
   extra?: JSX.Element;
   footer?: JSX.Element;
   placement?: DrawerPlacement;
-  size?: "default" | "large";
+  size?: "default" | "large" | number | string;
+  defaultSize?: number | string;
   width?: number | string;
   height?: number | string;
+  resizable?: boolean;
   closable?: DrawerClosableConfig;
   closeIcon?: JSX.Element;
-  mask?: boolean;
+  mask?: DrawerMaskConfig;
   maskClosable?: boolean;
   keyboard?: boolean;
+  push?: boolean | { distance?: number };
   zIndex?: number;
   destroyOnHidden?: boolean;
   destroyOnClose?: boolean;
   loading?: boolean;
+  rootClass?: string;
+  rootStyle?: JSX.CSSProperties | string;
   getContainer?: HTMLElement | (() => HTMLElement) | false;
   onClose?: (e: MouseEvent | KeyboardEvent | Event) => void;
   afterOpenChange?: (open: boolean) => void;
 }
 
+interface DrawerContextValue {
+  push: () => void;
+  pull: () => void;
+}
+
+const DrawerContext = createContext<DrawerContextValue | null>(null);
+const openDrawerStack: string[] = [];
+let bodyLockCount = 0;
+let prevBodyOverflow = "";
+
 export function Drawer(props: DrawerProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("drawer");
   const locale = useLocale("Drawer");
+  const parentDrawer = useContext(DrawerContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("drawer", props.prefixCls);
+  const drawerId = createUniqueId();
+  const titleId = `${drawerId}-title`;
 
   const placement = (): DrawerPlacement => props.placement ?? "right";
   const isHorizontal = () => placement() === "left" || placement() === "right";
   const maskEnabled = () => props.mask !== false;
-  const maskClosable = () => props.maskClosable !== false;
+  const maskBlur = () => (typeof props.mask === "object" ? props.mask.blur !== false : true);
+  const maskClosable = () => {
+    if (typeof props.mask === "object" && props.mask.closable !== undefined) {
+      return props.mask.closable;
+    }
+    return props.maskClosable !== false;
+  };
   const keyboard = () => props.keyboard !== false;
   const closable = () => props.closable !== false && props.closeIcon !== null;
-  // Authentic Ant Design 5 default: close × button placed at START before title!
+  const closeDisabled = () =>
+    typeof props.closable === "object" && Boolean(props.closable.disabled);
+  // Authentic Ant Design 6 default: close × button placed at START before title!
   const closePlacement = () =>
     typeof props.closable === "object" && props.closable.placement
       ? props.closable.placement
@@ -83,23 +129,146 @@ export function Drawer(props: DrawerProps) {
     return <CloseIcon size={16} />;
   };
   const shouldDestroy = () => Boolean(props.destroyOnHidden ?? props.destroyOnClose);
+  const pushDistance = () => {
+    if (props.push === false) return 0;
+    if (typeof props.push === "object" && props.push.distance !== undefined) {
+      return props.push.distance;
+    }
+    return 180;
+  };
 
   const isInlineContainer = () => props.getContainer === false;
   const isCustomContainer = () => Boolean(props.getContainer);
-  const useNativeDialog = () => maskEnabled() && !isInlineContainer() && !isCustomContainer();
+  const useNativeDialog = () =>
+    maskEnabled() && !isInlineContainer() && !isCustomContainer() && !parentDrawer;
 
   const [rendered, setRendered] = createSignal(untrack(() => Boolean(props.open)));
+  const [entering, setEntering] = createSignal(false);
+  const [pushedCount, setPushedCount] = createSignal(0);
+  const [draggedSize, setDraggedSize] = createSignal<number | undefined>(undefined);
+  const [dragging, setDragging] = createSignal(false);
   let dialogRef: HTMLDialogElement | undefined;
+  let contentRef: HTMLDivElement | undefined;
+  let lastFocused: HTMLElement | null = null;
+  let lockedScroll = false;
+  let cleanupDrag: (() => void) | null = null;
+  let enterRaf1: number | undefined;
+  let enterRaf2: number | undefined;
 
-  // Authentic Ant Design 5 widths: 378px default, 736px large
-  const panelSizeStyle = createMemo<JSX.CSSProperties>(() => {
-    const defaultDim = props.size === "large" ? 736 : 378;
-    if (isHorizontal()) {
-      const w = toPx(props.width ?? defaultDim);
-      return { width: w, "max-width": "min(100vw, 100%)" };
+  const cancelEnterRafs = () => {
+    if (enterRaf1 !== undefined) {
+      window.cancelAnimationFrame(enterRaf1);
+      enterRaf1 = undefined;
     }
-    const h = toPx(props.height ?? defaultDim);
-    return { height: h, "max-height": "min(100vh, 100%)" };
+    if (enterRaf2 !== undefined) {
+      window.cancelAnimationFrame(enterRaf2);
+      enterRaf2 = undefined;
+    }
+  };
+
+  let sizeDepsInitialized = false;
+  createEffect(
+    () => ({ size: props.size, width: props.width, height: props.height }),
+    () => {
+      if (!sizeDepsInitialized) {
+        sizeDepsInitialized = true;
+        return;
+      }
+      setDraggedSize(undefined);
+    }
+  );
+
+  const drawerCtx: DrawerContextValue = {
+    push: () => setPushedCount((c) => c + 1),
+    pull: () => setPushedCount((c) => Math.max(0, c - 1)),
+  };
+
+  const unlockScroll = () => {
+    if (!lockedScroll || !isBrowser) return;
+    lockedScroll = false;
+    bodyLockCount = Math.max(0, bodyLockCount - 1);
+    if (bodyLockCount === 0) {
+      document.body.style.overflow = prevBodyOverflow;
+    }
+  };
+
+  onSettled(() => () => {
+    cancelEnterRafs();
+    cleanupDrag?.();
+    unlockScroll();
+    const idx = openDrawerStack.indexOf(drawerId);
+    if (idx >= 0) openDrawerStack.splice(idx, 1);
+  });
+
+  const startResize = (e: PointerEvent) => {
+    if (!isBrowser || !props.resizable || !contentRef) return;
+    e.preventDefault();
+    cleanupDrag?.();
+    const p = placement();
+    const rect = contentRef.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startDim = isHorizontal() ? rect.width : rect.height;
+    const maxDim = isHorizontal() ? window.innerWidth : window.innerHeight;
+    const minDim = Math.min(180, maxDim);
+    setDragging(true);
+
+    const onMove = (ev: PointerEvent) => {
+      let next = startDim;
+      if (p === "right") next = startDim + (startX - ev.clientX);
+      else if (p === "left") next = startDim + (ev.clientX - startX);
+      else if (p === "bottom") next = startDim + (startY - ev.clientY);
+      else next = startDim + (ev.clientY - startY);
+      setDraggedSize(Math.min(maxDim, Math.max(minDim, Math.round(next))));
+    };
+
+    const onEnd = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      setDragging(false);
+      cleanupDrag = null;
+    };
+
+    cleanupDrag = onEnd;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+  };
+
+  // Authentic Ant Design 6 widths: 378px default, 736px large, or custom size/defaultSize
+  const panelSizeStyle = createMemo<JSX.CSSProperties>(() => {
+    const rawSize = props.size;
+    const dimProp = isHorizontal() ? props.width : props.height;
+    const resolvedDim =
+      draggedSize() ??
+      (rawSize === undefined
+        ? (dimProp ?? props.defaultSize ?? 378)
+        : rawSize === "large"
+          ? (dimProp ?? 736)
+          : rawSize === "default"
+            ? (dimProp ?? 378)
+            : (dimProp ?? rawSize));
+    const pushed = pushedCount() > 0 ? pushDistance() : 0;
+    let pushTransform: string | undefined;
+    if (pushed > 0) {
+      if (placement() === "right") pushTransform = `translateX(-${pushed}px)`;
+      else if (placement() === "left") pushTransform = `translateX(${pushed}px)`;
+      else if (placement() === "bottom") pushTransform = `translateY(-${pushed}px)`;
+      else pushTransform = `translateY(${pushed}px)`;
+    }
+    if (isHorizontal()) {
+      return {
+        width: toPx(resolvedDim),
+        "max-width": "min(100vw, 100%)",
+        ...(pushTransform ? { transform: pushTransform } : {}),
+      };
+    }
+    return {
+      height: toPx(resolvedDim),
+      "max-height": "min(100vh, 100%)",
+      ...(pushTransform ? { transform: pushTransform } : {}),
+    };
   });
 
   createEffect(
@@ -107,6 +276,17 @@ export function Drawer(props: DrawerProps) {
     ({ open, native }) => {
       if (!isBrowser) return;
       if (open) {
+        cancelEnterRafs();
+        if (!openDrawerStack.includes(drawerId)) openDrawerStack.push(drawerId);
+        if (!lockedScroll && maskEnabled() && !isInlineContainer() && !isCustomContainer()) {
+          if (bodyLockCount === 0) prevBodyOverflow = document.body.style.overflow;
+          bodyLockCount++;
+          document.body.style.overflow = "hidden";
+          lockedScroll = true;
+        }
+        if (parentDrawer && pushDistance() > 0) parentDrawer.push();
+        lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setEntering(true);
         setRendered(true);
         if (native && dialogRef) {
           dialogRef.removeAttribute("data-closing");
@@ -115,32 +295,52 @@ export function Drawer(props: DrawerProps) {
           } else if (!dialogRef.open) {
             dialogRef.setAttribute("open", "");
           }
-          props.afterOpenChange?.(true);
-        } else {
-          props.afterOpenChange?.(true);
         }
+        // Double rAF guarantees frame 0 paints at off-screen enter-start state before transitioning in
+        enterRaf1 = window.requestAnimationFrame(() => {
+          enterRaf1 = undefined;
+          enterRaf2 = window.requestAnimationFrame(() => {
+            enterRaf2 = undefined;
+            if (untrack(() => Boolean(props.open))) {
+              setEntering(false);
+            }
+          });
+        });
+        props.afterOpenChange?.(true);
+        return () => {
+          cancelEnterRafs();
+          if (parentDrawer && pushDistance() > 0) parentDrawer.pull();
+        };
       } else {
+        cancelEnterRafs();
+        setEntering(false);
+        const idx = openDrawerStack.indexOf(drawerId);
+        if (idx >= 0) openDrawerStack.splice(idx, 1);
+        unlockScroll();
         if (native && dialogRef && dialogRef.open) {
           if (typeof dialogRef.close === "function") {
             closeTopLayer(dialogRef).then(() => {
               if (!props.open) {
                 props.afterOpenChange?.(false);
                 if (shouldDestroy()) setRendered(false);
+                lastFocused?.focus?.();
               }
             });
           } else {
             dialogRef.removeAttribute("open");
             props.afterOpenChange?.(false);
             if (shouldDestroy()) setRendered(false);
+            lastFocused?.focus?.();
           }
         } else if (untrack(() => rendered())) {
-          props.afterOpenChange?.(false);
-          if (shouldDestroy()) {
-            const timer = window.setTimeout(() => {
-              if (!props.open) setRendered(false);
-            }, 260);
-            return () => window.clearTimeout(timer);
-          }
+          const timer = window.setTimeout(() => {
+            if (!props.open) {
+              props.afterOpenChange?.(false);
+              if (shouldDestroy()) setRendered(false);
+              lastFocused?.focus?.();
+            }
+          }, 300);
+          return () => window.clearTimeout(timer);
         }
       }
     }
@@ -151,12 +351,14 @@ export function Drawer(props: DrawerProps) {
     ({ open, native, kb }) => {
       if (!isBrowser || !open || native || !kb) return;
       const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && openDrawerStack[openDrawerStack.length - 1] === drawerId) {
+          e.preventDefault();
+          e.stopPropagation();
           props.onClose?.(e);
         }
       };
-      document.addEventListener("keydown", onKey);
-      return () => document.removeEventListener("keydown", onKey);
+      document.addEventListener("keydown", onKey, true);
+      return () => document.removeEventListener("keydown", onKey, true);
     }
   );
 
@@ -164,14 +366,18 @@ export function Drawer(props: DrawerProps) {
     <Show when={closable()}>
       <button
         type="button"
+        disabled={closeDisabled()}
         class={semantic.cls(
           "close",
           `${prefix()}-close`,
-          closePlacement() === "end" && `${prefix()}-close-end`
+          closePlacement() === "end" && `${prefix()}-close-end`,
+          closeDisabled() && `${prefix()}-close-disabled`
         )}
         style={semantic.sty("close")}
         aria-label={locale().close}
-        onClick={(e) => props.onClose?.(e)}
+        onClick={(e) => {
+          if (!closeDisabled()) props.onClose?.(e);
+        }}
       >
         {closeIconNode()}
       </button>
@@ -180,22 +386,37 @@ export function Drawer(props: DrawerProps) {
 
   const renderPanelContent = () => (
     <div
+      ref={(el) => {
+        contentRef = el;
+      }}
       class={semantic.cls(
         "content",
         `${prefix()}-content`,
-        `${prefix()}-content-${placement()}`
+        `${prefix()}-content-${placement()}`,
+        dragging() && `${prefix()}-content-dragging`
       )}
       style={semantic.sty("content", panelSizeStyle())}
     >
-      <Show when={props.title !== undefined || props.extra !== undefined || closable()}>
+      <Show when={props.resizable}>
         <div
-          class={semantic.cls("header", `${prefix()}-header`)}
-          style={semantic.sty("header")}
-        >
+          role="separator"
+          aria-orientation={isHorizontal() ? "vertical" : "horizontal"}
+          aria-label="Resize drawer"
+          class={cx(
+            `${prefix()}-dragger`,
+            `${prefix()}-dragger-${placement()}`,
+            dragging() && `${prefix()}-dragger-dragging`
+          )}
+          onPointerDown={startResize}
+        />
+      </Show>
+      <Show when={props.title !== undefined || props.extra !== undefined || closable()}>
+        <div class={semantic.cls("header", `${prefix()}-header`)} style={semantic.sty("header")}>
           <div class={`${prefix()}-header-title`}>
             <Show when={closePlacement() === "start"}>{renderCloseBtn()}</Show>
             <Show when={props.title !== undefined}>
               <h2
+                id={titleId}
                 class={semantic.cls("title", `${prefix()}-title`)}
                 style={semantic.sty("title")}
               >
@@ -205,10 +426,7 @@ export function Drawer(props: DrawerProps) {
           </div>
           <div class={`${prefix()}-header-actions`}>
             <Show when={props.extra !== undefined}>
-              <div
-                class={semantic.cls("extra", `${prefix()}-extra`)}
-                style={semantic.sty("extra")}
-              >
+              <div class={semantic.cls("extra", `${prefix()}-extra`)} style={semantic.sty("extra")}>
                 {props.extra}
               </div>
             </Show>
@@ -233,10 +451,7 @@ export function Drawer(props: DrawerProps) {
       </div>
 
       <Show when={props.footer !== undefined}>
-        <div
-          class={semantic.cls("footer", `${prefix()}-footer`)}
-          style={semantic.sty("footer")}
-        >
+        <div class={semantic.cls("footer", `${prefix()}-footer`)} style={semantic.sty("footer")}>
           {props.footer}
         </div>
       </Show>
@@ -253,11 +468,9 @@ export function Drawer(props: DrawerProps) {
   };
 
   const handleDialogCancel = (e: Event) => {
-    if (!keyboard()) {
-      e.preventDefault();
-      return;
-    }
     e.preventDefault();
+    if (!keyboard()) return;
+    if (openDrawerStack[openDrawerStack.length - 1] !== drawerId) return;
     props.onClose?.(e);
   };
 
@@ -269,97 +482,116 @@ export function Drawer(props: DrawerProps) {
   };
 
   return (
-    <Show when={rendered() || props.open}>
-      <Show
-        when={useNativeDialog()}
-        fallback={
-          <Show
-            when={!isInlineContainer()}
-            fallback={
-              <div
-                class={semantic.cls(
-                  "root",
-                  prefix(),
-                  `${prefix()}-inline`,
-                  `${prefix()}-${placement()}`,
-                  props.open && `${prefix()}-open`
-                )}
-                style={semantic.sty("root", zStyle())}
-                role="dialog"
-                aria-modal={maskEnabled() ? "true" : undefined}
-                aria-label={typeof props.title === "string" ? props.title : locale().ariaLabel}
-              >
-                <Show when={maskEnabled()}>
-                  <div
-                    class={semantic.cls("mask", `${prefix()}-mask`)}
-                    style={semantic.sty("mask")}
-                    onClick={(e) => {
-                      if (maskClosable()) props.onClose?.(e);
-                    }}
-                  />
-                </Show>
+    <DrawerContext value={drawerCtx}>
+      <Show when={rendered() || props.open}>
+        <Show
+          when={useNativeDialog()}
+          fallback={
+            <Show
+              when={!isInlineContainer()}
+              fallback={
                 <div
-                  class={semantic.cls("wrapper", `${prefix()}-wrapper`)}
-                  style={semantic.sty("wrapper")}
+                  data-entering={entering() ? "" : undefined}
+                  class={semantic.cls(
+                    "root",
+                    prefix(),
+                    `${prefix()}-inline`,
+                    `${prefix()}-${placement()}`,
+                    props.open && `${prefix()}-open`,
+                    maskBlur() && `${prefix()}-mask-blur`,
+                    props.rootClass
+                  )}
+                  style={semantic.sty("root", zStyle(), props.rootStyle)}
+                  role="dialog"
+                  aria-modal={maskEnabled() ? "true" : undefined}
+                  aria-labelledby={props.title !== undefined ? titleId : undefined}
+                  aria-label={props.title === undefined ? locale().ariaLabel : undefined}
+                  inert={!props.open ? true : undefined}
                 >
-                  {renderPanelContent()}
-                </div>
-              </div>
-            }
-          >
-            <Portal mount={portalMount()}>
-              <div
-                class={semantic.cls(
-                  "root",
-                  prefix(),
-                  `${prefix()}-portal`,
-                  isCustomContainer() && `${prefix()}-inline`,
-                  `${prefix()}-${placement()}`,
-                  props.open && `${prefix()}-open`
-                )}
-                style={semantic.sty("root", zStyle())}
-                role="dialog"
-                aria-modal={maskEnabled() ? "true" : undefined}
-                aria-label={typeof props.title === "string" ? props.title : locale().ariaLabel}
-              >
-                <Show when={maskEnabled()}>
+                  <Show when={maskEnabled()}>
+                    <div
+                      class={semantic.cls("mask", `${prefix()}-mask`)}
+                      style={semantic.sty("mask")}
+                      onClick={(e) => {
+                        if (maskClosable()) props.onClose?.(e);
+                      }}
+                    />
+                  </Show>
                   <div
-                    class={semantic.cls("mask", `${prefix()}-mask`)}
-                    style={semantic.sty("mask")}
-                    onClick={(e) => {
-                      if (maskClosable()) props.onClose?.(e);
-                    }}
-                  />
-                </Show>
-                <div
-                  class={semantic.cls("wrapper", `${prefix()}-wrapper`)}
-                  style={semantic.sty("wrapper")}
-                >
-                  {renderPanelContent()}
+                    class={semantic.cls("wrapper", `${prefix()}-wrapper`)}
+                    style={semantic.sty("wrapper")}
+                  >
+                    {renderPanelContent()}
+                  </div>
                 </div>
-              </div>
-            </Portal>
-          </Show>
-        }
-      >
-        <dialog
-          ref={dialogRef}
-          class={semantic.cls(
-            "root",
-            prefix(),
-            `${prefix()}-dialog`,
-            `${prefix()}-${placement()}`,
-            props.open && `${prefix()}-open`
-          )}
-          style={semantic.sty("root", zStyle())}
-          aria-label={typeof props.title === "string" ? props.title : locale().ariaLabel}
-          onCancel={handleDialogCancel}
-          onClick={handleDialogClick}
+              }
+            >
+              <Portal mount={portalMount()}>
+                <div
+                  data-entering={entering() ? "" : undefined}
+                  class={semantic.cls(
+                    "root",
+                    prefix(),
+                    `${prefix()}-portal`,
+                    isCustomContainer() && `${prefix()}-inline`,
+                    `${prefix()}-${placement()}`,
+                    props.open && `${prefix()}-open`,
+                    maskBlur() && !parentDrawer && `${prefix()}-mask-blur`,
+                    props.rootClass
+                  )}
+                  style={semantic.sty("root", zStyle(), props.rootStyle)}
+                  role="dialog"
+                  aria-modal={maskEnabled() ? "true" : undefined}
+                  aria-labelledby={props.title !== undefined ? titleId : undefined}
+                  aria-label={props.title === undefined ? locale().ariaLabel : undefined}
+                  inert={!props.open ? true : undefined}
+                >
+                  <Show when={maskEnabled()}>
+                    <div
+                      class={cx(
+                        semantic.cls("mask", `${prefix()}-mask`),
+                        parentDrawer && `${prefix()}-mask-nested`
+                      )}
+                      style={semantic.sty("mask")}
+                      onClick={(e) => {
+                        if (maskClosable()) props.onClose?.(e);
+                      }}
+                    />
+                  </Show>
+                  <div
+                    class={semantic.cls("wrapper", `${prefix()}-wrapper`)}
+                    style={semantic.sty("wrapper")}
+                  >
+                    {renderPanelContent()}
+                  </div>
+                </div>
+              </Portal>
+            </Show>
+          }
         >
-          {renderPanelContent()}
-        </dialog>
+          <dialog
+            ref={dialogRef}
+            data-entering={entering() ? "" : undefined}
+            class={semantic.cls(
+              "root",
+              prefix(),
+              `${prefix()}-dialog`,
+              `${prefix()}-${placement()}`,
+              props.open && `${prefix()}-open`,
+              maskBlur() && `${prefix()}-mask-blur`,
+              props.rootClass
+            )}
+            style={semantic.sty("root", zStyle(), props.rootStyle)}
+            aria-labelledby={props.title !== undefined ? titleId : undefined}
+            aria-label={props.title === undefined ? locale().ariaLabel : undefined}
+            onCancel={handleDialogCancel}
+            onClick={handleDialogClick}
+          >
+            {renderPanelContent()}
+          </dialog>
+        </Show>
       </Show>
-    </Show>
+    </DrawerContext>
   );
 }
 

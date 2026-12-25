@@ -9,8 +9,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@sui": path.resolve(root, "components"),
-      _utils: path.resolve(root, "_utils"),
-      _hooks: path.resolve(root, "_hooks"),
+      _utils: path.resolve(root, "components/_utils"),
+      _hooks: path.resolve(root, "components/_hooks"),
     },
   },
   css: {

@@ -1,15 +1,17 @@
+@import "../../style/mixins.less";
+
 // Authentic Ant Design 5.x Empty
-.sui-empty {
+.@{prefix}-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   margin-inline: 8px;
-  font-family: var(--sui-font-sans);
-  font-size: var(--sui-font-size);
-  line-height: var(--sui-line-height);
-  color: var(--sui-color-text-tertiary);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text-tertiary);
   box-sizing: border-box;
 
   &-image {
@@ -19,7 +21,8 @@
     align-items: center;
     justify-content: center;
 
-    img {
+    img,
+    svg {
       max-height: 100%;
       max-width: 100%;
       object-fit: contain;
@@ -28,23 +31,29 @@
 
   &-description {
     margin: 0;
-    color: var(--sui-color-text-tertiary);
+    color: var(--s-color-text-tertiary);
   }
 
   &-footer {
     margin-top: 16px;
   }
 
+  &-image-only {
+    .@{prefix}-empty-image {
+      margin-bottom: 0;
+    }
+  }
+
   &-simple {
     margin-block: 32px;
-    color: var(--sui-color-text-quaternary);
+    color: var(--s-color-text-quaternary);
 
-    .sui-empty-image {
-      height: 41px;
+    .@{prefix}-empty-image {
+      height: 40px;
     }
 
-    .sui-empty-description {
-      color: var(--sui-color-text-quaternary);
+    .@{prefix}-empty-description {
+      color: var(--s-color-text-quaternary);
     }
   }
 }

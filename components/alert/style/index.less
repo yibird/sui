@@ -1,14 +1,14 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Alert (soft tinted bg, colored filled icon, DARK NEUTRAL text!)
-.sui-alert {
-  .sui-reset();
+.@{prefix}-alert {
+  .s-reset();
   display: grid;
   grid-template-rows: 1fr;
-  border-radius: var(--sui-radius-lg);
-  border: 1px solid var(--sui-color-border);
-  background: var(--sui-color-bg-container);
-  color: var(--sui-color-text);
+  border-radius: var(--s-radius-lg);
+  border: 1px solid var(--s-color-border);
+  background: var(--s-color-bg-container);
+  color: var(--s-color-text);
   opacity: 1;
   transition:
     grid-template-rows 0.24s cubic-bezier(0.23, 1, 0.32, 1),
@@ -26,6 +26,7 @@
     align-items: center;
     gap: 8px;
     overflow: hidden;
+    min-height: 0;
     padding: 8px 12px;
   }
 
@@ -49,32 +50,32 @@
   }
 
   &-message {
-    font-size: var(--sui-font-size);
+    font-size: var(--s-font-size);
     font-weight: 400;
-    line-height: var(--sui-line-height);
-    color: var(--sui-color-text);
+    line-height: var(--s-line-height);
+    color: var(--s-color-text);
   }
 
   &-description {
     margin-top: 8px;
-    font-size: var(--sui-font-size);
-    line-height: var(--sui-line-height);
-    color: var(--sui-color-text);
+    font-size: var(--s-font-size);
+    line-height: var(--s-line-height);
+    color: var(--s-color-text);
   }
 
   &-with-description {
-    .sui-alert-inner {
+    .@{prefix}-alert-inner {
       align-items: flex-start;
       padding: 20px 24px;
       gap: 12px;
     }
 
-    .sui-alert-icon {
+    .@{prefix}-alert-icon {
       font-size: 24px;
       margin-top: 1px;
     }
 
-    .sui-alert-message {
+    .@{prefix}-alert-message {
       font-size: 16px;
       line-height: 24px;
     }
@@ -86,7 +87,7 @@
   }
 
   &-close-icon {
-    .sui-focus-ring();
+    .s-focus-ring();
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -95,66 +96,79 @@
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: var(--sui-color-icon);
+    color: var(--s-color-icon);
     cursor: pointer;
     flex-shrink: 0;
-    transition: color var(--sui-transition);
+    transition: color var(--s-transition);
 
     &:hover {
-      color: var(--sui-color-icon-hover);
+      color: var(--s-color-icon-hover);
+    }
+
+    &-disabled {
+      color: var(--s-color-text-disabled);
+      cursor: not-allowed;
+
+      &:hover {
+        color: var(--s-color-text-disabled);
+      }
     }
   }
 
   &-close-text {
     font-size: 12px;
-    color: var(--sui-color-text-tertiary);
+    color: var(--s-color-text-tertiary);
     padding: 0 4px;
 
     &:hover {
-      color: var(--sui-color-text);
+      color: var(--s-color-text);
     }
   }
 
   // Soft tinted bg + border, COLORED FILLED ICON, neutral text!
   &-info {
-    background: var(--sui-info-bg);
-    border-color: var(--sui-info-border);
+    background: var(--s-info-bg);
+    border-color: var(--s-info-border);
 
-    .sui-alert-icon {
-      color: var(--sui-info);
+    .@{prefix}-alert-icon {
+      color: var(--s-info);
     }
   }
 
   &-success {
-    background: var(--sui-success-bg);
-    border-color: var(--sui-success-border);
+    background: var(--s-success-bg);
+    border-color: var(--s-success-border);
 
-    .sui-alert-icon {
-      color: var(--sui-success);
+    .@{prefix}-alert-icon {
+      color: var(--s-success);
     }
   }
 
   &-warning {
-    background: var(--sui-warning-bg);
-    border-color: var(--sui-warning-border);
+    background: var(--s-warning-bg);
+    border-color: var(--s-warning-border);
 
-    .sui-alert-icon {
-      color: var(--sui-warning);
+    .@{prefix}-alert-icon {
+      color: var(--s-warning);
     }
   }
 
   &-error {
-    background: var(--sui-error-bg);
-    border-color: var(--sui-error-border);
+    background: var(--s-error-bg);
+    border-color: var(--s-error-border);
 
-    .sui-alert-icon {
-      color: var(--sui-error);
+    .@{prefix}-alert-icon {
+      color: var(--s-error);
     }
+  }
+
+  &-filled {
+    border-color: transparent;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sui-alert {
+  .@{prefix}-alert {
     transition: none;
   }
 }

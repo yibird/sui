@@ -1,14 +1,26 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { resolveSemantic, type SemanticProps } from "_utils/index";
+import { isBrowser, resolveSemantic, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useResizeObserver } from "_hooks/useResizeObserver";
-import type { SizeType } from "../config-provider/context";
+import { useResolvedDarkFromTheme } from "_hooks/useTheme";
+import { normalizeSize, type SizeType } from "../config-provider/context";
+import { Tooltip, type TooltipProps } from "../tooltip/Tooltip";
 import "./style/index.less";
 
 export type SegmentedSlots = "root" | "group" | "thumb" | "item" | "icon" | "label";
 export type SegmentedValue = string | number;
+export type SegmentedOrientation = "horizontal" | "vertical";
 
 export interface SegmentedLabeledOption<T extends SegmentedValue = SegmentedValue> {
   label?: JSX.Element;
@@ -17,14 +29,16 @@ export interface SegmentedLabeledOption<T extends SegmentedValue = SegmentedValu
   disabled?: boolean;
   class?: string;
   title?: string;
+  tooltip?: JSX.Element | Omit<TooltipProps, "children">;
 }
 
 export type SegmentedOption<T extends SegmentedValue = SegmentedValue> =
   | T
   | SegmentedLabeledOption<T>;
 
-export interface SegmentedProps<T extends SegmentedValue = SegmentedValue>
-  extends SemanticProps<SegmentedSlots> {
+export interface SegmentedProps<
+  T extends SegmentedValue = SegmentedValue,
+> extends SemanticProps<SegmentedSlots> {
   prefixCls?: string;
   options: SegmentedOption<T>[];
   value?: T;
@@ -34,6 +48,7 @@ export interface SegmentedProps<T extends SegmentedValue = SegmentedValue>
   disabled?: boolean;
   size?: SizeType;
   vertical?: boolean;
+  orientation?: SegmentedOrientation;
   shape?: "default" | "round";
   name?: string;
 }
@@ -47,11 +62,31 @@ function normalizeOption<T extends SegmentedValue>(
   return { label: String(opt), value: opt };
 }
 
+function resolveOptionTooltip(
+  tooltip: SegmentedLabeledOption["tooltip"]
+): Omit<TooltipProps, "children"> | undefined {
+  if (tooltip === undefined || tooltip === null || tooltip === false || tooltip === "") {
+    return undefined;
+  }
+  if (
+    typeof tooltip === "object" &&
+    !(typeof Node !== "undefined" && tooltip instanceof Node) &&
+    !Array.isArray(tooltip) &&
+    "title" in tooltip
+  ) {
+    return tooltip as Omit<TooltipProps, "children">;
+  }
+  return { title: tooltip as JSX.Element };
+}
+
 export function Segmented<T extends SegmentedValue = SegmentedValue>(props: SegmentedProps<T>) {
   const config = useConfig();
   const cfgPart = useComponentConfig("segmented");
+  const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("segmented", props.prefixCls);
+  const autoName = createUniqueId();
+  const radioName = () => props.name ?? autoName;
 
   const normalizedOptions = createMemo(() => props.options.map(normalizeOption));
 
@@ -68,43 +103,95 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
     width: number;
     height: number;
     ready: boolean;
-  }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
+    animate: boolean;
+  }>({ x: 0, y: 0, width: 0, height: 0, ready: false, animate: false });
 
-  const itemRefs = new Map<SegmentedValue, HTMLButtonElement>();
+  const itemRefs = new Map<SegmentedValue, HTMLLabelElement>();
+  let hasMeasuredThumb = false;
+  let lastThumbVal: T | undefined;
 
-  const updateThumb = () => {
-    const btn = itemRefs.get(activeValue());
-    if (!btn) {
-      setThumbRect((prev) => ({ ...prev, ready: false }));
+  const updateThumb = (val?: T, fromResize = false) => {
+    const targetVal = val !== undefined ? val : untrack(() => activeValue());
+    const itemEl = itemRefs.get(targetVal);
+    if (!itemEl) {
+      setThumbRect((prev) => ({ ...prev, ready: false, animate: false }));
       return;
     }
+    const x = itemEl.offsetLeft;
+    const y = itemEl.offsetTop;
+    const width = itemEl.offsetWidth;
+    const height = itemEl.offsetHeight;
+    const prev = untrack(() => thumbRect());
+    const hasSize = width > 0 && height > 0;
+    const sameRect =
+      prev.ready === hasSize &&
+      prev.x === x &&
+      prev.y === y &&
+      prev.width === width &&
+      prev.height === height;
+    if (sameRect) return;
+
+    const animate = !fromResize && hasMeasuredThumb && hasSize && targetVal !== lastThumbVal;
+    if (hasSize) {
+      hasMeasuredThumb = true;
+      lastThumbVal = targetVal;
+    }
     setThumbRect({
-      x: btn.offsetLeft,
-      y: btn.offsetTop,
-      width: btn.offsetWidth,
-      height: btn.offsetHeight,
-      ready: true,
+      x,
+      y,
+      width,
+      height,
+      ready: hasSize,
+      animate,
     });
   };
+
+  const isVertical = () =>
+    props.orientation === "vertical" ||
+    (props.orientation === undefined && Boolean(props.vertical));
+  const resolvedSize = () => normalizeSize(props.size ?? config().componentSize);
+  const resolvedDisabled = () => Boolean(props.disabled ?? config().componentDisabled);
 
   createEffect(
     () => ({
       val: activeValue(),
-      len: normalizedOptions().length,
-      vertical: props.vertical,
-      size: props.size,
+      opts: normalizedOptions()
+        .map((o) => `${String(o.value)}:${typeof o.label === "string" ? o.label : ""}`)
+        .join("|"),
+      vertical: isVertical(),
+      size: resolvedSize(),
       block: props.block,
+      shape: props.shape,
+      dir: config().direction,
     }),
-    () => {
-      requestAnimationFrame(updateThumb);
+    ({ val }) => {
+      updateThumb(val);
+      const raf = requestAnimationFrame(() => updateThumb(val));
+      return () => cancelAnimationFrame(raf);
     }
   );
 
-  onSettled(() => updateThumb());
-  useResizeObserver(groupEl, () => updateThumb());
+  onSettled(() => updateThumb(undefined, true));
+  useResizeObserver(groupEl, () => updateThumb(undefined, true));
 
-  const resolvedSize = () => props.size ?? config().componentSize ?? "middle";
-  const resolvedDisabled = () => Boolean(props.disabled ?? config().componentDisabled);
+  // Observe every option element so embedded Segmented thumbs re-measure when items or ancestors resize
+  createEffect(
+    () => ({
+      group: groupEl(),
+      optKeys: normalizedOptions()
+        .map((o) => String(o.value))
+        .join("|"),
+    }),
+    ({ group }) => {
+      if (!isBrowser || !group || typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(() => updateThumb(undefined, true));
+      observer.observe(group);
+      for (const el of itemRefs.values()) {
+        observer.observe(el);
+      }
+      return () => observer.disconnect();
+    }
+  );
 
   const moveSelection = (dir: 1 | -1) => {
     const list = normalizedOptions();
@@ -114,7 +201,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
       const opt = list[idx];
       if (opt && !opt.disabled && !resolvedDisabled()) {
         setActiveValue(opt.value);
-        itemRefs.get(opt.value)?.focus();
+        itemRefs.get(opt.value)?.querySelector("input")?.focus();
         break;
       }
     }
@@ -122,14 +209,27 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
 
   const thumbStyle = createMemo<JSX.CSSProperties>(() => {
     const r = thumbRect();
-    if (!r.ready) return { opacity: 0 };
+    if (!r.ready) return { opacity: 0, transition: "none" };
     return {
       opacity: 1,
       width: `${r.width}px`,
       height: `${r.height}px`,
       transform: `translate(${r.x}px, ${r.y}px)`,
+      transition: r.animate ? undefined : "none",
     };
   });
+
+  createEffect(
+    () => normalizedOptions().map((o) => o.value),
+    (vals) => {
+      const keep = new Set<SegmentedValue>(vals);
+      for (const k of itemRefs.keys()) {
+        if (!keep.has(k)) itemRefs.delete(k);
+      }
+    }
+  );
+
+  onSettled(() => () => itemRefs.clear());
 
   return (
     <div
@@ -138,8 +238,9 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
         prefix(),
         `${prefix()}-${resolvedSize()}`,
         props.block && `${prefix()}-block`,
-        props.vertical && `${prefix()}-vertical`,
+        isVertical() && `${prefix()}-vertical`,
         props.shape === "round" && `${prefix()}-round`,
+        isDark() && `${prefix()}-dark`,
         resolvedDisabled() && `${prefix()}-disabled`
       )}
       style={semantic.sty("root")}
@@ -149,7 +250,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
         class={semantic.cls("group", `${prefix()}-group`)}
         style={semantic.sty("group")}
         role="radiogroup"
-        aria-orientation={props.vertical ? "vertical" : "horizontal"}
+        aria-orientation={isVertical() ? "vertical" : "horizontal"}
       >
         <div
           class={semantic.cls("thumb", `${prefix()}-thumb`)}
@@ -160,17 +261,13 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
           {(opt) => {
             const isSelected = () => opt.value === activeValue();
             const isDisabled = () => Boolean(resolvedDisabled() || opt.disabled);
+            const tooltipProps = () => resolveOptionTooltip(opt.tooltip);
 
-            return (
-              <button
+            const renderItem = () => (
+              <label
                 ref={(el) => {
                   itemRefs.set(opt.value, el);
                 }}
-                type="button"
-                role="radio"
-                aria-checked={isSelected() ? "true" : "false"}
-                disabled={isDisabled()}
-                tabindex={isSelected() ? 0 : -1}
                 title={opt.title}
                 class={semantic.cls(
                   "item",
@@ -180,11 +277,8 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                   opt.class
                 )}
                 style={semantic.sty("item")}
-                onClick={() => {
-                  if (!isDisabled()) setActiveValue(opt.value);
-                }}
                 onKeyDown={(e) => {
-                  if (props.vertical) {
+                  if (isVertical()) {
                     if (e.key === "ArrowDown") {
                       e.preventDefault();
                       moveSelection(1);
@@ -203,6 +297,18 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                   }
                 }}
               >
+                <input
+                  type="radio"
+                  class={`${prefix()}-item-input`}
+                  name={radioName()}
+                  value={String(opt.value)}
+                  checked={isSelected()}
+                  disabled={isDisabled()}
+                  tabindex={isSelected() ? 0 : -1}
+                  onChange={() => {
+                    if (!isDisabled()) setActiveValue(opt.value);
+                  }}
+                />
                 <Show when={opt.icon !== undefined}>
                   <span
                     class={semantic.cls("icon", `${prefix()}-item-icon`)}
@@ -219,7 +325,13 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                     {opt.label}
                   </span>
                 </Show>
-              </button>
+              </label>
+            );
+
+            return (
+              <Show when={tooltipProps()} fallback={renderItem()}>
+                {(tp) => <Tooltip {...tp()}>{renderItem()}</Tooltip>}
+              </Show>
             );
           }}
         </For>

@@ -86,7 +86,7 @@ describe("General & Layout components", () => {
       </FloatButton.Group>
     ));
     expect(app.container.querySelector(".fg-root")).toBeTruthy();
-    const trigger = app.container.querySelector(".sui-float-btn-group-trigger") as HTMLButtonElement;
+    const trigger = app.container.querySelector(".s-float-btn-group-trigger") as HTMLButtonElement;
     expect(app.container.querySelector(".fb-desc")).toBeNull();
     trigger.click();
     flush();
@@ -116,7 +116,7 @@ describe("General & Layout components", () => {
       </Flex>
     ));
     const el = app.container.querySelector(".fx-root") as HTMLElement;
-    expect(el.classList.contains("sui-flex-vertical")).toBe(true);
+    expect(el.classList.contains("s-flex-vertical")).toBe(true);
     expect(el.style.gap).toBe("12px");
     app.dispose();
   });
@@ -148,7 +148,7 @@ describe("General & Layout components", () => {
       </Layout>
     ));
     const root = app.container.querySelector(".l-root")!;
-    expect(root.classList.contains("sui-layout-has-sider")).toBe(true);
+    expect(root.classList.contains("s-layout-has-sider")).toBe(true);
     (app.container.querySelector(".s-trig") as HTMLButtonElement).click();
     flush();
     expect(onCollapse).toHaveBeenCalledWith(true, "clickTrigger");
@@ -170,7 +170,7 @@ describe("General & Layout components", () => {
     ));
     expect(app.container.querySelectorAll(".sp-item").length).toBe(2);
     expect(app.container.querySelectorAll(".sp-sep").length).toBe(1);
-    expect(app.container.querySelector(".sui-space-compact")).toBeTruthy();
+    expect(app.container.querySelector(".s-space-compact")).toBeTruthy();
     app.dispose();
   });
 
@@ -196,10 +196,7 @@ describe("Navigation & Data Display components", () => {
     const app = mount(() => (
       <Breadcrumb
         classes={{ root: "bc-root", separator: "bc-sep" }}
-        items={[
-          { title: "Home", href: "/" },
-          { title: "Docs" },
-        ]}
+        items={[{ title: "Home", href: "/" }, { title: "Docs" }]}
       />
     ));
     expect(app.container.querySelector(".bc-root")).toBeTruthy();
@@ -219,8 +216,8 @@ describe("Navigation & Data Display components", () => {
       />
     ));
     const items = app.container.querySelectorAll(".st-item");
-    expect(items[0].classList.contains("sui-steps-item-finish")).toBe(true);
-    expect(items[1].classList.contains("sui-steps-item-process")).toBe(true);
+    expect(items[0].classList.contains("s-steps-item-finish")).toBe(true);
+    expect(items[1].classList.contains("s-steps-item-process")).toBe(true);
     (items[2] as HTMLElement).click();
     expect(onChange).toHaveBeenCalledWith(2);
     app.dispose();
@@ -339,6 +336,8 @@ describe("Navigation & Data Display components", () => {
       />
     ));
     const items = app.container.querySelectorAll(".sg-item");
+    const thumb = app.container.querySelector(".s-segmented-thumb") as HTMLElement;
+    expect(thumb.style.transition).toBe("none");
     (items[1] as HTMLButtonElement).click();
     flush();
     expect(onChange).toHaveBeenCalledWith("B");
@@ -348,7 +347,7 @@ describe("Navigation & Data Display components", () => {
     app.dispose();
   });
 
-  it("Tag closes on close click and CheckableTag toggles", () => {
+  it("Tag closes on close click and CheckableTag toggles", async () => {
     const onClose = vi.fn();
     const onCheck = vi.fn();
     const app = mount(() => (
@@ -361,11 +360,12 @@ describe("Navigation & Data Display components", () => {
         </Tag.CheckableTag>
       </>
     ));
-    (app.container.querySelector(".sui-tag-close-icon") as HTMLButtonElement).click();
+    (app.container.querySelector(".s-tag-close-icon") as HTMLButtonElement).click();
     flush();
     expect(onClose).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 30));
     expect(app.container.querySelector(".tg-root")).toBeNull();
-    (app.container.querySelector(".sui-tag-checkable") as HTMLButtonElement).click();
+    (app.container.querySelector(".s-tag-checkable") as HTMLButtonElement).click();
     expect(onCheck).toHaveBeenCalledWith(true);
     app.dispose();
   });
@@ -386,7 +386,7 @@ describe("Feedback components", () => {
       />
     ));
     expect(app.container.querySelector(".al-title")?.textContent).toBe("Heads up");
-    (app.container.querySelector(".sui-alert-close-icon") as HTMLButtonElement).click();
+    (app.container.querySelector(".s-alert-close-icon") as HTMLButtonElement).click();
     flush();
     expect(onClose).toHaveBeenCalledTimes(1);
     app.dispose();
@@ -401,7 +401,7 @@ describe("Feedback components", () => {
       </Drawer>
     ));
     expect(app.container.querySelector(".dr-title")?.textContent).toBe("Menu");
-    (app.container.querySelector(".sui-drawer-close") as HTMLButtonElement).click();
+    (app.container.querySelector(".s-drawer-close") as HTMLButtonElement).click();
     expect(onClose).toHaveBeenCalledTimes(1);
     app.dispose();
   });
@@ -427,28 +427,25 @@ describe("Feedback components", () => {
           Body
         </Drawer>
         <Breadcrumb
-          items={[
-            { title: "Home", menu: { items: [{ label: "Sub" }] } },
-            { title: "Page" },
-          ]}
+          items={[{ title: "Home", menu: { items: [{ label: "Sub" }] } }, { title: "Page" }]}
         />
       </>
     ));
 
-    const tags = app.container.querySelectorAll(".sui-tag");
-    expect(tags[0].classList.contains("sui-tag-variant-outlined")).toBe(true);
-    expect(tags[1].classList.contains("sui-tag-variant-solid")).toBe(true);
+    const tags = app.container.querySelectorAll(".s-tag");
+    expect(tags[0].classList.contains("s-tag-variant-filled")).toBe(true);
+    expect(tags[1].classList.contains("s-tag-variant-solid")).toBe(true);
     expect((tags[1] as HTMLElement).style.background).toBe("#f50");
 
     // Iconic Antd 4-dot spinner
-    expect(app.container.querySelectorAll(".sui-spin-dot-item").length).toBe(4);
+    expect(app.container.querySelectorAll(".s-spin-dot-item").length).toBe(4);
 
     // Drawer default start-aligned close button inside title wrapper
-    expect(app.container.querySelector(".sui-drawer-header-title .sui-drawer-close")).toBeTruthy();
+    expect(app.container.querySelector(".s-drawer-header-title .s-drawer-close")).toBeTruthy();
 
     // Breadcrumb default "/" separator and menu dropdown trigger
-    expect(app.container.querySelector(".sui-breadcrumb-separator")?.textContent).toBe("/");
-    expect(app.container.querySelector(".sui-breadcrumb-overlay-trigger")).toBeTruthy();
+    expect(app.container.querySelector(".s-breadcrumb-separator")?.textContent).toBe("/");
+    expect(app.container.querySelector(".s-breadcrumb-overlay-trigger")).toBeTruthy();
 
     app.dispose();
   });
@@ -460,7 +457,7 @@ describe("Feedback components", () => {
       </Spin>
     ));
     expect(app.container.querySelector(".sp-tip")?.textContent).toBe("Wait");
-    expect(app.container.querySelector(".sui-spin-blur")).toBeTruthy();
+    expect(app.container.querySelector(".s-spin-blur")).toBeTruthy();
     app.dispose();
   });
 
@@ -473,5 +470,201 @@ describe("Feedback components", () => {
     expect(app.container.querySelector(".wm-root")).toBeTruthy();
     expect(app.container.querySelector(".wm-layer")).toBeTruthy();
     app.dispose();
+  });
+
+  it("covers regression fixes across FloatButton, Button, Badge, Steps, Splitter, Breadcrumb, Collapse, Grid, Segmented, and Watermark", async () => {
+    // 1. FloatButton tooltip hover, click, Group toggle & BackTop custom target
+    const onFbClick = vi.fn();
+    const scrollBox = document.createElement("div");
+    scrollBox.scrollTop = 120;
+    const appFb = mount(() => (
+      <>
+        <FloatButton tooltip="DocsTip" onClick={onFbClick} />
+        <FloatButton.Group trigger="click" placement="right">
+          <FloatButton description="Sub" />
+        </FloatButton.Group>
+        <FloatButton.BackTop target={() => scrollBox} visibilityHeight={80} />
+      </>
+    ));
+    const fb = appFb.container.querySelector('button[aria-label="DocsTip"]') as HTMLButtonElement;
+    fb.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    flush();
+    expect(document.body.querySelector(".s-float-btn-tooltip")?.textContent).toBe("DocsTip");
+    fb.click();
+    expect(onFbClick).toHaveBeenCalledTimes(1);
+    const trigger = appFb.container.querySelector(
+      ".s-float-btn-group-trigger"
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    trigger.click();
+    flush();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(appFb.container.querySelector(".s-float-btn-group-list")).toBeTruthy();
+    // BackTop appears when scrollTop >= 80
+    expect(appFb.container.querySelector('button[aria-label="返回顶部"]')).toBeTruthy();
+    appFb.dispose();
+
+    // 2. Button reactive loading & ghost/success colors
+    const [isLoading, setIsLoading] = createSignal(false);
+    const appBtn = mount(() => (
+      <>
+        <Button type="primary" loading={isLoading()}>
+          Go
+        </Button>
+        <Button color="success" variant="outlined" ghost>
+          Ok
+        </Button>
+      </>
+    ));
+    setIsLoading(true);
+    flush();
+    const loadBtn = appBtn.container.querySelector("button.s-btn-loading");
+    expect(loadBtn).toBeTruthy();
+    expect(loadBtn?.querySelector("svg")).toBeTruthy();
+    appBtn.dispose();
+
+    // 3. Badge standalone colored count & custom node count
+    const appBadge = mount(() => (
+      <>
+        <Badge count={25} color="#52c41a" />
+        <Badge count={<span>!</span>}>
+          <button type="button">Wrap</button>
+        </Badge>
+      </>
+    ));
+    const standalone = appBadge.container.querySelector(".s-badge-standalone") as HTMLElement;
+    expect(standalone.classList.contains("s-badge-count")).toBe(true);
+    expect(standalone.textContent).toBe("25");
+    expect(appBadge.container.querySelector(".s-badge-custom-component")).toBeTruthy();
+    appBadge.dispose();
+
+    // 4. Steps percent ring, progressDot labelPlacement vertical & custom icon
+    const appSteps = mount(() => (
+      <>
+        <Steps current={1} percent={65} items={[{ title: "A" }, { title: "B" }, { title: "C" }]} />
+        <Steps progressDot current={0} items={[{ title: "X" }, { title: "Y" }]} />
+        <Steps items={[{ title: "I", icon: <i>*</i> }]} />
+      </>
+    ));
+    expect(appSteps.container.querySelector(".s-steps-progress-ring")).toBeTruthy();
+    expect(
+      appSteps.container.querySelector(".s-steps-dot-mode.s-steps-label-vertical")
+    ).toBeTruthy();
+    expect(appSteps.container.querySelector(".s-steps-item-custom")).toBeTruthy();
+    appSteps.dispose();
+
+    // 5. Splitter collapse shifts bar class & flips icon
+    const appSpl = mount(() => (
+      <Splitter>
+        <Splitter.Panel defaultSize={200} collapsible>
+          Left
+        </Splitter.Panel>
+        <Splitter.Panel collapsible>Right</Splitter.Panel>
+      </Splitter>
+    ));
+    const collapseBtn = appSpl.container.querySelector(
+      ".s-splitter-bar-collapse-start"
+    ) as HTMLButtonElement;
+    collapseBtn.click();
+    flush();
+    expect(appSpl.container.querySelector(".s-splitter-bar-at-start")).toBeTruthy();
+    expect(appSpl.container.querySelector(".s-splitter-bar-collapse-end")).toBeNull();
+    appSpl.dispose();
+
+    // 6. Breadcrumb portal dropdown menu & item click
+    const onMenuClick = vi.fn();
+    const appBc = mount(() => (
+      <Breadcrumb
+        items={[
+          {
+            title: "Settings",
+            menu: { items: [{ key: "1", label: "Members", onClick: onMenuClick }] },
+          },
+          { title: "Current" },
+        ]}
+      />
+    ));
+    (appBc.container.querySelector(".s-breadcrumb-overlay-trigger") as HTMLElement).click();
+    flush();
+    const menuItem = document.body.querySelector(
+      ".s-breadcrumb-dropdown-portal .s-breadcrumb-dropdown-item"
+    ) as HTMLButtonElement;
+    expect(menuItem).toBeTruthy();
+    menuItem.click();
+    expect(onMenuClick).toHaveBeenCalledTimes(1);
+    appBc.dispose();
+
+    // 7. Collapse div[role="button"] header, Collapse.Panel & unique IDs
+    const extraClick = vi.fn();
+    const appCol = mount(() => (
+      <>
+        <Collapse
+          items={[
+            {
+              key: "1",
+              label: "Header",
+              extra: (
+                <button type="button" class="extra-btn" onClick={extraClick}>
+                  Edit
+                </button>
+              ),
+              children: "Body",
+            },
+          ]}
+        />
+        <Collapse defaultActiveKey="p1">
+          <Collapse.Panel key="p1" header="Declarative">
+            Panel Body
+          </Collapse.Panel>
+        </Collapse>
+      </>
+    ));
+    const hdr = appCol.container.querySelector(".s-collapse-header")!;
+    expect(hdr.tagName).toBe("DIV");
+    expect(hdr.getAttribute("role")).toBe("button");
+    (appCol.container.querySelector(".extra-btn") as HTMLButtonElement).click();
+    expect(extraClick).toHaveBeenCalledTimes(1);
+    expect(hdr.getAttribute("aria-expanded")).toBe("false");
+    expect(appCol.container.textContent).toContain("Panel Body");
+    const regionIds = Array.from(appCol.container.querySelectorAll('[role="region"]')).map(
+      (el) => el.id
+    );
+    expect(regionIds).toHaveLength(2);
+    expect(new Set(regionIds).size).toBe(regionIds.length);
+    appCol.dispose();
+
+    // 8. Grid Col mobile-first xs fallback
+    const appGrid = mount(() => (
+      <Row>
+        <Col xs={24} xl={6} classes={{ root: "mf-col" }}>
+          Cell
+        </Col>
+      </Row>
+    ));
+    const colEl = appGrid.container.querySelector(".mf-col") as HTMLElement;
+    expect(colEl.style.maxWidth).toBe("100%");
+    appGrid.dispose();
+
+    // 9. Segmented dynamic options update
+    const [segOpts, setSegOpts] = createSignal(["A", "B"]);
+    const appSeg = mount(() => <Segmented options={segOpts()} defaultValue="A" />);
+    setSegOpts(["A", "B", "C"]);
+    flush();
+    expect(appSeg.container.querySelectorAll(".s-segmented-item").length).toBe(3);
+    appSeg.dispose();
+
+    // 10. Watermark anti-tamper restores deleted layer
+    const appWm = mount(() => (
+      <Watermark content="SEC">
+        <div>Doc</div>
+      </Watermark>
+    ));
+    const wmLayer = appWm.container.querySelector(".s-watermark-layer")!;
+    expect(wmLayer).toBeTruthy();
+    wmLayer.remove();
+    await new Promise((r) => setTimeout(r, 20));
+    flush();
+    expect(appWm.container.querySelector(".s-watermark-layer")).toBeTruthy();
+    appWm.dispose();
   });
 });

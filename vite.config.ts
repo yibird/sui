@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vite-plus";
 import solid from "@solidjs/vite-plugin";
 import path from "node:path";
 
@@ -9,8 +9,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@sui": path.resolve(root, "components"),
-      _utils: path.resolve(root, "_utils"),
-      _hooks: path.resolve(root, "_hooks"),
+      _utils: path.resolve(root, "components/_utils"),
+      _hooks: path.resolve(root, "components/_hooks"),
     },
   },
   css: {
@@ -27,5 +27,41 @@ export default defineConfig({
   build: {
     target: "esnext",
     outDir: "dist",
+  },
+  fmt: {
+    printWidth: 100,
+    tabWidth: 2,
+    useTabs: false,
+    semi: true,
+    singleQuote: false,
+    trailingComma: "es5",
+    endOfLine: "lf",
+    ignorePatterns: ["dist/**", "es/**", "node_modules/**", "pnpm-lock.yaml"],
+  },
+  lint: {
+    ignorePatterns: ["dist/**", "es/**", "node_modules/**"],
+    categories: {
+      correctness: "error",
+      suspicious: "warn",
+    },
+    rules: {
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "no-debugger": "error",
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+      // SolidJS assigns `let el` via JSX `ref={el}` which oxlint cannot track statically.
+      "no-unassigned-vars": "off",
+      // Ant Design message API intentionally returns a thenable close handle.
+      "unicorn/no-thenable": "off",
+    },
+  },
+  staged: {
+    "*.{ts,tsx,js,mjs,cjs}": "vp check --fix",
+    "*.{json,md,css,less}": "vp fmt",
+  },
+  test: {
+    environment: "happy-dom",
+    globals: true,
+    include: ["tests/**/*.test.{ts,tsx}"],
+    setupFiles: ["tests/setup.ts"],
   },
 });

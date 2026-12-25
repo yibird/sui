@@ -1,17 +1,22 @@
 import { For, Show } from "solid-js";
 import { t } from "../state";
-import type { PropDoc, SemanticSlotDoc } from "../demos/types";
+import type { DesignTokenDoc, PropDoc, SemanticSlotDoc } from "../demos/types";
 
 export function PropsTable(props: {
+  id?: string;
   title?: { zh: string; en: string };
+  description?: { zh: string; en: string };
   rows: PropDoc[];
 }) {
   return (
     <div>
       <Show when={props.title}>
-        <h3 style={{ margin: "20px 0 8px", "font-size": "15px", "font-weight": 600 }}>
+        <h3 id={props.id} class="site-sub-section-title">
           {t(props.title!.zh, props.title!.en)}
         </h3>
+      </Show>
+      <Show when={props.description}>
+        <p class="site-sub-section-desc">{t(props.description!.zh, props.description!.en)}</p>
       </Show>
       <div class="site-table-wrap">
         <table class="site-table">
@@ -62,6 +67,37 @@ export function SemanticSlotsTable(props: { slots: SemanticSlotDoc[] }) {
                 <td>{t(item.description.zh, item.description.en)}</td>
                 <td>
                   <code>{`classes={{ ${item.slot}: "..." }} styles={{ ${item.slot}: { ... } }}`}</code>
+                </td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function DesignTokensTable(props: { tokens: DesignTokenDoc[] }) {
+  return (
+    <div class="site-table-wrap">
+      <table class="site-table">
+        <thead>
+          <tr>
+            <th>{t("Token 名称", "Token Name")}</th>
+            <th>{t("描述", "Description")}</th>
+            <th>{t("类型", "Type")}</th>
+            <th>{t("默认值", "Default")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={props.tokens}>
+            {(tok) => (
+              <tr>
+                <td class="site-prop-name">{tok.name}</td>
+                <td>{t(tok.description.zh, tok.description.en)}</td>
+                <td class="site-prop-type">{tok.type}</td>
+                <td>
+                  <code>{tok.default}</code>
                 </td>
               </tr>
             )}

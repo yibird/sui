@@ -1,14 +1,14 @@
 @import "../../style/mixins.less";
 
 // Authentic Ant Design 5.x Splitter (borderless default, 2px hairline, 20x2 grip pill, blue active bar)
-.sui-splitter {
+.@{prefix}-splitter {
   position: relative;
   display: flex;
   width: 100%;
   height: 100%;
   min-height: 120px;
   overflow: hidden;
-  background: var(--sui-color-bg-container);
+  background: var(--s-color-bg-container);
   box-sizing: border-box;
 
   &-horizontal {
@@ -29,7 +29,7 @@
     min-width: 0;
     min-height: 0;
     box-sizing: border-box;
-    .sui-scrollbar();
+    .s-scrollbar();
   }
 
   &-bar {
@@ -39,7 +39,7 @@
     align-items: center;
     justify-content: center;
     touch-action: none;
-    .sui-focus-ring();
+    .s-focus-ring();
 
     &-disabled {
       cursor: default !important;
@@ -51,38 +51,41 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--sui-color-fill-tertiary);
-      transition: background-color var(--sui-transition);
+      background: var(--s-color-fill-tertiary);
+      transition: background-color var(--s-transition);
     }
 
     &-grip {
       position: absolute;
       border-radius: 999px;
-      background: var(--sui-color-text-tertiary);
+      background: var(--s-color-text-tertiary);
       opacity: 0.55;
-      transition: background-color var(--sui-transition), opacity var(--sui-transition);
+      transition:
+        background-color var(--s-transition),
+        opacity var(--s-transition);
     }
 
     &:hover &-dragger,
     &:focus-visible &-dragger {
-      background: var(--sui-primary-bg);
+      background: var(--s-primary-bg);
 
-      .sui-splitter-bar-grip {
-        background: var(--sui-primary);
+      .@{prefix}-splitter-bar-grip {
+        background: var(--s-primary);
         opacity: 1;
       }
     }
 
     &-active &-dragger {
-      background: var(--sui-primary-bg-hover);
+      background: var(--s-primary-bg-hover);
 
-      .sui-splitter-bar-grip {
-        background: var(--sui-primary);
+      .@{prefix}-splitter-bar-grip {
+        background: var(--s-primary);
         opacity: 1;
       }
     }
 
     &-collapse {
+      .s-focus-ring();
       position: absolute;
       z-index: 4;
       display: inline-flex;
@@ -91,15 +94,32 @@
       padding: 0;
       border: 0;
       border-radius: 4px;
-      background: var(--sui-color-fill-tertiary);
-      color: var(--sui-color-text-secondary);
+      background: var(--s-color-fill-tertiary);
+      color: var(--s-color-text-secondary);
       cursor: pointer;
-      transition: background-color var(--sui-transition), color var(--sui-transition);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity var(--s-transition),
+        background-color var(--s-transition),
+        color var(--s-transition);
 
       &:hover {
-        color: var(--sui-color-text);
-        background: var(--sui-color-fill-secondary);
+        color: var(--s-color-text);
+        background: var(--s-color-fill-secondary);
       }
+
+      &-visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    &:hover &-collapse,
+    &:focus-within &-collapse,
+    &-active &-collapse {
+      opacity: 1;
+      pointer-events: auto;
     }
   }
 
@@ -110,27 +130,35 @@
     transform: translateX(-50%);
     cursor: col-resize;
 
-    .sui-splitter-bar-dragger {
+    .@{prefix}-splitter-bar-dragger {
       width: 2px;
       height: 100%;
     }
 
-    .sui-splitter-bar-grip {
+    .@{prefix}-splitter-bar-grip {
       width: 2px;
       height: 20px;
     }
 
-    .sui-splitter-bar-collapse {
+    .@{prefix}-splitter-bar-collapse {
       width: 12px;
       height: 24px;
     }
 
-    .sui-splitter-bar-collapse-start {
+    .@{prefix}-splitter-bar-collapse-start {
       top: calc(50% - 38px);
     }
 
-    .sui-splitter-bar-collapse-end {
+    .@{prefix}-splitter-bar-collapse-end {
       top: calc(50% + 14px);
+    }
+
+    &.@{prefix}-splitter-bar-at-start .@{prefix}-splitter-bar-collapse {
+      left: 7px;
+    }
+
+    &.@{prefix}-splitter-bar-at-end .@{prefix}-splitter-bar-collapse {
+      right: 7px;
     }
   }
 
@@ -141,27 +169,43 @@
     transform: translateY(-50%);
     cursor: row-resize;
 
-    .sui-splitter-bar-dragger {
+    .@{prefix}-splitter-bar-dragger {
       height: 2px;
       width: 100%;
     }
 
-    .sui-splitter-bar-grip {
+    .@{prefix}-splitter-bar-grip {
       width: 20px;
       height: 2px;
     }
 
-    .sui-splitter-bar-collapse {
+    .@{prefix}-splitter-bar-collapse {
       width: 24px;
       height: 12px;
     }
 
-    .sui-splitter-bar-collapse-start {
+    .@{prefix}-splitter-bar-collapse-start {
       left: calc(50% - 38px);
     }
 
-    .sui-splitter-bar-collapse-end {
+    .@{prefix}-splitter-bar-collapse-end {
       left: calc(50% + 14px);
     }
+
+    &.@{prefix}-splitter-bar-at-start .@{prefix}-splitter-bar-collapse {
+      top: 7px;
+    }
+
+    &.@{prefix}-splitter-bar-at-end .@{prefix}-splitter-bar-collapse {
+      bottom: 7px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-splitter-bar-dragger,
+  .@{prefix}-splitter-bar-grip,
+  .@{prefix}-splitter-bar-collapse {
+    transition: none;
   }
 }
