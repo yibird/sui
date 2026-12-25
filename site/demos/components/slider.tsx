@@ -695,12 +695,6 @@ export default function SliderReverseDisabledDemo() {
       default: "0",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-slider"',
-    },
-    {
       name: "range",
       description: { zh: "双滑块区间模式", en: "Enable dual-thumb range mode" },
       type: "boolean",

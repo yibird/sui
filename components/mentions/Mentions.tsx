@@ -20,7 +20,6 @@ export interface MentionsOptionProps {
 }
 
 export interface MentionsProps extends SemanticProps<MentionsSlots> {
-  prefixCls?: string;
   id?: string;
   value?: string;
   defaultValue?: string;
@@ -58,7 +57,7 @@ export function Mentions(props: MentionsProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefixCls = () => config().getPrefixCls("mentions", props.prefixCls);
+  const prefixCls = () => config().getPrefixCls("mentions");
 
   const [value, setValue] = useControlledState<string>({
     value: () => formItem.getValue<string>(props.value),
@@ -182,6 +181,7 @@ export function Mentions(props: MentionsProps) {
       }}
       placement={props.placement ?? "bottomLeft"}
       trigger={[]}
+      motion="slide"
       block
       overlayClass={semantic.cls("popup", `${prefixCls()}-dropdown`)}
       overlayStyle={semantic.sty("popup")}

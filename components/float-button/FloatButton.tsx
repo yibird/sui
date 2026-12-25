@@ -13,14 +13,16 @@ import {
   type Accessor,
   type ParentProps,
 } from "solid-js";
-import { Portal, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import {
   ArrowUpIcon,
   CloseIcon,
+  cx,
   FileTextIcon,
   getScrollTop,
   isBrowser,
   PlusIcon,
+  prefersReducedMotion,
   resolveSemantic,
   scrollToTarget,
   triggerWave,
@@ -29,6 +31,7 @@ import {
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
+import { Popup } from "../_internal/Popup";
 import "./style/index.less";
 
 export type FloatButtonSlots = "root" | "body" | "content" | "icon" | "description";
@@ -42,7 +45,6 @@ export interface FloatButtonBadgeProps {
 }
 
 export interface FloatButtonProps extends SemanticProps<FloatButtonSlots> {
-  prefixCls?: string;
   icon?: JSX.Element;
   description?: JSX.Element;
   tooltip?: JSX.Element;
@@ -59,7 +61,6 @@ export interface FloatButtonProps extends SemanticProps<FloatButtonSlots> {
 
 export interface FloatButtonGroupProps
   extends ParentProps, SemanticProps<"root" | "list" | "trigger"> {
-  prefixCls?: string;
   shape?: FloatButtonShape;
   type?: FloatButtonType;
   trigger?: "click" | "hover";
@@ -86,7 +87,7 @@ function FloatButtonBase(props: FloatButtonProps) {
   const cfgPart = useComponentConfig("floatButton");
   const groupCtx = useContext(FloatButtonGroupContext);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("float-btn", props.prefixCls);
+  const prefix = () => config().getPrefixCls("float-btn");
 
   const shape = () => props.shape ?? groupCtx().shape ?? "circle";
   const type = () => props.type ?? "default";
@@ -96,16 +97,9 @@ function FloatButtonBase(props: FloatButtonProps) {
   const tipId = `s-fb-tip-${createUniqueId()}`;
 
   const [hovered, setHovered] = createSignal(false);
-  const [tooltipPos, setTooltipPos] = createSignal<{
-    top: number;
-    left: number;
-    place: "top" | "bottom" | "left" | "right";
-  }>({
-    top: 0,
-    left: 0,
-    place: "left",
-  });
-  let btnEl: HTMLButtonElement | HTMLAnchorElement | undefined;
+  const [btnEl, setBtnEl] = createSignal<HTMLButtonElement | HTMLAnchorElement | null>(null);
+
+  const hasTip = () => resolvedTip() !== undefined && resolvedTip() !== null;
 
   const rootClass = () =>
     semantic.cls(
@@ -122,56 +116,8 @@ function FloatButtonBase(props: FloatButtonProps) {
     return typeof t === "string" ? t : undefined;
   };
 
-  const updateTooltipPos = () => {
-    if (!isBrowser || !btnEl) return;
-    const rect = btnEl.getBoundingClientRect();
-    let place = props.tooltipPlacement ?? "left";
-    if (!props.tooltipPlacement) {
-      if (rect.left < 110) place = "top";
-    }
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (place === "top") {
-      setTooltipPos({
-        top: Math.max(8, rect.top - 10),
-        left: Math.max(16, Math.min(vw - 16, rect.left + rect.width / 2)),
-        place,
-      });
-    } else if (place === "bottom") {
-      setTooltipPos({
-        top: Math.min(vh - 8, rect.bottom + 10),
-        left: Math.max(16, Math.min(vw - 16, rect.left + rect.width / 2)),
-        place,
-      });
-    } else if (place === "right") {
-      setTooltipPos({
-        top: Math.max(16, Math.min(vh - 16, rect.top + rect.height / 2)),
-        left: Math.min(vw - 16, rect.right + 10),
-        place,
-      });
-    } else {
-      setTooltipPos({
-        top: Math.max(16, Math.min(vh - 16, rect.top + rect.height / 2)),
-        left: Math.max(16, rect.left - 10),
-        place: "left",
-      });
-    }
-  };
-
-  createEffect(hovered, (isHov) => {
-    if (!isBrowser || !isHov) return;
-    const onMove = () => updateTooltipPos();
-    window.addEventListener("scroll", onMove, true);
-    window.addEventListener("resize", onMove);
-    return () => {
-      window.removeEventListener("scroll", onMove, true);
-      window.removeEventListener("resize", onMove);
-    };
-  });
-
   const showTooltip = () => {
-    if (resolvedTip() === undefined || resolvedTip() === null) return;
-    updateTooltipPos();
+    if (!hasTip()) return;
     setHovered(true);
   };
 
@@ -208,8 +154,9 @@ function FloatButtonBase(props: FloatButtonProps) {
   );
 
   const handleClick = (e: MouseEvent) => {
-    if (!config().wave?.disabled && btnEl) {
-      triggerWave(btnEl, "var(--s-primary)", config().prefixCls);
+    const el = btnEl();
+    if (!config().wave?.disabled && el) {
+      triggerWave(el, "var(--s-primary)", config().prefixCls);
     }
     if (props.onClick) {
       (props.onClick as (ev: MouseEvent) => void)(e);
@@ -221,7 +168,7 @@ function FloatButtonBase(props: FloatButtonProps) {
     style: semantic.sty("root"),
     "aria-label": props["aria-label"] ?? titleStr(),
     "aria-expanded": props["aria-expanded"],
-    "aria-describedby": hovered() && resolvedTip() !== undefined ? tipId : undefined,
+    "aria-describedby": hovered() && hasTip() ? tipId : undefined,
   });
 
   return (
@@ -231,9 +178,7 @@ function FloatButtonBase(props: FloatButtonProps) {
         fallback={
           <button
             {...sharedProps()}
-            ref={(el) => {
-              btnEl = el;
-            }}
+            ref={setBtnEl}
             type="button"
             onMouseEnter={showTooltip}
             onMouseLeave={hideTooltip}
@@ -247,9 +192,7 @@ function FloatButtonBase(props: FloatButtonProps) {
       >
         <a
           {...sharedProps()}
-          ref={(el) => {
-            btnEl = el;
-          }}
+          ref={setBtnEl}
           href={props.href}
           target={props.target}
           rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
@@ -262,18 +205,21 @@ function FloatButtonBase(props: FloatButtonProps) {
           {renderInner()}
         </a>
       </Show>
-      <Show when={resolvedTip() !== undefined && hovered()}>
-        <Portal>
-          <span
-            id={tipId}
-            class={`${prefix()}-tooltip ${prefix()}-tooltip-${tooltipPos().place}`}
-            style={{ top: `${tooltipPos().top}px`, left: `${tooltipPos().left}px` }}
-            role="tooltip"
-          >
-            {resolvedTip()}
-          </span>
-        </Portal>
-      </Show>
+      <Popup
+        open={hovered() && hasTip()}
+        onOpenChange={setHovered}
+        motion="zoom"
+        externalTrigger={btnEl}
+        placement={props.tooltipPlacement ?? "left"}
+        trigger={[]}
+        arrow
+        arrowClass={`${prefix()}-tooltip-arrow`}
+        arrowBg="var(--s-color-bg-spotlight)"
+        role="tooltip"
+        overlayId={tipId}
+        overlayClass={`${prefix()}-tooltip`}
+        overlay={() => <div class={`${prefix()}-tooltip-inner`}>{resolvedTip()}</div>}
+      />
     </>
   );
 }
@@ -283,7 +229,7 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
   const cfgPart = useComponentConfig("floatButton");
   const locale = useLocale("FloatButton");
   const semantic = resolveSemantic(cfgPart as never, () => props);
-  const prefix = () => config().getPrefixCls("float-btn-group", props.prefixCls);
+  const prefix = () => config().getPrefixCls("float-btn-group");
 
   const [open, setOpen] = useControlledState<boolean>({
     value: () => props.open,
@@ -316,14 +262,46 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
     }
   );
 
-  onSettled(() => () => {
-    if (leaveTimer !== undefined) window.clearTimeout(leaveTimer);
-  });
-
   const shape = () => props.shape ?? "circle";
   const placement = () => props.placement ?? "top";
   const isTriggerMode = () => props.trigger === "click" || props.trigger === "hover";
   const groupCtxValue = createMemo(() => ({ inGroup: true, shape: shape() }));
+
+  const [listMounted, setListMounted] = createSignal(untrack(() => !isTriggerMode() || open()));
+  const [listClosing, setListClosing] = createSignal(false);
+  let listExitTimer: number | undefined;
+
+  createEffect(
+    () => ({ isOpen: open(), triggerMode: isTriggerMode() }),
+    ({ isOpen, triggerMode }) => {
+      if (listExitTimer !== undefined) {
+        window.clearTimeout(listExitTimer);
+        listExitTimer = undefined;
+      }
+      if (!triggerMode || isOpen) {
+        setListClosing(false);
+        setListMounted(true);
+        return;
+      }
+      if (!untrack(listMounted)) return;
+      if (prefersReducedMotion()) {
+        setListClosing(false);
+        setListMounted(false);
+        return;
+      }
+      setListClosing(true);
+      listExitTimer = window.setTimeout(() => {
+        listExitTimer = undefined;
+        setListClosing(false);
+        setListMounted(false);
+      }, 180);
+    }
+  );
+
+  onSettled(() => () => {
+    if (leaveTimer !== undefined) window.clearTimeout(leaveTimer);
+    if (listExitTimer !== undefined) window.clearTimeout(listExitTimer);
+  });
 
   return (
     <FloatButtonGroupContext value={groupCtxValue}>
@@ -364,8 +342,15 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
           }
         }}
       >
-        <Show when={!isTriggerMode() || open()}>
-          <div class={semantic.cls("list", `${prefix()}-list`)} style={semantic.sty("list")}>
+        <Show when={!isTriggerMode() || listMounted()}>
+          <div
+            class={semantic.cls(
+              "list",
+              `${prefix()}-list`,
+              listClosing() && `${prefix()}-list-closing`
+            )}
+            style={semantic.sty("list")}
+          >
             {props.children}
           </div>
         </Show>
@@ -393,12 +378,16 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
 }
 
 function BackTop(props: BackTopProps) {
+  const config = useConfig();
   const locale = useLocale("FloatButton");
   const visibilityHeight = () => props.visibilityHeight ?? 400;
   const [visible, setVisible] = createSignal(false);
+  const [mounted, setMounted] = createSignal(false);
+  const [closing, setClosing] = createSignal(false);
+  let exitTimer: number | undefined;
 
   const getTarget = () => (props.target ? props.target() : window);
-  const rest = omit(props, "target", "visibilityHeight", "duration");
+  const rest = omit(props, "target", "visibilityHeight", "duration", "class");
 
   const bindScroll = (threshold: number, target: HTMLElement | Window | Document | undefined) => {
     if (!isBrowser) return;
@@ -417,6 +406,34 @@ function BackTop(props: BackTopProps) {
     ({ threshold, target }) => bindScroll(threshold, target)
   );
 
+  createEffect(visible, (isVis) => {
+    if (exitTimer !== undefined) {
+      window.clearTimeout(exitTimer);
+      exitTimer = undefined;
+    }
+    if (isVis) {
+      setClosing(false);
+      setMounted(true);
+      return;
+    }
+    if (!untrack(mounted)) return;
+    if (prefersReducedMotion()) {
+      setClosing(false);
+      setMounted(false);
+      return;
+    }
+    setClosing(true);
+    exitTimer = window.setTimeout(() => {
+      exitTimer = undefined;
+      setClosing(false);
+      setMounted(false);
+    }, 180);
+  });
+
+  onSettled(() => () => {
+    if (exitTimer !== undefined) window.clearTimeout(exitTimer);
+  });
+
   const handleClick = (e: MouseEvent) => {
     const target = getTarget();
     if (target) {
@@ -426,9 +443,10 @@ function BackTop(props: BackTopProps) {
   };
 
   return (
-    <Show when={visible()}>
+    <Show when={mounted()}>
       <FloatButtonBase
         {...rest}
+        class={cx(props.class, closing() && `${config().getPrefixCls("float-btn")}-closing`)}
         icon={props.icon ?? <ArrowUpIcon size={18} />}
         tooltip={props.tooltip ?? locale().backTop}
         aria-label={props["aria-label"] ?? locale().backTop}

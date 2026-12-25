@@ -20,7 +20,6 @@ export type CalendarSlots = "root" | "header" | "body" | "cell";
 export type CalendarMode = "month" | "year";
 
 export interface CalendarProps extends SemanticProps<CalendarSlots> {
-  prefixCls?: string;
   value?: DateInput;
   defaultValue?: DateInput;
   mode?: CalendarMode;
@@ -49,7 +48,7 @@ export function Calendar(props: CalendarProps) {
   const dateLocale = useLocale("DatePicker");
   const calLocale = useLocale("Calendar");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("calendar", props.prefixCls);
+  const prefix = () => config().getPrefixCls("calendar");
 
   const [value, setValue] = useControlledState<Date>({
     value: () => {

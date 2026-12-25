@@ -38,8 +38,11 @@ export function parseHash(hash: string): SiteRoute {
   const clean = hash.replace(/^#\/?/, "").trim();
   if (!clean || clean === "/") return { kind: "home" };
   if (clean === "themes") return { kind: "themes" };
-  if (clean.startsWith("docs/")) return { kind: "docs", section: clean.slice(5) || "introduction" };
-  if (clean === "docs") return { kind: "docs", section: "introduction" };
+  if (clean.startsWith("docs/")) {
+    const sec = clean.slice(5);
+    return { kind: "docs", section: !sec || sec === "introduction" ? "installation" : sec };
+  }
+  if (clean === "docs") return { kind: "docs", section: "installation" };
   if (clean.startsWith("components/")) return { kind: "component", name: clean.slice(11) };
   return { kind: "home" };
 }
@@ -114,11 +117,34 @@ export const [route, setRouteSignal] = createSignal<SiteRoute>(
   isBrowser ? parseHash(window.location.hash) : { kind: "home" }
 );
 
-export const navigate = (next: SiteRoute) => {
+let pendingAnchor: string | undefined;
+
+export const scrollToPendingAnchorOrTop = () => {
+  if (!isBrowser) return;
+  const anchor = pendingAnchor;
+  pendingAnchor = undefined;
+  requestAnimationFrame(() => {
+    if (anchor) {
+      const el = document.getElementById(anchor);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  });
+};
+
+export const navigate = (next: SiteRoute, anchorId?: string) => {
+  pendingAnchor = anchorId;
   setRouteSignal(next);
   if (isBrowser) {
-    window.location.hash = routeToHash(next);
-    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
+    const nextHash = routeToHash(next);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    } else {
+      scrollToPendingAnchorOrTop();
+    }
   }
 };
 

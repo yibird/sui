@@ -81,7 +81,6 @@ function parseSizeToPx(val: number | string | undefined, total: number): number 
 }
 
 export interface SplitterProps extends ParentProps, SemanticProps<SplitterSlots> {
-  prefixCls?: string;
   layout?: "horizontal" | "vertical";
   /** Ant Design 6 alias for layout */
   orientation?: "horizontal" | "vertical";
@@ -136,7 +135,7 @@ function SplitterBase(props: SplitterProps) {
   const cfgPart = useComponentConfig("splitter");
   const locale = useLocale("Splitter");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("splitter", props.prefixCls);
+  const prefix = () => config().getPrefixCls("splitter");
 
   const layout = () =>
     props.vertical ? "vertical" : (props.orientation ?? props.layout ?? "horizontal");

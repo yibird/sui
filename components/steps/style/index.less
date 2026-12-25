@@ -178,10 +178,6 @@
       .@{prefix}-steps-item-description {
         color: var(--s-error);
       }
-
-      .@{prefix}-steps-item-rail {
-        background: var(--s-error);
-      }
     }
 
     &-next-error {
@@ -233,7 +229,6 @@
       background: var(--s-primary);
     }
 
-    .@{prefix}-steps-item-error:not(:last-child) .@{prefix}-steps-item-title::after,
     .@{prefix}-steps-item-next-error:not(:last-child) .@{prefix}-steps-item-title::after {
       background: var(--s-error);
     }
@@ -336,7 +331,7 @@
     padding-inline-start: 6px;
   }
 
-  // Progress dot mode (8px solid dots)
+  // Progress dot mode (Ant Design 6: 8px dots, 10px active dot, balanced spacing)
   &-dot-mode {
     .@{prefix}-steps-item-icon {
       width: 16px;
@@ -352,8 +347,8 @@
 
     &.@{prefix}-steps-label-vertical .@{prefix}-steps-item-rail {
       top: 50%;
-      inset-inline-start: calc(50% + 10px);
-      width: calc(100% - 20px);
+      inset-inline-start: calc(50% + 14px);
+      width: calc(100% - 28px);
       transform: translateY(-50%);
     }
 
@@ -361,7 +356,25 @@
       margin-top: 8px;
     }
 
+    &.@{prefix}-steps-label-vertical .@{prefix}-steps-item-title {
+      font-size: var(--s-font-size);
+      line-height: var(--s-line-height);
+    }
+
+    &.@{prefix}-steps-label-vertical .@{prefix}-steps-item-description {
+      margin-top: 2px;
+      max-width: 180px;
+    }
+
     &.@{prefix}-steps-vertical .@{prefix}-steps-item-icon {
+      margin-top: 8px;
+    }
+
+    &.@{prefix}-steps-vertical.@{prefix}-steps-small .@{prefix}-steps-item-icon {
+      margin-top: 4px;
+    }
+
+    &.@{prefix}-steps-vertical .@{prefix}-steps-item-rail {
       margin-top: 4px;
     }
 

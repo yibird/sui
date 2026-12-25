@@ -4,7 +4,9 @@ import {
   createMemo,
   createSignal,
   omit,
+  onSettled,
   Show,
+  untrack,
   useContext,
   type ParentProps,
 } from "solid-js";
@@ -13,6 +15,7 @@ import {
   ANTD_PRESET_COLORS,
   computeContrastForeground,
   LoaderIcon,
+  prefersReducedMotion,
   resolveSemantic,
   triggerWave,
   type AntdPresetColorKey,
@@ -43,7 +46,6 @@ export type ButtonLoadingConfig = {
 };
 
 export interface ButtonProps extends ParentProps, SemanticProps<ButtonSlots> {
-  prefixCls?: string;
   type?: ButtonType;
   variant?: ButtonVariant;
   color?: ButtonColor;
@@ -89,7 +91,7 @@ export function Button(props: ButtonProps) {
   const compact = useContext(SpaceCompactContext);
   const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("btn", props.prefixCls);
+  const prefix = () => config().getPrefixCls("btn");
 
   const resolvedKids = resolveChildren(() => props.children);
   const resolvedIcon = resolveChildren(() => props.icon);
@@ -122,6 +124,71 @@ export function Button(props: ButtonProps) {
     if (loadingDelay() <= 0) return true;
     return delayedLoading();
   });
+
+  type LoadingIconPhase = "hidden" | "enter-start" | "visible" | "leaving";
+  const hasStaticIcon = createMemo(() => Boolean(resolvedIcon()));
+  const [loadingIconPhase, setLoadingIconPhase] = createSignal<LoadingIconPhase>(
+    untrack(() => (innerLoading() ? "visible" : "hidden"))
+  );
+  let leaveTimer: number | undefined;
+  let enterRaf1: number | undefined;
+  let enterRaf2: number | undefined;
+  let lastCustomLoadingIcon: JSX.Element | undefined;
+
+  const clearLoadingTimers = () => {
+    if (leaveTimer !== undefined) {
+      window.clearTimeout(leaveTimer);
+      leaveTimer = undefined;
+    }
+    if (enterRaf1 !== undefined) {
+      window.cancelAnimationFrame(enterRaf1);
+      enterRaf1 = undefined;
+    }
+    if (enterRaf2 !== undefined) {
+      window.cancelAnimationFrame(enterRaf2);
+      enterRaf2 = undefined;
+    }
+  };
+
+  createEffect(
+    () => ({ loading: innerLoading(), staticIcon: hasStaticIcon() }),
+    ({ loading, staticIcon }) => {
+      clearLoadingTimers();
+      const prev = untrack(loadingIconPhase);
+      if (staticIcon) {
+        setLoadingIconPhase(loading ? "visible" : "hidden");
+        return;
+      }
+      if (loading) {
+        if (prev === "visible") return;
+        if (prev === "leaving" || prefersReducedMotion()) {
+          setLoadingIconPhase("visible");
+          return;
+        }
+        setLoadingIconPhase("enter-start");
+        enterRaf1 = window.requestAnimationFrame(() => {
+          enterRaf1 = undefined;
+          enterRaf2 = window.requestAnimationFrame(() => {
+            enterRaf2 = undefined;
+            setLoadingIconPhase("visible");
+          });
+        });
+      } else {
+        if (prev === "hidden") return;
+        if (prefersReducedMotion()) {
+          setLoadingIconPhase("hidden");
+          return;
+        }
+        setLoadingIconPhase("leaving");
+        leaveTimer = window.setTimeout(() => {
+          leaveTimer = undefined;
+          setLoadingIconPhase("hidden");
+        }, 300);
+      }
+    }
+  );
+
+  onSettled(() => () => clearLoadingTimers());
 
   const resolvedSize = createMemo(() =>
     normalizeSize(props.size ?? compact().compactSize ?? config().componentSize)
@@ -191,7 +258,14 @@ export function Button(props: ButtonProps) {
 
   const loadingIcon = createMemo(() => {
     if (typeof props.loading === "object" && props.loading?.icon) {
+      lastCustomLoadingIcon = props.loading.icon;
       return props.loading.icon;
+    }
+    if (!innerLoading() && lastCustomLoadingIcon) {
+      return lastCustomLoadingIcon;
+    }
+    if (innerLoading()) {
+      lastCustomLoadingIcon = undefined;
     }
     return <LoaderIcon class={`${prefix()}-spin`} />;
   });
@@ -201,7 +275,8 @@ export function Button(props: ButtonProps) {
     return c !== undefined && c !== null && c !== "" && c !== false;
   });
 
-  const hasIcon = createMemo(() => Boolean(resolvedIcon() || innerLoading()));
+  const showLoadingSlot = createMemo(() => loadingIconPhase() !== "hidden");
+  const hasIcon = createMemo(() => hasStaticIcon() || showLoadingSlot());
 
   const isIconOnly = createMemo(() => !hasLabel() && hasIcon());
 
@@ -259,24 +334,58 @@ export function Button(props: ButtonProps) {
     }
   };
 
-  const renderIcon = () => (
-    <Show when={hasIcon()}>
-      <span
-        class={semantic.cls(
-          "icon",
-          `${prefix()}-icon`,
-          innerLoading() && `${prefix()}-loading-icon`
-        )}
-        style={semantic.sty("icon")}
-      >
-        {innerLoading() ? loadingIcon() : resolvedIcon()}
-      </span>
-    </Show>
-  );
+  const renderIcon = () => {
+    const gapClass = () =>
+      hasLabel() ? (iconPos() === "end" ? `${prefix()}-icon-end` : `${prefix()}-icon-start`) : "";
+
+    return (
+      <Show when={hasIcon()}>
+        <Show
+          when={hasStaticIcon()}
+          fallback={
+            <span
+              class={semantic.cls(
+                "icon",
+                `${prefix()}-icon`,
+                `${prefix()}-loading-icon`,
+                `${prefix()}-loading-icon-${loadingIconPhase()}`,
+                gapClass()
+              )}
+              style={semantic.sty("icon")}
+            >
+              {loadingIcon()}
+            </span>
+          }
+        >
+          <span
+            class={semantic.cls(
+              "icon",
+              `${prefix()}-icon`,
+              `${prefix()}-icon-swap`,
+              innerLoading() && `${prefix()}-loading-icon`,
+              gapClass()
+            )}
+            style={semantic.sty("icon")}
+          >
+            <span
+              class={`${prefix()}-icon-layer ${!innerLoading() ? `${prefix()}-icon-layer-active` : `${prefix()}-icon-layer-inactive`}`}
+            >
+              {resolvedIcon()}
+            </span>
+            <Show when={innerLoading()}>
+              <span class={`${prefix()}-icon-layer ${prefix()}-icon-layer-active`}>
+                {loadingIcon()}
+              </span>
+            </Show>
+          </span>
+        </Show>
+      </Show>
+    );
+  };
 
   const formattedChildren = createMemo(() => {
     const c = resolvedKids();
-    if (resolvedIcon() || innerLoading()) return c;
+    if (hasStaticIcon() || showLoadingSlot()) return c;
     return formatTwoCnChars(c, autoInsertSpace());
   });
 
@@ -297,7 +406,6 @@ export function Button(props: ButtonProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "type",
     "variant",
     "color",

@@ -12,6 +12,7 @@ import {
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl, type InputStatus } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { Button } from "../button";
@@ -44,7 +45,6 @@ export interface TransferItem {
 export interface TransferProps<
   T extends TransferItem = TransferItem,
 > extends SemanticProps<TransferSlots> {
-  prefixCls?: string;
   dataSource: T[];
   targetKeys?: string[];
   selectedKeys?: string[];
@@ -74,7 +74,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
     status: () => props.status,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("transfer", props.prefixCls);
+  const prefix = () => config().getPrefixCls("transfer");
 
   const [targetKeys, setTargetKeys] = useControlledState<string[]>({
     value: () => formItem.getValue<string[]>(props.targetKeys),
@@ -287,16 +287,18 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
         <div class={semantic.cls("body", `${prefix()}-list-body`)} style={semantic.sty("body")}>
           <Show when={props.showSearch}>
             <div class={`${prefix()}-list-body-search-wrapper`}>
-              <Input
-                size="small"
-                allowClear
-                disabled={formItem.disabled()}
-                prefix={<SearchIcon size={13} />}
-                placeholder={locale().searchPlaceholder}
-                value={query()}
-                onInput={(e) => setQuery(e.currentTarget.value)}
-                onClear={() => setQuery("")}
-              />
+              <NoFormStyle override status>
+                <Input
+                  size="small"
+                  allowClear
+                  disabled={formItem.disabled()}
+                  prefix={<SearchIcon size={13} />}
+                  placeholder={locale().searchPlaceholder}
+                  value={query()}
+                  onInput={(e) => setQuery(e.currentTarget.value)}
+                  onClear={() => setQuery("")}
+                />
+              </NoFormStyle>
             </div>
           </Show>
 
@@ -312,10 +314,10 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                 </li>
               }
             >
-              <For each={pagedList()}>
+              <For each={pagedList()} keyed={(item) => item.key}>
                 {(item) => {
-                  const checked = () => selectedSet().has(item.key);
-                  const disabled = () => Boolean(formItem.disabled() || item.disabled);
+                  const checked = () => selectedSet().has(item().key);
+                  const disabled = () => Boolean(formItem.disabled() || item().disabled);
                   return (
                     <li
                       class={semantic.cls(
@@ -325,17 +327,17 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                         disabled() && `${prefix()}-list-content-item-disabled`
                       )}
                       style={semantic.sty("item")}
-                      onClick={() => toggleOne(item)}
+                      onClick={() => toggleOne(item())}
                     >
                       <span onClick={(e) => e.stopPropagation()}>
                         <Checkbox
                           checked={checked()}
                           disabled={disabled()}
-                          onChange={() => toggleOne(item)}
+                          onChange={() => toggleOne(item())}
                         />
                       </span>
                       <span class={`${prefix()}-list-content-item-text`}>
-                        {props.render ? props.render(item) : (item.title ?? item.key)}
+                        {props.render ? props.render(item()) : (item().title ?? item().key)}
                       </span>
                     </li>
                   );
@@ -347,14 +349,16 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
 
         <Show when={props.pagination && list().length > pageSize()}>
           <div class={cx(`${prefix()}-list-footer`, `${prefix()}-list-footer-pagination`)}>
-            <Pagination
-              simple
-              size="small"
-              current={page()}
-              pageSize={pageSize()}
-              total={list().length}
-              onChange={(p) => setPage(p)}
-            />
+            <NoFormStyle override status>
+              <Pagination
+                simple
+                size="small"
+                current={page()}
+                pageSize={pageSize()}
+                total={list().length}
+                onChange={(p) => setPage(p)}
+              />
+            </NoFormStyle>
           </div>
         </Show>
 

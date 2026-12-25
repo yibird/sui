@@ -31,7 +31,6 @@ export interface CollapseItemType {
 }
 
 export interface CollapseProps extends ParentProps, SemanticProps<CollapseSlots> {
-  prefixCls?: string;
   items?: CollapseItemType[];
   activeKey?: string | number | Array<string | number>;
   defaultActiveKey?: string | number | Array<string | number>;
@@ -107,7 +106,7 @@ function CollapseBase(props: CollapseProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("collapse");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("collapse", props.prefixCls);
+  const prefix = () => config().getPrefixCls("collapse");
   const instanceId = ++collapseSeq;
 
   const [panelItems, setPanelItems] = createSignal<Array<{ id: number; item: CollapseItemType }>>(
@@ -141,6 +140,7 @@ function CollapseBase(props: CollapseProps) {
   const bordered = () => props.bordered !== false && !props.ghost;
   const size = () => normalizeSize(props.size ?? config().componentSize);
   const iconPosition = () => props.expandIconPosition ?? "start";
+  const destroyHidden = () => Boolean(props.destroyOnHidden || props.destroyInactivePanel);
 
   const toggleKey = (rawKey: string | number) => {
     const key = String(rawKey);
@@ -176,18 +176,19 @@ function CollapseBase(props: CollapseProps) {
         )}
         style={semantic.sty("root")}
       >
-        <For each={resolvedItems()}>
+        <For each={resolvedItems()} keyed={(item) => String(item.key)}>
           {(item) => {
-            const isActive = () => activeKeys().includes(String(item.key));
-            const collapsible = () => item.collapsible ?? props.collapsible;
+            const isActive = () => activeKeys().includes(String(item().key));
+            const collapsible = () => item().collapsible ?? props.collapsible;
             const isDisabled = () => collapsible() === "disabled";
             const isIconOnly = () => collapsible() === "icon";
-            const showArrow = () => item.showArrow !== false;
-            const panelId = () => `${prefix()}-${instanceId}-content-${String(item.key)}`;
+            const showArrow = () => item().showArrow !== false;
+            const panelId = () => `${prefix()}-${instanceId}-content-${String(item().key)}`;
+            let wrapperRef: HTMLDivElement | undefined;
 
             const onHeaderClick = () => {
               if (isDisabled() || isIconOnly()) return;
-              toggleKey(item.key);
+              toggleKey(item().key);
             };
 
             const onHeaderKeyDown = (e: KeyboardEvent) => {
@@ -195,7 +196,7 @@ function CollapseBase(props: CollapseProps) {
               if (e.target !== e.currentTarget) return;
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                toggleKey(item.key);
+                toggleKey(item().key);
               }
             };
 
@@ -203,21 +204,34 @@ function CollapseBase(props: CollapseProps) {
               if (isDisabled()) return;
               if (isIconOnly()) {
                 e.stopPropagation();
-                toggleKey(item.key);
+                toggleKey(item().key);
               }
             };
 
             const [contentMounted, setContentMounted] = createSignal(untrack(isActive));
+            const [visualOpen, setVisualOpen] = createSignal(untrack(isActive));
             createEffect(
               () => isActive(),
               (open) => {
                 if (open) {
+                  if (destroyHidden() && !untrack(contentMounted)) {
+                    setContentMounted(true);
+                    const raf = requestAnimationFrame(() => {
+                      void wrapperRef?.getBoundingClientRect();
+                      if (untrack(isActive)) setVisualOpen(true);
+                    });
+                    return () => cancelAnimationFrame(raf);
+                  }
                   setContentMounted(true);
-                } else if (props.destroyOnHidden || props.destroyInactivePanel) {
-                  const t = window.setTimeout(() => {
-                    if (!untrack(isActive)) setContentMounted(false);
-                  }, 240);
-                  return () => window.clearTimeout(t);
+                  setVisualOpen(true);
+                } else {
+                  setVisualOpen(false);
+                  if (destroyHidden()) {
+                    const t = window.setTimeout(() => {
+                      if (!untrack(isActive)) setContentMounted(false);
+                    }, 240);
+                    return () => window.clearTimeout(t);
+                  }
                 }
               }
             );
@@ -237,8 +251,8 @@ function CollapseBase(props: CollapseProps) {
                   aria-hidden={isIconOnly() ? undefined : "true"}
                   aria-label={
                     isIconOnly()
-                      ? typeof item.label === "string"
-                        ? item.label
+                      ? typeof item().label === "string"
+                        ? (item().label as string)
                         : "Toggle panel"
                       : undefined
                   }
@@ -247,7 +261,7 @@ function CollapseBase(props: CollapseProps) {
                     if (isIconOnly() && !isDisabled() && (e.key === "Enter" || e.key === " ")) {
                       e.preventDefault();
                       e.stopPropagation();
-                      toggleKey(item.key);
+                      toggleKey(item().key);
                     }
                   }}
                 >
@@ -266,9 +280,9 @@ function CollapseBase(props: CollapseProps) {
                   isActive() && `${prefix()}-item-active`,
                   isDisabled() && `${prefix()}-item-disabled`,
                   isIconOnly() && `${prefix()}-item-collapsible-icon`,
-                  item.class
+                  item().class
                 )}
-                style={semantic.sty("item", item.style)}
+                style={semantic.sty("item", item().style)}
               >
                 <div
                   role="button"
@@ -286,37 +300,36 @@ function CollapseBase(props: CollapseProps) {
                     class={semantic.cls("title", `${prefix()}-header-text`)}
                     style={semantic.sty("title")}
                   >
-                    {item.label}
+                    {item().label}
                   </span>
-                  <Show when={item.extra !== undefined}>
+                  <Show when={item().extra !== undefined}>
                     <span
                       class={semantic.cls("extra", `${prefix()}-extra`)}
                       style={semantic.sty("extra")}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {item.extra}
+                      {item().extra}
                     </span>
                   </Show>
                   <Show when={iconPosition() === "end"}>{renderIcon()}</Show>
                 </div>
 
                 <div
+                  ref={(el) => {
+                    wrapperRef = el;
+                  }}
                   id={panelId()}
                   role="region"
                   inert={!isActive() ? true : undefined}
-                  class={`${prefix()}-content-wrapper ${isActive() ? `${prefix()}-content-wrapper-open` : ""}`}
+                  class={`${prefix()}-content-wrapper ${visualOpen() ? `${prefix()}-content-wrapper-open` : ""}`}
                 >
                   <div class={`${prefix()}-content-inner`}>
-                    <Show
-                      when={
-                        !(props.destroyOnHidden || props.destroyInactivePanel) || contentMounted()
-                      }
-                    >
+                    <Show when={!destroyHidden() || contentMounted()}>
                       <div
                         class={semantic.cls("body", `${prefix()}-content-box`)}
                         style={semantic.sty("body")}
                       >
-                        {item.children}
+                        {item().children}
                       </div>
                     </Show>
                   </div>

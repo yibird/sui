@@ -21,7 +21,7 @@
   inset: auto;
 }
 
-// Zero-specificity visual resets via :where() so overlay classes win background/padding/border/overflow.
+// Zero-specificity visual resets via :where() so overlay classes win background/padding/border/overflow/motion.
 :where(.@{prefix}-popup) {
   margin: 0;
   padding: 0;
@@ -31,9 +31,28 @@
   pointer-events: auto;
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.16s;
-  transition-timing-function: var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  transition-duration: var(--s-popup-enter-duration, 0.15s);
+  transition-timing-function: var(
+    --s-popup-enter-ease,
+    var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1))
+  );
   transition-behavior: allow-discrete;
+}
+
+// Keep motion defaults zero-specificity so dropdowns (Select, Cascader, DatePicker) override cleanly
+:where(.@{prefix}-popup[data-motion="zoom"]) {
+  transform-origin: var(--arrow-x, 50%) var(--arrow-y, 50%);
+  --s-popup-enter-duration: 0.15s;
+  --s-popup-exit-duration: 0.1s;
+  --s-popup-enter-ease: var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
+  --s-popup-exit-ease: cubic-bezier(0.78, 0.14, 0.15, 0.86);
+}
+
+:where(.@{prefix}-popup[data-motion="slide"]) {
+  --s-popup-enter-duration: var(--s-motion-duration-mid, 0.2s);
+  --s-popup-exit-duration: var(--s-motion-duration-mid, 0.2s);
+  --s-popup-enter-ease: var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  --s-popup-exit-ease: cubic-bezier(0.755, 0.05, 0.855, 0.06);
 }
 
 :where(.@{prefix}-popup[popover]) {
@@ -62,21 +81,63 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: scale(1);
 
     @starting-style {
-      transform: translate3d(var(--s-popup-shift-x, 0), var(--s-popup-shift-y, -4px), 0) scale(0.95);
+      transform: scale(0.8);
     }
   }
 }
 
+.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-open:where(:not([data-closing])),
+.@{prefix}-popup[data-motion="slide"]:is(:popover-open, .\:popover-open):where(
+    :not([data-closing])
+  ) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(1);
+
+    @starting-style {
+      transform: scaleY(0.8);
+    }
+  }
+}
+
+// Pre-frame initial state removed after double rAF so enter transition animates from frame 1
+.@{prefix}-popup[data-entering]:where(:not([data-closing])) {
+  opacity: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.8);
+  }
+}
+
+.@{prefix}-popup[data-motion="slide"][data-entering]:where(:not([data-closing])) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(0.8);
+  }
+}
+
+// Exit state keeps data-positioned="true" coordinates intact until exit completes
 .@{prefix}-popup[data-closing] {
   opacity: 0;
   pointer-events: none;
+  transition-duration: var(--s-popup-exit-duration, 0.1s);
+  transition-timing-function: var(--s-popup-exit-ease, cubic-bezier(0.78, 0.14, 0.15, 0.86));
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(var(--s-popup-shift-x, 0), var(--s-popup-shift-y, -4px), 0) scale(0.96);
+    transform: scale(0.8);
   }
+}
+
+.@{prefix}-popup[data-motion="slide"][data-closing] {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(0.8);
+  }
+}
+
+// Suppress transitions while committing initial measurement + coordinates
+.@{prefix}-popup[data-measuring] {
+  transition: none;
 }
 
 // Keep unpositioned popups at exact 1:1 scale so getBoundingClientRect() measures true size!
@@ -84,9 +145,10 @@
   opacity: 0;
   pointer-events: none;
   transform: none;
+  transition: none;
 }
 
-// Content wrapper lifts cleanly above the arrow square so shadows never bleed into content
+// Content wrapper lifts cleanly above the arrow shadow edge
 .@{prefix}-popup-inner {
   position: relative;
   z-index: 1;
@@ -101,16 +163,21 @@
   pointer-events: auto;
 }
 
-// Ant Design v6 signature smooth rounded-tip arrow (zero harsh diamond seam)
+// Ant Design v6 flush non-overlapping rounded-tip half-box arrow (zero double-alpha diamond seam)
 .@{prefix}-popup-arrow {
   position: absolute;
-  width: 10px;
-  height: 10px;
-  background: var(--s-popup-arrow-bg, var(--s-color-bg-elevated));
-  transform: rotate(45deg);
   pointer-events: none;
   z-index: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  background: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    width: 11.3137px;
+    height: 11.3137px;
+    background: var(--s-popup-arrow-bg, var(--s-color-bg-elevated));
+    pointer-events: none;
+  }
 }
 
 // Only enable generous hover bridge when popup is hover-triggered so click popups never swallow adjacent clicks
@@ -118,109 +185,114 @@
   display: none;
 }
 
-// Exact corner transform-origins and subtle directional slide offsets
-.@{prefix}-popup-placed-top {
-  transform-origin: bottom center;
-  --s-popup-shift-y: 4px;
-  --s-popup-shift-x: 0;
+// Placement-edge transform-origin defaults for slide motion (zero-specificity so custom dropdown rules win)
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-top),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-topLeft),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-topRight) {
+  transform-origin: center bottom;
 }
-.@{prefix}-popup-placed-topLeft {
-  transform-origin: bottom left;
-  --s-popup-shift-y: 4px;
-  --s-popup-shift-x: 0;
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottom),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottomLeft),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottomRight) {
+  transform-origin: center top;
 }
-.@{prefix}-popup-placed-topRight {
-  transform-origin: bottom right;
-  --s-popup-shift-y: 4px;
-  --s-popup-shift-x: 0;
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-left),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-leftTop),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-leftBottom) {
+  transform-origin: right center;
 }
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-right),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-rightTop),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-rightBottom) {
+  transform-origin: left center;
+}
+
+// Flush half-box arrow boxes strictly outside the panel edge (16x8 top/bottom, 8x16 left/right)
+// clip-path clips strictly along the panel edge (0 overlap!) while allowing outer shadow to render cleanly
 .@{prefix}-popup-placed-top,
 .@{prefix}-popup-placed-topLeft,
 .@{prefix}-popup-placed-topRight {
   .@{prefix}-popup-arrow {
-    bottom: -4px;
-    border-radius: 0 0 2px 0;
-    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.06);
+    bottom: -8px;
+    width: 16px;
+    height: 8px;
+    clip-path: inset(0 -10px -10px -10px);
+
+    &::before {
+      left: 50%;
+      top: 0;
+      transform: translate(-50%, -50%) rotate(45deg);
+      border-radius: 0 0 2px 0;
+      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.06);
+    }
   }
 }
 
-.@{prefix}-popup-placed-bottom {
-  transform-origin: top center;
-  --s-popup-shift-y: -4px;
-  --s-popup-shift-x: 0;
-}
-.@{prefix}-popup-placed-bottomLeft {
-  transform-origin: top left;
-  --s-popup-shift-y: -4px;
-  --s-popup-shift-x: 0;
-}
-.@{prefix}-popup-placed-bottomRight {
-  transform-origin: top right;
-  --s-popup-shift-y: -4px;
-  --s-popup-shift-x: 0;
-}
 .@{prefix}-popup-placed-bottom,
 .@{prefix}-popup-placed-bottomLeft,
 .@{prefix}-popup-placed-bottomRight {
   .@{prefix}-popup-arrow {
-    top: -4px;
-    border-radius: 2px 0 0 0;
-    box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.06);
+    top: -8px;
+    width: 16px;
+    height: 8px;
+    clip-path: inset(-10px -10px 0 -10px);
+
+    &::before {
+      left: 50%;
+      top: 100%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      border-radius: 2px 0 0 0;
+      box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.06);
+    }
   }
 }
 
-.@{prefix}-popup-placed-left {
-  transform-origin: right center;
-  --s-popup-shift-x: 4px;
-  --s-popup-shift-y: 0;
-}
-.@{prefix}-popup-placed-leftTop {
-  transform-origin: right top;
-  --s-popup-shift-x: 4px;
-  --s-popup-shift-y: 0;
-}
-.@{prefix}-popup-placed-leftBottom {
-  transform-origin: right bottom;
-  --s-popup-shift-x: 4px;
-  --s-popup-shift-y: 0;
-}
 .@{prefix}-popup-placed-left,
 .@{prefix}-popup-placed-leftTop,
 .@{prefix}-popup-placed-leftBottom {
   .@{prefix}-popup-arrow {
-    right: -4px;
-    border-radius: 0 2px 0 0;
-    box-shadow: 2px -2px 5px rgba(0, 0, 0, 0.06);
+    right: -8px;
+    width: 8px;
+    height: 16px;
+    clip-path: inset(-10px -10px -10px 0);
+
+    &::before {
+      left: 0;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      border-radius: 0 2px 0 0;
+      box-shadow: 2px -2px 5px rgba(0, 0, 0, 0.06);
+    }
   }
 }
 
-.@{prefix}-popup-placed-right {
-  transform-origin: left center;
-  --s-popup-shift-x: -4px;
-  --s-popup-shift-y: 0;
-}
-.@{prefix}-popup-placed-rightTop {
-  transform-origin: left top;
-  --s-popup-shift-x: -4px;
-  --s-popup-shift-y: 0;
-}
-.@{prefix}-popup-placed-rightBottom {
-  transform-origin: left bottom;
-  --s-popup-shift-x: -4px;
-  --s-popup-shift-y: 0;
-}
 .@{prefix}-popup-placed-right,
 .@{prefix}-popup-placed-rightTop,
 .@{prefix}-popup-placed-rightBottom {
   .@{prefix}-popup-arrow {
-    left: -4px;
-    border-radius: 0 0 0 2px;
-    box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.06);
+    left: -8px;
+    width: 8px;
+    height: 16px;
+    clip-path: inset(-10px 0 -10px -10px);
+
+    &::before {
+      left: 100%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(45deg);
+      border-radius: 0 0 0 2px;
+      box-shadow: -2px 2px 5px rgba(0, 0, 0, 0.06);
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.@{prefix}-popup) {
-    transition-duration: 0.08s;
+  :where(.@{prefix}-popup),
+  .@{prefix}-popup[data-entering],
+  .@{prefix}-popup[data-closing] {
+    transition-duration: 0.01s;
+    transform: none;
   }
 }

@@ -65,7 +65,6 @@ export interface ImagePreviewConfig {
 }
 
 export interface ImageProps extends SemanticProps<ImageSlots> {
-  prefixCls?: string;
   src?: string;
   alt?: string;
   width?: number | string;
@@ -141,8 +140,8 @@ function PreviewLightbox(props: LightboxProps) {
   const [flipY, setFlipY] = createSignal(false);
   const [offset, setOffset] = createSignal({ x: 0, y: 0 });
   const [dragging, setDragging] = createSignal(false);
+  const [dialogEl, setDialogEl] = createSignal<HTMLDialogElement | undefined>();
 
-  let dialogRef: HTMLDialogElement | undefined;
   let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
   let lockedScroll = false;
 
@@ -164,8 +163,8 @@ function PreviewLightbox(props: LightboxProps) {
   };
 
   createEffect(
-    () => ({ open: props.open, src: props.src }),
-    ({ open }) => {
+    () => ({ open: props.open, src: props.src, el: dialogEl() }),
+    ({ open, el }) => {
       if (!isBrowser) return;
       if (open) {
         if (!lockedScroll) {
@@ -176,22 +175,36 @@ function PreviewLightbox(props: LightboxProps) {
         }
         setMounted(true);
         resetTransform();
-        if (dialogRef) {
-          dialogRef.removeAttribute("data-closing");
-          if (!dialogRef.open) {
-            if (typeof dialogRef.showModal === "function") dialogRef.showModal();
-            else dialogRef.setAttribute("open", "");
+        if (el) {
+          el.removeAttribute("data-closing");
+          el.setAttribute("data-entering", "");
+          if (!el.open) {
+            if (typeof el.showModal === "function") el.showModal();
+            else el.setAttribute("open", "");
           }
+          let raf2 = 0;
+          const raf1 = requestAnimationFrame(() => {
+            raf2 = requestAnimationFrame(() => {
+              if (untrack(() => props.open) && el === untrack(dialogEl)) {
+                el.removeAttribute("data-entering");
+              }
+            });
+          });
+          return () => {
+            cancelAnimationFrame(raf1);
+            cancelAnimationFrame(raf2);
+          };
         }
       } else {
         unlockScroll();
-        if (dialogRef && dialogRef.open) {
-          if (typeof dialogRef.close === "function") {
-            closeTopLayer(dialogRef).then(() => {
-              if (!props.open) setMounted(false);
+        if (el && el.open) {
+          el.removeAttribute("data-entering");
+          if (typeof el.close === "function") {
+            void closeTopLayer(el).then(() => {
+              if (!untrack(() => props.open)) setMounted(false);
             });
           } else {
-            dialogRef.removeAttribute("open");
+            el.removeAttribute("open");
             setMounted(false);
           }
         } else {
@@ -321,9 +334,7 @@ function PreviewLightbox(props: LightboxProps) {
   return (
     <Show when={mounted() || props.open}>
       <dialog
-        ref={(el) => {
-          dialogRef = el;
-        }}
+        ref={setDialogEl}
         role="dialog"
         aria-modal="true"
         class={props.popupClass ?? `${imgPrefix()}-preview-dialog`}
@@ -336,7 +347,7 @@ function PreviewLightbox(props: LightboxProps) {
         }}
         onClick={(e) => {
           if (
-            e.target === dialogRef ||
+            e.target === dialogEl() ||
             (e.target as HTMLElement).classList.contains(`${imgPrefix()}-preview-stage`)
           ) {
             props.onClose();
@@ -385,30 +396,32 @@ function PreviewLightbox(props: LightboxProps) {
         </Show>
 
         <div class={`${imgPrefix()}-preview-stage`}>
-          <img
-            src={props.src}
-            alt={props.alt ?? ""}
-            draggable={false}
-            class={{ [`${imgPrefix()}-preview-img`]: true, dragging: dragging() }}
-            style={{ transform: transformCss() }}
-            onPointerDown={(e) => {
-              if (!props.movable) return;
-              e.stopPropagation();
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              setDragging(true);
-              dragStart = { x: e.clientX, y: e.clientY, ox: offset().x, oy: offset().y };
-            }}
-            onPointerMove={(e) => {
-              if (!dragging()) return;
-              const maxPan = Math.max(240, window.innerWidth * scale() * 0.5);
-              setOffset({
-                x: Math.max(-maxPan, Math.min(maxPan, dragStart.ox + (e.clientX - dragStart.x))),
-                y: Math.max(-maxPan, Math.min(maxPan, dragStart.oy + (e.clientY - dragStart.y))),
-              });
-            }}
-            onPointerUp={() => setDragging(false)}
-            onPointerCancel={() => setDragging(false)}
-          />
+          <div class={`${imgPrefix()}-preview-zoom`}>
+            <img
+              src={props.src}
+              alt={props.alt ?? ""}
+              draggable={false}
+              class={{ [`${imgPrefix()}-preview-img`]: true, dragging: dragging() }}
+              style={{ transform: transformCss() }}
+              onPointerDown={(e) => {
+                if (!props.movable) return;
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                setDragging(true);
+                dragStart = { x: e.clientX, y: e.clientY, ox: offset().x, oy: offset().y };
+              }}
+              onPointerMove={(e) => {
+                if (!dragging()) return;
+                const maxPan = Math.max(240, window.innerWidth * scale() * 0.5);
+                setOffset({
+                  x: Math.max(-maxPan, Math.min(maxPan, dragStart.ox + (e.clientX - dragStart.x))),
+                  y: Math.max(-maxPan, Math.min(maxPan, dragStart.oy + (e.clientY - dragStart.y))),
+                });
+              }}
+              onPointerUp={() => setDragging(false)}
+              onPointerCancel={() => setDragging(false)}
+            />
+          </div>
         </div>
 
         <div class={`${imgPrefix()}-preview-footer`} onClick={(e) => e.stopPropagation()}>
@@ -529,7 +542,7 @@ function ImageBase(props: ImageProps) {
   const locale = useLocale("Image");
   const group = useContext(PreviewGroupContext);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("image", props.prefixCls);
+  const prefix = () => config().getPrefixCls("image");
 
   const [errored, setErrored] = createSignal(false);
   const [fallbackErrored, setFallbackErrored] = createSignal(false);

@@ -1,19 +1,18 @@
 import {
   children as resolveChildren,
   createContext,
-  createEffect,
   createMemo,
   createSignal,
   For,
-  onSettled,
   Show,
   useContext,
   type ParentProps,
 } from "solid-js";
-import { Portal, type JSX } from "@solidjs/web";
-import { ChevronDownIcon, cx, isBrowser, resolveSemantic, type SemanticProps } from "_utils/index";
+import type { JSX } from "@solidjs/web";
+import { ChevronDownIcon, cx, resolveSemantic, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { Popup } from "../_internal/Popup";
 import "./style/index.less";
 
 export type BreadcrumbSlots = "root" | "list" | "item" | "link" | "separator";
@@ -41,7 +40,6 @@ export interface BreadcrumbItemType {
 }
 
 export interface BreadcrumbProps extends ParentProps, SemanticProps<BreadcrumbSlots> {
-  prefixCls?: string;
   items?: BreadcrumbItemType[];
   separator?: JSX.Element;
   dropdownIcon?: JSX.Element;
@@ -186,141 +184,51 @@ function BreadcrumbMenuNode(props: {
   dropdownIcon?: JSX.Element;
 }) {
   const [open, setOpen] = createSignal(false);
-  const [pos, setPos] = createSignal<{ top: number; left: number }>({ top: 0, left: 0 });
   let triggerRef: HTMLSpanElement | undefined;
   let menuRef: HTMLUListElement | undefined;
-  let closeTimer: number | undefined;
-  let openedByHover = false;
 
-  const cancelClose = () => {
-    if (closeTimer !== undefined) {
-      window.clearTimeout(closeTimer);
-      closeTimer = undefined;
+  const handleMenuKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      triggerRef?.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const items = menuRef
+        ? Array.from(menuRef.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'))
+        : [];
+      if (items.length === 0) return;
+      e.preventDefault();
+      const idx = items.indexOf(document.activeElement as HTMLElement);
+      const next =
+        e.key === "ArrowDown" ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+      items[next]?.focus();
     }
   };
-
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer = window.setTimeout(() => setOpen(false), 120);
-  };
-
-  const updatePosition = () => {
-    if (!isBrowser || !triggerRef) return;
-    const rect = triggerRef.getBoundingClientRect();
-    const measuredH =
-      menuRef?.getBoundingClientRect().height ||
-      Math.min(260, (props.item.menu?.items.length ?? 3) * 34 + 12);
-    const measuredW = menuRef?.getBoundingClientRect().width || 160;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top =
-      spaceBelow < measuredH && rect.top > measuredH ? rect.top - measuredH - 4 : rect.bottom + 4;
-    const left = Math.max(8, Math.min(rect.left - 4, window.innerWidth - measuredW - 8));
-    setPos({ top, left });
-  };
-
-  const openMenu = (viaHover = false) => {
-    cancelClose();
-    if (!open()) openedByHover = viaHover;
-    else if (!viaHover) openedByHover = false;
-    setOpen(true);
-    requestAnimationFrame(() => updatePosition());
-  };
-
-  createEffect(
-    () => open(),
-    (isOpen) => {
-      if (!isBrowser || !isOpen) return;
-      const onDocClick = (e: MouseEvent) => {
-        const target = e.target as Node;
-        if (triggerRef?.contains(target) || menuRef?.contains(target)) return;
-        setOpen(false);
-      };
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          setOpen(false);
-          triggerRef?.querySelector<HTMLElement>(`.${props.prefix}-overlay-trigger`)?.focus();
-        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          const items = menuRef
-            ? Array.from(menuRef.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'))
-            : [];
-          if (items.length === 0) return;
-          e.preventDefault();
-          const idx = items.indexOf(document.activeElement as HTMLElement);
-          const next =
-            e.key === "ArrowDown"
-              ? (idx + 1) % items.length
-              : (idx - 1 + items.length) % items.length;
-          items[next]?.focus();
-        }
-      };
-      const onScroll = () => updatePosition();
-      document.addEventListener("mousedown", onDocClick);
-      document.addEventListener("keydown", onKey);
-      window.addEventListener("scroll", onScroll, true);
-      window.addEventListener("resize", onScroll);
-      return () => {
-        cancelClose();
-        document.removeEventListener("mousedown", onDocClick);
-        document.removeEventListener("keydown", onKey);
-        window.removeEventListener("scroll", onScroll, true);
-        window.removeEventListener("resize", onScroll);
-      };
-    }
-  );
-
-  onSettled(() => () => cancelClose());
 
   return (
-    <span
-      ref={triggerRef}
-      class={`${props.prefix}-overlay-link`}
-      onMouseEnter={() => openMenu(true)}
-      onMouseLeave={scheduleClose}
-    >
-      <span
-        class={`${props.prefix}-overlay-trigger`}
-        tabindex={0}
-        aria-haspopup="menu"
-        aria-expanded={open() ? "true" : "false"}
-        onClick={() => {
-          if (open() && !openedByHover) {
-            setOpen(false);
-          } else {
-            openMenu(false);
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
-            e.preventDefault();
-            openMenu(false);
-            requestAnimationFrame(() => {
-              menuRef?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
-            });
-          }
-        }}
-      >
-        {props.content}
-        <span
-          class={cx(
-            `${props.prefix}-overlay-caret`,
-            open() && `${props.prefix}-overlay-caret-open`
-          )}
-          aria-hidden="true"
-        >
-          {props.dropdownIcon ?? <ChevronDownIcon size={12} />}
-        </span>
-      </span>
-      <Show when={open() && props.item.menu?.items?.length}>
-        <Portal>
+    <span class={`${props.prefix}-overlay-link`}>
+      <Popup
+        open={open()}
+        onOpenChange={setOpen}
+        motion="slide"
+        placement="bottomLeft"
+        trigger={["hover", "click"]}
+        arrow={false}
+        offset={4}
+        mouseEnterDelay={0.1}
+        mouseLeaveDelay={0.12}
+        destroyOnHidden
+        disabled={!props.item.menu?.items?.length}
+        overlayClass={`${props.prefix}-dropdown-portal`}
+        overlay={() => (
           <ul
-            ref={menuRef}
-            class={`${props.prefix}-dropdown ${props.prefix}-dropdown-portal`}
-            style={{ top: `${pos().top}px`, left: `${pos().left}px` }}
+            ref={(el) => {
+              menuRef = el;
+            }}
+            class={`${props.prefix}-dropdown`}
             role="menu"
-            onMouseEnter={cancelClose}
-            onMouseLeave={scheduleClose}
+            onKeyDown={handleMenuKeyDown}
           >
-            <For each={props.item.menu!.items}>
+            <For each={props.item.menu?.items ?? []}>
               {(m) => (
                 <li role="none">
                   <Show
@@ -357,8 +265,38 @@ function BreadcrumbMenuNode(props: {
               )}
             </For>
           </ul>
-        </Portal>
-      </Show>
+        )}
+      >
+        <span
+          ref={(el) => {
+            triggerRef = el;
+          }}
+          class={`${props.prefix}-overlay-trigger`}
+          tabindex={0}
+          aria-haspopup="menu"
+          aria-expanded={open() ? "true" : "false"}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              requestAnimationFrame(() => {
+                menuRef?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
+              });
+            }
+          }}
+        >
+          {props.content}
+          <span
+            class={cx(
+              `${props.prefix}-overlay-caret`,
+              open() && `${props.prefix}-overlay-caret-open`
+            )}
+            aria-hidden="true"
+          >
+            {props.dropdownIcon ?? <ChevronDownIcon size={12} />}
+          </span>
+        </span>
+      </Popup>
     </span>
   );
 }
@@ -368,7 +306,7 @@ function BreadcrumbBase(props: BreadcrumbProps) {
   const cfgPart = useComponentConfig("breadcrumb");
   const locale = useLocale("Breadcrumb");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("breadcrumb", props.prefixCls);
+  const prefix = () => config().getPrefixCls("breadcrumb");
 
   // Authentic Ant Design 5 default separator is "/"
   const separatorNode = () => props.separator ?? "/";

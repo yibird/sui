@@ -33,6 +33,16 @@
     animation: s-zoom-in 160ms var(--s-motion-ease-out);
   }
 
+  &-closing {
+    opacity: 0;
+    transform: scale(0.8);
+    pointer-events: none;
+    animation: none !important;
+    transition:
+      opacity 180ms ease,
+      transform 180ms var(--s-motion-ease-in);
+  }
+
   &:hover {
     background: color-mix(in srgb, var(--s-color-bg-elevated) 94%, var(--s-color-text));
   }
@@ -147,9 +157,14 @@
     }
   }
 
-  // Classic Antd dark hover tooltip pill (rendered via Portal fixed coords)
+  // Tooltip rendered via Popup with zoom motion (do NOT set position on overlayClass)
   &-tooltip {
-    position: fixed;
+    z-index: var(--s-z-tooltip);
+  }
+
+  &-tooltip-inner {
+    position: relative;
+    z-index: 1;
     white-space: nowrap;
     padding: 6px 8px;
     font-size: 12px;
@@ -159,49 +174,104 @@
     color: #ffffff;
     box-shadow: var(--s-shadow-secondary);
     pointer-events: none;
-    z-index: var(--s-z-tooltip);
-    animation: s-fade-in 120ms ease;
+  }
 
-    &::after {
-      content: "";
-      position: absolute;
-      width: 6px;
-      height: 6px;
+  &-tooltip-arrow {
+    background: transparent;
+    border: 0 !important;
+
+    &::before {
       background: var(--s-color-bg-spotlight);
-      transform: rotate(45deg);
+      box-shadow: none;
     }
+  }
+}
 
-    &-left {
-      transform: translate(-100%, -50%);
-      &::after {
-        right: -3px;
-        top: calc(50% - 3px);
-      }
-    }
+@keyframes s-fb-enter-top {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 
-    &-right {
-      transform: translate(0, -50%);
-      &::after {
-        left: -3px;
-        top: calc(50% - 3px);
-      }
-    }
+@keyframes s-fb-exit-top {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
 
-    &-top {
-      transform: translate(-50%, -100%);
-      &::after {
-        bottom: -3px;
-        left: calc(50% - 3px);
-      }
-    }
+@keyframes s-fb-enter-bottom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 
-    &-bottom {
-      transform: translate(-50%, 0);
-      &::after {
-        top: -3px;
-        left: calc(50% - 3px);
-      }
-    }
+@keyframes s-fb-exit-bottom {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+@keyframes s-fb-enter-left {
+  from {
+    opacity: 0;
+    transform: translate(12px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes s-fb-exit-left {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(12px, -50%);
+  }
+}
+
+@keyframes s-fb-enter-right {
+  from {
+    opacity: 0;
+    transform: translate(-12px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes s-fb-exit-right {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-12px, -50%);
   }
 }
 
@@ -219,8 +289,9 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    @media (prefers-reduced-motion: no-preference) {
-      animation: s-slide-up 160ms var(--s-motion-ease-out);
+
+    &-closing {
+      pointer-events: none;
     }
   }
 
@@ -231,13 +302,29 @@
       bottom: calc(100% + 16px);
       left: 50%;
       transform: translateX(-50%);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: s-fb-enter-top 180ms var(--s-motion-ease-out);
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation: s-fb-exit-top 180ms var(--s-motion-ease-in) forwards;
+        }
+      }
     }
 
     &.@{prefix}-float-btn-group-placement-bottom .@{prefix}-float-btn-group-list {
       top: calc(100% + 16px);
       bottom: auto;
       @media (prefers-reduced-motion: no-preference) {
-        animation-name: s-slide-down;
+        animation-name: s-fb-enter-bottom;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-bottom;
+        }
       }
     }
 
@@ -248,7 +335,13 @@
       inset-inline-end: calc(100% + 16px);
       transform: translateY(-50%);
       @media (prefers-reduced-motion: no-preference) {
-        animation-name: s-fade-in;
+        animation-name: s-fb-enter-left;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-left;
+        }
       }
     }
 
@@ -259,7 +352,13 @@
       inset-inline-start: calc(100% + 16px);
       transform: translateY(-50%);
       @media (prefers-reduced-motion: no-preference) {
-        animation-name: s-fade-in;
+        animation-name: s-fb-enter-right;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-right;
+        }
       }
     }
   }
@@ -373,8 +472,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-float-btn,
+  .@{prefix}-float-btn-closing,
   .@{prefix}-float-btn-group-list,
-  .@{prefix}-float-btn-tooltip {
+  .@{prefix}-float-btn-group-list-closing {
     transition: none;
     animation: none;
   }

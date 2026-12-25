@@ -1,4 +1,11 @@
-import { createEffect, createMemo, createUniqueId, untrack, type ParentProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createUniqueId,
+  Show,
+  untrack,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   EllipsisIcon,
@@ -19,7 +26,6 @@ import "./style/index.less";
 export type DropdownSlots = "root" | "menu" | "item" | "itemTitle" | "itemIcon" | "itemContent";
 
 export interface DropdownProps extends ParentProps, SemanticProps<DropdownSlots> {
-  prefixCls?: string;
   menu?: MenuProps;
   popupRender?: (menuNode: JSX.Element) => JSX.Element;
   dropdownRender?: (menuNode: JSX.Element) => JSX.Element;
@@ -60,7 +66,7 @@ function DropdownBase(props: DropdownProps) {
     () => cfgPart() as ComponentStyleConfig<DropdownSlots> | undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("dropdown", props.prefixCls);
+  const prefix = () => config().getPrefixCls("dropdown");
   const overlayId = createUniqueId();
 
   const [open, setOpen] = useControlledState<boolean>({
@@ -136,6 +142,7 @@ function DropdownBase(props: DropdownProps) {
     <Popup
       open={open()}
       onOpenChange={(next) => handleOpenChange(next, "trigger")}
+      motion="slide"
       placement={props.placement ?? "bottomLeft"}
       trigger={props.trigger ?? "hover"}
       arrow={props.arrow}
@@ -164,7 +171,7 @@ function DropdownButton(props: DropdownButtonProps) {
     () => cfgPart() as ComponentStyleConfig<DropdownSlots> | undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("dropdown-button", props.prefixCls);
+  const prefix = () => config().getPrefixCls("dropdown-button");
   const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh");
 
   const forwardedClasses = createMemo(() => {
@@ -178,54 +185,51 @@ function DropdownButton(props: DropdownButtonProps) {
     return rest;
   });
 
-  const pair = createMemo<[JSX.Element, JSX.Element]>(() => {
-    const leftBtn = (
+  const leftBtn = (
+    <Button
+      type={props.type}
+      danger={props.danger}
+      size={props.size}
+      disabled={props.disabled}
+      loading={props.loading}
+      htmlType={props.htmlType}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </Button>
+  );
+  const rightBtn = (
+    <DropdownBase
+      menu={props.menu}
+      popupRender={props.popupRender ?? props.dropdownRender}
+      trigger={props.trigger ?? "click"}
+      placement={props.placement ?? "bottomRight"}
+      arrow={props.arrow}
+      open={props.open}
+      defaultOpen={props.defaultOpen}
+      onOpenChange={props.onOpenChange}
+      disabled={props.disabled}
+      autoFocus={props.autoFocus}
+      mouseEnterDelay={props.mouseEnterDelay}
+      mouseLeaveDelay={props.mouseLeaveDelay}
+      openClassName={props.openClassName}
+      destroyOnHidden={props.destroyOnHidden ?? props.destroyPopupOnHide ?? true}
+      getPopupContainer={props.getPopupContainer}
+      overlayClassName={props.overlayClassName}
+      overlayStyle={props.overlayStyle}
+      classes={forwardedClasses()}
+      styles={forwardedStyles()}
+    >
       <Button
         type={props.type}
         danger={props.danger}
         size={props.size}
         disabled={props.disabled}
-        loading={props.loading}
-        htmlType={props.htmlType}
-        onClick={props.onClick}
-      >
-        {props.children}
-      </Button>
-    );
-    const rightBtn = (
-      <DropdownBase
-        menu={props.menu}
-        popupRender={props.popupRender ?? props.dropdownRender}
-        trigger={props.trigger ?? "click"}
-        placement={props.placement ?? "bottomRight"}
-        arrow={props.arrow}
-        open={props.open}
-        defaultOpen={props.defaultOpen}
-        onOpenChange={props.onOpenChange}
-        disabled={props.disabled}
-        autoFocus={props.autoFocus}
-        mouseEnterDelay={props.mouseEnterDelay}
-        mouseLeaveDelay={props.mouseLeaveDelay}
-        openClassName={props.openClassName}
-        destroyOnHidden={props.destroyOnHidden ?? props.destroyPopupOnHide ?? true}
-        getPopupContainer={props.getPopupContainer}
-        overlayClassName={props.overlayClassName}
-        overlayStyle={props.overlayStyle}
-        classes={forwardedClasses()}
-        styles={forwardedStyles()}
-      >
-        <Button
-          type={props.type}
-          danger={props.danger}
-          size={props.size}
-          disabled={props.disabled}
-          icon={props.icon ?? <EllipsisIcon size={15} />}
-          aria-label={isZh() ? "展开菜单" : "Open menu"}
-        />
-      </DropdownBase>
-    );
-    return props.buttonsRender ? props.buttonsRender([leftBtn, rightBtn]) : [leftBtn, rightBtn];
-  });
+        icon={props.icon ?? <EllipsisIcon size={15} />}
+        aria-label={isZh() ? "展开菜单" : "Open menu"}
+      />
+    </DropdownBase>
+  );
 
   return (
     <SpaceCompact
@@ -233,8 +237,25 @@ function DropdownButton(props: DropdownButtonProps) {
       style={semantic.sty("root")}
       size={props.size}
     >
-      {pair()[0]}
-      {pair()[1]}
+      <Show
+        when={props.buttonsRender}
+        fallback={
+          <>
+            {leftBtn}
+            {rightBtn}
+          </>
+        }
+      >
+        {(renderFn) => {
+          const [l, r] = renderFn()([leftBtn, rightBtn]);
+          return (
+            <>
+              {l}
+              {r}
+            </>
+          );
+        }}
+      </Show>
     </SpaceCompact>
   );
 }

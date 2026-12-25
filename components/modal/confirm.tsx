@@ -82,7 +82,7 @@ export function ConfirmDialog(props: {
 
   const cfg = () => props.config();
   const confirmType = (): ModalConfirmType => cfg().type ?? "confirm";
-  const prefix = () => globalConfig().getPrefixCls("modal", cfg().prefixCls);
+  const prefix = () => globalConfig().getPrefixCls("modal");
   const showCancel = () => cfg().okCancel ?? confirmType() === "confirm";
   const defaultOkText = () => (showCancel() ? locale().okText : locale().justOkText);
 
@@ -126,7 +126,6 @@ export function ConfirmDialog(props: {
   const modalProps = () => {
     const c = cfg();
     return {
-      prefixCls: c.prefixCls,
       open: props.open(),
       width: c.width ?? 416,
       centered: c.centered,

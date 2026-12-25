@@ -18,7 +18,6 @@ export interface AutoCompleteOption {
 }
 
 export interface AutoCompleteProps extends SemanticProps<AutoCompleteSlots> {
-  prefixCls?: string;
   id?: string;
   value?: string;
   defaultValue?: string;
@@ -54,7 +53,7 @@ export function AutoComplete(props: AutoCompleteProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("auto-complete", props.prefixCls);
+  const prefix = () => config().getPrefixCls("auto-complete");
 
   const [value, setValue] = useControlledState<string>({
     value: () => formItem.getValue<string>(props.value),
@@ -113,6 +112,7 @@ export function AutoComplete(props: AutoCompleteProps) {
       onOpenChange={(next) => setOpen(next)}
       placement={props.placement ?? "bottomLeft"}
       trigger="focus"
+      motion="slide"
       matchTriggerWidth={
         props.popupMatchSelectWidth !== false
           ? typeof props.popupMatchSelectWidth === "number"
@@ -126,7 +126,7 @@ export function AutoComplete(props: AutoCompleteProps) {
       overlay={() => (
         <Show when={filtered().length > 0} fallback={props.notFoundContent}>
           <div role="listbox">
-            <For each={filtered()}>
+            <For each={filtered()} keyed={(opt) => opt.value}>
               {(opt, idx) => (
                 <div
                   role="option"
@@ -134,17 +134,17 @@ export function AutoComplete(props: AutoCompleteProps) {
                   class={{
                     [`${prefix()}-item`]: true,
                     [`${prefix()}-item-active`]: idx() === activeIdx(),
-                    [`${prefix()}-item-disabled`]: Boolean(opt.disabled),
+                    [`${prefix()}-item-disabled`]: Boolean(opt().disabled),
                   }}
                   onMouseEnter={() => {
-                    if (!opt.disabled) setActiveIdx(idx());
+                    if (!opt().disabled) setActiveIdx(idx());
                   }}
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    selectOption(opt);
+                    selectOption(opt());
                   }}
                 >
-                  {opt.label ?? opt.value}
+                  {opt().label ?? opt().value}
                 </div>
               )}
             </For>

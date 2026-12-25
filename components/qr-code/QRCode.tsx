@@ -20,7 +20,6 @@ export interface QRCodeStatusRenderInfo {
 }
 
 export interface QRCodeProps extends SemanticProps<QRCodeSlots> {
-  prefixCls?: string;
   value: string | string[];
   type?: QRCodeType;
   size?: number;
@@ -73,7 +72,7 @@ export function QRCode(props: QRCodeProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("qrcode", props.prefixCls);
+  const prefix = () => config().getPrefixCls("qrcode");
 
   let canvasRef: HTMLCanvasElement | undefined;
 

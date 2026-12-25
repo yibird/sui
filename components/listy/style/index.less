@@ -54,8 +54,13 @@
 
   &-group-header {
     box-sizing: border-box;
-    padding: 8px 16px;
-    background-color: var(--s-color-fill-alter);
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    background:
+      linear-gradient(var(--s-color-fill-alter), var(--s-color-fill-alter)),
+      var(--s-color-bg-container);
     border-bottom: 1px solid var(--s-color-split);
     font-weight: 600;
     font-size: var(--s-font-size);
@@ -73,12 +78,14 @@
     position: sticky;
     top: 0;
     z-index: 3;
-    height: 0;
-    overflow: visible;
+    height: 38px;
+    margin-bottom: -38px;
+    overflow: hidden;
     pointer-events: none;
 
     > .@{prefix}-listy-group-header {
       pointer-events: auto;
+      will-change: transform;
     }
   }
 }

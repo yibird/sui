@@ -124,10 +124,26 @@ export function FormList(props: FormListProps) {
     return resolved.join(",");
   });
 
+  const fieldCache = new Map<number, FormListFieldData>();
+
   const fields = createMemo<FormListFieldData[]>(() => {
     const sig = fieldKeySignature();
-    if (!sig) return [];
-    return sig.split(",").map((k, i) => ({ name: i, key: Number(k) }));
+    if (!sig) {
+      fieldCache.clear();
+      return [];
+    }
+    const parsed = sig.split(",").map(Number);
+    const activeKeys = new Set<number>(parsed);
+    for (const k of fieldCache.keys()) {
+      if (!activeKeys.has(k)) fieldCache.delete(k);
+    }
+    return parsed.map((key, index) => {
+      const cached = fieldCache.get(key);
+      if (cached && cached.name === index) return cached;
+      const next: FormListFieldData = { name: index, key };
+      fieldCache.set(key, next);
+      return next;
+    });
   });
 
   const listMetaSig = createMemo(() => {

@@ -381,12 +381,6 @@ export function AvatarGroupDemo() {
         type: "() => boolean | void",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-avatar"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<AvatarSlots>",
@@ -456,12 +450,6 @@ export function AvatarGroupDemo() {
             },
             type: "'hover' | 'click'",
             default: "'hover'",
-          },
-          {
-            name: "prefixCls",
-            description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-            type: "string",
-            default: '"s-avatar-group"',
           },
           {
             name: "classes",
@@ -994,12 +982,6 @@ export function BadgeRibbonDemo() {
         default: "String(count)",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-badge"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<BadgeSlots>",
@@ -1040,12 +1022,6 @@ export function BadgeRibbonDemo() {
             },
             type: "'start' | 'end'",
             default: "'end'",
-          },
-          {
-            name: "prefixCls",
-            description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-            type: "string",
-            default: '"s-ribbon"',
           },
           {
             name: "classes",
@@ -1661,12 +1637,6 @@ export function CardTabsDemo() {
         type: "(key: string) => void",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-card"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<CardSlots>",
@@ -1702,12 +1672,6 @@ export function CardTabsDemo() {
             type: "JSX.Element",
           },
           {
-            name: "prefixCls",
-            description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-            type: "string",
-            default: '"s-card-meta"',
-          },
-          {
             name: "classes",
             description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
             type: "SemanticClassNames<'root' | 'avatar' | 'detail' | 'title' | 'description'>",
@@ -1732,12 +1696,6 @@ export function CardTabsDemo() {
             description: { zh: "鼠标移过时可浮起阴影", en: "Lift cell shadow on hover" },
             type: "boolean",
             default: "true",
-          },
-          {
-            name: "prefixCls",
-            description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-            type: "string",
-            default: '"s-card-grid"',
           },
           {
             name: "classes",
@@ -2401,12 +2359,6 @@ export function CollapseCollapsibleDemo() {
         type: "(keys: string | string[]) => void",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-collapse"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<CollapseSlots>",
@@ -3056,12 +3008,6 @@ export function DescriptionsVerticalDemo() {
         default: "'default'",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-descriptions"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<DescriptionsSlots>",
@@ -3371,12 +3317,6 @@ export function EmptyNoDescriptionDemo() {
         name: "children",
         description: { zh: "底部操作区内容", en: "Footer action content" },
         type: "JSX.Element",
-      },
-      {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-empty"',
       },
       {
         name: "classes",
@@ -3841,12 +3781,6 @@ export function SegmentedVerticalDemo() {
           en: "Declared in SegmentedProps type (not currently forwarded to DOM)",
         },
         type: "string",
-      },
-      {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-segmented"',
       },
       {
         name: "classes",
@@ -4438,12 +4372,6 @@ export function TagCheckableDemo() {
         type: "(e: MouseEvent) => void",
       },
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: '"s-tag"',
-      },
-      {
         name: "classes",
         description: { zh: "语义化插槽类名映射", en: "Semantic class names map" },
         type: "SemanticClassNames<TagSlots>",
@@ -4481,12 +4409,6 @@ export function TagCheckableDemo() {
               en: "Callback invoked when checked state toggles",
             },
             type: "(checked: boolean) => void",
-          },
-          {
-            name: "prefixCls",
-            description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-            type: "string",
-            default: '"s-tag-checkable"',
           },
           {
             name: "classes",

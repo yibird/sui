@@ -585,10 +585,18 @@ export function ImperativeCarouselDemo() {
       default: "false",
     },
     {
-      name: "prevArrow / nextArrow",
+      name: "prevArrow",
       description: {
-        zh: "自定义上一屏 / 下一屏箭头内容",
-        en: "Custom previous and next arrow elements",
+        zh: "自定义上一屏箭头内容",
+        en: "Custom previous arrow element",
+      },
+      type: "JSX.Element",
+    },
+    {
+      name: "nextArrow",
+      description: {
+        zh: "自定义下一屏箭头内容",
+        en: "Custom next arrow element",
       },
       type: "JSX.Element",
     },
@@ -659,20 +667,24 @@ export function ImperativeCarouselDemo() {
       type: "(api: CarouselRef) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "根节点类名", en: "Root wrapper class name" },
       type: "string",
-      default: '"s-carousel"',
     },
     {
-      name: "class / style",
-      description: { zh: "根节点类名或样式", en: "Root wrapper class or style" },
-      type: "string / JSX.CSSProperties | string",
+      name: "style",
+      description: { zh: "根节点行内样式", en: "Root wrapper inline style" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<CarouselSlots> / SemanticStyles<CarouselSlots>",
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<CarouselSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<CarouselSlots>",
     },
   ],
   extraTables: [

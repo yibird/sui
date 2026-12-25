@@ -10,7 +10,6 @@ import "./style/index.less";
 export type SwitchSlots = "root" | "handle" | "content";
 
 export interface SwitchProps extends SemanticProps<SwitchSlots> {
-  prefixCls?: string;
   id?: string;
   checked?: boolean;
   defaultChecked?: boolean;
@@ -37,7 +36,7 @@ export function Switch(props: SwitchProps) {
     propName: "checked",
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("switch", props.prefixCls);
+  const prefix = () => config().getPrefixCls("switch");
 
   const [checked, setChecked] = useControlledState<boolean>({
     value: () => {

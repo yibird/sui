@@ -30,7 +30,6 @@ import "./style/index.less";
 export type TreeSelectSlots = "root" | "popup" | "item";
 
 export interface TreeSelectProps extends SemanticProps<TreeSelectSlots> {
-  prefixCls?: string;
   id?: string;
   treeData?: DataNode[];
   treeDataSimpleMode?: boolean | { id?: string; pId?: string; rootPId?: TreeKey | null };
@@ -81,7 +80,7 @@ export function TreeSelect(props: TreeSelectProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("select", props.prefixCls);
+  const prefix = () => config().getPrefixCls("select");
   const size = () => normalizeSize(formItem.size());
 
   const isMulti = () => Boolean(props.multiple || props.treeCheckable);
@@ -262,6 +261,7 @@ export function TreeSelect(props: TreeSelectProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       matchTriggerWidth={props.popupMatchSelectWidth ?? true}
       getPopupContainer={props.getPopupContainer}
       block
@@ -290,7 +290,7 @@ export function TreeSelect(props: TreeSelectProps) {
       >
         <div class={`${prefix()}-selector`}>
           <Show when={isMulti()}>
-            <For each={visibleTags().shown}>
+            <For each={visibleTags().shown} keyed={(k) => `${typeof k}:${String(k)}`}>
               {(k) => (
                 <Tag
                   closable={!formItem.disabled()}
@@ -299,7 +299,7 @@ export function TreeSelect(props: TreeSelectProps) {
                     e.preventDefault();
                     if (props.treeCheckable && !props.treeCheckStrictly) {
                       const nextFull = conductCheck(selectedList(), maps(), {
-                        key: k,
+                        key: k(),
                         checked: false,
                       }).checkedKeys;
                       commitValue(
@@ -310,11 +310,11 @@ export function TreeSelect(props: TreeSelectProps) {
                         )
                       );
                     } else {
-                      commitValue(selectedList().filter((x) => x !== k));
+                      commitValue(selectedList().filter((x) => x !== k()));
                     }
                   }}
                 >
-                  {getLabel(k)}
+                  {getLabel(k())}
                 </Tag>
               )}
             </For>

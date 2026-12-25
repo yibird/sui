@@ -20,7 +20,6 @@ export interface ColProps
     ParentProps,
     SemanticProps<"root">,
     Omit<JSX.HTMLAttributes<HTMLDivElement>, "style" | "class" | "children"> {
-  prefixCls?: string;
   span?: number;
   offset?: number;
   order?: number;
@@ -56,7 +55,7 @@ export function Col(props: ColProps) {
   );
   const grid = useContext(GridContext);
   const screens = useBreakpoint();
-  const prefix = () => config().getPrefixCls("col", props.prefixCls);
+  const prefix = () => config().getPrefixCls("col");
 
   const resolvedSize = createMemo<ColSize>(() => {
     let span = props.span;
@@ -133,7 +132,6 @@ export function Col(props: ColProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "span",
     "offset",
     "order",

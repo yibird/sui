@@ -645,7 +645,7 @@ describe("Ant Design 6 — Tag", () => {
 describe("Ant Design 6 — Alert", () => {
   it("applies borderless filled class, supports custom role, and handles closable config objects", async () => {
     const alertLess = readLess("alert/style/index.less");
-    expect(alertLess).toMatch(/&-filled\s*\{[^}]*border-color:\s*transparent;/s);
+    expect(alertLess).toMatch(/&-filled,\s*&-borderless\s*\{[^}]*border-color:\s*transparent;/s);
 
     const blockedClose = vi.fn();
     const onClose = vi.fn();

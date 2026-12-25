@@ -305,69 +305,6 @@ export function DynamicPrefixClsDemo() {
       },
     },
     {
-      id: "component-prefix-cls",
-      title: { zh: "单组件自定义 prefixCls", en: "Per-Component prefixCls Override" },
-      description: {
-        zh: "在同一个 ConfigProvider 下单独为某个组件传递 prefixCls 时，ensureComponentPrefixStyles 会仅重写该组件的样式选择器。",
-        en: "Override prefixCls on individual components inside a shared ConfigProvider; ensureComponentPrefixStyles rewrites only that component's selectors.",
-      },
-      code: `import { Alert, Button, ConfigProvider, Flex, Input, Space, Tag } from "sui";
-
-export function PerComponentPrefixDemo() {
-  return (
-    <ConfigProvider prefixCls="s">
-      <Flex vertical gap="small">
-        <Space wrap>
-          <Button type="primary" prefixCls="brand-btn">
-            .brand-btn
-          </Button>
-          <Button>Default (.s-btn)</Button>
-          <Input prefixCls="custom-input" placeholder=".custom-input" style={{ width: "180px" }} />
-          <Tag color="purple" prefixCls="pill-tag">
-            .pill-tag
-          </Tag>
-        </Space>
-        <Alert
-          prefixCls="banner-alert"
-          type="success"
-          showIcon
-          title="Only this Alert uses .banner-alert while surrounding controls stay on .s-*"
-        />
-      </Flex>
-    </ConfigProvider>
-  );
-}`,
-      render: () => (
-        <ConfigProvider prefixCls="s">
-          <Flex vertical gap="small">
-            <Space wrap align="center">
-              <Button type="primary" prefixCls="brand-btn">
-                .brand-btn
-              </Button>
-              <Button>{t("默认按钮 (.s-btn)", "Default (.s-btn)")}</Button>
-              <Input
-                prefixCls="custom-input"
-                placeholder=".custom-input"
-                style={{ width: "180px" }}
-              />
-              <Tag color="purple" prefixCls="pill-tag">
-                .pill-tag
-              </Tag>
-            </Space>
-            <Alert
-              prefixCls="banner-alert"
-              type="success"
-              showIcon
-              title={t(
-                "仅此 Alert 使用 .banner-alert，其余组件仍沿用外层 .s-* 前缀。",
-                "Only this Alert uses .banner-alert while surrounding controls stay on .s-*."
-              )}
-            />
-          </Flex>
-        </ConfigProvider>
-      ),
-    },
-    {
       id: "locale",
       title: { zh: "国际化（zhCN / enUS）", en: "Locale Switching (zhCN / enUS)" },
       description: {
@@ -1038,23 +975,98 @@ export function ThemeTokensDemo() {
       },
       props: [
         {
-          name: "colorPrimary / Hover / Active / Bg / Border / Fg",
-          description: { zh: "主品牌色及衍生交互色", en: "Brand primary color and derived states" },
+          name: "colorPrimary",
+          description: { zh: "主品牌色", en: "Brand primary color" },
           type: "string",
         },
         {
-          name: "colorSuccess / colorWarning / colorError / colorInfo",
-          description: { zh: "四种语义状态色", en: "Four semantic status colors" },
+          name: "colorPrimaryHover",
+          description: { zh: "主品牌色悬停态", en: "Primary color hover state" },
           type: "string",
         },
         {
-          name: "colorBg / colorBgContainer / colorBgLayout / colorBgSubtle / colorBgElevated",
-          description: { zh: "背景层级色彩", en: "Surface background colors" },
+          name: "colorPrimaryActive",
+          description: { zh: "主品牌色激活态", en: "Primary color active state" },
           type: "string",
         },
         {
-          name: "colorText / colorTextSecondary / colorTextMuted / colorBorder",
-          description: { zh: "文本层级与边框色彩", en: "Text hierarchy and border colors" },
+          name: "colorPrimaryBg",
+          description: { zh: "主品牌色浅色背景", en: "Primary subtle background color" },
+          type: "string",
+        },
+        {
+          name: "colorPrimaryBorder",
+          description: { zh: "主品牌色边框", en: "Primary border color" },
+          type: "string",
+        },
+        {
+          name: "colorPrimaryFg",
+          description: { zh: "主品牌色前景文字色", en: "Primary foreground text color" },
+          type: "string",
+        },
+        {
+          name: "colorSuccess",
+          description: { zh: "成功语义状态色", en: "Success semantic color" },
+          type: "string",
+        },
+        {
+          name: "colorWarning",
+          description: { zh: "警告语义状态色", en: "Warning semantic color" },
+          type: "string",
+        },
+        {
+          name: "colorError",
+          description: { zh: "错误语义状态色", en: "Error semantic color" },
+          type: "string",
+        },
+        {
+          name: "colorInfo",
+          description: { zh: "信息语义状态色", en: "Info semantic color" },
+          type: "string",
+        },
+        {
+          name: "colorBg",
+          description: { zh: "基础背景色", en: "Base background color" },
+          type: "string",
+        },
+        {
+          name: "colorBgContainer",
+          description: { zh: "组件容器背景色", en: "Component container background color" },
+          type: "string",
+        },
+        {
+          name: "colorBgLayout",
+          description: { zh: "页面布局背景色", en: "Page layout background color" },
+          type: "string",
+        },
+        {
+          name: "colorBgSubtle",
+          description: { zh: "次级柔和背景色", en: "Subtle surface background color" },
+          type: "string",
+        },
+        {
+          name: "colorBgElevated",
+          description: { zh: "浮层容器背景色", en: "Elevated surface background color" },
+          type: "string",
+        },
+        {
+          name: "colorText",
+          description: { zh: "主文本色", en: "Primary text color" },
+          type: "string",
+        },
+        {
+          name: "colorTextSecondary",
+          description: { zh: "次级文本色", en: "Secondary text color" },
+          type: "string",
+        },
+        {
+          name: "colorTextMuted",
+          description: { zh: "辅助/弱化文本色", en: "Muted helper text color" },
+          type: "string",
+        },
+        {
+          name: "colorBorder",
+          description: { zh: "默认边框色", en: "Default border color" },
           type: "string",
         },
         {
@@ -1085,8 +1097,13 @@ export function ThemeTokensDemo() {
           default: "14",
         },
         {
-          name: "fontFamily / fontFamilyCode",
-          description: { zh: "无衬线与等宽字体栈", en: "Sans-serif and monospace font stacks" },
+          name: "fontFamily",
+          description: { zh: "无衬线字体栈", en: "Sans-serif font stack" },
+          type: "string",
+        },
+        {
+          name: "fontFamilyCode",
+          description: { zh: "等宽代码字体栈", en: "Monospace code font stack" },
           type: "string",
         },
         {
@@ -1129,26 +1146,92 @@ export function ThemeTokensDemo() {
           type: "ButtonGlobalConfig",
         },
         {
-          name: "input / select / form / card / alert / badge / tag",
-          description: {
-            zh: "表单与展示组件全局语义类名与样式",
-            en: "Global semantic classes & styles for core entry/display components",
-          },
-          type: "ComponentStyleConfig<Slots>",
+          name: "input",
+          description: { zh: "Input 全局语义类名与样式", en: "Global semantic config for Input" },
+          type: "ComponentStyleConfig<InputSlots>",
         },
         {
-          name: "modal / drawer / message / notification / popconfirm / result",
-          description: {
-            zh: "反馈类组件全局语义类名与样式",
-            en: "Global semantic classes & styles for feedback components",
-          },
-          type: "ComponentStyleConfig<Slots>",
+          name: "select",
+          description: { zh: "Select 全局语义类名与样式", en: "Global semantic config for Select" },
+          type: "ComponentStyleConfig<SelectSlots>",
         },
         {
-          name: "affix / app",
+          name: "form",
+          description: { zh: "Form 全局语义类名与样式", en: "Global semantic config for Form" },
+          type: "ComponentStyleConfig<FormSlots>",
+        },
+        {
+          name: "card",
+          description: { zh: "Card 全局语义类名与样式", en: "Global semantic config for Card" },
+          type: "ComponentStyleConfig<CardSlots>",
+        },
+        {
+          name: "alert",
+          description: { zh: "Alert 全局语义类名与样式", en: "Global semantic config for Alert" },
+          type: "ComponentStyleConfig<AlertSlots>",
+        },
+        {
+          name: "badge",
+          description: { zh: "Badge 全局语义类名与样式", en: "Global semantic config for Badge" },
+          type: "ComponentStyleConfig<BadgeSlots>",
+        },
+        {
+          name: "tag",
+          description: { zh: "Tag 全局语义类名与样式", en: "Global semantic config for Tag" },
+          type: "ComponentStyleConfig<TagSlots>",
+        },
+        {
+          name: "modal",
+          description: { zh: "Modal 全局语义类名与样式", en: "Global semantic config for Modal" },
+          type: "ComponentStyleConfig<ModalSlots>",
+        },
+        {
+          name: "drawer",
+          description: { zh: "Drawer 全局语义类名与样式", en: "Global semantic config for Drawer" },
+          type: "ComponentStyleConfig<DrawerSlots>",
+        },
+        {
+          name: "message",
           description: {
-            zh: "类型映射已声明 root 槽位配置项（当前源码暂未读取 classes/styles）",
-            en: "Declared with root slot in ComponentConfigMap (not yet read inside Affix/App source)",
+            zh: "Message 全局语义类名与样式",
+            en: "Global semantic config for Message",
+          },
+          type: "ComponentStyleConfig<MessageSlots>",
+        },
+        {
+          name: "notification",
+          description: {
+            zh: "Notification 全局语义类名与样式",
+            en: "Global semantic config for Notification",
+          },
+          type: "ComponentStyleConfig<NotificationSlots>",
+        },
+        {
+          name: "popconfirm",
+          description: {
+            zh: "Popconfirm 全局语义类名与样式",
+            en: "Global semantic config for Popconfirm",
+          },
+          type: "ComponentStyleConfig<PopconfirmSlots>",
+        },
+        {
+          name: "result",
+          description: { zh: "Result 全局语义类名与样式", en: "Global semantic config for Result" },
+          type: "ComponentStyleConfig<ResultSlots>",
+        },
+        {
+          name: "affix",
+          description: {
+            zh: "Affix 全局配置项（类型已声明 root 槽位，当前源码暂未读取）",
+            en: "Declared root slot config for Affix (not yet read inside Affix source)",
+          },
+          type: 'ComponentStyleConfig<"root">',
+        },
+        {
+          name: "app",
+          description: {
+            zh: "App 全局配置项（类型已声明 root 槽位，当前源码暂未读取）",
+            en: "Declared root slot config for App (not yet read inside App source)",
           },
           type: 'ComponentStyleConfig<"root">',
         },

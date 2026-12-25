@@ -21,6 +21,7 @@ import { Pagination } from "../pagination";
 import { Spin } from "../spin";
 import { Empty } from "../empty";
 import { Tooltip } from "../tooltip";
+import { NoFormStyle } from "../form/context";
 import { buildTableColumns, type HeaderCell, type LeafColumnInfo } from "./useColumns";
 import { useTableSorter } from "./useSorter";
 import { FilterDropdown, useTableFilter } from "./useFilter";
@@ -66,7 +67,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
   const cfgPart = useComponentConfig("table");
   const locale = useLocale("Table");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("table", props.prefixCls);
+  const prefix = () => config().getPrefixCls("table");
 
   const [pingLeft, setPingLeft] = createSignal(false);
   const [pingRight, setPingRight] = createSignal(false);
@@ -165,11 +166,13 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
         const hasKids = Array.isArray(kids) && kids.length > 0;
         seen.add(key);
         const cached = rowObjectCache.get(key);
-        if (cached) {
-          cached.record = rec;
-          cached.index = i;
-          cached.indent = indent;
-          cached.hasChildren = hasKids;
+        if (
+          cached &&
+          cached.record === rec &&
+          cached.index === i &&
+          cached.indent === indent &&
+          cached.hasChildren === hasKids
+        ) {
           out.push(cached);
         } else {
           const item: FlatRow<T> = { record: rec, index: i, key, indent, hasChildren: hasKids };
@@ -292,19 +295,21 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
         class={semantic.cls("pagination", `${prefix()}-pagination`)}
         style={semantic.sty("pagination")}
       >
-        <Pagination
-          {...cfg}
-          align={align}
-          current={innerPage()}
-          pageSize={innerPageSize()}
-          total={cfg.total ?? sortedData().length}
-          onChange={(p, ps) => {
-            setInnerPage(p);
-            setInnerPageSize(ps);
-            cfg.onChange?.(p, ps);
-            emitTableChange("paginate", p, ps);
-          }}
-        />
+        <NoFormStyle override status>
+          <Pagination
+            {...cfg}
+            align={align}
+            current={innerPage()}
+            pageSize={innerPageSize()}
+            total={cfg.total ?? sortedData().length}
+            onChange={(p, ps) => {
+              setInnerPage(p);
+              setInnerPageSize(ps);
+              cfg.onChange?.(p, ps);
+              emitTableChange("paginate", p, ps);
+            }}
+          />
+        </NoFormStyle>
       </div>
     );
   };
@@ -536,6 +541,10 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     return s;
   });
 
+  const headerRowEntries = createMemo(() =>
+    builtCols().headerRows.map((cells, idx) => ({ key: idx, cells }))
+  );
+
   const tableStyle = createMemo<JSX.CSSProperties>(() => {
     const s: JSX.CSSProperties = {
       "table-layout": props.tableLayout ?? (props.scroll?.x ? "fixed" : undefined),
@@ -590,8 +599,8 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                 class={semantic.cls("header", `${prefix()}-thead`)}
                 style={semantic.sty("header")}
               >
-                <For each={builtCols().headerRows}>
-                  {(row, rowIdx) => (
+                <For each={headerRowEntries()} keyed={(r) => r.key}>
+                  {(rowEntry, rowIdx) => (
                     <tr {...(props.onHeaderRow?.(leafCols(), rowIdx()) ?? {})}>
                       <Show when={rowIdx() === 0 && hasSelection()}>
                         <th
@@ -615,24 +624,29 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                                 !props.rowSelection?.hideSelectAll
                               }
                             >
-                              <div class={`${prefix()}-selection`}>
-                                <Checkbox
-                                  checked={selection.headerState().allChecked}
-                                  indeterminate={selection.headerState().indeterminate}
-                                  onChange={(e) => selection.toggleAll(e.target.checked)}
-                                />
-                                <Show when={selectionMenuItems().length > 0}>
-                                  <Dropdown menu={{ items: selectionMenuItems() }} trigger="click">
-                                    <button
-                                      type="button"
-                                      class={`${prefix()}-selection-extra`}
-                                      aria-label="Selection options"
+                              <NoFormStyle override status>
+                                <div class={`${prefix()}-selection`}>
+                                  <Checkbox
+                                    checked={selection.headerState().allChecked}
+                                    indeterminate={selection.headerState().indeterminate}
+                                    onChange={(e) => selection.toggleAll(e.target.checked)}
+                                  />
+                                  <Show when={selectionMenuItems().length > 0}>
+                                    <Dropdown
+                                      menu={{ items: selectionMenuItems() }}
+                                      trigger="click"
                                     >
-                                      <ChevronDownIcon size={12} />
-                                    </button>
-                                  </Dropdown>
-                                </Show>
-                              </div>
+                                      <button
+                                        type="button"
+                                        class={`${prefix()}-selection-extra`}
+                                        aria-label="Selection options"
+                                      >
+                                        <ChevronDownIcon size={12} />
+                                      </button>
+                                    </Dropdown>
+                                  </Show>
+                                </div>
+                              </NoFormStyle>
                             </Show>
                           </Show>
                         </th>
@@ -653,7 +667,9 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                         />
                       </Show>
 
-                      <For each={row}>{renderHeaderCell}</For>
+                      <For each={rowEntry().cells} keyed={(cell) => cell.key}>
+                        {(cell) => <>{() => renderHeaderCell(cell())}</>}
+                      </For>
                     </tr>
                   )}
                 </For>
@@ -685,22 +701,23 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                   </tr>
                 </Show>
 
-                <For each={virtualSlice().rows}>
+                <For each={virtualSlice().rows} keyed={(row) => row.key}>
                   {(row) => {
-                    const isSelected = () => selection.selectedSet().has(row.key);
-                    const isIndeterminate = () => selection.indeterminateSet().has(row.key);
-                    const isExpanded = () => expand.expandedSet().has(row.key);
+                    const isSelected = () => selection.selectedSet().has(row().key);
+                    const isIndeterminate = () => selection.indeterminateSet().has(row().key);
+                    const isExpanded = () => expand.expandedSet().has(row().key);
                     const canExpand = () =>
                       hasExpandCol() &&
                       (props.expandable?.rowExpandable
-                        ? props.expandable.rowExpandable(row.record)
+                        ? props.expandable.rowExpandable(row().record)
                         : true);
-                    const cbProps = () => props.rowSelection?.getCheckboxProps?.(row.record) ?? {};
+                    const cbProps = () =>
+                      props.rowSelection?.getCheckboxProps?.(row().record) ?? {};
                     const extraCls = () =>
                       typeof props.rowClassName === "function"
-                        ? props.rowClassName(row.record, row.index)
+                        ? props.rowClassName(row().record, row().index)
                         : props.rowClassName;
-                    const rowEvents = () => props.onRow?.(row.record, row.index) ?? {};
+                    const rowEvents = () => props.onRow?.(row().record, row().index) ?? {};
 
                     return (
                       <>
@@ -717,7 +734,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                           style={semantic.sty("row")}
                           onClick={(e) => {
                             if (props.expandable?.expandRowByClick && canExpand()) {
-                              expand.toggleExpand(row.record, row.index);
+                              expand.toggleExpand(row().record, row().index);
                             }
                             rowEvents().onClick?.(e);
                           }}
@@ -735,34 +752,41 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                               style={hasFixedLeft() ? { "inset-inline-start": "0px" } : undefined}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <Show
-                                when={props.rowSelection?.type === "radio"}
-                                fallback={
-                                  <Checkbox
+                              <NoFormStyle override status>
+                                <Show
+                                  when={props.rowSelection?.type === "radio"}
+                                  fallback={
+                                    <Checkbox
+                                      checked={isSelected()}
+                                      indeterminate={isIndeterminate()}
+                                      disabled={cbProps().disabled}
+                                      name={cbProps().name}
+                                      onChange={(e) =>
+                                        selection.toggleRow(
+                                          row().record,
+                                          row().index,
+                                          e.target.checked,
+                                          e.nativeEvent
+                                        )
+                                      }
+                                    />
+                                  }
+                                >
+                                  <Radio
                                     checked={isSelected()}
-                                    indeterminate={isIndeterminate()}
                                     disabled={cbProps().disabled}
-                                    name={cbProps().name}
+                                    name={cbProps().name ?? selection.radioName}
                                     onChange={(e) =>
                                       selection.toggleRow(
-                                        row.record,
-                                        row.index,
-                                        e.target.checked,
+                                        row().record,
+                                        row().index,
+                                        true,
                                         e.nativeEvent
                                       )
                                     }
                                   />
-                                }
-                              >
-                                <Radio
-                                  checked={isSelected()}
-                                  disabled={cbProps().disabled}
-                                  name={cbProps().name ?? selection.radioName}
-                                  onChange={(e) =>
-                                    selection.toggleRow(row.record, row.index, true, e.nativeEvent)
-                                  }
-                                />
-                              </Show>
+                                </Show>
+                              </NoFormStyle>
                             </td>
                           </Show>
 
@@ -788,9 +812,9 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                                     expanded: isExpanded(),
                                     onExpand: (rec, e) => {
                                       e.stopPropagation();
-                                      expand.toggleExpand(rec, row.index);
+                                      expand.toggleExpand(rec, row().index);
                                     },
-                                    record: row.record,
+                                    record: row().record,
                                     expandable: canExpand(),
                                   })}
                                 >
@@ -798,7 +822,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                                     type="button"
                                     class={`${prefix()}-row-expand-icon`}
                                     aria-label={isExpanded() ? locale().collapse : locale().expand}
-                                    onClick={() => expand.toggleExpand(row.record, row.index)}
+                                    onClick={() => expand.toggleExpand(row().record, row().index)}
                                   >
                                     {isExpanded() ? (
                                       <MinusIcon size={10} />
@@ -811,20 +835,24 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
                             </td>
                           </Show>
 
-                          <For each={builtCols().leafColumns}>
-                            {(info, colIdx) => <>{renderDataCell(info, row, colIdx())}</>}
+                          <For each={builtCols().leafColumns} keyed={(info) => info.key}>
+                            {(info, colIdx) => <>{renderDataCell(info(), row(), colIdx())}</>}
                           </For>
                         </tr>
 
                         <Show when={hasExpandCol() && isExpanded()}>
                           <tr class={`${prefix()}-expanded-row`}>
                             <td colspan={totalLeafSpan()}>
-                              {props.expandable!.expandedRowRender!(
-                                row.record,
-                                row.index,
-                                row.indent,
-                                true
-                              )}
+                              <div class={`${prefix()}-expanded-row-motion`}>
+                                <div class={`${prefix()}-expanded-row-content`}>
+                                  {props.expandable!.expandedRowRender!(
+                                    row().record,
+                                    row().index,
+                                    row().indent,
+                                    true
+                                  )}
+                                </div>
+                              </div>
                             </td>
                           </tr>
                         </Show>

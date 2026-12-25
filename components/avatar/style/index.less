@@ -77,13 +77,8 @@
     color: var(--s-color-text-secondary);
   }
 
-  // Authentic Antd floating popover displaying overflow avatars
+  // Inner panel rendered inside Popup's .@{prefix}-popup-inner (positioning, arrow & motion owned by Popup)
   &-popover {
-    position: absolute;
-    bottom: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--s-z-dropdown);
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -92,47 +87,8 @@
     background: var(--s-color-bg-elevated);
     box-shadow: var(--s-shadow-secondary);
     white-space: nowrap;
-    animation: s-fade-in 140ms ease;
-
-    &-bottom {
-      bottom: auto;
-      top: calc(100% + 10px);
-    }
-
-    &-portal {
-      position: fixed;
-      bottom: auto;
-      transform: translate(-50%, -100%);
-
-      &.@{prefix}-avatar-group-popover-bottom {
-        transform: translate(-50%, 0);
-      }
-    }
-
-    &-arrow {
-      position: absolute;
-      left: 50%;
-      bottom: -4px;
-      z-index: 0;
-      width: 10px;
-      height: 10px;
-      background: var(--s-color-bg-elevated);
-      border-radius: 0 0 2px 0;
-      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.06);
-      transform: translateX(-50%) rotate(45deg);
-      pointer-events: none;
-    }
-
-    &-bottom &-arrow {
-      top: -4px;
-      bottom: auto;
-      border-radius: 2px 0 0 0;
-      box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.06);
-    }
 
     .@{prefix}-avatar {
-      position: relative;
-      z-index: 1;
       margin-inline-start: 0 !important;
       border: 0 !important;
     }

@@ -19,6 +19,7 @@ import {
   motionEnabled,
   parseHash,
   route,
+  scrollToPendingAnchorOrTop,
   setMobileNavOpen,
   setRouteSignal,
   t,
@@ -29,7 +30,7 @@ export function App() {
   onSettled(() => {
     const onHash = () => {
       setRouteSignal(parseHash(window.location.hash));
-      window.scrollTo({ top: 0, behavior: "auto" });
+      scrollToPendingAnchorOrTop();
     };
     const onResize = () => {
       if (window.innerWidth > 820 && mobileNavOpen()) {

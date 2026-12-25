@@ -14,6 +14,7 @@ import {
   closeTopLayer,
   cx,
   isBrowser,
+  prefersReducedMotion,
   resolveSemantic,
   toPx,
   type ComponentStyleConfig,
@@ -22,6 +23,7 @@ import {
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Button, type ButtonProps, type ButtonType } from "../button";
+import { NoFormStyle } from "../form/context";
 import { Skeleton } from "../skeleton";
 import "./style/index.less";
 
@@ -62,7 +64,6 @@ export type ModalFooterExtra = {
 };
 
 export interface ModalProps extends ParentProps, SemanticProps<ModalSlots> {
-  prefixCls?: string;
   open?: boolean;
   title?: JSX.Element;
   footer?: JSX.Element | null | ((originNode: JSX.Element, extra: ModalFooterExtra) => JSX.Element);
@@ -91,6 +92,7 @@ export interface ModalProps extends ParentProps, SemanticProps<ModalSlots> {
   wrapClassName?: string;
   rootClass?: string;
   rootStyle?: JSX.CSSProperties;
+  "aria-label"?: string;
   onOk?: (e: MouseEvent) => void | Promise<unknown>;
   onCancel?: (e: MouseEvent | KeyboardEvent) => void;
 }
@@ -104,9 +106,32 @@ const BREAKPOINT_MIN_WIDTHS: Array<[ModalBreakpoint, number]> = [
   ["xs", 0],
 ];
 
+interface MousePosition {
+  x: number;
+  y: number;
+}
+
 const openModalStack: string[] = [];
 let bodyLockCount = 0;
 let prevBodyOverflow = "";
+let mousePosition: MousePosition | null = null;
+let mousePosTimer: number | undefined;
+
+if (isBrowser) {
+  document.addEventListener(
+    "click",
+    (e: MouseEvent) => {
+      if (e.detail === 0 && e.clientX === 0 && e.clientY === 0) return;
+      mousePosition = { x: e.pageX, y: e.pageY };
+      if (mousePosTimer !== undefined) window.clearTimeout(mousePosTimer);
+      mousePosTimer = window.setTimeout(() => {
+        mousePosition = null;
+        mousePosTimer = undefined;
+      }, 100);
+    },
+    true
+  );
+}
 
 function resolveResponsiveWidth(width: ModalWidth | undefined, vw: number): string {
   if (width === undefined) return "520px";
@@ -148,7 +173,7 @@ export function ModalBase(props: ModalProps) {
     (config().components as Partial<Record<string, ComponentStyleConfig<ModalSlots>>>).modal;
   const locale = useLocale("Modal");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("modal", props.prefixCls);
+  const prefix = () => config().getPrefixCls("modal");
   const modalId = createUniqueId();
   const titleId = `${modalId}-title`;
 
@@ -191,13 +216,34 @@ export function ModalBase(props: ModalProps) {
   const [rendered, setRendered] = createSignal(
     untrack(() => Boolean(props.open || props.forceRender))
   );
+  const [entering, setEntering] = createSignal(false);
+  const [transformOrigin, setTransformOrigin] = createSignal<string | undefined>(undefined);
   const [viewportWidth, setViewportWidth] = createSignal(isBrowser ? window.innerWidth : 1024);
 
   let dialogRef: HTMLDialogElement | undefined;
   let wrapperRef: HTMLDivElement | undefined;
+  let containerRef: HTMLDivElement | undefined;
   let lastFocused: HTMLElement | null = null;
   let lockedScroll = false;
   let mouseDownOnBackdrop = false;
+  let enterRaf1: number | undefined;
+  let enterRaf2: number | undefined;
+  let afterOpenTimer: number | undefined;
+
+  const cancelEnterTimers = () => {
+    if (enterRaf1 !== undefined) {
+      window.cancelAnimationFrame(enterRaf1);
+      enterRaf1 = undefined;
+    }
+    if (enterRaf2 !== undefined) {
+      window.cancelAnimationFrame(enterRaf2);
+      enterRaf2 = undefined;
+    }
+    if (afterOpenTimer !== undefined) {
+      window.clearTimeout(afterOpenTimer);
+      afterOpenTimer = undefined;
+    }
+  };
 
   const isResponsiveWidth = createMemo(
     () => typeof props.width === "object" && props.width !== null
@@ -226,6 +272,7 @@ export function ModalBase(props: ModalProps) {
   };
 
   onSettled(() => () => {
+    cancelEnterTimers();
     unlockScroll();
     const idx = openModalStack.indexOf(modalId);
     if (idx >= 0) openModalStack.splice(idx, 1);
@@ -238,7 +285,10 @@ export function ModalBase(props: ModalProps) {
     if (props.destroyOnHidden && !props.forceRender) {
       setRendered(false);
     }
-    lastFocused?.focus?.();
+    setTransformOrigin(undefined);
+    const prev = lastFocused;
+    lastFocused = null;
+    prev?.focus?.();
   };
 
   createEffect(
@@ -246,6 +296,8 @@ export function ModalBase(props: ModalProps) {
     ({ open, native, lock }) => {
       if (!isBrowser) return;
       if (open) {
+        cancelEnterTimers();
+        const clickPos = mousePosition;
         if (!openModalStack.includes(modalId)) openModalStack.push(modalId);
         if (lock && !lockedScroll) {
           if (bodyLockCount === 0) prevBodyOverflow = document.body.style.overflow;
@@ -257,6 +309,8 @@ export function ModalBase(props: ModalProps) {
           lastFocused =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
         }
+        setTransformOrigin(undefined);
+        setEntering(true);
         setRendered(true);
         if (native) {
           if (dialogRef) {
@@ -269,10 +323,50 @@ export function ModalBase(props: ModalProps) {
             });
           }
         }
-        props.afterOpenChange?.(true);
-        return;
+        enterRaf1 = window.requestAnimationFrame(() => {
+          enterRaf1 = undefined;
+          if (!untrack(() => Boolean(props.open))) return;
+          if (native && dialogRef && !dialogRef.open) {
+            openNativeDialog(dialogRef);
+          }
+          if (clickPos && containerRef && containerRef.offsetWidth > 0) {
+            const rect = containerRef.getBoundingClientRect();
+            const unscaledLeft =
+              rect.left + rect.width / 2 - containerRef.offsetWidth / 2 + window.scrollX;
+            const unscaledTop =
+              rect.top + rect.height / 2 - containerRef.offsetHeight / 2 + window.scrollY;
+            const originX = Math.round(clickPos.x - unscaledLeft);
+            const originY = Math.round(clickPos.y - unscaledTop);
+            setTransformOrigin(`${originX}px ${originY}px`);
+          } else {
+            setTransformOrigin(undefined);
+          }
+          enterRaf2 = window.requestAnimationFrame(() => {
+            enterRaf2 = undefined;
+            if (!untrack(() => Boolean(props.open))) return;
+            setEntering(false);
+            const motionOff =
+              prefersReducedMotion() ||
+              Boolean((dialogRef ?? containerRef)?.closest('[data-motion="off"]'));
+            if (motionOff) {
+              props.afterOpenChange?.(true);
+            } else {
+              afterOpenTimer = window.setTimeout(() => {
+                afterOpenTimer = undefined;
+                if (untrack(() => Boolean(props.open))) {
+                  props.afterOpenChange?.(true);
+                }
+              }, 200);
+            }
+          });
+        });
+        return () => {
+          cancelEnterTimers();
+        };
       }
 
+      cancelEnterTimers();
+      setEntering(false);
       const idx = openModalStack.indexOf(modalId);
       if (idx >= 0) openModalStack.splice(idx, 1);
       unlockScroll();
@@ -285,7 +379,7 @@ export function ModalBase(props: ModalProps) {
           finishClose();
         }
       } else if (untrack(() => rendered())) {
-        const timer = window.setTimeout(finishClose, 240);
+        const timer = window.setTimeout(finishClose, 200);
         return () => window.clearTimeout(timer);
       }
     }
@@ -371,8 +465,14 @@ export function ModalBase(props: ModalProps) {
   const renderContainer = () => {
     const node = (
       <div
+        ref={(el) => {
+          containerRef = el;
+        }}
         class={semantic.cls("container", `${prefix()}-container`)}
-        style={semantic.sty("container", { width: resolvedWidth() })}
+        style={semantic.sty("container", {
+          width: resolvedWidth(),
+          ...(transformOrigin() ? { "transform-origin": transformOrigin() } : {}),
+        })}
       >
         <Show when={closable()}>
           <button
@@ -418,7 +518,11 @@ export function ModalBase(props: ModalProps) {
         </Show>
       </div>
     );
-    return props.modalRender ? props.modalRender(node) : node;
+    return (
+      <NoFormStyle override status>
+        {props.modalRender ? props.modalRender(node) : node}
+      </NoFormStyle>
+    );
   };
 
   const renderMaskAndWrapper = () => (
@@ -473,6 +577,7 @@ export function ModalBase(props: ModalProps) {
             when={!isInlineContainer()}
             fallback={
               <div
+                data-entering={entering() ? "" : undefined}
                 class={semantic.cls(
                   "root",
                   prefix(),
@@ -485,6 +590,7 @@ export function ModalBase(props: ModalProps) {
                 style={semantic.sty("root", zStyle(), props.rootStyle)}
                 role="dialog"
                 aria-modal={maskEnabled() ? "true" : undefined}
+                aria-label={props["aria-label"]}
                 aria-labelledby={props.title !== undefined ? titleId : undefined}
                 inert={!props.open ? true : undefined}
               >
@@ -494,6 +600,7 @@ export function ModalBase(props: ModalProps) {
           >
             <Portal mount={portalMount()}>
               <div
+                data-entering={entering() ? "" : undefined}
                 class={semantic.cls(
                   "root",
                   prefix(),
@@ -507,6 +614,7 @@ export function ModalBase(props: ModalProps) {
                 style={semantic.sty("root", zStyle(), props.rootStyle)}
                 role="dialog"
                 aria-modal={maskEnabled() ? "true" : undefined}
+                aria-label={props["aria-label"]}
                 aria-labelledby={props.title !== undefined ? titleId : undefined}
                 inert={!props.open ? true : undefined}
               >
@@ -520,6 +628,7 @@ export function ModalBase(props: ModalProps) {
           ref={(el) => {
             dialogRef = el;
           }}
+          data-entering={entering() ? "" : undefined}
           role="dialog"
           aria-modal="true"
           class={semantic.cls(
@@ -531,6 +640,7 @@ export function ModalBase(props: ModalProps) {
             props.rootClass
           )}
           style={semantic.sty("root", zStyle(), props.rootStyle)}
+          aria-label={props["aria-label"]}
           aria-labelledby={props.title !== undefined ? titleId : undefined}
           onCancel={handleDialogCancel}
         >

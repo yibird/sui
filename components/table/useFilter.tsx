@@ -8,6 +8,7 @@ import { Radio } from "../radio";
 import { Input } from "../input";
 import { Button } from "../button";
 import { Tree, type DataNode } from "../tree";
+import { NoFormStyle } from "../form/context";
 import type { ColumnFilterItem, ColumnType, FilterValue, TableKey } from "./types";
 import { getColumnKey } from "./types";
 
@@ -137,90 +138,92 @@ export function FilterDropdown<T>(props: {
       }}
       trigger="click"
       placement="bottomRight"
+      motion="slide"
       arrow={false}
       content={() => (
-        <Show
-          when={!props.column.filterDropdown}
-          fallback={props.column.filterDropdown!({
-            selectedKeys: draft(),
-            setSelectedKeys: setDraft,
-            confirm: () => confirm(),
-            clearFilters: reset,
-            close: () => setOpen(false),
-          })}
-        >
-          <div class={`${tablePrefix()}-filter-dropdown`} onClick={(e) => e.stopPropagation()}>
-            <Show when={props.column.filterSearch}>
-              <div class={`${tablePrefix()}-filter-search`}>
-                <Input
-                  size="small"
-                  prefix={<SearchIcon size={12} />}
-                  placeholder={locale().filterSearchPlaceholder}
-                  value={search()}
-                  onInput={(e) => setSearch(e.currentTarget.value)}
-                />
-              </div>
-            </Show>
-
-            <Show
-              when={props.column.filterMode !== "tree"}
-              fallback={
-                <div class={`${tablePrefix()}-filter-list`}>
-                  <Tree
-                    checkable
-                    treeData={filtersToTree(visibleItems())}
-                    checkedKeys={draft().map(String)}
-                    onCheck={(keys) => {
-                      const arr = Array.isArray(keys) ? keys : keys.checked;
-                      setDraft(arr);
-                    }}
+        <NoFormStyle override status>
+          <Show
+            when={!props.column.filterDropdown}
+            fallback={props.column.filterDropdown!({
+              selectedKeys: draft(),
+              setSelectedKeys: setDraft,
+              confirm: () => confirm(),
+              clearFilters: reset,
+              close: () => setOpen(false),
+            })}
+          >
+            <div class={`${tablePrefix()}-filter-dropdown`} onClick={(e) => e.stopPropagation()}>
+              <Show when={props.column.filterSearch}>
+                <div class={`${tablePrefix()}-filter-search`}>
+                  <Input
+                    size="small"
+                    prefix={<SearchIcon size={12} />}
+                    placeholder={locale().filterSearchPlaceholder}
+                    value={search()}
+                    onInput={(e) => setSearch(e.currentTarget.value)}
                   />
                 </div>
-              }
-            >
-              <div class={`${tablePrefix()}-filter-list`}>
-                <For each={visibleItems()}>
-                  {(item) => {
-                    const checked = () => draft().includes(item.value);
-                    const toggleItem = () => {
-                      if (multiple()) {
-                        setDraft((prev) =>
-                          prev.includes(item.value)
-                            ? prev.filter((v) => v !== item.value)
-                            : [...prev, item.value]
-                        );
-                      } else {
-                        setDraft([item.value]);
-                      }
-                    };
-                    return (
-                      <div class={`${tablePrefix()}-filter-item`} onClick={toggleItem}>
-                        <span onClick={(e) => e.stopPropagation()}>
-                          <Show
-                            when={multiple()}
-                            fallback={<Radio checked={checked()} onChange={toggleItem} />}
-                          >
-                            <Checkbox checked={checked()} onChange={toggleItem} />
-                          </Show>
-                        </span>
-                        <span>{item.text}</span>
-                      </div>
-                    );
-                  }}
-                </For>
-              </div>
-            </Show>
+              </Show>
 
-            <div class={`${tablePrefix()}-filter-btns`}>
-              <Button type="link" size="small" disabled={draft().length === 0} onClick={reset}>
-                {locale().filterReset}
-              </Button>
-              <Button type="primary" size="small" onClick={() => confirm()}>
-                {locale().filterConfirm}
-              </Button>
+              <Show
+                when={props.column.filterMode !== "tree"}
+                fallback={
+                  <div class={`${tablePrefix()}-filter-list`}>
+                    <Tree
+                      checkable
+                      treeData={filtersToTree(visibleItems())}
+                      checkedKeys={draft().map(String)}
+                      onCheck={(keys) => {
+                        const arr = Array.isArray(keys) ? keys : keys.checked;
+                        setDraft(arr);
+                      }}
+                    />
+                  </div>
+                }
+              >
+                <div class={`${tablePrefix()}-filter-list`}>
+                  <For each={visibleItems()} keyed={(item) => String(item.value)}>
+                    {(item) => {
+                      const checked = () => draft().includes(item().value);
+                      const toggleItem = () => {
+                        const val = item().value;
+                        if (multiple()) {
+                          setDraft((prev) =>
+                            prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+                          );
+                        } else {
+                          setDraft([val]);
+                        }
+                      };
+                      return (
+                        <div class={`${tablePrefix()}-filter-item`} onClick={toggleItem}>
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Show
+                              when={multiple()}
+                              fallback={<Radio checked={checked()} onChange={toggleItem} />}
+                            >
+                              <Checkbox checked={checked()} onChange={toggleItem} />
+                            </Show>
+                          </span>
+                          <span>{item().text}</span>
+                        </div>
+                      );
+                    }}
+                  </For>
+                </div>
+              </Show>
+
+              <div class={`${tablePrefix()}-filter-btns`}>
+                <Button type="link" size="small" disabled={draft().length === 0} onClick={reset}>
+                  {locale().filterReset}
+                </Button>
+                <Button type="primary" size="small" onClick={() => confirm()}>
+                  {locale().filterConfirm}
+                </Button>
+              </div>
             </div>
-          </div>
-        </Show>
+          </Show>
+        </NoFormStyle>
       )}
     >
       <button

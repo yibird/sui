@@ -729,8 +729,8 @@ export function SemanticMasonryDemo() {
     {
       name: "fresh",
       description: {
-        zh: "类型定义保留字段（当前源码默认响应式自动重排，未单独读取此标志）",
-        en: "Declared flag (layout already recalculates reactively on updates)",
+        zh: "是否在数据更新时跳过列位置与内容缓存，强制重新计算列排布并刷新项内容（默认关闭以保持已有卡片稳定无闪烁）",
+        en: "Bypass column and item content caching so updates re-pack columns and re-render items freshly (defaults to false for flicker-free stability)",
       },
       type: "boolean",
       default: "false",
@@ -752,20 +752,24 @@ export function SemanticMasonryDemo() {
       type: "(sortInfo: Array<{ key: string | number; column: number }>) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "根节点类名", en: "Root element class name" },
       type: "string",
-      default: '"s-masonry"',
     },
     {
-      name: "class / style",
-      description: { zh: "根节点类名或内联样式", en: "Root element class or inline style" },
-      type: "string / JSX.CSSProperties",
+      name: "style",
+      description: { zh: "根节点内联样式", en: "Root element inline style" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<MasonrySlots> / SemanticStyles<MasonrySlots>",
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<MasonrySlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<MasonrySlots>",
     },
   ],
   extraTables: [

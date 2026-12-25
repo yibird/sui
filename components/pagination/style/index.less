@@ -38,6 +38,7 @@
 .@{prefix}-pagination-jump-prev,
 .@{prefix}-pagination-jump-next {
   .s-focus-ring();
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -48,7 +49,9 @@
   border-radius: var(--s-radius);
   background: transparent;
   color: var(--s-color-text);
+  font-family: inherit;
   font-size: var(--s-font-size);
+  line-height: 1;
   cursor: pointer;
   user-select: none;
   transition: all var(--s-transition);
@@ -84,7 +87,7 @@
   }
 
   .@{prefix}-pagination-options-size-changer {
-    min-width: 96px;
+    min-width: 84px;
   }
 
   .@{prefix}-pagination-options-quick-jumper input {
@@ -115,14 +118,18 @@
 
 .@{prefix}-pagination-options {
   display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
-  margin-inline-start: 4px;
+  margin-inline-start: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .@{prefix}-pagination-options-size-changer {
-  min-width: 108px;
+  min-width: 96px;
   width: auto;
+  flex-shrink: 0;
 }
 
 // Keep Pagination's Select popup anchored on scroll even if .@{prefix}-select-dropdown sets position: relative
@@ -133,11 +140,14 @@
 
 .@{prefix}-pagination-options-quick-jumper {
   display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 
   input {
+    box-sizing: border-box;
     width: 50px;
     height: var(--s-control-height);
     padding: 0 8px;
@@ -145,6 +155,8 @@
     border-radius: var(--s-radius);
     background: var(--s-color-bg-container);
     color: var(--s-color-text);
+    font-family: inherit;
+    font-size: var(--s-font-size);
     text-align: center;
     outline: none;
 
@@ -166,11 +178,14 @@
   gap: 6px;
 
   input {
+    box-sizing: border-box;
     width: 44px;
-    height: 24px;
+    height: var(--s-control-height-sm);
     padding: 0 4px;
     border: 1px solid var(--s-color-border);
     border-radius: var(--s-radius-sm);
+    font-family: inherit;
+    font-size: var(--s-font-size);
     text-align: center;
     background: var(--s-color-bg-container);
     color: var(--s-color-text);

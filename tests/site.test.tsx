@@ -5,11 +5,15 @@ import { ConfigProvider } from "@sui";
 import { App } from "../site/App";
 import { HighlightedCode } from "../site/components/CodeBlock";
 import { ALL_COMPONENT_DOCS } from "../site/demos";
+import { DOC_SECTIONS } from "../site/components/SiteSidebar";
+import { buildSnippet, createDocsSearchEngine } from "../site/search";
 import { ComponentPage } from "../site/pages/ComponentPage";
 import {
   lang,
   navigate,
+  parseHash,
   route,
+  searchOpen,
   setLang,
   setSearchOpen,
   themeMode,
@@ -58,6 +62,21 @@ describe("SiteHeader controls", () => {
 
     setSearchOpen(true);
     flush();
+    const dialog = container.querySelector(
+      "dialog.site-search-dialog.s-modal-dialog"
+    ) as HTMLDialogElement;
+    expect(dialog).toBeTruthy();
+    expect(dialog.getAttribute("aria-label")).toBeTruthy();
+    const mask = dialog.querySelector(".s-modal-mask.s-modal-mask-blur") as HTMLElement;
+    expect(mask).toBeTruthy();
+
+    mask.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    mask.click();
+    flush();
+    expect(searchOpen()).toBe(false);
+
+    setSearchOpen(true);
+    flush();
     const input = container.querySelector(".site-search-dialog input") as HTMLInputElement;
     expect(input).toBeTruthy();
     input.value = "Splitter";
@@ -67,8 +86,74 @@ describe("SiteHeader controls", () => {
     flush();
     expect(route()).toEqual({ kind: "component", name: "splitter" });
 
+    // IME composition Enter must not prematurely navigate or close search
+    setSearchOpen(true);
+    flush();
+    const input2 = container.querySelector(".site-search-dialog input") as HTMLInputElement;
+    input2.value = "毛玻璃";
+    input2.dispatchEvent(new Event("input", { bubbles: true }));
+    flush();
+    expect(
+      container.querySelectorAll(".site-search-dialog .site-search-mark").length
+    ).toBeGreaterThan(0);
+    const composingEnter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      isComposing: true,
+    });
+    input2.dispatchEvent(composingEnter);
+    flush();
+    expect(searchOpen()).toBe(true);
+
     dispose();
     container.remove();
+  });
+
+  it("indexes and searches full documentation content (guides, demos, APIs, tokens, FAQ, CJK & typos)", () => {
+    const engine = createDocsSearchEngine(ALL_COMPONENT_DOCS);
+
+    // Guide prose & code content
+    const semanticHits = engine.search("resolveSemantic");
+    expect(semanticHits[0]?.doc.route).toEqual({ kind: "docs", section: "semantic" });
+
+    const installHits = engine.search("pnpm add");
+    expect(
+      installHits.some((h) => h.doc.route.kind === "docs" && h.doc.route.section === "installation")
+    ).toBe(true);
+
+    // Chinese substring / full-text content search
+    const blurHits = engine.search("毛玻璃");
+    expect(blurHits.length).toBeGreaterThan(0);
+    expect(
+      blurHits.some((h) => h.doc.route.kind === "component" && h.doc.route.name === "modal")
+    ).toBe(true);
+
+    const partialCjkHits = engine.search("玻璃");
+    expect(partialCjkHits.length).toBeGreaterThan(0);
+
+    // API prop & CSS token search with section anchor
+    const apiHits = engine.search("maskClosable");
+    expect(
+      apiHits.some(
+        (h) =>
+          h.doc.route.kind === "component" &&
+          h.doc.route.name === "modal" &&
+          Boolean(h.doc.anchorId)
+      )
+    ).toBe(true);
+
+    const tokenHits = engine.search("mask-blur");
+    expect(tokenHits.length).toBeGreaterThan(0);
+
+    // English typo tolerance (1-edit typo with fuzzy: 0.2)
+    const fuzzyHits = engine.search("modak");
+    expect(
+      fuzzyHits.some((h) => h.doc.route.kind === "component" && h.doc.route.name === "modal")
+    ).toBe(true);
+
+    // Snippet highlighting produces matched segments
+    const snippetParts = buildSnippet(blurHits[0].doc, "zh", "毛玻璃", blurHits[0].terms);
+    expect(snippetParts.some((p) => p.hit)).toBe(true);
   });
 
   it("highlights TSX and bash code blocks without altering text content", () => {
@@ -129,6 +214,10 @@ describe("SiteHeader controls", () => {
 
 describe("Component documentation integrity", () => {
   it("exposes 70 unique components across 7 categories with complete metadata and non-stub code snippets", () => {
+    expect(DOC_SECTIONS.some((s) => s.id === "introduction")).toBe(false);
+    expect(parseHash("#/docs")).toEqual({ kind: "docs", section: "installation" });
+    expect(parseHash("#/docs/introduction")).toEqual({ kind: "docs", section: "installation" });
+
     expect(ALL_COMPONENT_DOCS.length).toBe(70);
     const categories = new Set(ALL_COMPONENT_DOCS.map((d) => d.category));
     expect(categories.size).toBe(7);
@@ -144,6 +233,25 @@ describe("Component documentation integrity", () => {
       expect(doc.props.length, `${doc.slug} missing props`).toBeGreaterThan(0);
       expect(doc.semanticSlots.length, `${doc.slug} missing semanticSlots`).toBeGreaterThan(0);
       expect(doc.demos.length, `${doc.slug} missing demos`).toBeGreaterThan(0);
+
+      for (const prop of doc.props) {
+        expect(prop.name.includes(" / "), `${doc.slug} merged prop: ${prop.name}`).toBe(false);
+        if (doc.slug !== "config-provider") {
+          expect(prop.name, `${doc.slug} should not document component-level prefixCls`).not.toBe(
+            "prefixCls"
+          );
+        }
+      }
+      for (const tbl of doc.extraTables ?? []) {
+        for (const prop of tbl.props) {
+          expect(prop.name.includes(" / "), `${doc.slug} merged extra prop: ${prop.name}`).toBe(
+            false
+          );
+        }
+      }
+      for (const tok of doc.designTokens ?? []) {
+        expect(tok.name.includes(" / "), `${doc.slug} merged token: ${tok.name}`).toBe(false);
+      }
 
       const demoIds = new Set<string>();
       for (const demo of doc.demos) {

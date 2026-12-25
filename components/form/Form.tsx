@@ -25,7 +25,6 @@ export type FormSlots = "root" | "label" | "content";
 
 export interface FormProps<Values = Record<string, unknown>>
   extends ParentProps, SemanticProps<FormSlots> {
-  prefixCls?: string;
   form?: FormInstance<Values>;
   name?: string;
   initialValues?: Partial<Values>;
@@ -56,7 +55,7 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
   const cfgPart = useComponentConfig("form");
   const providerCtx = useContext(FormProviderContext);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("form", props.prefixCls);
+  const prefix = () => config().getPrefixCls("form");
 
   const [formInstance] = useForm<Values>(untrack(() => props.form));
   let initialized = false;

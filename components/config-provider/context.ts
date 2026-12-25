@@ -1,10 +1,5 @@
 import { createContext, type Accessor } from "solid-js";
-import {
-  DEFAULT_PREFIX,
-  ensureComponentPrefixStyles,
-  type ComponentStyleConfig,
-  type ThemeConfig,
-} from "_utils/index";
+import { DEFAULT_PREFIX, type ComponentStyleConfig, type ThemeConfig } from "_utils/index";
 import type { Locale } from "../locale/types";
 import zhCN from "../locale/zh_CN";
 
@@ -184,12 +179,7 @@ export const defaultPrefixCls = DEFAULT_PREFIX;
 
 export function createGetPrefixCls(prefixCls: string) {
   return (suffixCls?: string, customizePrefixCls?: string) => {
-    if (customizePrefixCls) {
-      if (suffixCls) {
-        ensureComponentPrefixStyles(suffixCls, customizePrefixCls, DEFAULT_PREFIX);
-      }
-      return customizePrefixCls;
-    }
+    if (customizePrefixCls) return customizePrefixCls;
     return suffixCls ? `${prefixCls}-${suffixCls}` : prefixCls;
   };
 }

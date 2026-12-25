@@ -380,12 +380,6 @@ export default function CharacterRateDemo() {
       default: "-",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-rate"',
-    },
-    {
       name: "size",
       description: { zh: "评分图标尺寸", en: "Star size preset" },
       type: '"small" | "middle" | "large"',

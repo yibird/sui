@@ -37,21 +37,169 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+interface CloseState {
+  token: number;
+  cancel: () => void;
+}
+
+const closeStateMap = new WeakMap<HTMLElement, CloseState>();
+let closeTokenSeq = 0;
+
+function parseCssDurationListToMs(value: string | undefined | null): number {
+  if (!value) return 0;
+  let maxMs = 0;
+  for (const part of value.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const num = Number.parseFloat(trimmed);
+    if (!Number.isFinite(num) || num <= 0) continue;
+    const ms = trimmed.endsWith("ms") ? num : num * 1000;
+    if (ms > maxMs) maxMs = ms;
+  }
+  return maxMs;
+}
+
+function getMaxElementDurationMs(element: HTMLElement): number {
+  if (typeof getComputedStyle !== "function") return 0;
+  const style = getComputedStyle(element);
+  const td = parseCssDurationListToMs(style.transitionDuration);
+  const ad = parseCssDurationListToMs(style.animationDuration);
+  const maxDur = Math.max(td, ad);
+  if (maxDur <= 0) return 0;
+  const delay = Math.max(
+    parseCssDurationListToMs(style.transitionDelay),
+    parseCssDurationListToMs(style.animationDelay)
+  );
+  return maxDur + delay;
+}
+
+export function cancelTopLayerClose(element: HTMLElement): void {
+  const prev = closeStateMap.get(element);
+  if (prev) {
+    prev.cancel();
+    closeStateMap.delete(element);
+  }
+}
+
+async function waitForTopLayerExit(
+  element: HTMLElement,
+  token: number,
+  capMs: number
+): Promise<void> {
+  const isCurrent = () =>
+    closeStateMap.get(element)?.token === token && element.hasAttribute("data-closing");
+
+  if (prefersReducedMotion() || Boolean(element.closest('[data-motion="off"]'))) {
+    return;
+  }
+
+  // Force style recalc so newly applied [data-closing] transitions instantiate immediately
+  void element.offsetHeight;
+
+  let animations =
+    typeof element.getAnimations === "function" ? element.getAnimations({ subtree: true }) : [];
+
+  if (animations.length === 0) {
+    const cssMs = getMaxElementDurationMs(element);
+    if (cssMs <= 0) return;
+
+    // Wait 1 rAF (with bounded fallback timer) so Chromium registers newly started transitions
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      let raf = 0;
+      const timer = window.setTimeout(finish, 32);
+      function finish() {
+        if (settled) return;
+        settled = true;
+        window.cancelAnimationFrame(raf);
+        window.clearTimeout(timer);
+        resolve();
+      }
+      raf = window.requestAnimationFrame(finish);
+      const state = closeStateMap.get(element);
+      if (state && state.token === token) {
+        const prevCancel = state.cancel;
+        state.cancel = () => {
+          prevCancel();
+          finish();
+        };
+      }
+    });
+
+    if (!isCurrent()) return;
+    animations =
+      typeof element.getAnimations === "function" ? element.getAnimations({ subtree: true }) : [];
+
+    if (animations.length === 0) {
+      const waitMs = Math.min(capMs, Math.ceil(cssMs + 30));
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve();
+        };
+        const timer = window.setTimeout(finish, waitMs);
+        const state = closeStateMap.get(element);
+        if (state && state.token === token) {
+          const prevCancel = state.cancel;
+          state.cancel = () => {
+            prevCancel();
+            finish();
+          };
+        }
+      });
+      return;
+    }
+  }
+
+  const finite = animations.filter((a) => {
+    const timing = a.effect?.getComputedTiming?.();
+    return timing ? Number.isFinite(timing.endTime ?? 0) : true;
+  });
+  if (finite.length === 0) return;
+
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, capMs);
+    const state = closeStateMap.get(element);
+    if (state && state.token === token) {
+      const prevCancel = state.cancel;
+      state.cancel = () => {
+        prevCancel();
+        finish();
+      };
+    }
+    void Promise.allSettled(finite.map((a) => a.finished)).then(finish);
+  });
+}
+
 export async function closeTopLayer(element: HTMLDialogElement): Promise<void> {
   if (!element.open) return;
+  cancelTopLayerClose(element);
+  const token = ++closeTokenSeq;
+  closeStateMap.set(element, { token, cancel: () => {} });
   element.setAttribute("data-closing", "");
-  const animations =
-    typeof element.getAnimations === "function" ? element.getAnimations({ subtree: true }) : [];
-  if (animations.length > 0 && !prefersReducedMotion() && !element.closest('[data-motion="off"]')) {
-    await Promise.race([
-      Promise.allSettled(animations.map((a) => a.finished)),
-      new Promise((r) => setTimeout(r, 360)),
-    ]);
-  }
-  if (!element.hasAttribute("data-closing")) return;
-  element.removeAttribute("data-closing");
-  if (element.open) {
-    element.close();
+  try {
+    await waitForTopLayerExit(element, token, 420);
+    if (closeStateMap.get(element)?.token !== token || !element.hasAttribute("data-closing")) {
+      return;
+    }
+    element.removeAttribute("data-closing");
+    if (element.open) {
+      element.close();
+    }
+  } finally {
+    if (closeStateMap.get(element)?.token === token) {
+      closeStateMap.delete(element);
+    }
   }
 }
 
@@ -64,23 +212,27 @@ export async function closeTopLayerPopover(element: HTMLElement): Promise<void> 
     }
   })();
   if (!isPopoverOpen) return;
+  cancelTopLayerClose(element);
+  const token = ++closeTokenSeq;
+  closeStateMap.set(element, { token, cancel: () => {} });
   element.setAttribute("data-closing", "");
-  const animations =
-    typeof element.getAnimations === "function" ? element.getAnimations({ subtree: true }) : [];
-  if (animations.length > 0 && !prefersReducedMotion() && !element.closest('[data-motion="off"]')) {
-    await Promise.race([
-      Promise.allSettled(animations.map((a) => a.finished)),
-      new Promise((r) => setTimeout(r, 240)),
-    ]);
-  }
-  if (!element.hasAttribute("data-closing")) return;
-  element.removeAttribute("data-closing");
   try {
-    if (typeof element.hidePopover === "function" && element.matches(":popover-open")) {
-      element.hidePopover();
+    await waitForTopLayerExit(element, token, 280);
+    if (closeStateMap.get(element)?.token !== token || !element.hasAttribute("data-closing")) {
+      return;
     }
-  } catch {
-    // ignore
+    element.removeAttribute("data-closing");
+    try {
+      if (typeof element.hidePopover === "function" && element.matches(":popover-open")) {
+        element.hidePopover();
+      }
+    } catch {
+      // ignore
+    }
+  } finally {
+    if (closeStateMap.get(element)?.token === token) {
+      closeStateMap.delete(element);
+    }
   }
 }
 

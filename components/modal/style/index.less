@@ -15,8 +15,8 @@
   overflow: hidden;
   pointer-events: none;
   transition-property: display, overlay;
-  transition-duration: 0.24s;
-  transition-timing-function: var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.78, 0.14, 0.15, 0.86);
   transition-behavior: allow-discrete;
 
   &[open] {
@@ -29,7 +29,12 @@
     pointer-events: none;
   }
 
-  &[open]:where(:not([data-closing])) {
+  &[data-entering] .@{prefix}-modal-mask,
+  &[data-entering] .@{prefix}-modal-container {
+    transition: none !important;
+  }
+
+  &[open]:where(:not([data-entering]):not([data-closing])) {
     .@{prefix}-modal-mask {
       opacity: 1;
 
@@ -38,21 +43,22 @@
       }
     }
 
-    .@{prefix}-modal-mask-blur {
-      backdrop-filter: blur(var(--s-mask-blur, 4px));
-
-      @starting-style {
-        backdrop-filter: blur(0px);
-      }
-    }
-
     .@{prefix}-modal-container {
       opacity: 1;
-      transform: scale(1);
+      transition:
+        opacity 0.2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1)),
+        transform 0.2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
 
       @starting-style {
         opacity: 0;
-        transform: scale(0.92);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: scale(1);
+
+        @starting-style {
+          transform: scale(0.2);
+        }
       }
     }
   }
@@ -70,7 +76,12 @@
     overflow: hidden;
   }
 
-  &.@{prefix}-modal-open {
+  &[data-entering] .@{prefix}-modal-mask,
+  &[data-entering] .@{prefix}-modal-container {
+    transition: none !important;
+  }
+
+  &.@{prefix}-modal-open:not([data-entering]) {
     pointer-events: auto;
 
     .@{prefix}-modal-mask {
@@ -82,21 +93,22 @@
       }
     }
 
-    .@{prefix}-modal-mask-blur {
-      backdrop-filter: blur(var(--s-mask-blur, 4px));
-
-      @starting-style {
-        backdrop-filter: blur(0px);
-      }
-    }
-
     .@{prefix}-modal-container {
       opacity: 1;
-      transform: scale(1);
+      transition:
+        opacity 0.2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1)),
+        transform 0.2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
 
       @starting-style {
         opacity: 0;
-        transform: scale(0.92);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: scale(1);
+
+        @starting-style {
+          transform: scale(0.2);
+        }
       }
     }
   }
@@ -121,9 +133,7 @@
   background: var(--s-color-bg-mask);
   opacity: 0;
   pointer-events: auto;
-  transition:
-    opacity 0.24s var(--s-motion-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1)),
-    backdrop-filter 0.24s var(--s-motion-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
+  transition: opacity 0.2s var(--s-motion-ease-out, cubic-bezier(0.215, 0.61, 0.355, 1));
 
   .@{prefix}-modal-inline & {
     position: absolute;
@@ -131,7 +141,8 @@
 }
 
 .@{prefix}-modal-mask-blur {
-  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(var(--s-mask-blur, 4px));
+  backdrop-filter: blur(var(--s-mask-blur, 4px));
 }
 
 .@{prefix}-modal-wrapper {
@@ -169,12 +180,15 @@
   box-shadow: var(--s-shadow-secondary);
   pointer-events: auto;
   opacity: 0;
-  transform: scale(0.92);
   transform-origin: center center;
   transition:
-    opacity 0.24s var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1)),
-    transform 0.24s var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+    opacity 0.2s cubic-bezier(0.78, 0.14, 0.15, 0.86),
+    transform 0.2s cubic-bezier(0.78, 0.14, 0.15, 0.86);
   word-wrap: break-word;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.2);
+  }
 
   .@{prefix}-modal-rtl & {
     direction: rtl;

@@ -33,7 +33,6 @@ export {
   generateAntdPalette,
   triggerWave,
   ensureRuntimePrefixStyles,
-  ensureComponentPrefixStyles,
   clearRuntimePrefixStyles,
   DEFAULT_PREFIX,
   SuiColor,

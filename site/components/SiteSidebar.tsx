@@ -14,7 +14,6 @@ export const CATEGORY_LABELS: Record<ComponentCategory, { zh: string; en: string
 };
 
 export const DOC_SECTIONS = [
-  { id: "introduction", label: { zh: "介绍", en: "Introduction" } },
   { id: "installation", label: { zh: "安装与按需加载", en: "Installation" } },
   { id: "config-provider", label: { zh: "全局配置与主题", en: "ConfigProvider" } },
   { id: "semantic", label: { zh: "语义化样式", en: "Semantic Styling" } },

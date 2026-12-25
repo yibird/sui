@@ -14,6 +14,7 @@ import {
   Image,
   Input,
   message,
+  notification,
   Rate,
   Select,
   Switch,
@@ -239,8 +240,10 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
         />
       </div>
     ));
-    const maskPath = document.body.querySelector(".s-tour-mask path");
-    expect(maskPath?.getAttribute("fill-rule")).toBe("evenodd");
+    const maskCutout = document.body.querySelector(".s-tour-mask mask .s-tour-mask-cutout");
+    expect(maskCutout).not.toBeNull();
+    expect(maskCutout?.getAttribute("fill")).toBe("black");
+    expect(document.body.querySelector(".s-tour-mask-hit")).not.toBeNull();
     const finishBtn = document.body.querySelector<HTMLButtonElement>(
       ".s-tour-buttons button:last-child"
     );
@@ -331,6 +334,8 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
     expect(dlg.hasAttribute("data-entering")).toBe(false);
 
     setOpen(false);
+    flush();
+    await Promise.resolve();
     flush();
     // In happy-dom animations resolve immediately (no active Web Animations), so verify close completed
     expect(dlg.open).toBe(false);
@@ -433,5 +438,145 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
     expect(fs.existsSync(path.join(root, "components/_hooks/useFormItem.ts"))).toBe(false);
     expect(fs.existsSync(path.join(root, "components/form/useFormItem.ts"))).toBe(true);
     expect(fs.existsSync(path.join(root, "components/icon"))).toBe(false);
+  });
+
+  it("Drawer avoids body overflow mutation (zero page shift), defaults mask blur off, layers nested dialogs natively, and guards drag-clicks", () => {
+    const onClose = vi.fn();
+    document.body.style.overflow = "";
+    const app = mount(() => (
+      <Drawer open title="Level 1" onClose={onClose}>
+        <p class="drawer-inner">Outer</p>
+        <Drawer open title="Level 2">
+          Inner
+        </Drawer>
+      </Drawer>
+    ));
+
+    // Must not mutate document.body.style.overflow (prevents horizontal scrollbar shift)
+    expect(document.body.style.overflow).toBe("");
+
+    const dialogs = app.container.querySelectorAll<HTMLDialogElement>("dialog.s-drawer-dialog");
+    expect(dialogs.length).toBe(2);
+    expect(dialogs[0].classList.contains("s-drawer-mask-blur")).toBe(false);
+    expect(dialogs[1].classList.contains("s-drawer-nested")).toBe(true);
+
+    // Drag starting inside panel and ending on backdrop must NOT close
+    const inner = dialogs[0].querySelector<HTMLElement>(".drawer-inner")!;
+    inner.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    dialogs[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    flush();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Direct click on backdrop closes normally
+    dialogs[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    dialogs[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    flush();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    app.dispose();
+  });
+
+  it("Select toggles on click when non-searchable, stays open when searchable, syncs active option on hover, and resets active to selected on reopen", () => {
+    const app = mount(() => (
+      <div>
+        <Select
+          class="plain-sel"
+          defaultValue="b"
+          options={[
+            { value: "a", label: "Alpha" },
+            { value: "b", label: "Beta" },
+            { value: "c", label: "Gamma" },
+          ]}
+        />
+        <Select
+          class="search-sel"
+          showSearch
+          options={[
+            { value: "x", label: "Xray" },
+            { value: "y", label: "Yankee" },
+          ]}
+        />
+      </div>
+    ));
+
+    const plainCombo = app.container.querySelector<HTMLElement>(".plain-sel")!;
+    plainCombo.click();
+    flush();
+    expect(plainCombo.getAttribute("aria-expanded")).toBe("true");
+    expect(plainCombo.querySelector(".s-select-arrow-open")).toBeNull();
+
+    // Active option starts on selected option "b" (index 1)
+    let opts = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'));
+    expect(opts[1].classList.contains("s-select-item-option-active")).toBe(true);
+
+    // Hovering option "c" moves active highlight cleanly (only one active row)
+    opts[2].dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    flush();
+    expect(opts[1].classList.contains("s-select-item-option-active")).toBe(false);
+    expect(opts[2].classList.contains("s-select-item-option-active")).toBe(true);
+
+    // Clicking non-searchable Select again toggles it closed
+    plainCombo.click();
+    flush();
+    expect(plainCombo.getAttribute("aria-expanded")).toBe("false");
+
+    // Reopening resets active highlight back to selected option "b"
+    plainCombo.click();
+    flush();
+    opts = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]'));
+    expect(opts[1].classList.contains("s-select-item-option-active")).toBe(true);
+    plainCombo.click();
+    flush();
+
+    // Searchable Select stays open when clicked again
+    const searchCombo = app.container.querySelector<HTMLElement>(".search-sel")!;
+    searchCombo.click();
+    flush();
+    expect(searchCombo.getAttribute("aria-expanded")).toBe("true");
+    searchCombo.click();
+    flush();
+    expect(searchCombo.getAttribute("aria-expanded")).toBe("true");
+
+    app.dispose();
+  });
+
+  it("Notification uses closing wrapper collapse, progress track, and pauses stack timers on hover", async () => {
+    vi.useFakeTimers();
+    notification.destroy();
+    await vi.advanceTimersByTimeAsync(250);
+    flush();
+
+    notification.success({
+      key: "n-hover",
+      title: "Aligned",
+      description: "Matches Antdv Next",
+      showProgress: true,
+      duration: 2,
+      placement: "topRight",
+    });
+    flush();
+
+    const list = document.querySelector<HTMLElement>(".s-notification-list-topRight")!;
+    expect(list.querySelector(".s-notification-progress-track")).not.toBeNull();
+    expect(list.querySelector(".s-notification-progress")).not.toBeNull();
+
+    // Hovering placement list pauses timers
+    list.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    flush();
+    await vi.advanceTimersByTimeAsync(5000);
+    flush();
+    expect(list.querySelector(".s-notification-notice")).not.toBeNull();
+
+    // Closing sets data-closing="true" on wrapper for smooth height collapse
+    notification.destroy("n-hover");
+    flush();
+    expect(
+      list.querySelector('.s-notification-notice-wrapper[data-closing="true"]')
+    ).not.toBeNull();
+
+    await vi.advanceTimersByTimeAsync(250);
+    flush();
+    expect(document.querySelector(".s-notification-notice")).toBeNull();
+    vi.useRealTimers();
   });
 });

@@ -62,7 +62,7 @@ export function HomePage() {
           <Button
             type="primary"
             size="large"
-            onClick={() => navigate({ kind: "docs", section: "introduction" })}
+            onClick={() => navigate({ kind: "docs", section: "installation" })}
           >
             {t("开始使用", "Get Started")}
           </Button>

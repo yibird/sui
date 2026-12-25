@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   addMonths,
@@ -44,7 +44,6 @@ export interface DatePickerPreset<T = Date> {
 }
 
 export interface DatePickerProps extends SemanticProps<DatePickerSlots> {
-  prefixCls?: string;
   id?: string;
   value?: DateInput;
   defaultValue?: DateInput;
@@ -234,7 +233,12 @@ function DatePanelInternal(props: CalendarPanelInternalProps) {
               <For each={weeks()}>
                 {(row) => {
                   const isWeekSelected = () =>
-                    props.picker === "week" && isSameWeek(row[0].date, props.selectedDate);
+                    props.picker === "week" &&
+                    (isSameWeek(row[0].date, props.selectedDate) ||
+                      isSameWeek(row[0].date, props.rangeStart) ||
+                      isSameWeek(row[0].date, props.rangeEnd));
+                  const firstEnabledDay = () =>
+                    row.find((c) => !props.disabledDate?.(c.date))?.date;
                   return (
                     <tr
                       class={{
@@ -243,7 +247,23 @@ function DatePanelInternal(props: CalendarPanelInternalProps) {
                       }}
                     >
                       <Show when={props.picker === "week"}>
-                        <td class={`${pickerPrefix()}-week-num`}>{getISOWeek(row[0].date)}</td>
+                        <td
+                          class={{
+                            [`${pickerPrefix()}-cell`]: true,
+                            [`${pickerPrefix()}-cell-week`]: true,
+                            [`${pickerPrefix()}-week-num`]: true,
+                            [`${pickerPrefix()}-cell-disabled`]: !firstEnabledDay(),
+                          }}
+                          onMouseEnter={() => props.onHoverDate?.(row[0].date)}
+                          onClick={() => {
+                            const target = firstEnabledDay();
+                            if (target) props.onSelect(target);
+                          }}
+                        >
+                          <div class={`${pickerPrefix()}-cell-inner`}>
+                            {getISOWeek(row[0].date)}
+                          </div>
+                        </td>
                       </Show>
                       <For each={row}>
                         {(cell) => {
@@ -372,13 +392,7 @@ function DatePanelInternal(props: CalendarPanelInternalProps) {
                       if (props.picker === "year") props.onSelect(d());
                       else {
                         props.onViewDateChange(d());
-                        setPanelMode(
-                          props.picker === "month"
-                            ? "month"
-                            : props.picker === "quarter"
-                              ? "quarter"
-                              : "date"
-                        );
+                        setPanelMode(props.picker);
                       }
                     }}
                   >
@@ -406,7 +420,7 @@ function DatePickerBase(props: DatePickerProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("picker", props.prefixCls);
+  const prefix = () => config().getPrefixCls("picker");
   const size = () => normalizeSize(formItem.size());
 
   const picker = (): PickerMode => props.picker ?? "date";
@@ -433,12 +447,17 @@ function DatePickerBase(props: DatePickerProps) {
 
   const panelValue = () => (props.needConfirm ? draft() : value());
 
+  const localeCode = () => config().locale.locale;
+  const formatVal = (d: Date) => formatDate(d, fmt(), localeCode());
+  const shouldShowToday = () =>
+    props.showToday !== undefined ? props.showToday : picker() === "date";
+
   const emitDate = (next: Date | null) => {
     setValue(next);
     setDraft(next);
     setInputText(null);
     formItem.emitChange(next);
-    props.onChange?.(next, next ? formatDate(next, fmt()) : "");
+    props.onChange?.(next, next ? formatVal(next) : "");
   };
 
   const todayDisabled = () => Boolean(props.disabledDate?.(new Date()));
@@ -473,6 +492,7 @@ function DatePickerBase(props: DatePickerProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       block
       disabled={formItem.disabled() || props.readOnly}
       overlayClass={semantic.cls("popup", `${prefix()}-dropdown`)}
@@ -552,9 +572,9 @@ function DatePickerBase(props: DatePickerProps) {
             <div class={`${prefix()}-footer-extra`}>{props.renderExtraFooter!(picker())}</div>
           </Show>
 
-          <Show when={props.showToday !== false || props.showTime || props.needConfirm}>
+          <Show when={shouldShowToday() || props.showTime || props.needConfirm}>
             <div class={`${prefix()}-footer`}>
-              <Show when={props.showToday !== false} fallback={<span />}>
+              <Show when={shouldShowToday()} fallback={<span />}>
                 <button
                   type="button"
                   disabled={todayDisabled()}
@@ -607,7 +627,7 @@ function DatePickerBase(props: DatePickerProps) {
             type="text"
             readonly={props.readOnly}
             disabled={formItem.disabled()}
-            value={inputText() ?? (value() ? formatDate(value(), fmt()) : "")}
+            value={inputText() ?? (value() ? formatVal(value()!) : "")}
             placeholder={placeholderText()}
             aria-invalid={formItem.ariaInvalid()}
             aria-describedby={formItem.ariaDescribedBy()}
@@ -624,7 +644,7 @@ function DatePickerBase(props: DatePickerProps) {
                   setDraft(parsed);
                   setViewDate(parsed);
                   formItem.emitChange(parsed);
-                  props.onChange?.(parsed, formatDate(parsed, fmt()));
+                  props.onChange?.(parsed, formatVal(parsed));
                 }
               }
             }}
@@ -685,7 +705,7 @@ function RangePicker(props: RangePickerProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("picker", props.prefixCls);
+  const prefix = () => config().getPrefixCls("picker");
   const size = () => normalizeSize(formItem.size());
   const picker = (): PickerMode => props.picker ?? "date";
   const fmt = () => props.format ?? getDefaultFormat(picker(), Boolean(props.showTime));
@@ -715,9 +735,40 @@ function RangePicker(props: RangePickerProps) {
     untrack(() => range())
   );
   const [pickingEnd, setPickingEnd] = createSignal(false);
+  const [activeInput, setActiveInput] = createSignal<0 | 1>(0);
   const [tempStart, setTempStart] = createSignal<Date | null>(null);
   const [hoverDate, setHoverDate] = createSignal<Date | null>(null);
   const [leftView, setLeftView] = createSignal(untrack(() => range()?.[0] ?? new Date()));
+  const [barStyle, setBarStyle] = createSignal<{ left: number; width: number }>({
+    left: 0,
+    width: 0,
+  });
+
+  let rootRef: HTMLDivElement | undefined;
+  let startWrapRef: HTMLDivElement | undefined;
+  let endWrapRef: HTMLDivElement | undefined;
+
+  const updateActiveBar = (active = untrack(activeInput)) => {
+    const target = active === 1 ? endWrapRef : startWrapRef;
+    if (!target || !rootRef) return;
+    setBarStyle({ left: target.offsetLeft, width: target.offsetWidth });
+  };
+
+  createEffect(
+    () => ({ isOpen: open(), active: activeInput(), sz: size() }),
+    ({ active }) => {
+      updateActiveBar(active);
+      const raf = requestAnimationFrame(() => updateActiveBar(active));
+      return () => cancelAnimationFrame(raf);
+    }
+  );
+
+  onSettled(() => {
+    if (typeof ResizeObserver === "undefined" || !rootRef) return;
+    const ro = new ResizeObserver(() => updateActiveBar());
+    ro.observe(rootRef);
+    return () => ro.disconnect();
+  });
 
   const stepRight = (d: Date, dir: 1 | -1) => {
     const p = picker();
@@ -728,6 +779,9 @@ function RangePicker(props: RangePickerProps) {
 
   const panelRange = () => (props.needConfirm ? draftRange() : range());
 
+  const localeCode = () => config().locale.locale;
+  const formatVal = (d: Date) => formatDate(d, fmt(), localeCode());
+
   const emitRange = (next: [Date | null, Date | null] | null) => {
     const normalized = next && (next[0] || next[1]) ? next : null;
     setRange(normalized);
@@ -735,8 +789,8 @@ function RangePicker(props: RangePickerProps) {
     formItem.emitChange(normalized);
     const strs: [string, string] = normalized
       ? [
-          normalized[0] ? formatDate(normalized[0], fmt()) : "",
-          normalized[1] ? formatDate(normalized[1], fmt()) : "",
+          normalized[0] ? formatVal(normalized[0]) : "",
+          normalized[1] ? formatVal(normalized[1]) : "",
         ]
       : ["", ""];
     props.onChange?.(normalized, strs);
@@ -769,6 +823,7 @@ function RangePicker(props: RangePickerProps) {
       }
       setTempStart(merged);
       setPickingEnd(true);
+      setActiveInput(1);
     } else {
       const start = tempStart() ?? d;
       const end = new Date(d.getTime());
@@ -803,6 +858,7 @@ function RangePicker(props: RangePickerProps) {
         setOpen(n);
         if (n) {
           setDraftRange(range());
+          setActiveInput(pickingEnd() ? 1 : 0);
           if (range()?.[0]) setLeftView(range()![0]!);
         } else {
           setPickingEnd(false);
@@ -814,6 +870,7 @@ function RangePicker(props: RangePickerProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       block
       disabled={formItem.disabled() || props.readOnly}
       overlayClass={semantic.cls("popup", `${prefix()}-dropdown`)}
@@ -900,9 +957,13 @@ function RangePicker(props: RangePickerProps) {
       )}
     >
       <div
+        ref={(el) => {
+          rootRef = el;
+        }}
         class={semantic.cls(
           "root",
           prefix(),
+          `${prefix()}-range`,
           `${prefix()}-${size()}`,
           `${prefix()}-variant-${formItem.variant()}`,
           canClear() && `${prefix()}-has-clear`,
@@ -912,25 +973,41 @@ function RangePicker(props: RangePickerProps) {
         )}
         style={semantic.sty("root")}
       >
-        <div class={semantic.cls("input", `${prefix()}-input`)} style={semantic.sty("input")}>
+        <div
+          ref={(el) => {
+            startWrapRef = el;
+          }}
+          class={semantic.cls("input", `${prefix()}-input`)}
+          style={semantic.sty("input")}
+          onClick={() => setActiveInput(0)}
+        >
           <input
             id={formItem.id()}
             type="text"
             readonly
             disabled={formItem.disabled()}
-            value={range()?.[0] ? formatDate(range()![0], fmt()) : ""}
+            value={range()?.[0] ? formatVal(range()![0]!) : ""}
             placeholder={props.placeholder?.[0] ?? locale().rangePlaceholder[0]}
             aria-invalid={formItem.ariaInvalid()}
+            onFocus={() => setActiveInput(0)}
           />
         </div>
         <span class={`${prefix()}-range-separator`}>→</span>
-        <div class={semantic.cls("input", `${prefix()}-input`)} style={semantic.sty("input")}>
+        <div
+          ref={(el) => {
+            endWrapRef = el;
+          }}
+          class={semantic.cls("input", `${prefix()}-input`)}
+          style={semantic.sty("input")}
+          onClick={() => setActiveInput(1)}
+        >
           <input
             type="text"
             readonly
             disabled={formItem.disabled()}
-            value={range()?.[1] ? formatDate(range()![1], fmt()) : ""}
+            value={range()?.[1] ? formatVal(range()![1]!) : ""}
             placeholder={props.placeholder?.[1] ?? locale().rangePlaceholder[1]}
+            onFocus={() => setActiveInput(1)}
           />
         </div>
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
@@ -959,6 +1036,13 @@ function RangePicker(props: RangePickerProps) {
             </Show>
           </span>
         </span>
+        <div
+          class={`${prefix()}-active-bar`}
+          style={{
+            left: `${barStyle().left}px`,
+            width: `${barStyle().width}px`,
+          }}
+        />
       </div>
     </Popup>
   );

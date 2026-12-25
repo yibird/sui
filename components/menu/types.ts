@@ -73,7 +73,6 @@ export interface MenuDividerType {
 export type ItemType = MenuItemType | SubMenuType | MenuItemGroupType | MenuDividerType;
 
 export interface MenuProps extends SemanticProps<MenuSlots> {
-  prefixCls?: string;
   mode?: MenuMode;
   theme?: MenuTheme;
   items?: ItemType[];

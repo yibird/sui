@@ -11,6 +11,7 @@ import {
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl, type InputStatus } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize, type SizeType, type VariantType } from "../config-provider/context";
@@ -44,7 +45,6 @@ export interface CascaderFieldNames {
 export type CascaderCheckedStrategy = "SHOW_PARENT" | "SHOW_CHILD";
 
 export interface CascaderProps extends SemanticProps<CascaderSlots> {
-  prefixCls?: string;
   id?: string;
   options?: CascaderOption[];
   fieldNames?: CascaderFieldNames;
@@ -287,78 +287,86 @@ function CascaderPanel(props: {
   const cascPrefix = () => config().getPrefixCls("cascader");
   const treePrefix = () => config().getPrefixCls("tree");
   return (
-    <Show when={props.options.length > 0} fallback={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}>
-      <div class={`${cascPrefix()}-menus`}>
-        <For each={columns()}>
-          {(col, colIdx) => (
-            <ul class={cx(`${cascPrefix()}-menu`, props.columnCls)} role="menu">
-              <For each={col}>
-                {(opt) => {
-                  const val = () => getField<string | number>(opt, vk());
-                  const path = () => [...activePath().slice(0, colIdx()), val()];
-                  const isActive = () => activePath()[colIdx()] === val();
-                  const kids = () => getField<CascaderOption[] | undefined>(opt, ck());
-                  const showExpand = () =>
-                    (Array.isArray(kids()) && kids()!.length > 0) || opt.isLeaf === false;
+    <NoFormStyle override status>
+      <Show
+        when={props.options.length > 0}
+        fallback={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+      >
+        <div class={`${cascPrefix()}-menus`}>
+          <For each={columns()}>
+            {(col, colIdx) => (
+              <ul class={cx(`${cascPrefix()}-menu`, props.columnCls)} role="menu">
+                <For
+                  each={col}
+                  keyed={(opt) => `${typeof getField(opt, vk())}:${String(getField(opt, vk()))}`}
+                >
+                  {(opt) => {
+                    const val = () => getField<string | number>(opt(), vk());
+                    const path = () => [...activePath().slice(0, colIdx()), val()];
+                    const isActive = () => activePath()[colIdx()] === val();
+                    const kids = () => getField<CascaderOption[] | undefined>(opt(), ck());
+                    const showExpand = () =>
+                      (Array.isArray(kids()) && kids()!.length > 0) || opt().isLeaf === false;
 
-                  return (
-                    <li
-                      role="menuitem"
-                      aria-disabled={opt.disabled ? "true" : undefined}
-                      class={cx(
-                        `${cascPrefix()}-menu-item`,
-                        props.optionCls,
-                        isActive() && `${cascPrefix()}-menu-item-active`,
-                        opt.disabled && `${cascPrefix()}-menu-item-disabled`
-                      )}
-                      onMouseEnter={() => {
-                        if (props.expandTrigger === "hover") {
-                          if (showExpand()) {
-                            handleActivate(colIdx(), opt, true);
-                          } else {
-                            setActivePath(activePath().slice(0, colIdx()));
-                          }
-                        }
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleActivate(colIdx(), opt, false);
-                      }}
-                    >
-                      <Show when={props.multiple}>
-                        <span onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            checked={getCheckState(opt, path()).checked}
-                            indeterminate={getCheckState(opt, path()).indeterminate}
-                            disabled={Boolean(opt.disabled || opt.disableCheckbox)}
-                            onChange={() => handleActivate(colIdx(), opt, false, true)}
-                          />
-                        </span>
-                      </Show>
-                      <span class={`${cascPrefix()}-menu-item-content`}>
-                        {getField<JSX.Element>(opt, lk())}
-                      </span>
-                      <Show when={showExpand()}>
-                        <span class={`${cascPrefix()}-menu-item-expand-icon`}>
-                          <Show
-                            when={!opt.loading}
-                            fallback={
-                              <LoaderIcon size={12} class={`${treePrefix()}-loading-icon`} />
+                    return (
+                      <li
+                        role="menuitem"
+                        aria-disabled={opt().disabled ? "true" : undefined}
+                        class={cx(
+                          `${cascPrefix()}-menu-item`,
+                          props.optionCls,
+                          isActive() && `${cascPrefix()}-menu-item-active`,
+                          opt().disabled && `${cascPrefix()}-menu-item-disabled`
+                        )}
+                        onMouseEnter={() => {
+                          if (props.expandTrigger === "hover") {
+                            if (showExpand()) {
+                              handleActivate(colIdx(), opt(), true);
+                            } else {
+                              setActivePath(activePath().slice(0, colIdx()));
                             }
-                          >
-                            <ChevronRightIcon size={12} />
-                          </Show>
+                          }
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleActivate(colIdx(), opt(), false);
+                        }}
+                      >
+                        <Show when={props.multiple}>
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={getCheckState(opt(), path()).checked}
+                              indeterminate={getCheckState(opt(), path()).indeterminate}
+                              disabled={Boolean(opt().disabled || opt().disableCheckbox)}
+                              onChange={() => handleActivate(colIdx(), opt(), false, true)}
+                            />
+                          </span>
+                        </Show>
+                        <span class={`${cascPrefix()}-menu-item-content`}>
+                          {getField<JSX.Element>(opt(), lk())}
                         </span>
-                      </Show>
-                    </li>
-                  );
-                }}
-              </For>
-            </ul>
-          )}
-        </For>
-      </div>
-    </Show>
+                        <Show when={showExpand()}>
+                          <span class={`${cascPrefix()}-menu-item-expand-icon`}>
+                            <Show
+                              when={!opt().loading}
+                              fallback={
+                                <LoaderIcon size={12} class={`${treePrefix()}-loading-icon`} />
+                              }
+                            >
+                              <ChevronRightIcon size={12} />
+                            </Show>
+                          </span>
+                        </Show>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ul>
+            )}
+          </For>
+        </div>
+      </Show>
+    </NoFormStyle>
   );
 }
 
@@ -374,7 +382,7 @@ function CascaderBase(props: CascaderProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("select", props.prefixCls);
+  const prefix = () => config().getPrefixCls("select");
   const size = () => normalizeSize(formItem.size());
   const strategy = (): CascaderCheckedStrategy => props.showCheckedStrategy ?? "SHOW_CHILD";
 
@@ -476,41 +484,43 @@ function CascaderBase(props: CascaderProps) {
 
   const renderOverlay = () => {
     const content = (
-      <Show
-        when={!search().trim()}
-        fallback={
-          <div class={`${prefix()}-search-list`}>
-            <Show
-              when={searchPaths().length > 0}
-              fallback={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
-            >
-              <For each={searchPaths()}>
-                {(entry) => (
-                  <div
-                    class={`${prefix()}-menu-item`}
-                    onClick={() => handleSelectPath(entry.path, entry.opts, true)}
-                  >
-                    {entry.text}
-                  </div>
-                )}
-              </For>
-            </Show>
-          </div>
-        }
-      >
-        <CascaderPanel
-          options={props.options ?? []}
-          fieldNames={props.fieldNames}
-          value={value()}
-          multiple={props.multiple}
-          expandTrigger={props.expandTrigger}
-          changeOnSelect={props.changeOnSelect}
-          loadData={props.loadData}
-          onSelectPath={handleSelectPath}
-          columnCls={semantic.cls("column")}
-          optionCls={semantic.cls("option")}
-        />
-      </Show>
+      <NoFormStyle override status>
+        <Show
+          when={!search().trim()}
+          fallback={
+            <div class={`${prefix()}-search-list`}>
+              <Show
+                when={searchPaths().length > 0}
+                fallback={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+              >
+                <For each={searchPaths()} keyed={(entry) => JSON.stringify(entry.path)}>
+                  {(entry) => (
+                    <div
+                      class={`${prefix()}-menu-item`}
+                      onClick={() => handleSelectPath(entry().path, entry().opts, true)}
+                    >
+                      {entry().text}
+                    </div>
+                  )}
+                </For>
+              </Show>
+            </div>
+          }
+        >
+          <CascaderPanel
+            options={props.options ?? []}
+            fieldNames={props.fieldNames}
+            value={value()}
+            multiple={props.multiple}
+            expandTrigger={props.expandTrigger}
+            changeOnSelect={props.changeOnSelect}
+            loadData={props.loadData}
+            onSelectPath={handleSelectPath}
+            columnCls={semantic.cls("column")}
+            optionCls={semantic.cls("option")}
+          />
+        </Show>
+      </NoFormStyle>
     );
     return props.popupRender ? props.popupRender(content) : content;
   };
@@ -525,6 +535,7 @@ function CascaderBase(props: CascaderProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       block
       disabled={formItem.disabled()}
       overlayClass={semantic.cls("popup", `${prefix()}-dropdown`)}
@@ -557,6 +568,7 @@ function CascaderBase(props: CascaderProps) {
                   ? multiValues().slice(0, props.maxTagCount)
                   : multiValues()
               }
+              keyed={(path) => JSON.stringify(path)}
             >
               {(path) => (
                 <Tag
@@ -566,7 +578,7 @@ function CascaderBase(props: CascaderProps) {
                     e.preventDefault();
                     const root = props.options ?? [];
                     const curLeaves = expandPathsToLeaves(root, multiValues(), vk(), ck());
-                    const targetLeaves = expandPathsToLeaves(root, [path], vk(), ck());
+                    const targetLeaves = expandPathsToLeaves(root, [path()], vk(), ck());
                     const removeSet = new Set(targetLeaves.map((p) => JSON.stringify(p)));
                     const remaining = curLeaves.filter((p) => !removeSet.has(JSON.stringify(p)));
                     const next = collapseByStrategy(root, remaining, vk(), ck(), strategy());
@@ -578,7 +590,7 @@ function CascaderBase(props: CascaderProps) {
                     );
                   }}
                 >
-                  {displayText(path)}
+                  {displayText(path())}
                 </Tag>
               )}
             </For>

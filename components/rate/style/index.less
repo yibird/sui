@@ -30,8 +30,10 @@
 .@{prefix}-rate-star {
   position: relative;
   display: inline-block;
+  border-radius: var(--s-radius-sm);
   cursor: pointer;
   transition: transform 0.18s var(--s-motion-ease-out-back);
+  .s-focus-ring();
 
   .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:hover {
     transform: scale(1.1);
@@ -53,17 +55,25 @@
   display: inline-flex;
   align-items: center;
   color: var(--s-color-fill-secondary);
-  transition: color 0.18s ease;
+  transition:
+    color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
 }
 
 .@{prefix}-rate-star-first {
   position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  width: 50%;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  overflow: hidden;
+  clip-path: inset(0 50% 0 0);
+  pointer-events: none;
   opacity: 0;
+}
+
+.@{prefix}-rate-rtl .@{prefix}-rate-star-first,
+[dir="rtl"] .@{prefix}-rate-star-first {
+  clip-path: inset(0 0 0 50%);
 }
 
 .@{prefix}-rate-star-full .@{prefix}-rate-star-second {

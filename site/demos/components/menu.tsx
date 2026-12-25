@@ -883,15 +883,14 @@ export function ControlledMenuDemo() {
       type: "(openKeys: string[]) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-menu"',
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<MenuSlots>",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<MenuSlots> / SemanticStyles<MenuSlots>",
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<MenuSlots>",
     },
   ],
   extraTables: [
@@ -949,9 +948,14 @@ export function ControlledMenuDemo() {
           type: "string",
         },
         {
-          name: "class / style",
-          description: { zh: "菜单项自定义类名与样式", en: "Item class and inline style" },
-          type: "string / JSX.CSSProperties",
+          name: "class",
+          description: { zh: "菜单项自定义类名", en: "Item class name" },
+          type: "string",
+        },
+        {
+          name: "style",
+          description: { zh: "菜单项自定义行内样式", en: "Item inline style" },
+          type: "JSX.CSSProperties",
         },
         {
           name: "onClick",
@@ -1008,9 +1012,14 @@ export function ControlledMenuDemo() {
           type: "string",
         },
         {
-          name: "class / style",
-          description: { zh: "子菜单节点自定义类名与样式", en: "Submenu class and style" },
-          type: "string / JSX.CSSProperties",
+          name: "class",
+          description: { zh: "子菜单节点自定义类名", en: "Submenu class name" },
+          type: "string",
+        },
+        {
+          name: "style",
+          description: { zh: "子菜单节点自定义行内样式", en: "Submenu inline style" },
+          type: "JSX.CSSProperties",
         },
         {
           name: "onTitleClick",
@@ -1048,9 +1057,14 @@ export function ControlledMenuDemo() {
           type: "ItemType[]",
         },
         {
-          name: "class / style",
-          description: { zh: "分组自定义类名与样式", en: "Group class and inline style" },
-          type: "string / JSX.CSSProperties",
+          name: "class",
+          description: { zh: "分组自定义类名", en: "Group class name" },
+          type: "string",
+        },
+        {
+          name: "style",
+          description: { zh: "分组自定义行内样式", en: "Group inline style" },
+          type: "JSX.CSSProperties",
         },
       ],
     },
@@ -1079,9 +1093,14 @@ export function ControlledMenuDemo() {
           default: "false",
         },
         {
-          name: "class / style",
-          description: { zh: "分割线自定义类名与样式", en: "Divider class and inline style" },
-          type: "string / JSX.CSSProperties",
+          name: "class",
+          description: { zh: "分割线自定义类名", en: "Divider class name" },
+          type: "string",
+        },
+        {
+          name: "style",
+          description: { zh: "分割线自定义行内样式", en: "Divider inline style" },
+          type: "JSX.CSSProperties",
         },
       ],
     },

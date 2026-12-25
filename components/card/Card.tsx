@@ -1,8 +1,18 @@
-import { For, Show, untrack, type ParentProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+  untrack,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { resolveSemantic, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useResizeObserver } from "_hooks/useResizeObserver";
 import "./style/index.less";
 
 export type CardSlots =
@@ -24,7 +34,6 @@ export interface CardTabListType {
 export type CardTabBarExtraContent = JSX.Element | { left?: JSX.Element; right?: JSX.Element };
 
 export interface CardProps extends ParentProps, SemanticProps<CardSlots> {
-  prefixCls?: string;
   title?: JSX.Element;
   extra?: JSX.Element;
   cover?: JSX.Element;
@@ -57,14 +66,12 @@ function isTabBarExtraPair(
 export interface CardMetaProps extends SemanticProps<
   "root" | "avatar" | "detail" | "title" | "description"
 > {
-  prefixCls?: string;
   avatar?: JSX.Element;
   title?: JSX.Element;
   description?: JSX.Element;
 }
 
 export interface CardGridProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   hoverable?: boolean;
 }
 
@@ -72,7 +79,7 @@ function CardBase(props: CardProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("card");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("card", props.prefixCls);
+  const prefix = () => config().getPrefixCls("card");
 
   const [activeTab, setActiveTab] = useControlledState<string>({
     value: () => props.activeTabKey,
@@ -80,12 +87,71 @@ function CardBase(props: CardProps) {
     onChange: (k) => props.onTabChange?.(k),
   });
 
+  const [tabsListEl, setTabsListEl] = createSignal<HTMLDivElement | null>(null);
+  const [inkRect, setInkRect] = createSignal({ left: 0, width: 0, ready: false, animate: false });
+  const tabRefs = new Map<string, HTMLButtonElement>();
+  let hasMeasuredInk = false;
+
+  const updateInkBar = (key?: string) => {
+    const targetKey = key !== undefined ? key : untrack(activeTab);
+    const el = tabRefs.get(targetKey);
+    if (!el) {
+      hasMeasuredInk = false;
+      setInkRect((prev) => ({ ...prev, ready: false, animate: false }));
+      return;
+    }
+    const left = el.offsetLeft;
+    const width = el.offsetWidth;
+    const hasSize = width > 0;
+    const prev = untrack(inkRect);
+    const sameRect = prev.ready === hasSize && prev.left === left && prev.width === width;
+    const shouldAnimate = hasMeasuredInk && hasSize;
+    if (sameRect && prev.animate === shouldAnimate) return;
+    if (hasSize) hasMeasuredInk = true;
+    setInkRect({ left, width, ready: hasSize, animate: shouldAnimate });
+  };
+
   const variant = () => (props.bordered === false ? "borderless" : (props.variant ?? "outlined"));
   const size = () => props.size ?? "default";
   const hasHeader = () =>
     props.title !== undefined ||
     props.extra !== undefined ||
     Boolean(props.tabList && props.tabList.length > 0);
+
+  createEffect(
+    () => ({
+      tab: activeTab(),
+      keys: (props.tabList ?? []).map((t) => t.key).join("|"),
+      size: size(),
+      dir: config().direction,
+      extra: Boolean(props.tabBarExtraContent),
+    }),
+    ({ tab }) => {
+      updateInkBar(tab);
+      const raf = requestAnimationFrame(() => updateInkBar(tab));
+      return () => cancelAnimationFrame(raf);
+    }
+  );
+
+  createEffect(
+    () => (props.tabList ?? []).map((t) => t.key),
+    (keys) => {
+      const keep = new Set(keys);
+      for (const k of tabRefs.keys()) {
+        if (!keep.has(k)) tabRefs.delete(k);
+      }
+    }
+  );
+
+  useResizeObserver(tabsListEl, () => updateInkBar());
+  onSettled(() => {
+    updateInkBar();
+    return () => tabRefs.clear();
+  });
+
+  const actionEntries = createMemo(() =>
+    (props.actions ?? []).map((node, idx) => ({ key: idx, node }))
+  );
 
   return (
     <div
@@ -144,23 +210,36 @@ function CardBase(props: CardProps) {
                   {(props.tabBarExtraContent as { left?: JSX.Element }).left}
                 </div>
               </Show>
-              <div class={`${prefix()}-tabs-list`}>
-                <For each={props.tabList}>
+              <div ref={setTabsListEl} class={`${prefix()}-tabs-list`}>
+                <For each={props.tabList} keyed={(tab) => tab.key}>
                   {(tab) => (
                     <button
+                      ref={(el) => {
+                        tabRefs.set(tab().key, el);
+                      }}
                       type="button"
                       role="tab"
-                      disabled={tab.disabled}
-                      aria-selected={activeTab() === tab.key ? "true" : "false"}
-                      class={`${prefix()}-tab-item ${activeTab() === tab.key ? `${prefix()}-tab-item-active` : ""}`}
+                      disabled={tab().disabled}
+                      aria-selected={activeTab() === tab().key ? "true" : "false"}
+                      class={`${prefix()}-tab-item ${activeTab() === tab().key ? `${prefix()}-tab-item-active` : ""}`}
                       onClick={() => {
-                        if (!tab.disabled) setActiveTab(tab.key);
+                        if (!tab().disabled) setActiveTab(tab().key);
                       }}
                     >
-                      {tab.label}
+                      {tab().label}
                     </button>
                   )}
                 </For>
+                <div
+                  class={`${prefix()}-tabs-ink-bar`}
+                  aria-hidden="true"
+                  style={{
+                    opacity: inkRect().ready ? 1 : 0,
+                    width: `${inkRect().width}px`,
+                    transform: `translateX(${inkRect().left}px)`,
+                    transition: inkRect().animate ? undefined : "none",
+                  }}
+                />
               </div>
               <Show
                 when={
@@ -204,8 +283,8 @@ function CardBase(props: CardProps) {
 
       <Show when={props.actions && props.actions.length > 0}>
         <ul class={semantic.cls("actions", `${prefix()}-actions`)} style={semantic.sty("actions")}>
-          <For each={props.actions}>
-            {(action) => <li class={`${prefix()}-action-item`}>{action}</li>}
+          <For each={actionEntries()} keyed={(entry) => entry.key}>
+            {(entry) => <li class={`${prefix()}-action-item`}>{entry().node}</li>}
           </For>
         </ul>
       </Show>
@@ -219,7 +298,7 @@ function CardMeta(props: CardMetaProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("card-meta", props.prefixCls);
+  const prefix = () => config().getPrefixCls("card-meta");
 
   return (
     <div class={semantic.cls("root", prefix())} style={semantic.sty("root")}>
@@ -253,7 +332,7 @@ function CardGrid(props: CardGridProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("card-grid", props.prefixCls);
+  const prefix = () => config().getPrefixCls("card-grid");
 
   return (
     <div

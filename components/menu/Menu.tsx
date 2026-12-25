@@ -1,4 +1,4 @@
-import { createEffect, createMemo, For, Show, untrack, useContext } from "solid-js";
+import { createEffect, createMemo, For, Match, Show, Switch, untrack, useContext } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ChevronDownIcon,
@@ -62,117 +62,129 @@ function MenuItemsRenderer(props: {
   const ctx = useContext(MenuContext);
   if (!ctx) return null;
 
+  const keyedItems = createMemo(() =>
+    props.items.map((item, idx) => ({
+      k:
+        item.key !== undefined
+          ? String(item.key)
+          : `__${(item as MenuDividerType | MenuItemGroupType).type ?? "item"}_${idx}`,
+      item,
+    }))
+  );
+
   return (
-    <For each={props.items}>
-      {(rawItem) => {
-        if (isDivider(rawItem)) {
-          return (
-            <li
-              role="separator"
-              class={cx(
-                `${ctx().prefixCls}-item-divider`,
-                rawItem.dashed && `${ctx().prefixCls}-item-divider-dashed`,
-                rawItem.class
-              )}
-              style={rawItem.style}
-            />
-          );
-        }
-
-        if (isGroup(rawItem)) {
-          return (
-            <li
-              role="presentation"
-              class={cx(`${ctx().prefixCls}-item-group`, rawItem.class)}
-              style={rawItem.style}
-            >
-              <div class={`${ctx().prefixCls}-item-group-title`}>{rawItem.label}</div>
-              <ul role="group" class={`${ctx().prefixCls}-item-group-list`}>
-                <MenuItemsRenderer
-                  items={rawItem.children ?? []}
-                  level={props.level}
-                  keyPath={props.keyPath}
-                  inPopup={props.inPopup}
-                />
-              </ul>
-            </li>
-          );
-        }
-
-        if (isSubMenu(rawItem)) {
-          return (
-            <SubMenuNode
-              item={rawItem}
-              level={props.level}
-              keyPath={props.keyPath}
-              inPopup={props.inPopup}
-            />
-          );
-        }
-
-        const item = rawItem as MenuItemType;
-        const itemKey = String(item.key);
-        const path = () => [itemKey, ...props.keyPath];
-        const isSelected = () => ctx().selectedKeys.includes(itemKey);
-        const indentStyle = (): JSX.CSSProperties | undefined => {
-          if (ctx().mode === "inline" && !ctx().inlineCollapsed && !props.inPopup) {
-            return { "padding-inline-start": `${props.level * ctx().inlineIndent + 16}px` };
-          }
-          return undefined;
-        };
-
-        const handleSelect = (domEvent: MouseEvent | KeyboardEvent) => {
-          if (item.disabled) return;
-          const info: MenuInfo = { key: itemKey, keyPath: path(), domEvent };
-          ctx().onItemClick(info, item.onClick);
-        };
-
-        return (
-          <li
-            role="menuitem"
-            tabindex={item.disabled ? -1 : 0}
-            aria-disabled={item.disabled ? "true" : undefined}
-            aria-selected={ctx().selectable ? (isSelected() ? "true" : "false") : undefined}
-            title={
-              item.title ??
-              (ctx().inlineCollapsed && typeof item.label === "string" ? item.label : undefined)
-            }
-            data-menu-key={itemKey}
-            class={ctx().itemCls(
-              cx(
-                `${ctx().prefixCls}-item`,
-                isSelected() && `${ctx().prefixCls}-item-selected`,
-                item.disabled && `${ctx().prefixCls}-item-disabled`,
-                item.danger && `${ctx().prefixCls}-item-danger`,
-                item.class
-              )
-            )}
-            style={{ ...indentStyle(), ...ctx().itemStyle(item.style) }}
-            onClick={handleSelect}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleSelect(e);
+    <For each={keyedItems()} keyed={(entry) => entry.k}>
+      {(entry) => (
+        <Switch
+          fallback={(() => {
+            const item = () => entry().item as MenuItemType;
+            const itemKey = () => String(item().key);
+            const path = () => [itemKey(), ...props.keyPath];
+            const isSelected = () => ctx().selectedKeys.includes(itemKey());
+            const indentStyle = (): JSX.CSSProperties | undefined => {
+              if (ctx().mode === "inline" && !ctx().inlineCollapsed && !props.inPopup) {
+                return { "padding-inline-start": `${props.level * ctx().inlineIndent + 16}px` };
               }
-            }}
-          >
-            <Show when={item.icon !== undefined}>
-              <span class={ctx().itemIconCls()} style={ctx().itemIconStyle()}>
-                {item.icon}
-              </span>
-            </Show>
-            <span
-              class={cx(ctx().itemContentCls(), ctx().itemTitleCls())}
-              style={mergeStyle(ctx().itemContentStyle(), ctx().itemTitleStyle())}
-            >
-              {item.label}
-            </span>
-            <Show when={item.extra !== undefined}>
-              <span class={`${ctx().prefixCls}-item-extra`}>{item.extra}</span>
-            </Show>
-          </li>
-        );
-      }}
+              return undefined;
+            };
+            const handleSelect = (domEvent: MouseEvent | KeyboardEvent) => {
+              if (item().disabled) return;
+              const info: MenuInfo = { key: itemKey(), keyPath: path(), domEvent };
+              ctx().onItemClick(info, item().onClick);
+            };
+            return (
+              <li
+                role="menuitem"
+                tabindex={item().disabled ? -1 : 0}
+                aria-disabled={item().disabled ? "true" : undefined}
+                aria-selected={ctx().selectable ? (isSelected() ? "true" : "false") : undefined}
+                title={
+                  item().title ??
+                  (ctx().inlineCollapsed && typeof item().label === "string"
+                    ? (item().label as string)
+                    : undefined)
+                }
+                data-menu-key={itemKey()}
+                class={ctx().itemCls(
+                  cx(
+                    `${ctx().prefixCls}-item`,
+                    isSelected() && `${ctx().prefixCls}-item-selected`,
+                    item().disabled && `${ctx().prefixCls}-item-disabled`,
+                    item().danger && `${ctx().prefixCls}-item-danger`,
+                    item().class
+                  )
+                )}
+                style={{ ...indentStyle(), ...ctx().itemStyle(item().style) }}
+                onClick={handleSelect}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSelect(e);
+                  }
+                }}
+              >
+                <Show when={item().icon !== undefined}>
+                  <span class={ctx().itemIconCls()} style={ctx().itemIconStyle()}>
+                    {item().icon}
+                  </span>
+                </Show>
+                <span
+                  class={cx(ctx().itemContentCls(), ctx().itemTitleCls())}
+                  style={mergeStyle(ctx().itemContentStyle(), ctx().itemTitleStyle())}
+                >
+                  {item().label}
+                </span>
+                <Show when={item().extra !== undefined}>
+                  <span class={`${ctx().prefixCls}-item-extra`}>{item().extra}</span>
+                </Show>
+              </li>
+            );
+          })()}
+        >
+          <Match when={isDivider(entry().item) ? (entry().item as MenuDividerType) : undefined}>
+            {(div) => (
+              <li
+                role="separator"
+                class={cx(
+                  `${ctx().prefixCls}-item-divider`,
+                  div().dashed && `${ctx().prefixCls}-item-divider-dashed`,
+                  div().class
+                )}
+                style={div().style}
+              />
+            )}
+          </Match>
+          <Match when={isGroup(entry().item) ? (entry().item as MenuItemGroupType) : undefined}>
+            {(grp) => (
+              <li
+                role="presentation"
+                class={cx(`${ctx().prefixCls}-item-group`, grp().class)}
+                style={grp().style}
+              >
+                <div class={`${ctx().prefixCls}-item-group-title`}>{grp().label}</div>
+                <ul role="group" class={`${ctx().prefixCls}-item-group-list`}>
+                  <MenuItemsRenderer
+                    items={grp().children ?? []}
+                    level={props.level}
+                    keyPath={props.keyPath}
+                    inPopup={props.inPopup}
+                  />
+                </ul>
+              </li>
+            )}
+          </Match>
+          <Match when={isSubMenu(entry().item) ? (entry().item as SubMenuType) : undefined}>
+            {(sub) => (
+              <SubMenuNode
+                item={sub()}
+                level={props.level}
+                keyPath={props.keyPath}
+                inPopup={props.inPopup}
+              />
+            )}
+          </Match>
+        </Switch>
+      )}
     </For>
   );
 }
@@ -368,6 +380,7 @@ function SubMenuNode(props: {
           <Popup
             open={isOpen()}
             onOpenChange={(next) => ctx().onToggleOpen(subKey(), next)}
+            motion="slide"
             placement={
               ctx().mode === "horizontal" && props.level === 0 && !props.inPopup
                 ? "bottomLeft"
@@ -431,7 +444,7 @@ function MenuBase(props: MenuProps) {
     () => cfgPart() as ComponentStyleConfig<MenuSlots> | undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("menu", props.prefixCls ?? override?.().prefixCls);
+  const prefix = () => config().getPrefixCls("menu", override?.().prefixCls);
 
   const resolvedMode = (): MenuMode => props.mode ?? override?.().mode ?? "vertical";
   const resolvedSelectable = () =>
@@ -687,7 +700,13 @@ function MenuSubMenu(
           <ChevronDownIcon size={13} />
         </span>
       </div>
-      <Show when={isOpen()}>
+      <div
+        class={cx(
+          `${ctx().prefixCls}-sub-motion`,
+          isOpen() && `${ctx().prefixCls}-sub-motion-open`
+        )}
+        inert={!isOpen() || undefined}
+      >
         <MenuContext value={subCtx}>
           <ul
             role="menu"
@@ -700,7 +719,7 @@ function MenuSubMenu(
             {props.children}
           </ul>
         </MenuContext>
-      </Show>
+      </div>
     </li>
   );
 }

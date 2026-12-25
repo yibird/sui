@@ -11,6 +11,7 @@ import {
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize, type SizeType } from "../config-provider/context";
@@ -31,7 +32,6 @@ export interface ColorPreset {
 }
 
 export interface ColorPickerProps extends SemanticProps<ColorPickerSlots> {
-  prefixCls?: string;
   id?: string;
   value?: string | SuiColor;
   defaultValue?: string | SuiColor;
@@ -66,7 +66,7 @@ export function ColorPicker(props: ColorPickerProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("color-picker", props.prefixCls);
+  const prefix = () => config().getPrefixCls("color-picker");
   const size = () => normalizeSize(formItem.size());
 
   const [format, setFormat] = useControlledState<ColorFormat>({
@@ -117,10 +117,10 @@ export function ColorPicker(props: ColorPickerProps) {
     }
   );
 
-  const dragCleanups: Array<() => void> = [];
+  const dragCleanups = new Set<() => void>();
   onSettled(() => () => {
     for (const fn of dragCleanups) fn();
-    dragCleanups.length = 0;
+    dragCleanups.clear();
   });
 
   const bindDrag = (
@@ -156,6 +156,7 @@ export function ColorPicker(props: ColorPickerProps) {
         window.removeEventListener(upEvent, finish);
         window.removeEventListener("pointercancel", finish);
         window.removeEventListener("blur", finish);
+        dragCleanups.delete(cleanup);
       };
       const finish = () => {
         if (ended) return;
@@ -174,7 +175,7 @@ export function ColorPicker(props: ColorPickerProps) {
       window.addEventListener(upEvent, finish);
       if (isPointer) window.addEventListener("pointercancel", finish);
       window.addEventListener("blur", finish);
-      dragCleanups.push(cleanup);
+      dragCleanups.add(cleanup);
     };
     const handlePointerDown = (e: PointerEvent) => {
       lastPointerTime = Date.now();
@@ -186,10 +187,12 @@ export function ColorPicker(props: ColorPickerProps) {
     };
     el.addEventListener("pointerdown", handlePointerDown);
     el.addEventListener("mousedown", handleMouseDown);
-    dragCleanups.push(() => {
+    const unbindEl = () => {
       el.removeEventListener("pointerdown", handlePointerDown);
       el.removeEventListener("mousedown", handleMouseDown);
-    });
+      dragCleanups.delete(unbindEl);
+    };
+    dragCleanups.add(unbindEl);
   };
 
   const displayText = () => {
@@ -512,42 +515,54 @@ export function ColorPicker(props: ColorPickerProps) {
                       </span>
                       <span class={`${prefix()}-preset-label`}>{group.label}</span>
                     </button>
-                    <Show when={expanded()}>
-                      <div class={`${prefix()}-preset-grid`}>
-                        <For each={group.colors}>
-                          {(sw) => {
-                            const swatchColor = () => new SuiColor(sw);
-                            const isActive = () =>
-                              !color().cleared &&
-                              color().toHexString().toLowerCase() ===
-                                swatchColor().toHexString().toLowerCase();
-                            return (
-                              <button
-                                type="button"
-                                class={cx(
-                                  `${prefix()}-swatch`,
-                                  isActive() && `${prefix()}-swatch-active`
-                                )}
-                                style={
-                                  {
-                                    background: sw,
-                                    "--s-swatch-check": computeContrastForeground(
-                                      swatchColor().toHexString()
-                                    ),
-                                  } as JSX.CSSProperties
-                                }
-                                aria-label={sw}
-                                aria-pressed={isActive() ? "true" : "false"}
-                                onClick={() => {
-                                  const next = swatchColor();
-                                  updateColor(props.disabledAlpha ? next.setAlpha(1) : next, true);
-                                }}
-                              />
-                            );
-                          }}
-                        </For>
+                    <div
+                      class={cx(
+                        `${prefix()}-preset-collapse`,
+                        expanded() && `${prefix()}-preset-collapse-open`
+                      )}
+                      aria-hidden={!expanded() ? "true" : undefined}
+                    >
+                      <div class={`${prefix()}-preset-collapse-inner`}>
+                        <div class={`${prefix()}-preset-grid`}>
+                          <For each={group.colors}>
+                            {(sw) => {
+                              const swatchColor = () => new SuiColor(sw);
+                              const isActive = () =>
+                                !color().cleared &&
+                                color().toHexString().toLowerCase() ===
+                                  swatchColor().toHexString().toLowerCase();
+                              return (
+                                <button
+                                  type="button"
+                                  tabindex={expanded() ? 0 : -1}
+                                  class={cx(
+                                    `${prefix()}-swatch`,
+                                    isActive() && `${prefix()}-swatch-active`
+                                  )}
+                                  style={
+                                    {
+                                      background: sw,
+                                      "--s-swatch-check": computeContrastForeground(
+                                        swatchColor().toHexString()
+                                      ),
+                                    } as JSX.CSSProperties
+                                  }
+                                  aria-label={sw}
+                                  aria-pressed={isActive() ? "true" : "false"}
+                                  onClick={() => {
+                                    const next = swatchColor();
+                                    updateColor(
+                                      props.disabledAlpha ? next.setAlpha(1) : next,
+                                      true
+                                    );
+                                  }}
+                                />
+                              );
+                            }}
+                          </For>
+                        </div>
                       </div>
-                    </Show>
+                    </div>
                   </div>
                 );
               }}
@@ -556,7 +571,11 @@ export function ColorPicker(props: ColorPickerProps) {
         </Show>
       </div>
     );
-    return props.panelRender ? props.panelRender(panel) : panel;
+    return (
+      <NoFormStyle override status>
+        {props.panelRender ? props.panelRender(panel) : panel}
+      </NoFormStyle>
+    );
   };
 
   return (
@@ -582,6 +601,7 @@ export function ColorPicker(props: ColorPickerProps) {
           `${prefix()}-trigger`,
           `${prefix()}-trigger-${size()}`,
           Boolean(props.showText) && `${prefix()}-trigger-text`,
+          open() && `${prefix()}-trigger-active`,
           formItem.disabled() && `${prefix()}-trigger-disabled`
         )}
         style={semantic.sty("trigger")}

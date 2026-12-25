@@ -5,6 +5,11 @@
   .s-reset();
   z-index: var(--s-z-tooltip);
   max-width: 260px;
+
+  &.@{prefix}-popup[data-motion="zoom"] {
+    --s-popup-enter-duration: var(--s-motion-duration-fast, 0.1s);
+    --s-popup-exit-duration: var(--s-motion-duration-fast, 0.1s);
+  }
 }
 
 .@{prefix}-tooltip-inner {
@@ -25,6 +30,11 @@
 }
 
 .@{prefix}-tooltip-arrow {
-  background: var(--s-tooltip-bg, var(--s-color-bg-spotlight));
+  background: transparent;
   border: 0 !important;
+
+  &::before {
+    background: var(--s-tooltip-bg, var(--s-color-bg-spotlight));
+    box-shadow: none;
+  }
 }

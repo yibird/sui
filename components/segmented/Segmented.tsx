@@ -39,7 +39,6 @@ export type SegmentedOption<T extends SegmentedValue = SegmentedValue> =
 export interface SegmentedProps<
   T extends SegmentedValue = SegmentedValue,
 > extends SemanticProps<SegmentedSlots> {
-  prefixCls?: string;
   options: SegmentedOption<T>[];
   value?: T;
   defaultValue?: T;
@@ -84,7 +83,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
   const cfgPart = useComponentConfig("segmented");
   const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("segmented", props.prefixCls);
+  const prefix = () => config().getPrefixCls("segmented");
   const autoName = createUniqueId();
   const radioName = () => props.name ?? autoName;
 
@@ -108,12 +107,12 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
 
   const itemRefs = new Map<SegmentedValue, HTMLLabelElement>();
   let hasMeasuredThumb = false;
-  let lastThumbVal: T | undefined;
 
-  const updateThumb = (val?: T, fromResize = false) => {
+  const updateThumb = (val?: T) => {
     const targetVal = val !== undefined ? val : untrack(() => activeValue());
     const itemEl = itemRefs.get(targetVal);
     if (!itemEl) {
+      hasMeasuredThumb = false;
       setThumbRect((prev) => ({ ...prev, ready: false, animate: false }));
       return;
     }
@@ -129,12 +128,11 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
       prev.y === y &&
       prev.width === width &&
       prev.height === height;
-    if (sameRect) return;
+    const shouldAnimate = hasMeasuredThumb && hasSize;
+    if (sameRect && prev.animate === shouldAnimate) return;
 
-    const animate = !fromResize && hasMeasuredThumb && hasSize && targetVal !== lastThumbVal;
     if (hasSize) {
       hasMeasuredThumb = true;
-      lastThumbVal = targetVal;
     }
     setThumbRect({
       x,
@@ -142,7 +140,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
       width,
       height,
       ready: hasSize,
-      animate,
+      animate: shouldAnimate,
     });
   };
 
@@ -171,8 +169,8 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
     }
   );
 
-  onSettled(() => updateThumb(undefined, true));
-  useResizeObserver(groupEl, () => updateThumb(undefined, true));
+  onSettled(() => updateThumb());
+  useResizeObserver(groupEl, () => updateThumb());
 
   // Observe every option element so embedded Segmented thumbs re-measure when items or ancestors resize
   createEffect(
@@ -184,7 +182,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
     }),
     ({ group }) => {
       if (!isBrowser || !group || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(() => updateThumb(undefined, true));
+      const observer = new ResizeObserver(() => updateThumb());
       observer.observe(group);
       for (const el of itemRefs.values()) {
         observer.observe(el);
@@ -257,24 +255,24 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
           style={semantic.sty("thumb", thumbStyle())}
           aria-hidden="true"
         />
-        <For each={normalizedOptions()}>
+        <For each={normalizedOptions()} keyed={(opt) => opt.value}>
           {(opt) => {
-            const isSelected = () => opt.value === activeValue();
-            const isDisabled = () => Boolean(resolvedDisabled() || opt.disabled);
-            const tooltipProps = () => resolveOptionTooltip(opt.tooltip);
+            const isSelected = () => opt().value === activeValue();
+            const isDisabled = () => Boolean(resolvedDisabled() || opt().disabled);
+            const tooltipProps = () => resolveOptionTooltip(opt().tooltip);
 
             const renderItem = () => (
               <label
                 ref={(el) => {
-                  itemRefs.set(opt.value, el);
+                  itemRefs.set(opt().value, el);
                 }}
-                title={opt.title}
+                title={opt().title}
                 class={semantic.cls(
                   "item",
                   `${prefix()}-item`,
                   isSelected() && `${prefix()}-item-selected`,
                   isDisabled() && `${prefix()}-item-disabled`,
-                  opt.class
+                  opt().class
                 )}
                 style={semantic.sty("item")}
                 onKeyDown={(e) => {
@@ -287,12 +285,13 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                       moveSelection(-1);
                     }
                   } else {
+                    const isRtl = config().direction === "rtl";
                     if (e.key === "ArrowRight") {
                       e.preventDefault();
-                      moveSelection(1);
+                      moveSelection(isRtl ? -1 : 1);
                     } else if (e.key === "ArrowLeft") {
                       e.preventDefault();
-                      moveSelection(-1);
+                      moveSelection(isRtl ? 1 : -1);
                     }
                   }
                 }}
@@ -301,28 +300,28 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                   type="radio"
                   class={`${prefix()}-item-input`}
                   name={radioName()}
-                  value={String(opt.value)}
+                  value={String(opt().value)}
                   checked={isSelected()}
                   disabled={isDisabled()}
                   tabindex={isSelected() ? 0 : -1}
                   onChange={() => {
-                    if (!isDisabled()) setActiveValue(opt.value);
+                    if (!isDisabled()) setActiveValue(opt().value);
                   }}
                 />
-                <Show when={opt.icon !== undefined}>
+                <Show when={opt().icon !== undefined}>
                   <span
                     class={semantic.cls("icon", `${prefix()}-item-icon`)}
                     style={semantic.sty("icon")}
                   >
-                    {opt.icon}
+                    {opt().icon}
                   </span>
                 </Show>
-                <Show when={opt.label !== undefined}>
+                <Show when={opt().label !== undefined}>
                   <span
                     class={semantic.cls("label", `${prefix()}-item-label`)}
                     style={semantic.sty("label")}
                   >
-                    {opt.label}
+                    {opt().label}
                   </span>
                 </Show>
               </label>

@@ -13,13 +13,13 @@ import {
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
+import { NoFormStyle } from "../form/context";
 import { Select } from "../select";
 import "./style/index.less";
 
 export type PaginationSlots = "root" | "item";
 
 export interface PaginationProps extends SemanticProps<PaginationSlots> {
-  prefixCls?: string;
   current?: number;
   defaultCurrent?: number;
   total?: number;
@@ -51,7 +51,7 @@ export function Pagination(props: PaginationProps) {
   const cfgPart = useComponentConfig("pagination");
   const locale = useLocale("Pagination");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("pagination", props.prefixCls);
+  const prefix = () => config().getPrefixCls("pagination");
 
   const [pageSize, setPageSize] = useControlledState<number>({
     value: () => props.pageSize,
@@ -164,199 +164,201 @@ export function Pagination(props: PaginationProps) {
 
   return (
     <Show when={!(props.hideOnSinglePage && totalPages() <= 1)}>
-      <ul
-        class={semantic.cls(
-          "root",
-          prefix(),
-          `${prefix()}-${props.align ?? "start"}`,
-          normalizedSize() === "small" && `${prefix()}-small`,
-          normalizedSize() === "large" && `${prefix()}-large`,
-          isSimple() && `${prefix()}-simple`,
-          props.disabled && `${prefix()}-disabled`
-        )}
-        style={semantic.sty("root")}
-      >
-        <Show when={props.showTotal}>
-          <li class={`${prefix()}-total-text`}>{props.showTotal!(total(), range())}</li>
-        </Show>
-
-        <li>
-          <button
-            type="button"
-            class={semantic.cls("item", `${prefix()}-prev`)}
-            style={semantic.sty("item")}
-            disabled={props.disabled || safeCurrent() <= 1}
-            aria-label={locale().prevPage}
-            title={props.showTitle !== false ? locale().prevPage : undefined}
-            onClick={() => goPage(safeCurrent() - 1)}
-          >
-            {renderItem(safeCurrent() - 1, "prev", <ChevronLeftIcon size={14} />)}
-          </button>
-        </li>
-
-        <Show
-          when={!isSimple()}
-          fallback={
-            <li class={`${prefix()}-simple-pager`}>
-              <input
-                type="text"
-                inputmode="numeric"
-                value={String(safeCurrent())}
-                readonly={simpleReadOnly()}
-                disabled={props.disabled}
-                aria-label={locale().page}
-                onKeyDown={(e) => {
-                  if (!simpleReadOnly() && e.key === "Enter" && !e.isComposing) {
-                    commitJump(e.currentTarget.value);
-                  }
-                }}
-              />
-              <span>/</span>
-              <span>{totalPages()}</span>
-            </li>
-          }
+      <NoFormStyle override status>
+        <ul
+          class={semantic.cls(
+            "root",
+            prefix(),
+            `${prefix()}-${props.align ?? "start"}`,
+            normalizedSize() === "small" && `${prefix()}-small`,
+            normalizedSize() === "large" && `${prefix()}-large`,
+            isSimple() && `${prefix()}-simple`,
+            props.disabled && `${prefix()}-disabled`
+          )}
+          style={semantic.sty("root")}
         >
-          <For each={pageTokens()}>
-            {(tok) => {
-              if (tok === "jump-prev") {
-                return (
-                  <li>
-                    <button
-                      type="button"
-                      disabled={props.disabled}
-                      class={semantic.cls("item", `${prefix()}-jump-prev`)}
-                      style={semantic.sty("item")}
-                      aria-label={locale().prev5}
-                      onMouseEnter={() => setHoverPrev5(true)}
-                      onMouseLeave={() => setHoverPrev5(false)}
-                      onClick={() => goPage(safeCurrent() - 5)}
-                    >
-                      {renderItem(
-                        Math.max(1, safeCurrent() - 5),
-                        "jump-prev",
-                        hoverPrev5() ? <DoubleLeftIcon size={14} /> : <EllipsisIcon size={14} />
-                      )}
-                    </button>
-                  </li>
-                );
-              }
-              if (tok === "jump-next") {
-                return (
-                  <li>
-                    <button
-                      type="button"
-                      disabled={props.disabled}
-                      class={semantic.cls("item", `${prefix()}-jump-next`)}
-                      style={semantic.sty("item")}
-                      aria-label={locale().next5}
-                      onMouseEnter={() => setHoverNext5(true)}
-                      onMouseLeave={() => setHoverNext5(false)}
-                      onClick={() => goPage(safeCurrent() + 5)}
-                    >
-                      {renderItem(
-                        Math.min(totalPages(), safeCurrent() + 5),
-                        "jump-next",
-                        hoverNext5() ? <DoubleRightIcon size={14} /> : <EllipsisIcon size={14} />
-                      )}
-                    </button>
-                  </li>
-                );
-              }
-              const active = () => tok === safeCurrent();
-              return (
-                <li>
-                  <button
-                    type="button"
-                    disabled={props.disabled}
-                    class={semantic.cls(
-                      "item",
-                      `${prefix()}-item`,
-                      active() && `${prefix()}-item-active`
-                    )}
-                    style={semantic.sty("item")}
-                    aria-current={active() ? "page" : undefined}
-                    onClick={() => goPage(tok)}
-                  >
-                    {renderItem(tok, "page", tok)}
-                  </button>
-                </li>
-              );
-            }}
-          </For>
-        </Show>
+          <Show when={props.showTotal}>
+            <li class={`${prefix()}-total-text`}>{props.showTotal!(total(), range())}</li>
+          </Show>
 
-        <li>
-          <button
-            type="button"
-            class={semantic.cls("item", `${prefix()}-next`)}
-            style={semantic.sty("item")}
-            disabled={props.disabled || safeCurrent() >= totalPages()}
-            aria-label={locale().nextPage}
-            title={props.showTitle !== false ? locale().nextPage : undefined}
-            onClick={() => goPage(safeCurrent() + 1)}
-          >
-            {renderItem(safeCurrent() + 1, "next", <ChevronRightIcon size={14} />)}
-          </button>
-        </li>
+          <li>
+            <button
+              type="button"
+              class={semantic.cls("item", `${prefix()}-prev`)}
+              style={semantic.sty("item")}
+              disabled={props.disabled || safeCurrent() <= 1}
+              aria-label={locale().prevPage}
+              title={props.showTitle !== false ? locale().prevPage : undefined}
+              onClick={() => goPage(safeCurrent() - 1)}
+            >
+              {renderItem(safeCurrent() - 1, "prev", <ChevronLeftIcon size={14} />)}
+            </button>
+          </li>
 
-        <Show when={!isSimple() && (showSizeChanger() || hasQuickJumper())}>
-          <li class={`${prefix()}-options`}>
-            <Show when={showSizeChanger()}>
-              <div class={`${prefix()}-options-size-changer`}>
-                <Select
-                  size={
-                    normalizedSize() === "small"
-                      ? "small"
-                      : normalizedSize() === "large"
-                        ? "large"
-                        : "middle"
-                  }
-                  disabled={props.disabled}
-                  open={sizeOpen() && !props.disabled}
-                  onOpenChange={setSizeOpen}
-                  value={pageSize()}
-                  options={sizeOptions()}
-                  classes={{ popup: `${prefix()}-size-changer-popup` }}
-                  onChange={(val) => changeSize(Number(val))}
-                />
-              </div>
-            </Show>
-            <Show when={hasQuickJumper()}>
-              <span class={`${prefix()}-options-quick-jumper`}>
-                <span>{locale().jumpTo}</span>
+          <Show
+            when={!isSimple()}
+            fallback={
+              <li class={`${prefix()}-simple-pager`}>
                 <input
                   type="text"
                   inputmode="numeric"
-                  value={jumpInput()}
+                  value={String(safeCurrent())}
+                  readonly={simpleReadOnly()}
                   disabled={props.disabled}
-                  onInput={(e) => setJumpInput(e.currentTarget.value)}
+                  aria-label={locale().page}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.isComposing) commitJump(e.currentTarget.value);
-                  }}
-                  onBlur={(e) => {
-                    if (!quickJumperGoButton() && e.currentTarget.value) {
+                    if (!simpleReadOnly() && e.key === "Enter" && !e.isComposing) {
                       commitJump(e.currentTarget.value);
                     }
                   }}
                 />
-                <span>{locale().page}</span>
-                <Show when={quickJumperGoButton()}>
-                  {(btn) => (
-                    <span
-                      class={`${prefix()}-options-quick-jumper-go`}
-                      onClick={() => {
-                        if (!props.disabled) commitJump(jumpInput());
-                      }}
+                <span>/</span>
+                <span>{totalPages()}</span>
+              </li>
+            }
+          >
+            <For each={pageTokens()}>
+              {(tok) => {
+                if (tok === "jump-prev") {
+                  return (
+                    <li>
+                      <button
+                        type="button"
+                        disabled={props.disabled}
+                        class={semantic.cls("item", `${prefix()}-jump-prev`)}
+                        style={semantic.sty("item")}
+                        aria-label={locale().prev5}
+                        onMouseEnter={() => setHoverPrev5(true)}
+                        onMouseLeave={() => setHoverPrev5(false)}
+                        onClick={() => goPage(safeCurrent() - 5)}
+                      >
+                        {renderItem(
+                          Math.max(1, safeCurrent() - 5),
+                          "jump-prev",
+                          hoverPrev5() ? <DoubleLeftIcon size={14} /> : <EllipsisIcon size={14} />
+                        )}
+                      </button>
+                    </li>
+                  );
+                }
+                if (tok === "jump-next") {
+                  return (
+                    <li>
+                      <button
+                        type="button"
+                        disabled={props.disabled}
+                        class={semantic.cls("item", `${prefix()}-jump-next`)}
+                        style={semantic.sty("item")}
+                        aria-label={locale().next5}
+                        onMouseEnter={() => setHoverNext5(true)}
+                        onMouseLeave={() => setHoverNext5(false)}
+                        onClick={() => goPage(safeCurrent() + 5)}
+                      >
+                        {renderItem(
+                          Math.min(totalPages(), safeCurrent() + 5),
+                          "jump-next",
+                          hoverNext5() ? <DoubleRightIcon size={14} /> : <EllipsisIcon size={14} />
+                        )}
+                      </button>
+                    </li>
+                  );
+                }
+                const active = () => tok === safeCurrent();
+                return (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={props.disabled}
+                      class={semantic.cls(
+                        "item",
+                        `${prefix()}-item`,
+                        active() && `${prefix()}-item-active`
+                      )}
+                      style={semantic.sty("item")}
+                      aria-current={active() ? "page" : undefined}
+                      onClick={() => goPage(tok)}
                     >
-                      {btn()}
-                    </span>
-                  )}
-                </Show>
-              </span>
-            </Show>
+                      {renderItem(tok, "page", tok)}
+                    </button>
+                  </li>
+                );
+              }}
+            </For>
+          </Show>
+
+          <li>
+            <button
+              type="button"
+              class={semantic.cls("item", `${prefix()}-next`)}
+              style={semantic.sty("item")}
+              disabled={props.disabled || safeCurrent() >= totalPages()}
+              aria-label={locale().nextPage}
+              title={props.showTitle !== false ? locale().nextPage : undefined}
+              onClick={() => goPage(safeCurrent() + 1)}
+            >
+              {renderItem(safeCurrent() + 1, "next", <ChevronRightIcon size={14} />)}
+            </button>
           </li>
-        </Show>
-      </ul>
+
+          <Show when={!isSimple() && (showSizeChanger() || hasQuickJumper())}>
+            <li class={`${prefix()}-options`}>
+              <Show when={showSizeChanger()}>
+                <div class={`${prefix()}-options-size-changer`}>
+                  <Select
+                    size={
+                      normalizedSize() === "small"
+                        ? "small"
+                        : normalizedSize() === "large"
+                          ? "large"
+                          : "middle"
+                    }
+                    disabled={props.disabled}
+                    open={sizeOpen() && !props.disabled}
+                    onOpenChange={setSizeOpen}
+                    value={pageSize()}
+                    options={sizeOptions()}
+                    classes={{ popup: `${prefix()}-size-changer-popup` }}
+                    onChange={(val) => changeSize(Number(val))}
+                  />
+                </div>
+              </Show>
+              <Show when={hasQuickJumper()}>
+                <span class={`${prefix()}-options-quick-jumper`}>
+                  <span>{locale().jumpTo}</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    value={jumpInput()}
+                    disabled={props.disabled}
+                    onInput={(e) => setJumpInput(e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.isComposing) commitJump(e.currentTarget.value);
+                    }}
+                    onBlur={(e) => {
+                      if (!quickJumperGoButton() && e.currentTarget.value) {
+                        commitJump(e.currentTarget.value);
+                      }
+                    }}
+                  />
+                  <span>{locale().page}</span>
+                  <Show when={quickJumperGoButton()}>
+                    {(btn) => (
+                      <span
+                        class={`${prefix()}-options-quick-jumper-go`}
+                        onClick={() => {
+                          if (!props.disabled) commitJump(jumpInput());
+                        }}
+                      >
+                        {btn()}
+                      </span>
+                    )}
+                  </Show>
+                </span>
+              </Show>
+            </li>
+          </Show>
+        </ul>
+      </NoFormStyle>
     </Show>
   );
 }

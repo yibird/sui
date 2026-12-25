@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { resolveSemantic, type SemanticProps } from "_utils/index";
+import { prefersReducedMotion, resolveSemantic, type SemanticProps } from "_utils/index";
 import { RESPONSIVE_ARRAY, useBreakpoint, type Breakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useResizeObserver } from "_hooks/useResizeObserver";
@@ -19,7 +19,6 @@ export interface MasonryItemType<T = unknown> {
 export type MasonryGutter = number | Partial<Record<Breakpoint, number>>;
 
 export interface MasonryProps<T = unknown> extends SemanticProps<MasonrySlots> {
-  prefixCls?: string;
   items: MasonryItemType<T>[];
   columns?: number | Partial<Record<Breakpoint, number>>;
   gutter?: MasonryGutter | [MasonryGutter, MasonryGutter];
@@ -27,6 +26,24 @@ export interface MasonryProps<T = unknown> extends SemanticProps<MasonrySlots> {
   fresh?: boolean;
   itemRender?: (item: MasonryItemType<T> & { index: number }) => JSX.Element;
   onLayoutChange?: (sortInfo: Array<{ key: string | number; column: number }>) => void;
+}
+
+interface LayoutPos {
+  x: number;
+  y: number;
+  width: number;
+  column: number;
+}
+
+function posEquals(a: LayoutPos | undefined, b: LayoutPos | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.column === b.column &&
+    Math.abs(a.x - b.x) < 0.5 &&
+    Math.abs(a.y - b.y) < 0.5 &&
+    Math.abs(a.width - b.width) < 0.5
+  );
 }
 
 function resolveResponsiveValue(
@@ -47,23 +64,31 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
   const cfgPart = useComponentConfig("masonry");
   const screens = useBreakpoint();
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("masonry", props.prefixCls);
+  const prefix = () => config().getPrefixCls("masonry");
 
   const [containerEl, setContainerEl] = createSignal<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = createSignal(0);
-  const [hasLaidOut, setHasLaidOut] = createSignal(false);
-  const [layoutMap, setLayoutMap] = createSignal<
-    Record<string, { x: number; y: number; width: number; column: number }>
-  >({});
+  const [layoutMap, setLayoutMap] = createSignal<Record<string, LayoutPos>>({});
+  const [placedKeys, setPlacedKeys] = createSignal<Set<string>>(new Set());
   const [totalHeight, setTotalHeight] = createSignal(0);
 
-  const itemEls = new Map<string | number, HTMLDivElement>();
-  const columnCache = new Map<string | number, number>();
+  const itemEls = new Map<string, HTMLDivElement>();
+  const columnCache = new Map<string, number>();
+  const lastItemCache = new Map<
+    string,
+    { item: MasonryItemType<T>; idx: number; pos?: LayoutPos }
+  >();
+  const exitTimers = new Map<string, number>();
+  const exitingKeys = new Set<string>();
+  const pendingPlaceKeys = new Set<string>();
+  const [exitTick, setExitTick] = createSignal(0);
   let lastCols = -1;
   let prevSortSig = "";
   let pendingWidth: number | undefined;
   let itemRo: ResizeObserver | undefined;
   let rafId: number | undefined;
+  let placeRaf1: number | undefined;
+  let placeRaf2: number | undefined;
 
   const colCount = createMemo(() => {
     const c = props.columns ?? 3;
@@ -86,6 +111,41 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
     return resolveResponsiveValue(raw, screens(), 16);
   });
 
+  const flushPendingPlaced = () => {
+    if (pendingPlaceKeys.size === 0) return;
+    const toAdd = Array.from(pendingPlaceKeys);
+    pendingPlaceKeys.clear();
+    setPlacedKeys((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const k of toAdd) {
+        if (!next.has(k)) {
+          next.add(k);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  };
+
+  const scheduleMarkPlaced = (keys: string[]) => {
+    if (keys.length === 0) return;
+    if (prefersReducedMotion()) {
+      for (const k of keys) pendingPlaceKeys.add(k);
+      flushPendingPlaced();
+      return;
+    }
+    for (const k of keys) pendingPlaceKeys.add(k);
+    if (placeRaf1 !== undefined || placeRaf2 !== undefined) return;
+    placeRaf1 = window.requestAnimationFrame(() => {
+      placeRaf1 = undefined;
+      placeRaf2 = window.requestAnimationFrame(() => {
+        placeRaf2 = undefined;
+        flushPendingPlaced();
+      });
+    });
+  };
+
   const computeLayout = (explicitWidth?: number) => {
     const cols = colCount();
     const gx = gapX();
@@ -101,21 +161,25 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
     }
 
     const heights = Array.from({ length: cols }, () => 0);
-    const nextMap: Record<string, { x: number; y: number; width: number; column: number }> = {};
+    const prevMap = untrack(layoutMap);
+    const nextMap: Record<string, LayoutPos> = {};
     const sortInfo: Array<{ key: string | number; column: number }> = [];
-    const activeKeys = new Set<string | number>();
+    const activeKeys = new Set<string>();
+    const newlyPositioned: string[] = [];
+    const curPlaced = untrack(placedKeys);
 
     const list = props.items;
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      activeKeys.add(item.key);
+      const keyStr = String(item.key);
+      activeKeys.add(keyStr);
       let col = 0;
       if (item.column !== undefined && item.column >= 0 && item.column < cols) {
         col = item.column;
       } else if (props.sequential) {
         col = i % cols;
-      } else if (!props.fresh && columnCache.has(item.key)) {
-        const cached = columnCache.get(item.key)!;
+      } else if (!props.fresh && columnCache.has(keyStr)) {
+        const cached = columnCache.get(keyStr)!;
         col = cached >= 0 && cached < cols ? cached : 0;
       } else {
         let minH = heights[0];
@@ -128,16 +192,22 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
       }
 
       if (!props.fresh) {
-        columnCache.set(item.key, col);
+        columnCache.set(keyStr, col);
       }
 
       const rawX = col * (itemWidth + gx);
       const x = isRtl ? -rawX : rawX;
       const y = heights[col];
-      nextMap[String(item.key)] = { x, y, width: itemWidth, column: col };
+      const candidate: LayoutPos = { x, y, width: itemWidth, column: col };
+      const existing = prevMap[keyStr];
+      nextMap[keyStr] = posEquals(existing, candidate) ? existing! : candidate;
       sortInfo.push({ key: item.key, column: col });
 
-      const el = itemEls.get(item.key);
+      if (width > 0 && !curPlaced.has(keyStr) && !pendingPlaceKeys.has(keyStr)) {
+        newlyPositioned.push(keyStr);
+      }
+
+      const el = itemEls.get(keyStr);
       const h = el ? el.offsetHeight : (item.height ?? 100);
       heights[col] += h + gy;
     }
@@ -147,21 +217,12 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
     }
 
     const maxH = Math.max(0, ...heights.map((h) => (h > 0 ? h - gy : 0)));
-    const prevMap = untrack(layoutMap);
     const prevKeys = Object.keys(prevMap);
     const nextKeys = Object.keys(nextMap);
     let mapChanged = prevKeys.length !== nextKeys.length;
     if (!mapChanged) {
       for (const k of nextKeys) {
-        const a = prevMap[k];
-        const b = nextMap[k];
-        if (
-          !a ||
-          a.column !== b.column ||
-          Math.abs(a.x - b.x) >= 0.5 ||
-          Math.abs(a.y - b.y) >= 0.5 ||
-          Math.abs(a.width - b.width) >= 0.5
-        ) {
+        if (prevMap[k] !== nextMap[k]) {
           mapChanged = true;
           break;
         }
@@ -174,8 +235,8 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
     if (Math.abs(maxH - untrack(totalHeight)) >= 0.5) {
       setTotalHeight(maxH);
     }
-    if (!untrack(hasLaidOut)) {
-      requestAnimationFrame(() => setHasLaidOut(true));
+    if (newlyPositioned.length > 0) {
+      scheduleMarkPlaced(newlyPositioned);
     }
 
     const sortSig = sortInfo.map((s) => `${s.key}:${s.column}`).join("|");
@@ -210,13 +271,90 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
     }
     return () => {
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
+      if (placeRaf1 !== undefined) window.cancelAnimationFrame(placeRaf1);
+      if (placeRaf2 !== undefined) window.cancelAnimationFrame(placeRaf2);
+      for (const timer of exitTimers.values()) window.clearTimeout(timer);
+      exitTimers.clear();
+      exitingKeys.clear();
+      pendingPlaceKeys.clear();
       itemRo?.disconnect();
       itemEls.clear();
       columnCache.clear();
+      lastItemCache.clear();
     };
   });
 
-  const itemKeys = createMemo(() => props.items.map((i) => i.key));
+  const activeEntryMap = createMemo(() => {
+    const map = new Map<string, { item: MasonryItemType<T>; idx: number }>();
+    const list = props.items;
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const k = String(item.key);
+      map.set(k, { item, idx: i });
+      const curPos = untrack(layoutMap)[k];
+      lastItemCache.set(k, { item, idx: i, pos: curPos ?? lastItemCache.get(k)?.pos });
+    }
+    return map;
+  });
+
+  // Retain removed keys synchronously so the live DOM node fades out in place (opacity 1 -> 0) without unmount+remount
+  const renderKeys = createMemo<string[]>((prev) => {
+    void exitTick();
+    const active = activeEntryMap();
+    const curLayout = untrack(layoutMap);
+    const allowExitFade = !untrack(() => Boolean(props.fresh)) && !prefersReducedMotion();
+    const next: string[] = [];
+    const seen = new Set<string>();
+
+    for (const k of active.keys()) {
+      if (exitingKeys.delete(k)) {
+        const timer = exitTimers.get(k);
+        if (timer !== undefined) {
+          window.clearTimeout(timer);
+          exitTimers.delete(k);
+        }
+      }
+      seen.add(k);
+      next.push(k);
+    }
+
+    if (prev && prev.length > 0) {
+      for (const k of prev) {
+        if (seen.has(k)) continue;
+        const cached = lastItemCache.get(k);
+        const pos = curLayout[k] ?? cached?.pos;
+        if (exitingKeys.has(k)) {
+          seen.add(k);
+          next.push(k);
+        } else if (allowExitFade && cached && pos) {
+          cached.pos = pos;
+          exitingKeys.add(k);
+          pendingPlaceKeys.delete(k);
+          seen.add(k);
+          next.push(k);
+          if (exitTimers.has(k)) window.clearTimeout(exitTimers.get(k)!);
+          const timer = window.setTimeout(() => {
+            exitTimers.delete(k);
+            if (!exitingKeys.delete(k)) return;
+            lastItemCache.delete(k);
+            setPlacedKeys((p) => {
+              if (!p.has(k)) return p;
+              const copy = new Set(p);
+              copy.delete(k);
+              return copy;
+            });
+            setExitTick((n) => n + 1);
+          }, 240);
+          exitTimers.set(k, timer);
+        } else {
+          lastItemCache.delete(k);
+          pendingPlaceKeys.delete(k);
+        }
+      }
+    }
+
+    return next;
+  });
 
   createEffect(
     () => ({
@@ -241,17 +379,42 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
         "root",
         prefix(),
         config().direction === "rtl" && `${prefix()}-rtl`,
-        hasLaidOut() && `${prefix()}-ready`
+        placedKeys().size > 0 && `${prefix()}-ready`
       )}
       style={semantic.sty("root", { height: totalHeight() > 0 ? `${totalHeight()}px` : undefined })}
     >
-      <For each={itemKeys()}>
-        {(key) => {
-          const itemInfo = createMemo(() => {
-            const idx = props.items.findIndex((x) => x.key === key);
-            return { item: props.items[idx], idx };
+      <For each={renderKeys()} keyed>
+        {(keyStr) => {
+          const isExiting = () => !activeEntryMap().has(keyStr) && exitingKeys.has(keyStr);
+          const itemInfo = createMemo<{ item: MasonryItemType<T>; idx: number } | undefined>(
+            () => activeEntryMap().get(keyStr) ?? lastItemCache.get(keyStr),
+            {
+              equals: (prev, next) => {
+                if (untrack(() => Boolean(props.fresh))) return false;
+                if (prev === next) return true;
+                if (!prev || !next) return false;
+                return (
+                  prev.idx === next.idx &&
+                  prev.item.key === next.item.key &&
+                  prev.item.column === next.item.column &&
+                  prev.item.height === next.item.height &&
+                  Object.is(prev.item.data, next.item.data) &&
+                  Object.is(prev.item.children, next.item.children)
+                );
+              },
+            }
+          );
+          const renderedContent = createMemo(() => {
+            const info = itemInfo();
+            if (!info) return null;
+            if (info.item.children !== undefined) return info.item.children;
+            return props.itemRender ? props.itemRender({ ...info.item, index: info.idx }) : null;
           });
-          const pos = () => layoutMap()[String(key)];
+          const pos = createMemo<LayoutPos | undefined>(
+            () => (isExiting() ? lastItemCache.get(keyStr)?.pos : layoutMap()[keyStr]),
+            { equals: posEquals }
+          );
+          const isPlaced = () => placedKeys().has(keyStr);
           const itemStyle = (): JSX.CSSProperties => {
             const p = pos();
             const cols = colCount();
@@ -261,30 +424,30 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
             return {
               width,
               transform: p ? `translate3d(${p.x}px, ${p.y}px, 0)` : undefined,
-              opacity: p ? 1 : 0,
-              transition: hasLaidOut() ? undefined : "none",
             };
           };
           return (
             <div
               ref={(el) => {
-                itemEls.set(key, el);
+                itemEls.set(keyStr, el);
                 itemRo?.observe(el);
                 return () => {
                   itemRo?.unobserve(el);
-                  if (itemEls.get(key) === el) itemEls.delete(key);
+                  if (itemEls.get(keyStr) === el) itemEls.delete(keyStr);
                 };
               }}
-              class={semantic.cls("item", `${prefix()}-item`)}
+              class={semantic.cls(
+                "item",
+                `${prefix()}-item`,
+                isExiting()
+                  ? `${prefix()}-item-exiting`
+                  : isPlaced()
+                    ? `${prefix()}-item-placed`
+                    : `${prefix()}-item-entering`
+              )}
               style={semantic.sty("item", itemStyle())}
             >
-              {itemInfo().item
-                ? itemInfo().item!.children !== undefined
-                  ? itemInfo().item!.children
-                  : props.itemRender
-                    ? props.itemRender({ ...itemInfo().item!, index: itemInfo().idx })
-                    : null
-                : null}
+              {renderedContent()}
             </div>
           );
         }}

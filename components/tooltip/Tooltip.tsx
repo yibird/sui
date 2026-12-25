@@ -50,7 +50,6 @@ export type TooltipSlots = "root" | "body" | "arrow";
 export type TooltipPlacement = PopupPlacement;
 
 export interface TooltipProps extends ParentProps, SemanticProps<TooltipSlots> {
-  prefixCls?: string;
   title?: JSX.Element | (() => JSX.Element);
   open?: boolean;
   defaultOpen?: boolean;
@@ -75,7 +74,7 @@ export function Tooltip(props: TooltipProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("tooltip");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("tooltip", props.prefixCls);
+  const prefix = () => config().getPrefixCls("tooltip");
   const tooltipId = createUniqueId();
 
   let triggerRef: HTMLSpanElement | undefined;
@@ -190,6 +189,7 @@ export function Tooltip(props: TooltipProps) {
       open={effectiveOpen()}
       onOpenChange={handleOpenChange}
       placement={props.placement ?? "top"}
+      motion="zoom"
       trigger={props.trigger ?? ["hover", "focus"]}
       arrow={props.arrow !== false ? (typeof props.arrow === "object" ? props.arrow : true) : false}
       arrowClass={semantic.cls("arrow", `${prefix()}-arrow`)}

@@ -18,7 +18,6 @@ export type ResultExceptionStatus = "403" | "404" | "500";
 export type ResultStatusType = ResultIconStatus | ResultExceptionStatus;
 
 export interface ResultProps extends ParentProps, SemanticProps<ResultSlots> {
-  prefixCls?: string;
   status?: ResultStatusType;
   title?: JSX.Element;
   subTitle?: JSX.Element;
@@ -202,7 +201,7 @@ export function Result(props: ResultProps) {
   const cfgPart = () =>
     (config().components as Record<string, ComponentStyleConfig<ResultSlots> | undefined>).result;
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("result", props.prefixCls);
+  const prefix = () => config().getPrefixCls("result");
 
   const status = (): ResultStatusType => props.status ?? "info";
   const isException = () => isExceptionStatus(status());

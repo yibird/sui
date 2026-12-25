@@ -8,11 +8,13 @@ import {
   type ParentProps,
 } from "solid-js";
 import {
+  closeTopLayer,
   CloseIcon,
   DownloadIcon,
   EyeIcon,
   LoaderIcon,
   PaperclipIcon,
+  prefersReducedMotion,
   resolveSemantic,
   TrashIcon,
   type SemanticProps,
@@ -58,7 +60,6 @@ export interface UploadRequestOption {
 export const LIST_IGNORE = "__SUI_UPLOAD_LIST_IGNORE__";
 
 export interface UploadProps extends ParentProps, SemanticProps<UploadSlots> {
-  prefixCls?: string;
   id?: string;
   action?: string;
   method?: string;
@@ -130,7 +131,7 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
     propName: "fileList",
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("upload", props.prefixCls);
+  const prefix = () => config().getPrefixCls("upload");
 
   const [fileList, setFileList] = useControlledState<UploadFile[]>({
     value: () => formItem.getValue<UploadFile[]>(props.fileList),
@@ -139,11 +140,28 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
 
   const [dragOver, setDragOver] = createSignal(false);
   const [previewSrc, setPreviewSrc] = createSignal<string | null>(null);
+  const [mountedPreviewSrc, setMountedPreviewSrc] = createSignal<string | null>(null);
+  const [previewEntering, setPreviewEntering] = createSignal(false);
+  const [closingUids, setClosingUids] = createSignal<Set<string>>(new Set());
   let inputRef: HTMLInputElement | undefined;
   let previewDialogRef: HTMLDialogElement | undefined;
+  let previewRaf1: number | undefined;
+  let previewRaf2: number | undefined;
   let dragDepth = 0;
   const objectUrls = new Set<string>();
   const activeXhrs = new Map<string, XMLHttpRequest>();
+  const exitTimers = new Map<string, number>();
+
+  const cancelPreviewRafs = () => {
+    if (previewRaf1 !== undefined) {
+      window.cancelAnimationFrame(previewRaf1);
+      previewRaf1 = undefined;
+    }
+    if (previewRaf2 !== undefined) {
+      window.cancelAnimationFrame(previewRaf2);
+      previewRaf2 = undefined;
+    }
+  };
 
   createEffect(
     () => Boolean(props.directory),
@@ -162,20 +180,47 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
   createEffect(
     () => previewSrc(),
     (src) => {
-      if (!previewDialogRef) return;
+      cancelPreviewRafs();
       if (src) {
-        if (!previewDialogRef.open) {
-          if (typeof previewDialogRef.showModal === "function") previewDialogRef.showModal();
-          else previewDialogRef.setAttribute("open", "");
+        setMountedPreviewSrc(src);
+        setPreviewEntering(true);
+        const openDialog = () => {
+          const dlg = previewDialogRef;
+          if (!dlg || !untrack(previewSrc)) return;
+          dlg.removeAttribute("data-closing");
+          if (!dlg.open) {
+            if (typeof dlg.showModal === "function") dlg.showModal();
+            else dlg.setAttribute("open", "");
+          }
+          previewRaf2 = window.requestAnimationFrame(() => {
+            previewRaf2 = undefined;
+            if (untrack(previewSrc)) setPreviewEntering(false);
+          });
+        };
+        previewRaf1 = window.requestAnimationFrame(openDialog);
+      } else {
+        setPreviewEntering(false);
+        const dlg = previewDialogRef;
+        if (dlg && dlg.open) {
+          if (typeof dlg.close === "function") {
+            void closeTopLayer(dlg).then(() => {
+              if (!untrack(previewSrc)) setMountedPreviewSrc(null);
+            });
+          } else {
+            dlg.removeAttribute("open");
+            setMountedPreviewSrc(null);
+          }
+        } else {
+          setMountedPreviewSrc(null);
         }
-      } else if (previewDialogRef.open) {
-        if (typeof previewDialogRef.close === "function") previewDialogRef.close();
-        else previewDialogRef.removeAttribute("open");
       }
     }
   );
 
   onSettled(() => () => {
+    cancelPreviewRafs();
+    for (const timer of exitTimers.values()) window.clearTimeout(timer);
+    exitTimers.clear();
     for (const url of objectUrls) {
       URL.revokeObjectURL?.(url);
     }
@@ -305,17 +350,38 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
     }
   };
 
-  const handleRemove = async (file: UploadFile) => {
-    if (formItem.disabled()) return;
-    if (props.onRemove) {
-      const ok = await props.onRemove(file);
-      if (ok === false) return;
-    }
+  const finalizeRemove = (file: UploadFile) => {
+    exitTimers.delete(file.uid);
+    setClosingUids((prev) => {
+      if (!prev.has(file.uid)) return prev;
+      const next = new Set(prev);
+      next.delete(file.uid);
+      return next;
+    });
     activeXhrs.get(file.uid)?.abort();
     activeXhrs.delete(file.uid);
     revokeUrl(file.thumbUrl);
     const next = (fileList() ?? []).filter((f) => f.uid !== file.uid);
     emitList({ ...file, status: "removed" }, next);
+  };
+
+  const handleRemove = async (file: UploadFile) => {
+    if (formItem.disabled() || exitTimers.has(file.uid)) return;
+    if (props.onRemove) {
+      const ok = await props.onRemove(file);
+      if (ok === false) return;
+    }
+    if (prefersReducedMotion() || typeof window === "undefined") {
+      finalizeRemove(file);
+      return;
+    }
+    setClosingUids((prev) => {
+      const next = new Set(prev);
+      next.add(file.uid);
+      return next;
+    });
+    const timer = window.setTimeout(() => finalizeRemove(file), isCard() ? 300 : 200);
+    exitTimers.set(file.uid, timer);
   };
 
   const handlePreview = (file: UploadFile) => {
@@ -331,38 +397,40 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
     if (!formItem.disabled()) inputRef?.click();
   };
 
-  const renderFileItem = (file: UploadFile) => {
-    if (isCard()) {
-      return (
+  const renderFileItem = (file: () => UploadFile) => (
+    <Show
+      when={!isCard()}
+      fallback={
         <div
+          data-closing={closingUids().has(file().uid) ? "" : undefined}
           class={semantic.cls(
             "item",
             `${prefix()}-card-item`,
-            file.status === "uploading" && `${prefix()}-card-item-uploading`,
-            file.status === "error" && `${prefix()}-card-item-error`,
+            file().status === "uploading" && `${prefix()}-card-item-uploading`,
+            file().status === "error" && `${prefix()}-card-item-error`,
             listType() === "picture-circle" && `${prefix()}-card-circle`
           )}
           style={semantic.sty("item")}
         >
           <Show
-            when={file.status !== "uploading" || file.thumbUrl || file.url}
+            when={file().status !== "uploading" || file().thumbUrl || file().url}
             fallback={<LoaderIcon size={20} class={`${prefix()}-loading-icon`} />}
           >
-            <Show when={file.thumbUrl || file.url} fallback={<PaperclipIcon size={20} />}>
+            <Show when={file().thumbUrl || file().url} fallback={<PaperclipIcon size={20} />}>
               <img
-                src={file.url ?? file.thumbUrl}
-                alt={file.name}
-                onClick={() => handlePreview(file)}
+                src={file().url ?? file().thumbUrl}
+                alt={file().name}
+                onClick={() => handlePreview(file())}
               />
             </Show>
           </Show>
           <div class={`${prefix()}-card-actions`}>
-            <Show when={file.url || file.thumbUrl}>
+            <Show when={file().url || file().thumbUrl}>
               <button
                 type="button"
                 class={`${prefix()}-action-btn`}
                 aria-label={locale().previewFile}
-                onClick={() => handlePreview(file)}
+                onClick={() => handlePreview(file())}
               >
                 <EyeIcon size={14} />
               </button>
@@ -372,64 +440,134 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
                 type="button"
                 class={`${prefix()}-action-btn`}
                 aria-label={locale().removeFile}
-                onClick={() => void handleRemove(file)}
+                onClick={() => void handleRemove(file())}
               >
                 <TrashIcon size={14} />
               </button>
             </Show>
           </div>
-          <Show when={file.status === "uploading"}>
+          <Show when={file().status === "uploading"}>
             <div class={`${prefix()}-progress`}>
-              <div class={`${prefix()}-progress-bar`} style={{ width: `${file.percent ?? 0}%` }} />
+              <div
+                class={`${prefix()}-progress-bar`}
+                style={{ width: `${file().percent ?? 0}%` }}
+              />
             </div>
           </Show>
         </div>
-      );
-    }
-
-    if (listType() === "picture") {
-      return (
+      }
+    >
+      <Show
+        when={listType() === "picture"}
+        fallback={
+          <div
+            data-closing={closingUids().has(file().uid) ? "" : undefined}
+            class={semantic.cls(
+              "item",
+              `${prefix()}-list-item`,
+              `${prefix()}-text-item`,
+              file().status === "uploading" && `${prefix()}-list-item-uploading`,
+              file().status === "error" && `${prefix()}-list-item-error`
+            )}
+            style={semantic.sty("item")}
+          >
+            <span class={`${prefix()}-list-item-icon`}>
+              <Show when={file().status === "uploading"} fallback={<PaperclipIcon size={13} />}>
+                <LoaderIcon size={13} class={`${prefix()}-loading-icon`} />
+              </Show>
+            </span>
+            <span class={`${prefix()}-list-item-name`} title={file().name}>
+              {file().name}
+            </span>
+            <span class={`${prefix()}-list-item-actions`}>
+              <Show when={file().url || file().thumbUrl}>
+                <Tooltip title={locale().previewFile}>
+                  <button
+                    type="button"
+                    class={`${prefix()}-action-btn`}
+                    aria-label={locale().previewFile}
+                    onClick={() => handlePreview(file())}
+                  >
+                    <EyeIcon size={13} />
+                  </button>
+                </Tooltip>
+              </Show>
+              <Show when={props.onDownload}>
+                <Tooltip title={locale().downloadFile}>
+                  <button
+                    type="button"
+                    class={`${prefix()}-action-btn`}
+                    aria-label={locale().downloadFile}
+                    onClick={() => props.onDownload?.(file())}
+                  >
+                    <DownloadIcon size={13} />
+                  </button>
+                </Tooltip>
+              </Show>
+              <Tooltip title={locale().removeFile}>
+                <button
+                  type="button"
+                  class={`${prefix()}-action-btn`}
+                  aria-label={locale().removeFile}
+                  onClick={() => void handleRemove(file())}
+                >
+                  <TrashIcon size={13} />
+                </button>
+              </Tooltip>
+            </span>
+            <Show when={file().status === "uploading"}>
+              <div class={`${prefix()}-progress`}>
+                <div
+                  class={`${prefix()}-progress-bar`}
+                  style={{ width: `${file().percent ?? 0}%` }}
+                />
+              </div>
+            </Show>
+          </div>
+        }
+      >
         <div
+          data-closing={closingUids().has(file().uid) ? "" : undefined}
           class={semantic.cls(
             "item",
             `${prefix()}-list-item`,
             `${prefix()}-picture-item`,
-            file.status === "uploading" && `${prefix()}-list-item-uploading`,
-            file.status === "error" && `${prefix()}-list-item-error`
+            file().status === "uploading" && `${prefix()}-list-item-uploading`,
+            file().status === "error" && `${prefix()}-list-item-error`
           )}
           style={semantic.sty("item")}
         >
           <div class={`${prefix()}-picture-thumb`}>
             <Show
-              when={file.status !== "uploading" || file.thumbUrl || file.url}
+              when={file().status !== "uploading" || file().thumbUrl || file().url}
               fallback={<LoaderIcon size={18} class={`${prefix()}-loading-icon`} />}
             >
-              <Show when={file.thumbUrl || file.url} fallback={<PaperclipIcon size={18} />}>
-                <img src={file.url ?? file.thumbUrl} alt={file.name} />
+              <Show when={file().thumbUrl || file().url} fallback={<PaperclipIcon size={18} />}>
+                <img src={file().url ?? file().thumbUrl} alt={file().name} />
               </Show>
             </Show>
           </div>
           <div class={`${prefix()}-picture-info`}>
-            <span class={`${prefix()}-list-item-name`} title={file.name}>
-              {file.name}
+            <span class={`${prefix()}-list-item-name`} title={file().name}>
+              {file().name}
             </span>
-            <Show when={file.status === "uploading"}>
+            <Show when={file().status === "uploading"}>
               <div class={`${prefix()}-progress`}>
                 <div
                   class={`${prefix()}-progress-bar`}
-                  style={{ width: `${file.percent ?? 0}%` }}
+                  style={{ width: `${file().percent ?? 0}%` }}
                 />
               </div>
             </Show>
           </div>
           <span class={`${prefix()}-list-item-actions`}>
-            <Show when={file.url || file.thumbUrl}>
+            <Show when={file().url || file().thumbUrl}>
               <Tooltip title={locale().previewFile}>
                 <button
                   type="button"
                   class={`${prefix()}-action-btn`}
                   aria-label={locale().previewFile}
-                  onClick={() => handlePreview(file)}
+                  onClick={() => handlePreview(file())}
                 >
                   <EyeIcon size={14} />
                 </button>
@@ -441,7 +579,7 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
                   type="button"
                   class={`${prefix()}-action-btn`}
                   aria-label={locale().downloadFile}
-                  onClick={() => props.onDownload?.(file)}
+                  onClick={() => props.onDownload?.(file())}
                 >
                   <DownloadIcon size={14} />
                 </button>
@@ -452,79 +590,16 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
                 type="button"
                 class={`${prefix()}-action-btn`}
                 aria-label={locale().removeFile}
-                onClick={() => void handleRemove(file)}
+                onClick={() => void handleRemove(file())}
               >
                 <TrashIcon size={14} />
               </button>
             </Tooltip>
           </span>
         </div>
-      );
-    }
-
-    return (
-      <div
-        class={semantic.cls(
-          "item",
-          `${prefix()}-list-item`,
-          `${prefix()}-text-item`,
-          file.status === "uploading" && `${prefix()}-list-item-uploading`,
-          file.status === "error" && `${prefix()}-list-item-error`
-        )}
-        style={semantic.sty("item")}
-      >
-        <span class={`${prefix()}-list-item-icon`}>
-          <Show when={file.status === "uploading"} fallback={<PaperclipIcon size={13} />}>
-            <LoaderIcon size={13} class={`${prefix()}-loading-icon`} />
-          </Show>
-        </span>
-        <span class={`${prefix()}-list-item-name`} title={file.name}>
-          {file.name}
-        </span>
-        <span class={`${prefix()}-list-item-actions`}>
-          <Show when={file.url || file.thumbUrl}>
-            <Tooltip title={locale().previewFile}>
-              <button
-                type="button"
-                class={`${prefix()}-action-btn`}
-                aria-label={locale().previewFile}
-                onClick={() => handlePreview(file)}
-              >
-                <EyeIcon size={13} />
-              </button>
-            </Tooltip>
-          </Show>
-          <Show when={props.onDownload}>
-            <Tooltip title={locale().downloadFile}>
-              <button
-                type="button"
-                class={`${prefix()}-action-btn`}
-                aria-label={locale().downloadFile}
-                onClick={() => props.onDownload?.(file)}
-              >
-                <DownloadIcon size={13} />
-              </button>
-            </Tooltip>
-          </Show>
-          <Tooltip title={locale().removeFile}>
-            <button
-              type="button"
-              class={`${prefix()}-action-btn`}
-              aria-label={locale().removeFile}
-              onClick={() => void handleRemove(file)}
-            >
-              <TrashIcon size={13} />
-            </button>
-          </Tooltip>
-        </span>
-        <Show when={file.status === "uploading"}>
-          <div class={`${prefix()}-progress`}>
-            <div class={`${prefix()}-progress-bar`} style={{ width: `${file.percent ?? 0}%` }} />
-          </div>
-        </Show>
-      </div>
-    );
-  };
+      </Show>
+    </Show>
+  );
 
   const hiddenInput = (
     <input
@@ -560,7 +635,9 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
             style={semantic.sty("list")}
           >
             <Show when={props.showUploadList !== false}>
-              <For each={fileList() ?? []}>{renderFileItem}</For>
+              <For each={fileList() ?? []} keyed={(f) => f.uid}>
+                {(file) => renderFileItem(file)}
+              </For>
             </Show>
             <Show when={props.maxCount === undefined || (fileList()?.length ?? 0) < props.maxCount}>
               <button
@@ -651,12 +728,14 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
             class={semantic.cls("list", `${prefix()}-list`, `${prefix()}-list-${listType()}`)}
             style={semantic.sty("list")}
           >
-            <For each={fileList() ?? []}>{renderFileItem}</For>
+            <For each={fileList() ?? []} keyed={(f) => f.uid}>
+              {(file) => renderFileItem(file)}
+            </For>
           </div>
         </Show>
       </Show>
 
-      <Show when={previewSrc()}>
+      <Show when={mountedPreviewSrc()}>
         {(src) => (
           <dialog
             ref={(el) => {
@@ -665,6 +744,7 @@ function UploadBase(props: UploadProps & { _dragger?: boolean }) {
             role="dialog"
             aria-modal="true"
             aria-label={locale().previewFile}
+            data-entering={previewEntering() ? "" : undefined}
             class={`${prefix()}-preview-modal`}
             onCancel={(e) => {
               e.preventDefault();

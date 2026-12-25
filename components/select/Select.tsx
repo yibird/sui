@@ -1,4 +1,12 @@
-import { createMemo, createSignal, For, Show, untrack, type ParentProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Show,
+  untrack,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   CheckIcon,
@@ -46,7 +54,6 @@ export interface SelectFieldNames {
 }
 
 export interface SelectProps extends SemanticProps<SelectSlots> {
-  prefixCls?: string;
   id?: string;
   mode?: "multiple" | "tags";
   value?: SelectValueRaw | SelectValueRaw[] | LabeledValue | LabeledValue[] | null;
@@ -122,7 +129,7 @@ function SelectBase(props: SelectProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("select", props.prefixCls);
+  const prefix = () => config().getPrefixCls("select");
   const size = () => normalizeSize(formItem.size());
 
   const isMultiple = () => props.mode === "multiple" || props.mode === "tags";
@@ -148,6 +155,8 @@ function SelectBase(props: SelectProps) {
   const [activeIdx, setActiveIdx] = createSignal(0);
   const [scrollTop, setScrollTop] = createSignal(0);
   let searchInputRef: HTMLInputElement | undefined;
+  let comboboxRef: HTMLDivElement | undefined;
+  let listRef: HTMLDivElement | undefined;
 
   const currentSearch = () => (props.searchValue !== undefined ? props.searchValue : search());
 
@@ -374,6 +383,64 @@ function SelectBase(props: SelectProps) {
   const selectableItems = createMemo(() =>
     filteredItems().filter((i) => i.kind === "option" && !i.disabled)
   );
+  const selectableIndexByValue = createMemo(() => {
+    const map = new Map<SelectValueRaw, number>();
+    selectableItems().forEach((it, idx) => {
+      if (it.value !== undefined && !map.has(it.value)) map.set(it.value, idx);
+    });
+    return map;
+  });
+
+  const resolveInitialActiveIndex = () =>
+    untrack(() => {
+      const sel = selectedValues();
+      const map = selectableIndexByValue();
+      for (const v of sel) {
+        const idx = map.get(v);
+        if (idx !== undefined) return idx;
+      }
+      return 0;
+    });
+
+  const scrollIndexIntoView = (idx: number) => {
+    if (!listRef) return;
+    untrack(() => {
+      const targetItem = selectableItems()[idx];
+      if (!targetItem || !listRef) return;
+      if (useVirtual()) {
+        const flatIdx = filteredItems().indexOf(targetItem);
+        if (flatIdx < 0) return;
+        const itemTop = flatIdx * ITEM_HEIGHT;
+        const itemBottom = itemTop + ITEM_HEIGHT;
+        const viewTop = listRef.scrollTop;
+        const viewBottom = viewTop + listHeight();
+        if (itemTop < viewTop) {
+          listRef.scrollTop = itemTop;
+          setScrollTop(itemTop);
+        } else if (itemBottom > viewBottom) {
+          const nextTop = Math.max(0, itemBottom - listHeight());
+          listRef.scrollTop = nextTop;
+          setScrollTop(nextTop);
+        }
+        return;
+      }
+      const el = listRef.querySelector<HTMLElement>(`[data-option-index="${idx}"]`);
+      el?.scrollIntoView?.({ block: "nearest" });
+    });
+  };
+
+  // Reset active highlight to selected option and scroll it into view whenever dropdown opens
+  createEffect(
+    () => open(),
+    (isOpen) => {
+      if (!isOpen) return;
+      const initial = resolveInitialActiveIndex();
+      setActiveIdx(initial);
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() => scrollIndexIntoView(initial));
+      }
+    }
+  );
   const hasValue = () => selectedValues().length > 0;
   const canClear = () =>
     Boolean(props.allowClear && hasValue() && !formItem.disabled() && !props.loading);
@@ -420,6 +487,9 @@ function SelectBase(props: SelectProps) {
           }
         >
           <div
+            ref={(el) => {
+              listRef = el;
+            }}
             role="listbox"
             aria-multiselectable={isMultiple() ? "true" : undefined}
             class={`${prefix()}-list`}
@@ -442,44 +512,76 @@ function SelectBase(props: SelectProps) {
                     : undefined
                 }
               >
-                <For each={visibleSlice().items}>
+                <For
+                  each={visibleSlice().items}
+                  keyed={(item) =>
+                    item.kind === "group"
+                      ? `g:${String(item.label ?? "")}`
+                      : `o:${typeof item.value}:${String(item.value ?? "")}`
+                  }
+                >
                   {(item) => {
-                    if (item.kind === "group") {
-                      return <div class={`${prefix()}-item-group`}>{item.label}</div>;
-                    }
-                    const isSelected = () =>
-                      item.value !== undefined && selectedValues().includes(item.value);
-                    const isActive = () => selectableItems()[activeIdx()]?.value === item.value;
+                    const isGroup = () => item().kind === "group";
+                    const isSelected = () => {
+                      const it = item();
+                      return it.value !== undefined && selectedValues().includes(it.value);
+                    };
+                    const optIdx = () => {
+                      const it = item();
+                      return it.value !== undefined
+                        ? selectableIndexByValue().get(it.value)
+                        : undefined;
+                    };
+                    const isActive = () => {
+                      const i = optIdx();
+                      return i !== undefined && activeIdx() === i;
+                    };
                     return (
-                      <div
-                        role="option"
-                        aria-selected={isSelected() ? "true" : "false"}
-                        aria-disabled={item.disabled ? "true" : undefined}
-                        title={item.raw.title}
-                        class={semantic.cls(
-                          "item",
-                          `${prefix()}-item`,
-                          isSelected() && `${prefix()}-item-option-selected`,
-                          isActive() && `${prefix()}-item-option-active`,
-                          item.disabled && `${prefix()}-item-option-disabled`
-                        )}
-                        style={semantic.sty("item")}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          if (item.value !== undefined) toggleOption(item.value, item.raw);
-                        }}
+                      <Show
+                        when={!isGroup()}
+                        fallback={<div class={`${prefix()}-item-group`}>{item().label}</div>}
                       >
-                        <span class={`${prefix()}-item-option-content`}>
-                          {props.optionRender
-                            ? props.optionRender(item.raw)
-                            : (item.label ?? item.value)}
-                        </span>
-                        <Show when={isMultiple() && isSelected()}>
-                          <span class={`${prefix()}-item-option-state`}>
-                            <CheckIcon size={13} />
+                        <div
+                          role="option"
+                          data-option-index={optIdx()}
+                          aria-selected={isSelected() ? "true" : "false"}
+                          aria-disabled={item().disabled ? "true" : undefined}
+                          title={item().raw.title}
+                          class={semantic.cls(
+                            "item",
+                            `${prefix()}-item`,
+                            isSelected() && `${prefix()}-item-option-selected`,
+                            isActive() && `${prefix()}-item-option-active`,
+                            item().disabled && `${prefix()}-item-option-disabled`
+                          )}
+                          style={semantic.sty("item")}
+                          onMouseEnter={() => {
+                            const i = optIdx();
+                            if (!item().disabled && i !== undefined) setActiveIdx(i);
+                          }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            const it = item();
+                            if (it.value !== undefined) {
+                              toggleOption(it.value, it.raw);
+                              if (isMultiple() && canSearch()) {
+                                searchInputRef?.focus();
+                              }
+                            }
+                          }}
+                        >
+                          <span class={`${prefix()}-item-option-content`}>
+                            {props.optionRender
+                              ? props.optionRender(item().raw)
+                              : (item().label ?? item().value)}
                           </span>
-                        </Show>
-                      </div>
+                          <Show when={isMultiple() && isSelected()}>
+                            <span class={`${prefix()}-item-option-state`}>
+                              <CheckIcon size={13} />
+                            </span>
+                          </Show>
+                        </div>
+                      </Show>
                     );
                   }}
                 </For>
@@ -505,7 +607,9 @@ function SelectBase(props: SelectProps) {
       }}
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
-      toggleOnTriggerClick={false}
+      toggleOnTriggerClick={!canSearch()}
+      motion="slide"
+      offset={4}
       matchTriggerWidth={
         props.popupMatchSelectWidth !== false
           ? typeof props.popupMatchSelectWidth === "number"
@@ -521,6 +625,9 @@ function SelectBase(props: SelectProps) {
       overlay={renderPopupMenu}
     >
       <div
+        ref={(el) => {
+          comboboxRef = el;
+        }}
         role="combobox"
         aria-expanded={open() ? "true" : "false"}
         aria-haspopup="listbox"
@@ -533,23 +640,42 @@ function SelectBase(props: SelectProps) {
           prefix(),
           `${prefix()}-${size()}`,
           `${prefix()}-variant-${formItem.variant()}`,
+          !isMultiple() && `${prefix()}-single`,
           isMultiple() && `${prefix()}-multiple`,
+          canSearch() && `${prefix()}-show-search`,
           canClear() && `${prefix()}-has-clear`,
           open() && `${prefix()}-open`,
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
-          formItem.disabled() && `${prefix()}-disabled`
+          formItem.disabled() && `${prefix()}-disabled`,
+          config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
+        onClick={() => {
+          if (!formItem.disabled() && !canSearch()) {
+            comboboxRef?.focus();
+          }
+        }}
         onKeyDown={(e) => {
           if (formItem.disabled()) return;
           const list = selectableItems();
           if (e.key === "ArrowDown") {
             e.preventDefault();
-            if (!open()) setOpen(true);
-            else setActiveIdx((i) => (i + 1) % Math.max(1, list.length));
+            if (!open()) {
+              setOpen(true);
+            } else if (list.length > 0) {
+              const next = (activeIdx() + 1) % list.length;
+              setActiveIdx(next);
+              scrollIndexIntoView(next);
+            }
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            setActiveIdx((i) => (i - 1 + Math.max(1, list.length)) % Math.max(1, list.length));
+            if (!open()) {
+              setOpen(true);
+            } else if (list.length > 0) {
+              const next = (activeIdx() - 1 + list.length) % list.length;
+              setActiveIdx(next);
+              scrollIndexIntoView(next);
+            }
           } else if (e.key === "Enter" && !e.isComposing) {
             if (open() && list[activeIdx()]?.value !== undefined) {
               e.preventDefault();
@@ -583,28 +709,32 @@ function SelectBase(props: SelectProps) {
 
         <div class={`${prefix()}-selector`}>
           <Show when={isMultiple()}>
-            <For each={visibleTagItems().shown}>
+            <For
+              each={visibleTagItems().shown}
+              keyed={(item) => `${typeof item.value}:${String(item.value)}`}
+            >
               {(item) => {
-                const onClose = () => toggleOption(item.value, item.raw);
+                const onClose = () => toggleOption(item().value, item().raw);
                 return (
                   <Show
                     when={!props.tagRender}
                     fallback={props.tagRender?.({
-                      label: item.label,
-                      value: item.value,
-                      closable: item.closable,
+                      label: item().label,
+                      value: item().value,
+                      closable: item().closable,
                       onClose,
                     })}
                   >
                     <Tag
-                      closable={item.closable}
+                      closable={item().closable}
                       onClose={(e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         onClose();
                       }}
                       bordered={false}
                     >
-                      {item.label}
+                      {item().label}
                     </Tag>
                   </Show>
                 );
@@ -623,6 +753,7 @@ function SelectBase(props: SelectProps) {
             <span
               class={cx(
                 `${prefix()}-selection-item`,
+                open() && `${prefix()}-selection-item-open`,
                 open() && canSearch() && `${prefix()}-selection-item-searching`
               )}
             >
@@ -701,24 +832,15 @@ function SelectBase(props: SelectProps) {
             {formItem.feedbackIcon()}
           </Show>
           <span class={`${prefix()}-suffix-icon`}>
-            <span
-              class={cx(
-                `${prefix()}-arrow`,
-                open() &&
-                  !props.loading &&
-                  !props.suffixIcon &&
-                  !(props.showSearch && open()) &&
-                  `${prefix()}-arrow-open`
-              )}
-            >
+            <span class={`${prefix()}-arrow`}>
               {props.loading ? (
-                <LoaderIcon size={13} class={`${prefix()}-loading-icon`} />
+                <LoaderIcon size={12} class={`${prefix()}-loading-icon`} />
               ) : (
                 (props.suffixIcon ??
                 (props.showSearch && open() ? (
-                  <SearchIcon size={13} />
+                  <SearchIcon size={12} />
                 ) : (
-                  <ChevronDownIcon size={13} />
+                  <ChevronDownIcon size={12} />
                 )))
               )}
             </span>
@@ -733,7 +855,7 @@ function SelectBase(props: SelectProps) {
                 }}
                 onClick={handleClear}
               >
-                <CloseCircleFilled size={13} />
+                <CloseCircleFilled size={12} />
               </button>
             </Show>
           </span>

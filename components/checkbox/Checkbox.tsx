@@ -24,7 +24,6 @@ export interface CheckboxChangeEvent {
 }
 
 export interface CheckboxProps extends ParentProps, SemanticProps<CheckboxSlots> {
-  prefixCls?: string;
   id?: string;
   name?: string;
   checked?: boolean;
@@ -43,7 +42,6 @@ export interface CheckboxOptionType {
 }
 
 export interface CheckboxGroupProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   name?: string;
   options?: Array<CheckboxOptionType | string | number>;
   value?: CheckboxValueType[];
@@ -71,7 +69,7 @@ function CheckboxBase(props: CheckboxProps) {
     propName: "checked",
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("checkbox", props.prefixCls);
+  const prefix = () => config().getPrefixCls("checkbox");
 
   const [innerChecked, setInnerChecked] = useControlledState<boolean>({
     value: () => {
@@ -191,7 +189,7 @@ function CheckboxGroup(props: CheckboxGroupProps) {
   const cfgPart = useComponentConfig("checkbox");
   const formItem = useFormItemControl({ disabled: () => props.disabled });
   const semantic = resolveSemantic(cfgPart as never, () => props);
-  const prefix = () => config().getPrefixCls("checkbox-group", props.prefixCls);
+  const prefix = () => config().getPrefixCls("checkbox-group");
 
   const [values, setValues] = useControlledState<CheckboxValueType[]>({
     value: () => formItem.getValue<CheckboxValueType[]>(props.value),
@@ -233,10 +231,13 @@ function CheckboxGroup(props: CheckboxGroupProps) {
         aria-describedby={formItem.ariaDescribedBy()}
       >
         <Show when={props.options && props.options.length > 0} fallback={props.children}>
-          <For each={normalizedOptions()}>
+          <For
+            each={normalizedOptions()}
+            keyed={(opt) => `${typeof opt.value}:${String(opt.value)}`}
+          >
             {(opt) => (
-              <CheckboxBase value={opt.value} disabled={opt.disabled}>
-                {opt.label}
+              <CheckboxBase value={opt().value} disabled={opt().disabled}>
+                {opt().label}
               </CheckboxBase>
             )}
           </For>

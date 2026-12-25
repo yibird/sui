@@ -777,11 +777,6 @@ export function StatusDisabledDemo() {
   ],
   props: [
     {
-      name: "prefixCls",
-      type: "string",
-      description: { zh: "自定义样式类前缀。", en: "Custom CSS class prefix." },
-    },
-    {
       name: "id",
       type: "string",
       description: {
@@ -994,11 +989,6 @@ export function StatusDisabledDemo() {
         en: "Multiline textarea component with semantic slots root and count.",
       },
       props: [
-        {
-          name: "prefixCls",
-          type: "string",
-          description: { zh: "自定义样式类前缀。", en: "Custom CSS class prefix." },
-        },
         { name: "id", type: "string", description: { zh: "元素 id。", en: "Textarea id." } },
         {
           name: "name",
@@ -1187,11 +1177,6 @@ export function StatusDisabledDemo() {
         en: "One-time passcode input group with semantic slots root and input.",
       },
       props: [
-        {
-          name: "prefixCls",
-          type: "string",
-          description: { zh: "自定义类前缀。", en: "Custom CSS class prefix." },
-        },
         {
           name: "length",
           type: "number",

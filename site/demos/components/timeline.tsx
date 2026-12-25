@@ -654,20 +654,24 @@ export function DeclarativeTimelineDemo() {
       type: "(item: TimelineItemType, index: number) => JSX.Element",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "根节点 <ol> 类名", en: "Root <ol> class name" },
       type: "string",
-      default: '"s-timeline"',
     },
     {
-      name: "class / style",
-      description: { zh: "根节点 <ol> 类名或样式", en: "Root <ol> class or style" },
-      type: "string / JSX.CSSProperties | string",
+      name: "style",
+      description: { zh: "根节点 <ol> 行内样式", en: "Root <ol> inline style" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<TimelineSlots> / SemanticStyles<TimelineSlots>",
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<TimelineSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<TimelineSlots>",
     },
   ],
   extraTables: [
@@ -694,26 +698,50 @@ export function DeclarativeTimelineDemo() {
           default: '"var(--s-primary)"',
         },
         {
-          name: "content / children",
+          name: "content",
           description: {
-            zh: "节点正文内容（优先 content）",
-            en: "Item body content (content takes precedence)",
+            zh: "节点正文内容（优先于 children）",
+            en: "Item body content (takes precedence over children)",
           },
           type: "JSX.Element",
         },
         {
-          name: "title / label",
+          name: "children",
           description: {
-            zh: "节点标题或时间戳（优先 title）",
-            en: "Item title or timestamp (title takes precedence)",
+            zh: "节点正文内容（未设置 content 时使用）",
+            en: "Item body content (used when content is omitted)",
           },
           type: "JSX.Element",
         },
         {
-          name: "icon / dot",
+          name: "title",
           description: {
-            zh: "自定义节点图标（优先 icon）",
-            en: "Custom node icon (icon takes precedence)",
+            zh: "节点标题或时间戳（优先于 label）",
+            en: "Item title or timestamp (takes precedence over label)",
+          },
+          type: "JSX.Element",
+        },
+        {
+          name: "label",
+          description: {
+            zh: "节点时间戳标签（title 的兼容别名）",
+            en: "Item timestamp label (alias of title)",
+          },
+          type: "JSX.Element",
+        },
+        {
+          name: "icon",
+          description: {
+            zh: "自定义节点图标（优先于 dot）",
+            en: "Custom node icon (takes precedence over dot)",
+          },
+          type: "JSX.Element",
+        },
+        {
+          name: "dot",
+          description: {
+            zh: "自定义节点图标（icon 的兼容别名）",
+            en: "Custom node dot icon (alias of icon)",
           },
           type: "JSX.Element",
         },
@@ -736,17 +764,30 @@ export function DeclarativeTimelineDemo() {
           default: "false",
         },
         {
-          name: "placement / position",
+          name: "placement",
           description: {
-            zh: "覆盖时间轴 mode，指定单项排布侧（优先 placement）",
-            en: "Per-item side override (placement takes precedence)",
+            zh: "覆盖时间轴 mode，指定单项排布侧（优先于 position）",
+            en: "Per-item side override (takes precedence over position)",
           },
           type: '"start" | "end" | "left" | "right"',
         },
         {
-          name: "class / style",
-          description: { zh: "单项 <li> 类名与内联样式", en: "Item <li> class and inline style" },
-          type: "string / JSX.CSSProperties",
+          name: "position",
+          description: {
+            zh: "指定单项排布侧（placement 的兼容别名）",
+            en: "Per-item side override (alias of placement)",
+          },
+          type: '"start" | "end" | "left" | "right"',
+        },
+        {
+          name: "class",
+          description: { zh: "单项 <li> 类名", en: "Item <li> class name" },
+          type: "string",
+        },
+        {
+          name: "style",
+          description: { zh: "单项 <li> 内联样式", en: "Item <li> inline style" },
+          type: "JSX.CSSProperties",
         },
       ],
     },

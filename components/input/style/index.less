@@ -69,6 +69,7 @@
     &.@{prefix}-input-affix-wrapper-focused {
       background: var(--s-color-bg-container);
       border-color: var(--s-primary);
+      box-shadow: none;
     }
   }
 
@@ -96,33 +97,105 @@
   }
 
   &-status-error {
-    &:not(.@{prefix}-input-variant-borderless):not(.@{prefix}-input-variant-underlined) {
+    &.@{prefix}-input-variant-outlined {
       border-color: var(--s-error) !important;
       &:focus,
-      &:focus-within {
+      &:focus-within,
+      &.@{prefix}-input-affix-wrapper-focused {
         box-shadow: 0 0 0 2px var(--s-control-outline-error) !important;
       }
     }
     &.@{prefix}-input-variant-filled {
       background: var(--s-error-bg);
+      border-color: transparent;
+      color: var(--s-error-fg);
+
+      &::placeholder,
+      > input.@{prefix}-input-inner::placeholder {
+        color: var(--s-error-fg);
+        opacity: 0.65;
+      }
+      .@{prefix}-input-prefix,
+      .@{prefix}-input-suffix {
+        color: var(--s-error-fg);
+      }
+      &:focus,
+      &:focus-within,
+      &.@{prefix}-input-affix-wrapper-focused {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-error);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-input-variant-borderless {
+      color: var(--s-error-fg);
+      border-color: transparent;
+      box-shadow: none !important;
+
+      &::placeholder,
+      > input.@{prefix}-input-inner::placeholder {
+        color: var(--s-error-fg);
+        opacity: 0.65;
+      }
+      .@{prefix}-input-prefix,
+      .@{prefix}-input-suffix {
+        color: var(--s-error-fg);
+      }
     }
     &.@{prefix}-input-variant-underlined {
+      border-color: transparent;
       border-bottom-color: var(--s-error) !important;
     }
   }
 
   &-status-warning {
-    &:not(.@{prefix}-input-variant-borderless):not(.@{prefix}-input-variant-underlined) {
+    &.@{prefix}-input-variant-outlined {
       border-color: var(--s-warning) !important;
       &:focus,
-      &:focus-within {
+      &:focus-within,
+      &.@{prefix}-input-affix-wrapper-focused {
         box-shadow: 0 0 0 2px var(--s-control-outline-warning) !important;
       }
     }
     &.@{prefix}-input-variant-filled {
       background: var(--s-warning-bg);
+      border-color: transparent;
+      color: var(--s-warning-fg);
+
+      &::placeholder,
+      > input.@{prefix}-input-inner::placeholder {
+        color: var(--s-warning-fg);
+        opacity: 0.65;
+      }
+      .@{prefix}-input-prefix,
+      .@{prefix}-input-suffix {
+        color: var(--s-warning-fg);
+      }
+      &:focus,
+      &:focus-within,
+      &.@{prefix}-input-affix-wrapper-focused {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-warning);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-input-variant-borderless {
+      color: var(--s-warning-fg);
+      border-color: transparent;
+      box-shadow: none !important;
+
+      &::placeholder,
+      > input.@{prefix}-input-inner::placeholder {
+        color: var(--s-warning-fg);
+        opacity: 0.65;
+      }
+      .@{prefix}-input-prefix,
+      .@{prefix}-input-suffix {
+        color: var(--s-warning-fg);
+      }
     }
     &.@{prefix}-input-variant-underlined {
+      border-color: transparent;
       border-bottom-color: var(--s-warning) !important;
     }
   }
@@ -281,6 +354,55 @@ textarea.@{prefix}-input {
   display: inline-flex;
   align-items: stretch;
   width: 100%;
+
+  > .@{prefix}-input,
+  > .@{prefix}-input-affix-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+
+    &:hover,
+    &:focus,
+    &:focus-within {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  > .@{prefix}-input-group-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    > .@{prefix}-input:last-child,
+    > .@{prefix}-input-affix-wrapper:last-child,
+    > .@{prefix}-input-addon:last-child {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    > .@{prefix}-input:hover,
+    > .@{prefix}-input:focus,
+    > .@{prefix}-input-affix-wrapper:hover,
+    > .@{prefix}-input-affix-wrapper:focus-within {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  > .@{prefix}-btn {
+    flex-shrink: 0;
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+      position: relative;
+      z-index: 2;
+    }
+  }
 }
 
 // OTP

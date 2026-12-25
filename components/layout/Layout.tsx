@@ -38,12 +38,10 @@ const LayoutContext = createContext<LayoutContextValue>({
 let siderSeq = 0;
 
 export interface BasicLayoutProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   hasSider?: boolean;
 }
 
 export interface SiderProps extends ParentProps, SemanticProps<"root" | "children" | "trigger"> {
-  prefixCls?: string;
   collapsible?: boolean;
   collapsed?: boolean;
   defaultCollapsed?: boolean;
@@ -62,7 +60,7 @@ function LayoutBase(props: BasicLayoutProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("layout");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("layout", props.prefixCls);
+  const prefix = () => config().getPrefixCls("layout");
 
   const [siders, setSiders] = createSignal<string[]>([]);
 
@@ -92,7 +90,7 @@ function LayoutBase(props: BasicLayoutProps) {
 
 function Header(props: BasicLayoutProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("layout-header", props.prefixCls);
+  const prefix = () => config().getPrefixCls("layout-header");
   return (
     <header
       class={cx(prefix(), props.class, props.classes?.root)}
@@ -105,7 +103,7 @@ function Header(props: BasicLayoutProps) {
 
 function Footer(props: BasicLayoutProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("layout-footer", props.prefixCls);
+  const prefix = () => config().getPrefixCls("layout-footer");
   return (
     <footer
       class={cx(prefix(), props.class, props.classes?.root)}
@@ -118,7 +116,7 @@ function Footer(props: BasicLayoutProps) {
 
 function Content(props: BasicLayoutProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("layout-content", props.prefixCls);
+  const prefix = () => config().getPrefixCls("layout-content");
   return (
     <main
       class={cx(prefix(), props.class, props.classes?.root)}
@@ -133,7 +131,7 @@ function Sider(props: SiderProps) {
   const config = useConfig();
   const layoutCtx = useContext(LayoutContext);
   const screens = useBreakpoint();
-  const prefix = () => config().getPrefixCls("layout-sider", props.prefixCls);
+  const prefix = () => config().getPrefixCls("layout-sider");
   const semantic = resolveSemantic(
     () => undefined,
     () => props

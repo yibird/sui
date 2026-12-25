@@ -15,7 +15,6 @@ export type StatisticSlots =
   | "suffix";
 
 export interface StatisticProps extends SemanticProps<StatisticSlots> {
-  prefixCls?: string;
   title?: JSX.Element;
   value?: string | number;
   valueStyle?: JSX.CSSProperties;
@@ -140,7 +139,7 @@ function StatisticBase(props: StatisticProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("statistic", props.prefixCls);
+  const prefix = () => config().getPrefixCls("statistic");
 
   const rawValue = () => props.value ?? 0;
   const decimalSep = () => props.decimalSeparator ?? ".";
@@ -263,7 +262,6 @@ export function StatisticTimer(props: StatisticTimerProps) {
 
   return (
     <StatisticBase
-      prefixCls={props.prefixCls}
       class={props.class}
       style={props.style}
       classes={props.classes}
@@ -285,7 +283,6 @@ export function StatisticTimer(props: StatisticTimerProps) {
 export function StatisticCountdown(props: StatisticCountdownProps) {
   return (
     <StatisticTimer
-      prefixCls={props.prefixCls}
       class={props.class}
       style={props.style}
       classes={props.classes}

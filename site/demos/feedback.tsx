@@ -486,12 +486,6 @@ export function AlertSemanticDemo() {
     ],
     props: [
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: "'s-alert'",
-      },
-      {
         name: "type",
         description: {
           zh: "指定警告提示的样式（banner 为 true 时默认为 'warning'）",
@@ -665,40 +659,76 @@ export function AlertSemanticDemo() {
         default: "rgba(0, 0, 0, 0.88)",
       },
       {
-        name: "--s-info / --s-info-bg / --s-info-border",
-        description: {
-          zh: "info 类型图标、背景与边框色",
-          en: "Info icon, background, and border colors",
-        },
+        name: "--s-info",
+        description: { zh: "info 类型图标色", en: "Info icon color" },
         type: "string",
-        default: "#1677ff / #e6f4ff / #91caff",
+        default: "#1677ff",
       },
       {
-        name: "--s-success / --s-success-bg / --s-success-border",
-        description: {
-          zh: "success 类型图标、背景与边框色",
-          en: "Success icon, background, and border colors",
-        },
+        name: "--s-info-bg",
+        description: { zh: "info 类型背景色", en: "Info background color" },
         type: "string",
-        default: "#52c41a / #f6ffed / #b7eb8f",
+        default: "#e6f4ff",
       },
       {
-        name: "--s-warning / --s-warning-bg / --s-warning-border",
-        description: {
-          zh: "warning 类型图标、背景与边框色",
-          en: "Warning icon, background, and border colors",
-        },
+        name: "--s-info-border",
+        description: { zh: "info 类型边框色", en: "Info border color" },
         type: "string",
-        default: "#faad14 / #fffbe6 / #ffe58f",
+        default: "#91caff",
       },
       {
-        name: "--s-error / --s-error-bg / --s-error-border",
-        description: {
-          zh: "error 类型图标、背景与边框色",
-          en: "Error icon, background, and border colors",
-        },
+        name: "--s-success",
+        description: { zh: "success 类型图标色", en: "Success icon color" },
         type: "string",
-        default: "#ff4d4f / #fff2f0 / #ffccc7",
+        default: "#52c41a",
+      },
+      {
+        name: "--s-success-bg",
+        description: { zh: "success 类型背景色", en: "Success background color" },
+        type: "string",
+        default: "#f6ffed",
+      },
+      {
+        name: "--s-success-border",
+        description: { zh: "success 类型边框色", en: "Success border color" },
+        type: "string",
+        default: "#b7eb8f",
+      },
+      {
+        name: "--s-warning",
+        description: { zh: "warning 类型图标色", en: "Warning icon color" },
+        type: "string",
+        default: "#faad14",
+      },
+      {
+        name: "--s-warning-bg",
+        description: { zh: "warning 类型背景色", en: "Warning background color" },
+        type: "string",
+        default: "#fffbe6",
+      },
+      {
+        name: "--s-warning-border",
+        description: { zh: "warning 类型边框色", en: "Warning border color" },
+        type: "string",
+        default: "#ffe58f",
+      },
+      {
+        name: "--s-error",
+        description: { zh: "error 类型图标色", en: "Error icon color" },
+        type: "string",
+        default: "#ff4d4f",
+      },
+      {
+        name: "--s-error-bg",
+        description: { zh: "error 类型背景色", en: "Error background color" },
+        type: "string",
+        default: "#fff2f0",
+      },
+      {
+        name: "--s-error-border",
+        description: { zh: "error 类型边框色", en: "Error border color" },
+        type: "string",
+        default: "#ffccc7",
       },
     ],
     faq: [
@@ -1439,12 +1469,6 @@ export function DrawerDestroyOnHiddenDemo() {
     ],
     props: [
       {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: "'s-drawer'",
-      },
-      {
         name: "open",
         description: { zh: "Drawer 是否可见", en: "Whether the Drawer is visible" },
         type: "boolean",
@@ -1739,10 +1763,16 @@ export function DrawerDestroyOnHiddenDemo() {
         default: "rgba(5, 5, 5, 0.06)",
       },
       {
-        name: "--s-color-icon / --s-color-icon-hover",
-        description: { zh: "关闭按钮默认与悬停色", en: "Close button default and hover color" },
+        name: "--s-color-icon",
+        description: { zh: "关闭按钮默认图标色", en: "Close button default icon color" },
         type: "string",
-        default: "rgba(0, 0, 0, 0.45) / rgba(0, 0, 0, 0.88)",
+        default: "rgba(0, 0, 0, 0.45)",
+      },
+      {
+        name: "--s-color-icon-hover",
+        description: { zh: "关闭按钮悬停图标色", en: "Close button hover icon color" },
+        type: "string",
+        default: "rgba(0, 0, 0, 0.88)",
       },
     ],
     faq: [
@@ -2382,11 +2412,28 @@ export function MessageCustomStyleDemo() {
             type: "(args: MessageArgsProps) => MessageTypeHandle",
           },
           {
-            name: "info / success / warning / error / loading",
-            description: {
-              zh: "快捷打开对应语义类型的提示",
-              en: "Shorthand helpers for each semantic type",
-            },
+            name: "info",
+            description: { zh: "快捷打开信息类型提示", en: "Open an info notice" },
+            type: "(content: JSX.Element | MessageArgsProps, duration?: number, onClose?: () => void) => MessageTypeHandle",
+          },
+          {
+            name: "success",
+            description: { zh: "快捷打开成功类型提示", en: "Open a success notice" },
+            type: "(content: JSX.Element | MessageArgsProps, duration?: number, onClose?: () => void) => MessageTypeHandle",
+          },
+          {
+            name: "warning",
+            description: { zh: "快捷打开警告类型提示", en: "Open a warning notice" },
+            type: "(content: JSX.Element | MessageArgsProps, duration?: number, onClose?: () => void) => MessageTypeHandle",
+          },
+          {
+            name: "error",
+            description: { zh: "快捷打开错误类型提示", en: "Open an error notice" },
+            type: "(content: JSX.Element | MessageArgsProps, duration?: number, onClose?: () => void) => MessageTypeHandle",
+          },
+          {
+            name: "loading",
+            description: { zh: "快捷打开加载中提示", en: "Open a loading notice" },
             type: "(content: JSX.Element | MessageArgsProps, duration?: number, onClose?: () => void) => MessageTypeHandle",
           },
           {
@@ -2471,13 +2518,34 @@ export function MessageCustomStyleDemo() {
         default: "rgba(0, 0, 0, 0.88)",
       },
       {
-        name: "--s-info / --s-success / --s-warning / --s-error / --s-primary",
-        description: {
-          zh: "五种状态图标颜色",
-          en: "Icon colors for info, success, warning, error, and loading",
-        },
+        name: "--s-info",
+        description: { zh: "信息状态图标颜色", en: "Info status icon color" },
         type: "string",
-        default: "#1677ff / #52c41a / #faad14 / #ff4d4f / #1677ff",
+        default: "#1677ff",
+      },
+      {
+        name: "--s-success",
+        description: { zh: "成功状态图标颜色", en: "Success status icon color" },
+        type: "string",
+        default: "#52c41a",
+      },
+      {
+        name: "--s-warning",
+        description: { zh: "警告状态图标颜色", en: "Warning status icon color" },
+        type: "string",
+        default: "#faad14",
+      },
+      {
+        name: "--s-error",
+        description: { zh: "错误状态图标颜色", en: "Error status icon color" },
+        type: "string",
+        default: "#ff4d4f",
+      },
+      {
+        name: "--s-primary",
+        description: { zh: "加载状态图标颜色", en: "Loading icon color" },
+        type: "string",
+        default: "#1677ff",
       },
     ],
     faq: [
@@ -2840,12 +2908,6 @@ export function SpinSemanticDemo() {
       },
     ],
     props: [
-      {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: "'s-spin'",
-      },
       {
         name: "spinning",
         description: { zh: "是否为加载中状态", en: "Whether Spin is actively spinning" },
@@ -3480,12 +3542,6 @@ export function WatermarkAntiTamperDemo() {
       },
     ],
     props: [
-      {
-        name: "prefixCls",
-        description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-        type: "string",
-        default: "'s-watermark'",
-      },
       {
         name: "content",
         description: { zh: "水印文字内容（支持多行数组）", en: "Watermark text or array of lines" },

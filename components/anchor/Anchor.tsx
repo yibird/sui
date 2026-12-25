@@ -33,7 +33,6 @@ export interface AnchorLinkItemProps {
 }
 
 export interface AnchorProps extends ParentProps, SemanticProps<AnchorSlots> {
-  prefixCls?: string;
   items?: AnchorLinkItemProps[];
   direction?: "vertical" | "horizontal";
   affix?: boolean;
@@ -75,7 +74,7 @@ function AnchorBase(props: AnchorProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("anchor");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("anchor", props.prefixCls);
+  const prefix = () => config().getPrefixCls("anchor");
 
   const [activeLink, setActiveLink] = createSignal("");
   const [inkReady, setInkReady] = createSignal(false);
@@ -87,7 +86,7 @@ function AnchorBase(props: AnchorProps) {
   let rafId: number | undefined;
 
   const isHorizontal = () => props.direction === "horizontal";
-  const showInk = () => props.affix !== false || Boolean(props.showInkInFixed);
+  const showInk = () => isHorizontal() || props.affix !== false || Boolean(props.showInkInFixed);
   const allHrefs = createMemo(() => {
     if (props.items?.length) return flattenHrefs(props.items);
     return Array.from(linkRefs.keys());
@@ -111,20 +110,23 @@ function AnchorBase(props: AnchorProps) {
         opacity: 1,
         width: `${lRect.width}px`,
         transform: `translateX(${tx}px)`,
-        transition: inkReady() ? undefined : "none",
       });
     } else {
       const ty = lRect.top - rRect.top + (lRect.height - 22) / 2;
       setInkStyle({
         opacity: 1,
         transform: `translateY(${ty}px)`,
-        transition: inkReady() ? undefined : "none",
       });
     }
     if (!inkReady()) {
       requestAnimationFrame(() => setInkReady(true));
     }
   };
+
+  const computedInkStyle = createMemo<JSX.CSSProperties>(() => ({
+    ...inkStyle(),
+    transition: inkReady() ? undefined : "none",
+  }));
 
   const scheduleInk = () => {
     if (rafId !== undefined) window.cancelAnimationFrame(rafId);
@@ -173,6 +175,14 @@ function AnchorBase(props: AnchorProps) {
       props.onChange?.(effective);
     }
   };
+
+  createEffect(
+    () => ({ dir: config().direction, horiz: isHorizontal() }),
+    () => {
+      setInkReady(false);
+      scheduleInk();
+    }
+  );
 
   createEffect(
     () => ({
@@ -283,9 +293,9 @@ function AnchorBase(props: AnchorProps) {
   };
 
   const renderLinks = (list: AnchorLinkItemProps[]) => (
-    <For each={list}>
+    <For each={list} keyed={(item) => item.key}>
       {(item) => {
-        const isActive = () => currentActive() === item.href;
+        const isActive = () => currentActive() === item().href;
         return (
           <div
             class={semantic.cls(
@@ -297,22 +307,23 @@ function AnchorBase(props: AnchorProps) {
           >
             <a
               ref={(el) => {
-                linkRefs.set(item.href, el);
+                const href = item().href;
+                linkRefs.set(href, el);
                 return () => {
-                  if (linkRefs.get(item.href) === el) linkRefs.delete(item.href);
+                  if (linkRefs.get(href) === el) linkRefs.delete(href);
                 };
               }}
-              href={item.href}
-              target={item.target}
+              href={item().href}
+              target={item().target}
               aria-current={isActive() ? "location" : undefined}
               class={semantic.cls("title", `${prefix()}-link-title`)}
               style={semantic.sty("title")}
-              onClick={(e) => handleLinkClick(e, item)}
+              onClick={(e) => handleLinkClick(e, item())}
             >
-              {item.title}
+              {item().title}
             </a>
-            <Show when={!isHorizontal() && item.children && item.children.length > 0}>
-              {renderLinks(item.children!)}
+            <Show when={!isHorizontal() && item().children && item().children!.length > 0}>
+              {renderLinks(item().children!)}
             </Show>
           </div>
         );
@@ -343,7 +354,7 @@ function AnchorBase(props: AnchorProps) {
           <Show when={showInk()}>
             <span
               class={semantic.cls("indicator", `${prefix()}-ink`)}
-              style={semantic.sty("indicator", inkStyle())}
+              style={semantic.sty("indicator", computedInkStyle())}
               aria-hidden="true"
             />
           </Show>

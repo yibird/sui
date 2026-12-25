@@ -49,13 +49,14 @@
   }
 
   &-count {
+    --s-badge-h: 20px;
     min-width: 20px;
-    height: 20px;
+    height: var(--s-badge-h);
     padding: 0 6px;
     border-radius: 10px;
     font-size: 12px;
     font-weight: 400;
-    line-height: 20px;
+    line-height: var(--s-badge-h);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -67,12 +68,52 @@
   }
 
   &-count&-sm {
+    --s-badge-h: 14px;
     min-width: 14px;
-    height: 14px;
+    height: var(--s-badge-h);
     padding: 0 4px;
     border-radius: 7px;
     font-size: 12px;
-    line-height: 14px;
+    line-height: var(--s-badge-h);
+  }
+
+  &-scroll-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--s-badge-h, 20px);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  &-scroll-number-only {
+    position: relative;
+    display: inline-block;
+    height: var(--s-badge-h, 20px);
+    overflow: hidden;
+  }
+
+  &-scroll-number-only-unit {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+    will-change: transform;
+  }
+
+  &-scroll-number-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--s-badge-h, 20px);
+    line-height: var(--s-badge-h, 20px);
+  }
+
+  &-zoom-enter {
+    animation: s-badge-zoom-in 0.3s var(--s-motion-ease-out-back) both;
+  }
+
+  &-zoom-leave {
+    animation: s-badge-zoom-out 0.24s var(--s-motion-ease-in-back) both;
   }
 
   &-dot {
@@ -190,9 +231,36 @@
   }
 }
 
+@keyframes s-badge-zoom-in {
+  0% {
+    opacity: 0;
+    scale: 0;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes s-badge-zoom-out {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-badge-status-processing::after,
+  .@{prefix}-badge-zoom-enter,
+  .@{prefix}-badge-zoom-leave,
   .@{prefix}-ribbon {
     animation: none;
+  }
+  .@{prefix}-badge-scroll-number-only-unit {
+    transition: none;
   }
 }

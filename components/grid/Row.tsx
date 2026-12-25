@@ -15,7 +15,6 @@ export interface RowProps
     ParentProps,
     SemanticProps<"root">,
     Omit<JSX.HTMLAttributes<HTMLDivElement>, "style" | "class" | "children"> {
-  prefixCls?: string;
   gutter?: Gutter | [Gutter, Gutter];
   align?: AlignType | Partial<Record<Breakpoint, AlignType>>;
   justify?: JustifyType | Partial<Record<Breakpoint, JustifyType>>;
@@ -57,7 +56,7 @@ export function Row(props: RowProps) {
   const cfgPart = useComponentConfig("grid");
   const semantic = resolveSemantic(cfgPart, () => props);
   const screens = useBreakpoint();
-  const prefix = () => config().getPrefixCls("row", props.prefixCls);
+  const prefix = () => config().getPrefixCls("row");
 
   const gutterPair = createMemo<[number, number]>(() => {
     const g = props.gutter;
@@ -84,7 +83,6 @@ export function Row(props: RowProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "gutter",
     "align",
     "justify",

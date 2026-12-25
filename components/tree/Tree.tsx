@@ -1,4 +1,13 @@
-import { createMemo, createSignal, For, Repeat, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Repeat,
+  Show,
+  untrack,
+  type Accessor,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   buildTreeKeyMaps,
@@ -12,6 +21,7 @@ import {
   getTreeNodeChildren,
   getTreeNodeKey,
   getTreeNodeTitle,
+  GripVerticalIcon,
   LoaderIcon,
   MinusIcon,
   PlusIcon,
@@ -41,7 +51,6 @@ export interface DataNode extends TreeNodeBase {
 }
 
 export interface TreeProps<T extends TreeNodeBase = DataNode> extends SemanticProps<TreeSlots> {
-  prefixCls?: string;
   treeData?: T[];
   fieldNames?: TreeFieldNames;
   checkable?: boolean;
@@ -92,7 +101,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const cfgPart = useComponentConfig("tree");
   const locale = useLocale("Tree");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("tree", props.prefixCls);
+  const prefix = () => config().getPrefixCls("tree");
 
   const maps = createMemo(() => buildTreeKeyMaps(props.treeData ?? [], props.fieldNames));
 
@@ -178,11 +187,12 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         cached.isLeaf === item.isLeaf &&
         cached.level === item.level &&
         cached.parentKey === item.parentKey &&
+        cached.pos === item.pos &&
         cached.disabled === item.disabled &&
         cached.disableCheckbox === item.disableCheckbox &&
-        cached.childKeys.length === item.childKeys.length
+        cached.childKeys.length === item.childKeys.length &&
+        cached.childKeys.every((ck, i) => ck === item.childKeys[i])
       ) {
-        Object.assign(cached, item);
         return cached;
       }
       nodeCache.set(item.key, item);
@@ -335,6 +345,395 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
     return ic;
   };
 
+  const focusNode = (k: TreeKey | undefined) => {
+    if (k === undefined) return;
+    setFocusedKey(k);
+    itemRefs.get(k)?.focus();
+  };
+
+  const renderTreeRow = (node: Accessor<FlatTreeNode<T>>, idx: Accessor<number>) => {
+    const isExpanded = () => expandedSet().has(node().key);
+    const isSelected = () => selectedSet().has(node().key);
+    const isChecked = () => checkState().checkedSet.has(node().key);
+    const isHalfChecked = () => !isChecked() && checkState().halfCheckedSet.has(node().key);
+    const isDisabled = () => Boolean(props.disabled || node().disabled);
+    const isLoading = () => loadingKeys().has(node().key);
+    const isFiltered = () => Boolean(props.filterTreeNode?.(node().data));
+    const canCheck = () => Boolean(props.checkable && node().data.checkable !== false);
+    const nodeLineMeta = () => lineMeta().get(node().key);
+    const isRoving = () => {
+      const fk = focusedKey();
+      if (fk !== null) return fk === node().key;
+      return idx() === 0;
+    };
+
+    return (
+      <div
+        ref={(el) => {
+          itemRefs.set(node().key, el);
+        }}
+        role="treeitem"
+        aria-level={node().level + 1}
+        aria-expanded={!node().isLeaf ? (isExpanded() ? "true" : "false") : undefined}
+        aria-selected={isSelected() ? "true" : "false"}
+        aria-checked={
+          canCheck() ? (isHalfChecked() ? "mixed" : isChecked() ? "true" : "false") : undefined
+        }
+        aria-disabled={isDisabled() ? "true" : undefined}
+        tabindex={isDisabled() ? -1 : isRoving() ? 0 : -1}
+        draggable={props.draggable && !isDisabled() ? "true" : undefined}
+        class={semantic.cls(
+          "item",
+          `${prefix()}-treenode`,
+          isSelected() && `${prefix()}-treenode-selected`,
+          isDisabled() && `${prefix()}-treenode-disabled`,
+          isFiltered() && `${prefix()}-treenode-filter`,
+          dragOverKey() === node().key && `${prefix()}-treenode-drag-over`
+        )}
+        style={semantic.sty("item")}
+        onFocus={() => setFocusedKey(node().key)}
+        onKeyDown={(e) => {
+          const cur = node();
+          const list = flatNodes();
+          const curIdx = list.findIndex((n) => n.key === cur.key);
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            for (let i = curIdx + 1; i < list.length; i++) {
+              if (!list[i].disabled) {
+                focusNode(list[i].key);
+                break;
+              }
+            }
+            return;
+          }
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            for (let i = curIdx - 1; i >= 0; i--) {
+              if (!list[i].disabled) {
+                focusNode(list[i].key);
+                break;
+              }
+            }
+            return;
+          }
+          if (e.key === "Home") {
+            e.preventDefault();
+            const first = list.find((n) => !n.disabled);
+            focusNode(first?.key);
+            return;
+          }
+          if (e.key === "End") {
+            e.preventDefault();
+            for (let i = list.length - 1; i >= 0; i--) {
+              if (!list[i].disabled) {
+                focusNode(list[i].key);
+                break;
+              }
+            }
+            return;
+          }
+          if (isDisabled()) return;
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            if (!cur.isLeaf && !isExpanded()) {
+              void toggleExpand(cur);
+            } else if (isExpanded() && cur.childKeys.length > 0) {
+              focusNode(cur.childKeys[0]);
+            }
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            if (isExpanded()) {
+              void toggleExpand(cur);
+            } else {
+              const pk = maps().parentMap.get(cur.key);
+              if (pk !== undefined && pk !== null) focusNode(pk);
+            }
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            handleSelect(cur);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            if (canCheck()) handleCheck(cur, !isChecked());
+            else handleSelect(cur);
+          }
+        }}
+        onDragStart={() => {
+          if (props.draggable) setDragKey(node().key);
+        }}
+        onDragOver={(e) => {
+          const dk = dragKey();
+          const curKey = node().key;
+          if (props.draggable && dk !== null && dk !== curKey && !isDescendant(dk, curKey)) {
+            e.preventDefault();
+            setDragOverKey(curKey);
+          }
+        }}
+        onDragLeave={() => {
+          if (dragOverKey() === node().key) setDragOverKey(null);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          const dk = dragKey();
+          const cur = node();
+          setDragOverKey(null);
+          setDragKey(null);
+          if (dk !== null && dk !== cur.key && !isDescendant(dk, cur.key)) {
+            const dragNode = maps().nodeMap.get(dk);
+            if (dragNode) {
+              props.onDrop?.({ node: cur.data, dragNode, dropPosition: 0 });
+            }
+          }
+        }}
+      >
+        <Show when={node().level > 0}>
+          <span class={`${prefix()}-indent`} aria-hidden="true">
+            <Repeat count={node().level}>
+              {(lvl) => {
+                const isConnector = () => lvl === node().level - 1;
+                const isEnd = () => isConnector() && Boolean(nodeLineMeta()?.isLast);
+                const isMid = () => isConnector() && !nodeLineMeta()?.isLast;
+                const isNoop = () =>
+                  hasShowLine() &&
+                  !isConnector() &&
+                  nodeLineMeta()?.ancestorHasLine[lvl + 1] === false;
+                return (
+                  <span
+                    class={cx(
+                      `${prefix()}-indent-unit`,
+                      hasShowLine() && isEnd() && `${prefix()}-indent-unit-end`,
+                      hasShowLine() && isMid() && `${prefix()}-indent-unit-mid`,
+                      isNoop() && `${prefix()}-indent-unit-noop`
+                    )}
+                  />
+                );
+              }}
+            </Repeat>
+          </span>
+        </Show>
+
+        <Show when={props.draggable}>
+          <span class={`${prefix()}-draggable-icon`} aria-hidden="true">
+            <GripVerticalIcon size={12} />
+          </span>
+        </Show>
+
+        <Show
+          when={!node().isLeaf}
+          fallback={
+            <span
+              class={cx(
+                `${prefix()}-switcher`,
+                `${prefix()}-switcher-noop`,
+                hasShowLine() && showLeafIcon() && `${prefix()}-switcher-leaf`
+              )}
+              aria-hidden="true"
+            >
+              <Show when={hasShowLine() && showLeafIcon()}>
+                {(() => {
+                  const leafCfg =
+                    typeof props.showLine === "object" ? props.showLine.showLeafIcon : true;
+                  if (typeof leafCfg === "function") {
+                    return leafCfg({ isLeaf: true, expanded: false });
+                  }
+                  if (leafCfg !== undefined && typeof leafCfg !== "boolean") {
+                    return leafCfg;
+                  }
+                  return <FileIcon size={14} class={`${prefix()}-switcher-leaf-icon`} />;
+                })()}
+              </Show>
+            </span>
+          }
+        >
+          <button
+            type="button"
+            tabindex={-1}
+            aria-label={isExpanded() ? "Collapse" : "Expand"}
+            class={cx(
+              `${prefix()}-switcher`,
+              isExpanded() && `${prefix()}-switcher-open`,
+              hasShowLine() &&
+                isExpanded() &&
+                node().childKeys.length > 0 &&
+                `${prefix()}-switcher-has-children`
+            )}
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleExpand(node());
+            }}
+          >
+            <Show
+              when={!isLoading()}
+              fallback={<LoaderIcon size={12} class={`${prefix()}-loading-icon`} />}
+            >
+              <span class={`${prefix()}-switcher-icon`}>
+                {(() => {
+                  const icon = props.switcherIcon;
+                  if (typeof icon === "function") {
+                    return (icon as (p: { expanded: boolean }) => JSX.Element)({
+                      expanded: isExpanded(),
+                    });
+                  }
+                  if (icon !== undefined && icon !== null) {
+                    return icon;
+                  }
+                  if (hasShowLine()) {
+                    return (
+                      <span class={`${prefix()}-switcher-line-icon`}>
+                        {isExpanded() ? <MinusIcon size={9} /> : <PlusIcon size={9} />}
+                      </span>
+                    );
+                  }
+                  return <CaretRightIcon size={10} />;
+                })()}
+              </span>
+            </Show>
+          </button>
+        </Show>
+
+        <Show when={canCheck()}>
+          <span class={`${prefix()}-checkbox-wrap`} onClick={(e) => e.stopPropagation()}>
+            <Checkbox
+              checked={isChecked()}
+              indeterminate={isHalfChecked()}
+              disabled={isDisabled() || node().disableCheckbox}
+              onChange={(ev) => handleCheck(node(), ev.target.checked)}
+            />
+          </span>
+        </Show>
+
+        <span
+          class={cx(
+            `${prefix()}-node-content-wrapper`,
+            isSelected() && `${prefix()}-node-selected`
+          )}
+          onClick={() => handleSelect(node())}
+        >
+          <Show when={props.showIcon}>
+            <span
+              class={semantic.cls("itemIcon", `${prefix()}-iconEle`)}
+              style={semantic.sty("itemIcon")}
+            >
+              {renderNodeIcon(node(), isExpanded(), isSelected())}
+            </span>
+          </Show>
+          <span
+            class={semantic.cls("itemTitle", `${prefix()}-title`)}
+            style={semantic.sty("itemTitle")}
+          >
+            {props.titleRender
+              ? props.titleRender(node().data)
+              : (getTreeNodeTitle(node().data, props.fieldNames) as JSX.Element)}
+          </span>
+        </span>
+      </div>
+    );
+  };
+
+  function SubtreeList(listProps: {
+    nodes: T[];
+    level: number;
+    parentKey: TreeKey | null;
+    posPrefix: string;
+  }) {
+    const entries = createMemo<FlatTreeNode<T>[]>(() => {
+      const out: FlatTreeNode<T>[] = [];
+      const list = listProps.nodes;
+      for (let i = 0; i < list.length; i++) {
+        const raw = list[i];
+        const pos = `${listProps.posPrefix}-${i}`;
+        const key = getTreeNodeKey(raw, props.fieldNames, pos);
+        const kids = getTreeNodeChildren(raw, props.fieldNames) ?? [];
+        const childKeys = kids.map((c, ci) => getTreeNodeKey(c, props.fieldNames, `${pos}-${ci}`));
+        const isLeaf =
+          raw.isLeaf !== undefined
+            ? Boolean(raw.isLeaf)
+            : props.loadData
+              ? false
+              : kids.length === 0;
+        out.push({
+          key,
+          data: raw,
+          level: listProps.level,
+          parentKey: listProps.parentKey,
+          pos,
+          isLeaf,
+          disabled: Boolean(raw.disabled),
+          disableCheckbox: Boolean(raw.disableCheckbox),
+          childKeys,
+        });
+      }
+      return out;
+    });
+
+    return (
+      <For each={entries()} keyed={(n) => n.key}>
+        {(node) => {
+          const childrenData = () => getTreeNodeChildren(node().data, props.fieldNames) ?? [];
+          const hasKids = () => !node().isLeaf && childrenData().length > 0;
+          const isExpanded = () => expandedSet().has(node().key);
+          const [mounted, setMounted] = createSignal(untrack(() => isExpanded() && hasKids()));
+          const [visualOpen, setVisualOpen] = createSignal(
+            untrack(() => isExpanded() && hasKids())
+          );
+          let motionRef: HTMLDivElement | undefined;
+
+          createEffect(
+            () => isExpanded() && hasKids(),
+            (open) => {
+              if (open) {
+                if (!untrack(mounted)) {
+                  setMounted(true);
+                  const raf = requestAnimationFrame(() => {
+                    void motionRef?.getBoundingClientRect();
+                    if (untrack(isExpanded)) setVisualOpen(true);
+                  });
+                  return () => cancelAnimationFrame(raf);
+                }
+                setVisualOpen(true);
+              } else {
+                setVisualOpen(false);
+                if (untrack(mounted)) {
+                  const t = window.setTimeout(() => {
+                    if (!untrack(isExpanded)) setMounted(false);
+                  }, 240);
+                  return () => window.clearTimeout(t);
+                }
+              }
+            }
+          );
+
+          return (
+            <>
+              {renderTreeRow(node, () => (node().pos === "0-0" ? 0 : 1))}
+              <Show when={hasKids() && mounted()}>
+                <div
+                  ref={(el) => {
+                    motionRef = el;
+                  }}
+                  role="group"
+                  inert={!isExpanded() ? true : undefined}
+                  class={cx(
+                    `${prefix()}-subtree-motion`,
+                    visualOpen() && `${prefix()}-subtree-motion-open`
+                  )}
+                >
+                  <div class={`${prefix()}-subtree-motion-inner`}>
+                    <SubtreeList
+                      nodes={childrenData()}
+                      level={node().level + 1}
+                      parentKey={node().key}
+                      posPrefix={node().pos}
+                    />
+                  </div>
+                </div>
+              </Show>
+            </>
+          );
+        }}
+      </For>
+    );
+  }
+
   return (
     <div
       role="tree"
@@ -358,321 +757,32 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
             if (useVirtual()) setScrollTop(e.currentTarget.scrollTop);
           }}
         >
-          <div
-            style={
-              visibleSlice().totalHeight !== undefined
-                ? { height: `${visibleSlice().totalHeight}px`, position: "relative" }
-                : undefined
+          <Show
+            when={useVirtual()}
+            fallback={
+              <SubtreeList nodes={props.treeData ?? []} level={0} parentKey={null} posPrefix="0" />
             }
           >
             <div
               style={
                 visibleSlice().totalHeight !== undefined
-                  ? { transform: `translateY(${visibleSlice().offsetTop}px)` }
+                  ? { height: `${visibleSlice().totalHeight}px`, position: "relative" }
                   : undefined
               }
             >
-              <For each={visibleSlice().nodes}>
-                {(node, idx) => {
-                  const isExpanded = () => expandedSet().has(node.key);
-                  const isSelected = () => selectedSet().has(node.key);
-                  const isChecked = () => checkState().checkedSet.has(node.key);
-                  const isHalfChecked = () =>
-                    !isChecked() && checkState().halfCheckedSet.has(node.key);
-                  const isDisabled = () => Boolean(props.disabled || node.disabled);
-                  const isLoading = () => loadingKeys().has(node.key);
-                  const isFiltered = () => Boolean(props.filterTreeNode?.(node.data));
-                  const canCheck = () => Boolean(props.checkable && node.data.checkable !== false);
-                  const nodeLineMeta = () => lineMeta().get(node.key);
-                  const isRoving = () => {
-                    const fk = focusedKey();
-                    if (fk !== null) return fk === node.key;
-                    return idx() === 0;
-                  };
-
-                  const focusNode = (k: TreeKey | undefined) => {
-                    if (k === undefined) return;
-                    setFocusedKey(k);
-                    itemRefs.get(k)?.focus();
-                  };
-
-                  return (
-                    <div
-                      ref={(el) => {
-                        itemRefs.set(node.key, el);
-                      }}
-                      role="treeitem"
-                      aria-level={node.level + 1}
-                      aria-expanded={!node.isLeaf ? (isExpanded() ? "true" : "false") : undefined}
-                      aria-selected={isSelected() ? "true" : "false"}
-                      aria-checked={
-                        canCheck()
-                          ? isHalfChecked()
-                            ? "mixed"
-                            : isChecked()
-                              ? "true"
-                              : "false"
-                          : undefined
-                      }
-                      aria-disabled={isDisabled() ? "true" : undefined}
-                      tabindex={isDisabled() ? -1 : isRoving() ? 0 : -1}
-                      draggable={props.draggable && !isDisabled() ? "true" : undefined}
-                      class={semantic.cls(
-                        "item",
-                        `${prefix()}-treenode`,
-                        isSelected() && `${prefix()}-treenode-selected`,
-                        isDisabled() && `${prefix()}-treenode-disabled`,
-                        isFiltered() && `${prefix()}-treenode-filter`,
-                        dragOverKey() === node.key && `${prefix()}-treenode-drag-over`
-                      )}
-                      style={semantic.sty("item")}
-                      onFocus={() => setFocusedKey(node.key)}
-                      onKeyDown={(e) => {
-                        const list = flatNodes();
-                        const curIdx = list.findIndex((n) => n.key === node.key);
-                        if (e.key === "ArrowDown") {
-                          e.preventDefault();
-                          for (let i = curIdx + 1; i < list.length; i++) {
-                            if (!list[i].disabled) {
-                              focusNode(list[i].key);
-                              break;
-                            }
-                          }
-                          return;
-                        }
-                        if (e.key === "ArrowUp") {
-                          e.preventDefault();
-                          for (let i = curIdx - 1; i >= 0; i--) {
-                            if (!list[i].disabled) {
-                              focusNode(list[i].key);
-                              break;
-                            }
-                          }
-                          return;
-                        }
-                        if (e.key === "Home") {
-                          e.preventDefault();
-                          const first = list.find((n) => !n.disabled);
-                          focusNode(first?.key);
-                          return;
-                        }
-                        if (e.key === "End") {
-                          e.preventDefault();
-                          for (let i = list.length - 1; i >= 0; i--) {
-                            if (!list[i].disabled) {
-                              focusNode(list[i].key);
-                              break;
-                            }
-                          }
-                          return;
-                        }
-                        if (isDisabled()) return;
-                        if (e.key === "ArrowRight") {
-                          e.preventDefault();
-                          if (!node.isLeaf && !isExpanded()) {
-                            void toggleExpand(node);
-                          } else if (isExpanded() && node.childKeys.length > 0) {
-                            focusNode(node.childKeys[0]);
-                          }
-                        } else if (e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          if (isExpanded()) {
-                            void toggleExpand(node);
-                          } else {
-                            const pk = maps().parentMap.get(node.key);
-                            if (pk !== undefined && pk !== null) focusNode(pk);
-                          }
-                        } else if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleSelect(node);
-                        } else if (e.key === " ") {
-                          e.preventDefault();
-                          if (canCheck()) handleCheck(node, !isChecked());
-                          else handleSelect(node);
-                        }
-                      }}
-                      onDragStart={() => {
-                        if (props.draggable) setDragKey(node.key);
-                      }}
-                      onDragOver={(e) => {
-                        const dk = dragKey();
-                        if (
-                          props.draggable &&
-                          dk !== null &&
-                          dk !== node.key &&
-                          !isDescendant(dk, node.key)
-                        ) {
-                          e.preventDefault();
-                          setDragOverKey(node.key);
-                        }
-                      }}
-                      onDragLeave={() => {
-                        if (dragOverKey() === node.key) setDragOverKey(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        const dk = dragKey();
-                        setDragOverKey(null);
-                        setDragKey(null);
-                        if (dk !== null && dk !== node.key && !isDescendant(dk, node.key)) {
-                          const dragNode = maps().nodeMap.get(dk);
-                          if (dragNode) {
-                            props.onDrop?.({ node: node.data, dragNode, dropPosition: 0 });
-                          }
-                        }
-                      }}
-                    >
-                      <Show when={node.level > 0}>
-                        <span class={`${prefix()}-indent`} aria-hidden="true">
-                          <Repeat count={node.level}>
-                            {(lvl) => {
-                              const isConnector = () => lvl === node.level - 1;
-                              const isEnd = () => isConnector() && Boolean(nodeLineMeta()?.isLast);
-                              const isMid = () => isConnector() && !nodeLineMeta()?.isLast;
-                              const isNoop = () =>
-                                hasShowLine() &&
-                                !isConnector() &&
-                                nodeLineMeta()?.ancestorHasLine[lvl + 1] === false;
-                              return (
-                                <span
-                                  class={cx(
-                                    `${prefix()}-indent-unit`,
-                                    hasShowLine() && isEnd() && `${prefix()}-indent-unit-end`,
-                                    hasShowLine() && isMid() && `${prefix()}-indent-unit-mid`,
-                                    isNoop() && `${prefix()}-indent-unit-noop`
-                                  )}
-                                />
-                              );
-                            }}
-                          </Repeat>
-                        </span>
-                      </Show>
-
-                      <Show
-                        when={!node.isLeaf}
-                        fallback={
-                          <span
-                            class={cx(
-                              `${prefix()}-switcher`,
-                              `${prefix()}-switcher-noop`,
-                              hasShowLine() && showLeafIcon() && `${prefix()}-switcher-leaf`
-                            )}
-                            aria-hidden="true"
-                          >
-                            <Show when={hasShowLine() && showLeafIcon()}>
-                              {(() => {
-                                const leafCfg =
-                                  typeof props.showLine === "object"
-                                    ? props.showLine.showLeafIcon
-                                    : true;
-                                if (typeof leafCfg === "function") {
-                                  return leafCfg({ isLeaf: true, expanded: false });
-                                }
-                                if (leafCfg !== undefined && typeof leafCfg !== "boolean") {
-                                  return leafCfg;
-                                }
-                                return (
-                                  <FileIcon size={14} class={`${prefix()}-switcher-leaf-icon`} />
-                                );
-                              })()}
-                            </Show>
-                          </span>
-                        }
-                      >
-                        <button
-                          type="button"
-                          tabindex={-1}
-                          aria-label={isExpanded() ? "Collapse" : "Expand"}
-                          class={cx(
-                            `${prefix()}-switcher`,
-                            isExpanded() && `${prefix()}-switcher-open`,
-                            hasShowLine() &&
-                              isExpanded() &&
-                              node.childKeys.length > 0 &&
-                              `${prefix()}-switcher-has-children`
-                          )}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void toggleExpand(node);
-                          }}
-                        >
-                          <Show
-                            when={!isLoading()}
-                            fallback={<LoaderIcon size={12} class={`${prefix()}-loading-icon`} />}
-                          >
-                            <span class={`${prefix()}-switcher-icon`}>
-                              {(() => {
-                                const icon = props.switcherIcon;
-                                if (typeof icon === "function") {
-                                  return (icon as (p: { expanded: boolean }) => JSX.Element)({
-                                    expanded: isExpanded(),
-                                  });
-                                }
-                                if (icon !== undefined && icon !== null) {
-                                  return icon;
-                                }
-                                if (hasShowLine()) {
-                                  return (
-                                    <span class={`${prefix()}-switcher-line-icon`}>
-                                      {isExpanded() ? (
-                                        <MinusIcon size={9} />
-                                      ) : (
-                                        <PlusIcon size={9} />
-                                      )}
-                                    </span>
-                                  );
-                                }
-                                return <CaretRightIcon size={10} />;
-                              })()}
-                            </span>
-                          </Show>
-                        </button>
-                      </Show>
-
-                      <Show when={canCheck()}>
-                        <span
-                          class={`${prefix()}-checkbox-wrap`}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Checkbox
-                            checked={isChecked()}
-                            indeterminate={isHalfChecked()}
-                            disabled={isDisabled() || node.disableCheckbox}
-                            onChange={(ev) => handleCheck(node, ev.target.checked)}
-                          />
-                        </span>
-                      </Show>
-
-                      <span
-                        class={cx(
-                          `${prefix()}-node-content-wrapper`,
-                          isSelected() && `${prefix()}-node-selected`
-                        )}
-                        onClick={() => handleSelect(node)}
-                      >
-                        <Show when={props.showIcon}>
-                          <span
-                            class={semantic.cls("itemIcon", `${prefix()}-iconEle`)}
-                            style={semantic.sty("itemIcon")}
-                          >
-                            {renderNodeIcon(node, isExpanded(), isSelected())}
-                          </span>
-                        </Show>
-                        <span
-                          class={semantic.cls("itemTitle", `${prefix()}-title`)}
-                          style={semantic.sty("itemTitle")}
-                        >
-                          {props.titleRender
-                            ? props.titleRender(node.data)
-                            : (getTreeNodeTitle(node.data, props.fieldNames) as JSX.Element)}
-                        </span>
-                      </span>
-                    </div>
-                  );
-                }}
-              </For>
+              <div
+                style={
+                  visibleSlice().totalHeight !== undefined
+                    ? { transform: `translateY(${visibleSlice().offsetTop}px)` }
+                    : undefined
+                }
+              >
+                <For each={visibleSlice().nodes} keyed={(n) => n.key}>
+                  {(node, idx) => renderTreeRow(node, idx)}
+                </For>
+              </div>
             </div>
-          </div>
+          </Show>
         </div>
       </Show>
     </div>

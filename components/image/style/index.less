@@ -76,14 +76,15 @@
     justify-content: center;
   }
 
-  &[open]:where(:not([data-closing])) {
+  &[open]:where(:not([data-closing]):not([data-entering])) {
     opacity: 1;
     background: var(--s-color-bg-mask);
+  }
 
-    @starting-style {
-      opacity: 0;
-      background: rgba(0, 0, 0, 0);
-    }
+  &[data-entering],
+  &[data-closing] {
+    opacity: 0;
+    background: rgba(0, 0, 0, 0);
   }
 
   &::backdrop {
@@ -102,6 +103,23 @@
   justify-content: center;
   overflow: hidden;
   user-select: none;
+}
+
+.@{prefix}-image-preview-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.86);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.22s ease;
+}
+
+.@{prefix}-image-preview-dialog[open]:where(:not([data-closing]):not([data-entering]))
+  .@{prefix}-image-preview-zoom {
+  transform: scale(1);
+  opacity: 1;
 }
 
 .@{prefix}-image-preview-img {
@@ -242,6 +260,7 @@
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-image-mask,
   .@{prefix}-image-preview-dialog,
+  .@{prefix}-image-preview-zoom,
   .@{prefix}-image-preview-img,
   .@{prefix}-image-preview-close,
   .@{prefix}-image-preview-nav,

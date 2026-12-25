@@ -33,7 +33,7 @@
     &:hover:not(.@{prefix}-input-number-disabled) {
       border-color: var(--s-primary-hover);
     }
-    &:focus-within {
+    &:focus-within:not(.@{prefix}-input-number-disabled) {
       border-color: var(--s-primary);
       box-shadow: 0 0 0 2px var(--s-control-outline);
     }
@@ -45,15 +45,17 @@
     &:hover:not(.@{prefix}-input-number-disabled) {
       background: var(--s-color-fill-secondary);
     }
-    &:focus-within {
+    &:focus-within:not(.@{prefix}-input-number-disabled) {
       background: var(--s-color-bg-container);
       border-color: var(--s-primary);
+      box-shadow: none;
     }
   }
 
   &-variant-borderless {
     background: transparent;
     border-color: transparent;
+    box-shadow: none !important;
   }
 
   &-variant-underlined {
@@ -64,35 +66,64 @@
     &:hover:not(.@{prefix}-input-number-disabled) {
       border-bottom-color: var(--s-primary-hover);
     }
-    &:focus-within {
+    &:focus-within:not(.@{prefix}-input-number-disabled) {
       border-bottom-color: var(--s-primary);
+      box-shadow: none;
     }
   }
 
   &-status-error {
-    &:not(.@{prefix}-input-number-variant-borderless):not(
-        .@{prefix}-input-number-variant-underlined
-      ) {
+    &.@{prefix}-input-number-variant-outlined {
       border-color: var(--s-error) !important;
-      &:focus-within {
+      &:focus-within:not(.@{prefix}-input-number-disabled) {
         box-shadow: 0 0 0 2px var(--s-control-outline-error) !important;
       }
     }
+    &.@{prefix}-input-number-variant-filled {
+      background: var(--s-error-bg);
+      border-color: transparent;
+      color: var(--s-error-fg);
+
+      &:focus-within:not(.@{prefix}-input-number-disabled) {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-error);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-input-number-variant-borderless {
+      color: var(--s-error-fg);
+      border-color: transparent;
+    }
     &.@{prefix}-input-number-variant-underlined {
+      border-color: transparent;
       border-bottom-color: var(--s-error) !important;
     }
   }
 
   &-status-warning {
-    &:not(.@{prefix}-input-number-variant-borderless):not(
-        .@{prefix}-input-number-variant-underlined
-      ) {
+    &.@{prefix}-input-number-variant-outlined {
       border-color: var(--s-warning) !important;
-      &:focus-within {
+      &:focus-within:not(.@{prefix}-input-number-disabled) {
         box-shadow: 0 0 0 2px var(--s-control-outline-warning) !important;
       }
     }
+    &.@{prefix}-input-number-variant-filled {
+      background: var(--s-warning-bg);
+      border-color: transparent;
+      color: var(--s-warning-fg);
+
+      &:focus-within:not(.@{prefix}-input-number-disabled) {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-warning);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-input-number-variant-borderless {
+      color: var(--s-warning-fg);
+      border-color: transparent;
+    }
     &.@{prefix}-input-number-variant-underlined {
+      border-color: transparent;
       border-bottom-color: var(--s-warning) !important;
     }
   }
@@ -112,7 +143,10 @@
     .@{prefix}-input-number-handler-wrap,
   &:focus-within:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
     .@{prefix}-input-number-handler-wrap {
+    width: 22px;
     opacity: 1;
+    pointer-events: auto;
+    border-inline-start-color: var(--s-color-border-secondary);
   }
 
   &-with-controls:hover:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
@@ -241,6 +275,7 @@
   padding-inline-start: 4px;
 }
 .@{prefix}-input-number-suffix {
+  gap: 4px;
   padding-inline-end: 8px;
   transition: padding-inline-end 0.16s var(--s-motion-ease-out);
 }
@@ -252,13 +287,18 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  width: 22px;
+  width: 0;
   background: var(--s-color-bg-container);
-  border-inline-start: 1px solid var(--s-color-border-secondary);
+  border-inline-start: 1px solid transparent;
   border-start-end-radius: inherit;
   border-end-end-radius: inherit;
   opacity: 0;
-  transition: opacity var(--s-transition);
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    width 0.2s var(--s-motion-ease-out),
+    opacity 0.2s var(--s-motion-ease-out),
+    border-color 0.2s var(--s-motion-ease-out);
 }
 
 .@{prefix}-input-number-small .@{prefix}-input-number-input {
@@ -266,7 +306,7 @@
 }
 
 .@{prefix}-input-number-handler {
-  flex: 1 1 50%;
+  flex: 1 1 0%;
   display: flex;
   align-items: center;
   justify-content: center;

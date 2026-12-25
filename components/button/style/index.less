@@ -5,11 +5,12 @@
   .s-reset();
   .s-focus-ring();
 
+  --s-btn-icon-gap: 8px;
+
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   font-weight: 400;
   white-space: nowrap;
   text-align: center;
@@ -29,11 +30,11 @@
 
   // Antd 5 exact heights: 24px / 32px / 40px (compact: 22px / 28px / 36px)
   &-small {
+    --s-btn-icon-gap: 6px;
     height: var(--s-control-height-sm);
     padding: 0 7px;
     font-size: var(--s-font-size);
     border-radius: var(--s-radius-sm);
-    gap: 6px;
   }
 
   &-middle {
@@ -129,15 +130,72 @@
     justify-content: center;
     line-height: 0;
     flex-shrink: 0;
-    transition:
-      width 0.2s var(--s-motion-ease-out),
-      opacity 0.2s ease,
-      transform 0.2s var(--s-motion-ease-out);
 
-    @starting-style {
-      opacity: 0;
-      transform: scale(0.75);
+    &-start {
+      margin-inline-end: var(--s-btn-icon-gap);
     }
+
+    &-end {
+      margin-inline-start: var(--s-btn-icon-gap);
+    }
+
+    &-swap {
+      display: inline-grid;
+      place-items: center;
+    }
+
+    &-layer {
+      grid-row: 1;
+      grid-column: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        opacity 0.2s cubic-bezier(0.645, 0.045, 0.355, 1),
+        transform 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+
+      &-active {
+        opacity: 1;
+        transform: scale(1);
+        visibility: visible;
+      }
+
+      &-inactive {
+        opacity: 0;
+        transform: scale(0.8);
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
+  }
+
+  &-loading-icon {
+    overflow: hidden;
+    transition:
+      width 0.3s cubic-bezier(0.645, 0.045, 0.355, 1),
+      margin-inline-end 0.3s cubic-bezier(0.645, 0.045, 0.355, 1),
+      margin-inline-start 0.3s cubic-bezier(0.645, 0.045, 0.355, 1),
+      opacity 0.3s cubic-bezier(0.645, 0.045, 0.355, 1),
+      transform 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+
+    &-enter-start,
+    &-leaving {
+      width: 0;
+      margin-inline-end: 0;
+      margin-inline-start: 0;
+      opacity: 0;
+      transform: scale(0.8);
+    }
+
+    &-visible {
+      width: 1em;
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  &-icon-swap&-loading-icon {
+    overflow: visible;
   }
 
   &-content {
@@ -160,11 +218,11 @@
       border-color: transparent;
       box-shadow: var(--s-shadow-xs);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         opacity: 0.85;
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         opacity: 0.72;
       }
     }
@@ -175,11 +233,11 @@
       border-color: transparent;
       box-shadow: var(--s-shadow-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-primary-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-primary-active);
       }
     }
@@ -190,11 +248,11 @@
       border-color: transparent;
       box-shadow: var(--s-shadow-danger);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-error-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-error-active);
       }
     }
@@ -203,11 +261,11 @@
       background: var(--s-success);
       color: #ffffff;
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-success-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-success-active);
       }
     }
@@ -216,11 +274,11 @@
       background: var(--s-warning);
       color: rgba(0, 0, 0, 0.88);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-warning-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-warning-active);
       }
     }
@@ -229,11 +287,11 @@
       background: var(--btn-color);
       color: var(--btn-solid-fg, #ffffff);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--btn-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--btn-active);
       }
     }
@@ -245,12 +303,12 @@
     color: var(--s-color-text);
     box-shadow: var(--s-shadow-xs);
 
-    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-hover);
       border-color: var(--s-primary-hover);
     }
 
-    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-active);
       border-color: var(--s-primary-active);
     }
@@ -259,12 +317,12 @@
       border-color: var(--s-primary);
       color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-primary-hover);
         border-color: var(--s-primary-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-primary-active);
         border-color: var(--s-primary-active);
       }
@@ -274,12 +332,12 @@
       border-color: var(--s-error);
       color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-error-hover);
         color: var(--s-error-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-error-active);
         color: var(--s-error-active);
       }
@@ -289,12 +347,12 @@
       border-color: var(--s-success);
       color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-success-hover);
         color: var(--s-success-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-success-active);
         color: var(--s-success-active);
       }
@@ -304,12 +362,12 @@
       border-color: var(--s-warning);
       color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-warning-hover);
         color: var(--s-warning-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-warning-active);
         color: var(--s-warning-active);
       }
@@ -319,12 +377,12 @@
       border-color: var(--btn-color);
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--btn-hover);
         color: var(--btn-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--btn-active);
         color: var(--btn-active);
       }
@@ -338,12 +396,12 @@
     color: var(--s-color-text);
     box-shadow: var(--s-shadow-xs);
 
-    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-hover);
       border-color: var(--s-primary-hover);
     }
 
-    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-active);
       border-color: var(--s-primary-active);
     }
@@ -352,12 +410,12 @@
       border-color: var(--s-primary);
       color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-primary-hover);
         color: var(--s-primary-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-primary-active);
         color: var(--s-primary-active);
       }
@@ -367,12 +425,12 @@
       border-color: var(--s-error);
       color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-error-hover);
         color: var(--s-error-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-error-active);
         color: var(--s-error-active);
       }
@@ -382,12 +440,12 @@
       border-color: var(--s-success);
       color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-success-hover);
         color: var(--s-success-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-success-active);
         color: var(--s-success-active);
       }
@@ -397,12 +455,12 @@
       border-color: var(--s-warning);
       color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-warning-hover);
         color: var(--s-warning-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--s-warning-active);
         color: var(--s-warning-active);
       }
@@ -412,12 +470,12 @@
       border-color: var(--btn-color);
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--btn-hover);
         color: var(--btn-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         border-color: var(--btn-active);
         color: var(--btn-active);
       }
@@ -429,11 +487,11 @@
     border-color: transparent;
     color: var(--s-color-text);
 
-    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       background: var(--s-color-fill-secondary);
     }
 
-    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       background: var(--s-color-fill);
     }
 
@@ -441,8 +499,12 @@
       background: var(--s-primary-bg);
       color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-primary-bg-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--s-primary-border);
       }
     }
 
@@ -450,8 +512,12 @@
       background: var(--s-error-bg);
       color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-error-border);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--s-error-border) 80%, var(--s-error));
       }
     }
 
@@ -459,8 +525,12 @@
       background: var(--s-success-bg);
       color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-success-border);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--s-success-border) 80%, var(--s-success));
       }
     }
 
@@ -468,8 +538,12 @@
       background: var(--s-warning-bg);
       color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-warning-border);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--s-warning-border) 80%, var(--s-warning));
       }
     }
 
@@ -477,8 +551,12 @@
       background: var(--btn-bg);
       color: var(--btn-text);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--btn-border);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--btn-border) 80%, var(--btn-color));
       }
     }
   }
@@ -488,51 +566,71 @@
     border-color: transparent;
     color: var(--s-color-text);
 
-    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       background: var(--s-color-bg-text-hover);
     }
 
-    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       background: var(--s-color-bg-text-active);
     }
 
     &.@{prefix}-btn-color-primary {
       color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-primary-bg);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--s-primary-bg-hover);
       }
     }
 
     &.@{prefix}-btn-color-danger {
       color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-error-bg);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--s-error-border);
       }
     }
 
     &.@{prefix}-btn-color-success {
       color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-success-bg);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--s-success-border);
       }
     }
 
     &.@{prefix}-btn-color-warning {
       color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-warning-bg);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--s-warning-border);
       }
     }
 
     &.@{prefix}-btn-color-preset {
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--btn-bg);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: var(--btn-border);
       }
     }
   }
@@ -544,43 +642,59 @@
     color: var(--s-primary-text);
     box-shadow: none;
 
-    &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-text-hover);
     }
 
-    &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+    &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
       color: var(--s-primary-text-active);
     }
 
     &.@{prefix}-btn-color-danger {
       color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-error-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-error-active);
       }
     }
 
     &.@{prefix}-btn-color-success {
       color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-success-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-success-active);
       }
     }
 
     &.@{prefix}-btn-color-warning {
       color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-warning-active);
       }
     }
 
     &.@{prefix}-btn-color-preset {
       color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--btn-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--btn-active);
       }
     }
   }
@@ -594,9 +708,14 @@
       color: #ffffff;
       border-color: #ffffff;
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-primary-hover);
         border-color: var(--s-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-primary-active);
+        border-color: var(--s-primary-active);
       }
     }
 
@@ -604,9 +723,14 @@
       color: var(--s-primary);
       border-color: var(--s-primary);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-primary-hover);
         border-color: var(--s-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-primary-active);
+        border-color: var(--s-primary-active);
       }
     }
 
@@ -614,12 +738,12 @@
       color: var(--s-error);
       border-color: var(--s-error);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-error-hover);
         border-color: var(--s-error-hover);
       }
 
-      &:active:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-error-active);
         border-color: var(--s-error-active);
       }
@@ -629,9 +753,14 @@
       color: var(--s-success);
       border-color: var(--s-success);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-success-hover);
         border-color: var(--s-success-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-success-active);
+        border-color: var(--s-success-active);
       }
     }
 
@@ -639,9 +768,14 @@
       color: var(--s-warning);
       border-color: var(--s-warning);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--s-warning-hover);
         border-color: var(--s-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-warning-active);
+        border-color: var(--s-warning-active);
       }
     }
 
@@ -649,9 +783,14 @@
       color: var(--btn-color);
       border-color: var(--btn-color);
 
-      &:hover:not(:disabled):not(.@{prefix}-btn-disabled) {
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         color: var(--btn-hover);
         border-color: var(--btn-hover);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--btn-active);
+        border-color: var(--btn-active);
       }
     }
   }
@@ -685,7 +824,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .@{prefix}-btn {
+  .@{prefix}-btn,
+  .@{prefix}-btn-loading-icon,
+  .@{prefix}-btn-icon-layer {
     transition: none;
   }
 }

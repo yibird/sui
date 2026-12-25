@@ -107,7 +107,7 @@ export function BasicBreadcrumbDemo() {
                 Documents
               </span>
             ),
-            href: "#/docs/introduction",
+            href: "#/docs/installation",
           },
           { title: "Current Page" },
         ]}
@@ -142,7 +142,7 @@ export function BasicBreadcrumbDemo() {
                     {t("文档列表", "Documents")}
                   </span>
                 ),
-                href: "#/docs/introduction",
+                href: "#/docs/installation",
               },
               { title: t("当前页", "Current Page") },
             ]}
@@ -490,12 +490,6 @@ export function BreadcrumbSemanticDemo() {
         en: "Custom item renderer receiving the item, params, full items array, and accumulated paths",
       },
       type: "(route: BreadcrumbItemType, params: Record<string, string | number>, routes: BreadcrumbItemType[], paths: string[]) => JSX.Element",
-    },
-    {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-breadcrumb"',
     },
     {
       name: "class",
@@ -1485,12 +1479,6 @@ export function StepsSemanticDemo() {
         en: "Fired on step click or Enter/Space key with idx + initial",
       },
       type: "(current: number) => void",
-    },
-    {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-steps"',
     },
     {
       name: "class",

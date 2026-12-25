@@ -18,7 +18,6 @@ export interface RateCharacterInfo {
 }
 
 export interface RateProps extends SemanticProps<RateSlots> {
-  prefixCls?: string;
   id?: string;
   count?: number;
   value?: number;
@@ -43,7 +42,7 @@ export function Rate(props: RateProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("rate", props.prefixCls);
+  const prefix = () => config().getPrefixCls("rate");
 
   const count = () => props.count ?? 5;
   const allowClear = () => props.allowClear !== false;
@@ -111,6 +110,17 @@ export function Rate(props: RateProps) {
     }
   };
 
+  const renderStarBody = (idx: number) => (
+    <span class={`${prefix()}-star-body`}>
+      <span class={`${prefix()}-star-first`} aria-hidden="true">
+        {renderChar(idx)}
+      </span>
+      <span class={`${prefix()}-star-second`} aria-hidden="true">
+        {renderChar(idx)}
+      </span>
+    </span>
+  );
+
   return (
     <ul
       id={formItem.id()}
@@ -124,7 +134,8 @@ export function Rate(props: RateProps) {
         "root",
         prefix(),
         `${prefix()}-${normalizeSize(formItem.size())}`,
-        formItem.disabled() && `${prefix()}-disabled`
+        formItem.disabled() && `${prefix()}-disabled`,
+        config().direction === "rtl" && `${prefix()}-rtl`
       )}
       style={semantic.sty("root")}
       onBlur={() => formItem.emitBlur()}
@@ -166,17 +177,6 @@ export function Rate(props: RateProps) {
           };
           const tip = () => props.tooltips?.[idx];
 
-          const starBody = (
-            <span class={`${prefix()}-star-body`}>
-              <span class={`${prefix()}-star-first`} aria-hidden="true">
-                {renderChar(idx)}
-              </span>
-              <span class={`${prefix()}-star-second`} aria-hidden="true">
-                {renderChar(idx)}
-              </span>
-            </span>
-          );
-
           return (
             <li
               role="radio"
@@ -203,8 +203,8 @@ export function Rate(props: RateProps) {
                 commitValue(resolveStarValue(idx, e, e.currentTarget));
               }}
             >
-              <Show when={tip()} fallback={starBody}>
-                <Tooltip title={tip()}>{starBody}</Tooltip>
+              <Show when={tip()} fallback={renderStarBody(idx)}>
+                <Tooltip title={tip()}>{renderStarBody(idx)}</Tooltip>
               </Show>
             </li>
           );

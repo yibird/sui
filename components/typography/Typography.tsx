@@ -14,6 +14,7 @@ import {
   CopyIcon,
   copyToClipboard,
   EditIcon,
+  EnterIcon,
   resolveSemantic,
   type SemanticProps,
 } from "_utils/index";
@@ -62,7 +63,6 @@ export interface EllipsisConfig {
 }
 
 export interface BaseTypographyProps extends ParentProps, SemanticProps<TypographySlots> {
-  prefixCls?: string;
   type?: TypographyType;
   disabled?: boolean;
   mark?: boolean;
@@ -104,7 +104,7 @@ function BaseBlock(
   const cfgPart = useComponentConfig("typography");
   const locale = useLocale("Typography");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("typography", props.prefixCls);
+  const prefix = () => config().getPrefixCls("typography");
 
   const [copied, setCopied] = createSignal(false);
   const [editingInner, setEditingInner] = createSignal(false);
@@ -249,15 +249,23 @@ function BaseBlock(
     if (!latestEllipsis || untrack(expanded)) return;
     const el = textRef ?? rootRef;
     if (!el) return;
+    if (el.clientWidth === 0 && el.clientHeight === 0) return;
     const over = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
     setIsOverflowing(over);
   };
 
   createEffect(
-    () => ({ el: Boolean(props.ellipsis), exp: expanded(), ch: props.children }),
+    () => ({
+      el: Boolean(props.ellipsis),
+      exp: expanded(),
+      ch: props.children,
+      rows: typeof props.ellipsis === "object" ? (props.ellipsis.rows ?? 1) : 1,
+      suffix: typeof props.ellipsis === "object" ? props.ellipsis.suffix : undefined,
+    }),
     ({ el }) => {
       latestEllipsis = el;
-      requestAnimationFrame(measureOverflow);
+      const raf = requestAnimationFrame(measureOverflow);
+      return () => cancelAnimationFrame(raf);
     }
   );
 
@@ -374,7 +382,11 @@ function BaseBlock(
         >
           <button
             type="button"
-            class={semantic.cls("expand", `${prefix()}-expand`)}
+            class={semantic.cls(
+              "expand",
+              `${prefix()}-expand`,
+              expanded() && `${prefix()}-collapse`
+            )}
             style={semantic.sty("expand")}
             onClick={(e) => {
               const next = !expanded();
@@ -419,7 +431,7 @@ function BaseBlock(
             }}
           />
           <span class={`${prefix()}-edit-enter-icon`} aria-hidden="true">
-            {editCfg().enterIcon ?? "↵"}
+            {editCfg().enterIcon ?? <EnterIcon size={13} />}
           </span>
         </div>
       }

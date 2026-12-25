@@ -466,11 +466,6 @@ export default function App() {
       type: "() => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class name prefix" },
-      type: "string",
-    },
-    {
       name: "id",
       description: { zh: "触发器按钮 id", en: "HTML id passed to the trigger button" },
       type: "string",

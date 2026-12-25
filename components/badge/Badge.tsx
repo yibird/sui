@@ -1,8 +1,18 @@
-import { createMemo, Show, type ParentProps } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+  untrack,
+  type ParentProps,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLORS,
   computeContrastForeground,
+  prefersReducedMotion,
   resolveSemantic,
   type AntdPresetColorKey,
   type SemanticProps,
@@ -15,7 +25,6 @@ export type BadgeSlots = "root" | "indicator" | "text";
 export type BadgeStatus = "success" | "processing" | "default" | "error" | "warning";
 
 export interface BadgeProps extends ParentProps, SemanticProps<BadgeSlots> {
-  prefixCls?: string;
   count?: JSX.Element;
   showZero?: boolean;
   overflowCount?: number;
@@ -30,7 +39,6 @@ export interface BadgeProps extends ParentProps, SemanticProps<BadgeSlots> {
 }
 
 export interface RibbonProps extends ParentProps, SemanticProps<"root" | "ribbon" | "content"> {
-  prefixCls?: string;
   text?: JSX.Element;
   color?: AntdPresetColorKey | (string & {});
   placement?: "start" | "end";
@@ -44,12 +52,120 @@ function resolveBadgeColor(color: string | undefined, isDark: boolean): string |
   return color;
 }
 
+const SCROLL_DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const isNumericString = (val: JSX.Element): val is string =>
+  typeof val === "string" && /^\d+\+?$/.test(val);
+
+function ScrollNumberDigit(props: { digit: number; prefix: string }) {
+  let prev = untrack(() => props.digit);
+  let slotRef: HTMLSpanElement | undefined;
+  const [rolling, setRolling] = createSignal<{ from: number; to: number } | null>(null);
+  const [active, setActive] = createSignal(false);
+  let timer: number | undefined;
+  let raf = 0;
+
+  createEffect(
+    () => props.digit,
+    (next) => {
+      if (next === prev) return;
+      const from = prev;
+      prev = next;
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      if (prefersReducedMotion() || slotRef?.closest('[data-motion="off"]')) {
+        setRolling(null);
+        setActive(false);
+        return;
+      }
+      setRolling({ from, to: next });
+      setActive(false);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setActive(true);
+      });
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        setRolling(null);
+        setActive(false);
+      }, 320);
+    }
+  );
+
+  onSettled(() => () => {
+    if (timer !== undefined) window.clearTimeout(timer);
+    if (raf) cancelAnimationFrame(raf);
+  });
+
+  return (
+    <span
+      ref={(el) => {
+        slotRef = el;
+      }}
+      class={`${props.prefix}-scroll-number-only`}
+    >
+      <Show
+        when={rolling()}
+        fallback={<span class={`${props.prefix}-scroll-number-symbol`}>{String(props.digit)}</span>}
+      >
+        {(r) => (
+          <span
+            class={`${props.prefix}-scroll-number-only-unit`}
+            style={{ transform: `translateY(${-(active() ? r().to : r().from) * 10}%)` }}
+          >
+            {SCROLL_DIGITS.map((d) => (
+              <span class={`${props.prefix}-scroll-number-symbol`}>{String(d)}</span>
+            ))}
+          </span>
+        )}
+      </Show>
+    </span>
+  );
+}
+
+function ScrollNumberText(props: { value: string; prefix: string }) {
+  const tokens = createMemo(() => {
+    const chars = props.value.split("");
+    return chars.map((char, idx) => {
+      const code = char.charCodeAt(0) - 48;
+      const isDigit = code >= 0 && code <= 9;
+      const posFromRight = chars.length - 1 - idx;
+      return {
+        key: isDigit ? `d:${posFromRight}` : `s:${posFromRight}:${char}`,
+        char,
+        isDigit,
+        digit: isDigit ? code : 0,
+      };
+    });
+  });
+
+  return (
+    <span class={`${props.prefix}-scroll-number`} aria-hidden="true">
+      <For each={tokens()} keyed={(t) => t.key}>
+        {(token) => (
+          <Show
+            when={token().isDigit}
+            fallback={<span class={`${props.prefix}-scroll-number-symbol`}>{token().char}</span>}
+          >
+            <ScrollNumberDigit digit={token().digit} prefix={props.prefix} />
+          </Show>
+        )}
+      </For>
+    </span>
+  );
+}
+
 function BadgeBase(props: BadgeProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("badge");
   const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("badge", props.prefixCls);
+  const prefix = () => config().getPrefixCls("badge");
 
   const hasChildren = () =>
     props.children !== undefined && props.children !== null && props.children !== "";
@@ -94,6 +210,75 @@ function BadgeBase(props: BadgeProps) {
     if (typeof c === "number" && c === 0 && !props.showZero) return true;
     return false;
   });
+
+  let indicatorRef: HTMLElement | undefined;
+  let exitTimer: number | undefined;
+  let enterTimer: number | undefined;
+  let prevHidden = untrack(isHidden);
+
+  const motionOff = () =>
+    prefersReducedMotion() || Boolean(indicatorRef?.closest('[data-motion="off"]'));
+
+  const [mounted, setMounted] = createSignal(!prevHidden);
+  const [leaving, setLeaving] = createSignal(false);
+  const [entering, setEntering] = createSignal(false);
+  const [frozenCount, setFrozenCount] = createSignal<JSX.Element>(untrack(displayCount));
+
+  createEffect(
+    () => ({ hidden: isHidden(), count: displayCount() }),
+    ({ hidden, count }) => {
+      if (!hidden) {
+        setFrozenCount(count);
+      }
+      if (hidden === prevHidden) return;
+      const wasHidden = prevHidden;
+      prevHidden = hidden;
+
+      if (exitTimer !== undefined) {
+        window.clearTimeout(exitTimer);
+        exitTimer = undefined;
+      }
+      if (enterTimer !== undefined) {
+        window.clearTimeout(enterTimer);
+        enterTimer = undefined;
+      }
+
+      if (!hidden && wasHidden) {
+        setLeaving(false);
+        setMounted(true);
+        if (!motionOff()) {
+          setEntering(true);
+          enterTimer = window.setTimeout(() => {
+            enterTimer = undefined;
+            setEntering(false);
+          }, 320);
+        }
+      } else if (hidden && !wasHidden) {
+        setEntering(false);
+        if (motionOff()) {
+          setLeaving(false);
+          setMounted(false);
+        } else {
+          setLeaving(true);
+          exitTimer = window.setTimeout(() => {
+            exitTimer = undefined;
+            if (untrack(isHidden)) {
+              setLeaving(false);
+              setMounted(false);
+            }
+          }, 260);
+        }
+      }
+    }
+  );
+
+  onSettled(() => () => {
+    if (exitTimer !== undefined) window.clearTimeout(exitTimer);
+    if (enterTimer !== undefined) window.clearTimeout(enterTimer);
+  });
+
+  const shownCount = () => (leaving() ? frozenCount() : displayCount());
+  const useScrollNumber = () => !props.dot && !isCustomCount() && isNumericString(shownCount());
 
   const bgColor = createMemo(() => resolveBadgeColor(props.color, isDark()));
 
@@ -148,8 +333,11 @@ function BadgeBase(props: BadgeProps) {
         style={semantic.sty("root")}
       >
         {props.children}
-        <Show when={!isHidden()}>
+        <Show when={mounted()}>
           <sup
+            ref={(el) => {
+              indicatorRef = el;
+            }}
             class={semantic.cls(
               "indicator",
               props.dot
@@ -160,14 +348,19 @@ function BadgeBase(props: BadgeProps) {
               !props.dot && !isCustomCount() && isMultiDigit() && `${prefix()}-multiple-words`,
               props.size === "small" && `${prefix()}-sm`,
               props.status && `${prefix()}-status-${props.status}`,
-              !hasChildren() && `${prefix()}-standalone`
+              !hasChildren() && `${prefix()}-standalone`,
+              entering() && `${prefix()}-zoom-enter`,
+              leaving() && `${prefix()}-zoom-leave`
             )}
             style={semantic.sty("indicator", indicatorStyle())}
+            aria-label={useScrollNumber() ? (shownCount() as string) : undefined}
             title={
               props.title ?? (typeof props.count === "number" ? String(props.count) : undefined)
             }
           >
-            {displayCount()}
+            <Show when={useScrollNumber()} fallback={shownCount()}>
+              <ScrollNumberText value={shownCount() as string} prefix={prefix()} />
+            </Show>
           </sup>
         </Show>
       </span>
@@ -182,7 +375,7 @@ function Ribbon(props: RibbonProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("ribbon", props.prefixCls);
+  const prefix = () => config().getPrefixCls("ribbon");
   const placement = () => props.placement ?? "end";
 
   const resolvedColor = createMemo(() => resolveBadgeColor(props.color, isDark()));

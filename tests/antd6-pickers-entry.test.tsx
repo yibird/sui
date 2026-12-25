@@ -8,6 +8,7 @@ import {
   ColorPicker,
   ConfigProvider,
   DatePicker,
+  enUS,
   Form,
   Input,
   InputNumber,
@@ -22,6 +23,7 @@ import {
   TreeSelect,
   Upload,
   useForm,
+  zhCN,
   type SuiColor,
   type UploadFile,
 } from "@sui";
@@ -909,6 +911,53 @@ describe("Ant Design 6 Pickers & Data Entry Parity", () => {
       expect(panels[0].querySelector('.s-picker-time-column[aria-label="Hours"]')).not.toBeNull();
       expect(panels[0].querySelector('.s-picker-time-column[aria-label="Minutes"]')).not.toBeNull();
       expect(panels[1].querySelector('.s-picker-time-column[aria-label="Seconds"]')).not.toBeNull();
+    });
+
+    it("WeekPicker formats YYYY-wo with ISO week-year (zh-CN/en-US), parses week strings, and selects week when clicking week-num cell", () => {
+      const onChange = vi.fn();
+      const zhApp = mount(() => (
+        <ConfigProvider locale={zhCN}>
+          <DatePicker picker="week" open defaultValue="2027-09-01" onChange={onChange} />
+        </ConfigProvider>
+      ));
+
+      const zhInput = zhApp.container.querySelector<HTMLInputElement>("input")!;
+      expect(zhInput.value).toBe("2027-35周");
+
+      // Clicking week number cell "36" selects week 36 of 2027
+      const weekCells = Array.from(
+        document.body.querySelectorAll<HTMLElement>(".s-picker-week-num")
+      );
+      expect(weekCells.map((el) => el.textContent?.trim())).toEqual([
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+      ]);
+      weekCells[1].click();
+      flush();
+      expect(zhInput.value).toBe("2027-36周");
+      expect(onChange).toHaveBeenLastCalledWith(expect.any(Date), "2027-36周");
+
+      // Cross-year ISO week boundary: 2027-01-01 belongs to ISO 2026-53周
+      const boundaryApp = mount(() => (
+        <ConfigProvider locale={zhCN}>
+          <DatePicker picker="week" defaultValue="2027-01-01" />
+        </ConfigProvider>
+      ));
+      expect(boundaryApp.container.querySelector<HTMLInputElement>("input")!.value).toBe(
+        "2026-53周"
+      );
+
+      // English ordinal format + parsing week strings directly
+      const enApp = mount(() => (
+        <ConfigProvider locale={enUS}>
+          <DatePicker picker="week" defaultValue="2027-35周" />
+        </ConfigProvider>
+      ));
+      expect(enApp.container.querySelector<HTMLInputElement>("input")!.value).toBe("2027-35th");
     });
   });
 

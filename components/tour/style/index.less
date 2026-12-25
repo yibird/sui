@@ -14,10 +14,31 @@
   width: 100vw;
   height: 100dvh;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s var(--s-motion-ease-out);
 
-  path {
-    transition: d 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  &-cutout {
+    transition: none;
+
+    &-ready {
+      transition:
+        x 0.3s var(--s-motion-ease-out-quint),
+        y 0.3s var(--s-motion-ease-out-quint),
+        width 0.3s var(--s-motion-ease-out-quint),
+        height 0.3s var(--s-motion-ease-out-quint),
+        rx 0.3s var(--s-motion-ease-out-quint),
+        ry 0.3s var(--s-motion-ease-out-quint);
+    }
   }
+}
+
+.@{prefix}-tour-open .@{prefix}-tour-mask {
+  opacity: 1;
+}
+
+.@{prefix}-tour-closing .@{prefix}-tour-mask {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .@{prefix}-tour-panel {
@@ -33,11 +54,17 @@
   pointer-events: auto;
   z-index: calc(var(--s-z-tour) + 1);
   padding: 16px;
+  opacity: 0;
+  transition: opacity 0.22s var(--s-motion-ease-out);
 
   &-ready {
     transition:
-      top 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-      left 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+      transform 0.3s var(--s-motion-ease-out-quint),
+      opacity 0.22s var(--s-motion-ease-out);
+  }
+
+  &-open {
+    opacity: 1;
   }
 
   &-primary {
@@ -222,7 +249,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .@{prefix}-tour-panel {
+  .@{prefix}-tour-mask,
+  .@{prefix}-tour-mask-cutout-ready,
+  .@{prefix}-tour-panel,
+  .@{prefix}-tour-panel-ready {
     transition: none;
   }
 }

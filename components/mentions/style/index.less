@@ -44,7 +44,7 @@
     &:focus-within:not(.@{prefix}-mentions-disabled) {
       background: var(--s-color-bg-container);
       border-color: var(--s-primary);
-      box-shadow: 0 0 0 2px var(--s-control-outline);
+      box-shadow: none;
     }
   }
   &-variant-borderless {
@@ -75,25 +75,101 @@
   }
 
   &-status-error {
-    border-color: var(--s-error) !important;
+    &.@{prefix}-mentions-variant-outlined {
+      border-color: var(--s-error) !important;
 
-    &:focus-within:not(.@{prefix}-mentions-disabled) {
-      box-shadow: 0 0 0 2px var(--s-control-outline-error);
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        box-shadow: 0 0 0 2px var(--s-control-outline-error);
+      }
     }
-    &.@{prefix}-mentions-variant-borderless:focus-within,
-    &.@{prefix}-mentions-variant-underlined:focus-within {
-      box-shadow: none;
+    &.@{prefix}-mentions-variant-filled {
+      background: var(--s-error-bg);
+      border-color: transparent;
+      color: var(--s-error-fg);
+
+      textarea::placeholder {
+        color: var(--s-error-fg);
+        opacity: 0.65;
+      }
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-error);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-mentions-variant-borderless {
+      border-color: transparent;
+      color: var(--s-error-fg);
+
+      textarea::placeholder {
+        color: var(--s-error-fg);
+        opacity: 0.65;
+      }
+      &:hover:not(.@{prefix}-mentions-disabled),
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        border-color: transparent;
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-mentions-variant-underlined {
+      border-color: transparent;
+      border-bottom-color: var(--s-error) !important;
+
+      &:hover:not(.@{prefix}-mentions-disabled),
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        border-color: transparent;
+        border-bottom-color: var(--s-error) !important;
+        box-shadow: none;
+      }
     }
   }
   &-status-warning {
-    border-color: var(--s-warning) !important;
+    &.@{prefix}-mentions-variant-outlined {
+      border-color: var(--s-warning) !important;
 
-    &:focus-within:not(.@{prefix}-mentions-disabled) {
-      box-shadow: 0 0 0 2px var(--s-control-outline-warning);
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        box-shadow: 0 0 0 2px var(--s-control-outline-warning);
+      }
     }
-    &.@{prefix}-mentions-variant-borderless:focus-within,
-    &.@{prefix}-mentions-variant-underlined:focus-within {
-      box-shadow: none;
+    &.@{prefix}-mentions-variant-filled {
+      background: var(--s-warning-bg);
+      border-color: transparent;
+      color: var(--s-warning-fg);
+
+      textarea::placeholder {
+        color: var(--s-warning-fg);
+        opacity: 0.65;
+      }
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        background: var(--s-color-bg-container);
+        border-color: var(--s-warning);
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-mentions-variant-borderless {
+      border-color: transparent;
+      color: var(--s-warning-fg);
+
+      textarea::placeholder {
+        color: var(--s-warning-fg);
+        opacity: 0.65;
+      }
+      &:hover:not(.@{prefix}-mentions-disabled),
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        border-color: transparent;
+        box-shadow: none;
+      }
+    }
+    &.@{prefix}-mentions-variant-underlined {
+      border-color: transparent;
+      border-bottom-color: var(--s-warning) !important;
+
+      &:hover:not(.@{prefix}-mentions-disabled),
+      &:focus-within:not(.@{prefix}-mentions-disabled) {
+        border-color: transparent;
+        border-bottom-color: var(--s-warning) !important;
+        box-shadow: none;
+      }
     }
   }
   &-disabled {

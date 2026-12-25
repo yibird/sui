@@ -8,13 +8,13 @@ import "./style/index.less";
 export type PopoverSlots = "root" | "container" | "title" | "content" | "arrow";
 
 export interface PopoverProps extends ParentProps, SemanticProps<PopoverSlots> {
-  prefixCls?: string;
   title?: JSX.Element | (() => JSX.Element);
   content?: JSX.Element | (() => JSX.Element);
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   placement?: PopupPlacement;
+  motion?: "zoom" | "slide";
   trigger?: PopupTrigger | PopupTrigger[];
   arrow?: boolean | { pointAtCenter?: boolean };
   mouseEnterDelay?: number;
@@ -32,7 +32,7 @@ export function Popover(props: PopoverProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("popover");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("popover", props.prefixCls);
+  const prefix = () => config().getPrefixCls("popover");
 
   let triggerRef: HTMLSpanElement | undefined;
   let innerRef: HTMLDivElement | undefined;
@@ -86,9 +86,9 @@ export function Popover(props: PopoverProps) {
   };
 
   createEffect(
-    combinedOpen,
-    (next) => {
-      if (isMultiTrigger() && props.open === undefined) {
+    () => ({ next: combinedOpen(), multi: isMultiTrigger(), controlled: props.open !== undefined }),
+    ({ next, multi, controlled }) => {
+      if (multi && !controlled) {
         props.onOpenChange?.(next);
       }
     },
@@ -199,6 +199,7 @@ export function Popover(props: PopoverProps) {
       defaultOpen={isMultiTrigger() ? undefined : props.defaultOpen}
       onOpenChange={handlePopupOpenChange}
       placement={props.placement ?? "top"}
+      motion={props.motion ?? "zoom"}
       trigger={isMultiTrigger() ? (hasHover() ? "hover" : "focus") : (props.trigger ?? "hover")}
       arrow={props.arrow !== false ? (typeof props.arrow === "object" ? props.arrow : true) : false}
       arrowClass={semantic.cls("arrow", `${prefix()}-arrow`)}

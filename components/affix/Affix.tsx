@@ -9,7 +9,6 @@ export interface AffixRef {
 }
 
 export interface AffixProps extends ParentProps {
-  prefixCls?: string;
   class?: string;
   style?: JSX.CSSProperties | string;
   offsetTop?: number;
@@ -29,7 +28,7 @@ function getTargetRect(target: HTMLElement | Window): { top: number; bottom: num
 
 export function Affix(props: AffixProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("affix", props.prefixCls);
+  const prefix = () => config().getPrefixCls("affix");
 
   const [affixed, setAffixed] = createSignal(false);
   const [affixStyle, setAffixStyle] = createSignal<JSX.CSSProperties | undefined>(undefined);
@@ -103,7 +102,10 @@ export function Affix(props: AffixProps) {
       }
     } else if (offsetBottom !== undefined) {
       const fixedBottom = window.innerHeight - targetRect.bottom + offsetBottom;
-      if (targetRect.bottom - offsetBottom <= placeholderRect.bottom) {
+      const targetVisible =
+        targetNode === window ||
+        (targetRect.bottom > 0 && targetRect.top < window.innerHeight && fixedBottom >= 0);
+      if (targetVisible && targetRect.bottom - offsetBottom <= placeholderRect.bottom) {
         nextAffixed = true;
         nextAffixStyle = {
           position: "fixed",

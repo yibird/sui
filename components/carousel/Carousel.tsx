@@ -32,7 +32,6 @@ export interface CarouselRef {
 }
 
 export interface CarouselProps extends SemanticProps<CarouselSlots> {
-  prefixCls?: string;
   effect?: CarouselEffect;
   autoplay?: boolean | { dotDuration?: boolean };
   autoplaySpeed?: number;
@@ -76,7 +75,7 @@ export function Carousel(props: CarouselProps) {
     (config().components as Record<string, ComponentStyleConfig<CarouselSlots> | undefined>)
       .carousel;
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("carousel", props.prefixCls);
+  const prefix = () => config().getPrefixCls("carousel");
 
   const resolvedChildren = children(() => props.children);
   const slides = createMemo(() =>

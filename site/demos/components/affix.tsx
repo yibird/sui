@@ -536,12 +536,6 @@ export function AffixTargetDemo() {
       type: "(api: AffixRef) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义固定态前缀类名", en: "Custom class prefix applied when affixed" },
-      type: "string",
-      default: '"s-affix"',
-    },
-    {
       name: "class",
       description: {
         zh: "外层占位容器自定义类名",
@@ -630,8 +624,8 @@ export function AffixTargetDemo() {
         en: "Does Affix currently consume classes / styles props?",
       },
       answer: {
-        zh: "当前组件源码仅接受 class、style 与 prefixCls（未读取 classes/styles）。请直接通过 class / style 定制外层占位容器，或通过 .s-affix 定制固定态样式。",
-        en: "Currently Affix reads class, style, and prefixCls only (not classes/styles). Style the placeholder wrapper via class/style or target .s-affix for pinned styles.",
+        zh: "当前组件源码仅接受 class 与 style（未读取 classes/styles）。请直接通过 class / style 定制外层占位容器，或通过 .s-affix 定制固定态样式。",
+        en: "Currently Affix reads class and style only (not classes/styles). Style the placeholder wrapper via class/style or target .s-affix for pinned styles.",
       },
     },
   ],

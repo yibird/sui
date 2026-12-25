@@ -500,11 +500,6 @@ export default function App() {
       type: "(open: boolean) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class name prefix" },
-      type: "string",
-    },
-    {
       name: "id",
       description: { zh: "输入框 id", en: "HTML id passed to the input" },
       type: "string",

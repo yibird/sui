@@ -18,19 +18,29 @@
     padding: 4px;
   }
 
+  &-inline {
+    overflow-x: hidden;
+  }
+
   &-inline-collapsed {
     width: 80px;
+    overflow-x: hidden;
 
     .@{prefix}-menu-item,
     .@{prefix}-menu-submenu-title {
       padding-inline: calc(50% - 10px);
       justify-content: center;
+      gap: 0;
     }
 
     .@{prefix}-menu-title-content,
     .@{prefix}-menu-submenu-arrow,
     .@{prefix}-menu-item-extra {
-      display: none;
+      opacity: 0;
+      max-width: 0;
+      margin: 0;
+      overflow: hidden;
+      pointer-events: none;
     }
   }
 
@@ -98,7 +108,9 @@
   color: inherit;
   transition:
     background-color var(--s-transition),
-    color var(--s-transition);
+    color var(--s-transition),
+    padding-inline 0.2s cubic-bezier(0.2, 0, 0, 1),
+    gap 0.2s cubic-bezier(0.2, 0, 0, 1);
 
   &:hover:not(.@{prefix}-menu-item-disabled):not(.@{prefix}-menu-submenu-disabled) {
     background: var(--s-color-bg-text-hover);
@@ -180,14 +192,25 @@
 .@{prefix}-menu-title-content {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
+  opacity: 1;
+  transition:
+    opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
+    max-width 0.2s cubic-bezier(0.2, 0, 0, 1);
   .s-ellipsis();
 }
 
 .@{prefix}-menu-item-extra {
   flex: 0 0 auto;
   margin-inline-start: 16px;
+  max-width: 100%;
+  opacity: 1;
   font-size: 12px;
   color: var(--s-color-text-tertiary);
+  transition:
+    opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
+    max-width 0.2s cubic-bezier(0.2, 0, 0, 1),
+    margin-inline-start 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .@{prefix}-menu-submenu-arrow {
@@ -195,8 +218,13 @@
   align-items: center;
   justify-content: center;
   margin-inline-start: auto;
+  max-width: 24px;
+  opacity: 1;
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
+    max-width 0.2s cubic-bezier(0.2, 0, 0, 1);
 
   &-open {
     transform: rotate(180deg);
@@ -363,6 +391,8 @@
   .@{prefix}-menu,
   .@{prefix}-menu-sub-motion,
   .@{prefix}-menu-submenu-arrow,
+  .@{prefix}-menu-title-content,
+  .@{prefix}-menu-item-extra,
   .@{prefix}-menu-item,
   .@{prefix}-menu-submenu-title {
     transition: none;

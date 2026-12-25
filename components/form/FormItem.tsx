@@ -14,7 +14,9 @@ import {
   CloseCircleFilled,
   cx,
   ExclamationCircleFilled,
+  isBrowser,
   LoaderIcon,
+  prefersReducedMotion,
   QuestionCircleIcon,
   resolveSemantic,
   type SemanticProps,
@@ -42,7 +44,6 @@ export interface FormItemColProps {
 }
 
 export interface FormItemProps extends SemanticProps<"root" | "label" | "content"> {
-  prefixCls?: string;
   name?: NamePath;
   label?: JSX.Element;
   labelCol?: FormItemColProps;
@@ -127,7 +128,7 @@ function FormItemBase(props: FormItemProps) {
     };
   };
   const semantic = resolveSemantic(itemCfgPart, () => props);
-  const prefix = () => config().getPrefixCls("form", props.prefixCls);
+  const prefix = () => config().getPrefixCls("form");
   const fieldUid = `s-field-${createUniqueId()}`;
 
   const [metaTick, setMetaTick] = createSignal(0);
@@ -258,17 +259,78 @@ function FormItemBase(props: FormItemProps) {
     return "";
   });
 
+  const [feedbackClosing, setFeedbackClosing] = createSignal(false);
+  const [lastFeedbackStatus, setLastFeedbackStatus] = createSignal<ValidateStatus>("");
+  let feedbackExitTimer: number | undefined;
+
+  createEffect(
+    () => ({ has: Boolean(props.hasFeedback), s: status() }),
+    ({ has, s }) => {
+      if (feedbackExitTimer !== undefined) {
+        window.clearTimeout(feedbackExitTimer);
+        feedbackExitTimer = undefined;
+      }
+      if (has && s) {
+        setLastFeedbackStatus(s);
+        setFeedbackClosing(false);
+        return;
+      }
+      const motionOff =
+        !isBrowser ||
+        prefersReducedMotion() ||
+        Boolean(containerRef?.closest('[data-motion="off"]'));
+      if (untrack(lastFeedbackStatus) && !motionOff) {
+        setFeedbackClosing(true);
+        feedbackExitTimer = window.setTimeout(() => {
+          feedbackExitTimer = undefined;
+          if (!untrack(() => Boolean(props.hasFeedback) && Boolean(status()))) {
+            setFeedbackClosing(false);
+            setLastFeedbackStatus("");
+          }
+        }, 200);
+        return () => {
+          if (feedbackExitTimer !== undefined) {
+            window.clearTimeout(feedbackExitTimer);
+            feedbackExitTimer = undefined;
+          }
+        };
+      }
+      setFeedbackClosing(false);
+      setLastFeedbackStatus("");
+    }
+  );
+
+  onSettled(() => () => {
+    if (feedbackExitTimer !== undefined) {
+      window.clearTimeout(feedbackExitTimer);
+      feedbackExitTimer = undefined;
+    }
+  });
+
   const feedbackIcon = createMemo<JSX.Element | undefined>(() => {
     if (!props.hasFeedback) return undefined;
-    const s = status();
-    if (s === "validating")
-      return <LoaderIcon size={14} class={`${config().prefixCls}-spin-icon`} />;
-    if (s === "success")
-      return <CheckCircleFilled size={14} style={{ color: "var(--s-success)" }} />;
-    if (s === "warning")
-      return <ExclamationCircleFilled size={14} style={{ color: "var(--s-warning)" }} />;
-    if (s === "error") return <CloseCircleFilled size={14} style={{ color: "var(--s-error)" }} />;
-    return undefined;
+    const s = status() || (feedbackClosing() ? lastFeedbackStatus() : "");
+    if (!s) return undefined;
+    let icon: JSX.Element | undefined;
+    if (s === "validating") {
+      icon = <LoaderIcon size={14} class={`${config().prefixCls}-spin-icon`} />;
+    } else if (s === "success") {
+      icon = <CheckCircleFilled size={14} style={{ color: "var(--s-success)" }} />;
+    } else if (s === "warning") {
+      icon = <ExclamationCircleFilled size={14} style={{ color: "var(--s-warning)" }} />;
+    } else if (s === "error") {
+      icon = <CloseCircleFilled size={14} style={{ color: "var(--s-error)" }} />;
+    }
+    if (!icon) return undefined;
+    return (
+      <span
+        class={cx(`${prefix()}-item-feedback-icon`, `${prefix()}-item-feedback-icon-${s}`)}
+        data-closing={feedbackClosing() ? "" : undefined}
+        aria-hidden={feedbackClosing() ? "true" : undefined}
+      >
+        {icon}
+      </span>
+    );
   });
 
   const isRequired = createMemo(() => {

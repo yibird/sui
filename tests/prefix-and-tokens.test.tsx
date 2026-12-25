@@ -402,25 +402,6 @@ describe("dynamic stylesheet rewriting", () => {
     expect(css).not.toContain("@keyframes s-spin");
   });
 
-  it("rewrites component-scoped rules into <style data-s-comp-prefix='s-btn->acme-btn'> without altering .s-other", () => {
-    const sourceStyle = injectStyle(sampleCss);
-
-    const app = mount(() => <Button prefixCls="acme-btn">Custom</Button>);
-    expect(app.container.querySelector("button")?.classList.contains("acme-btn")).toBe(true);
-
-    const compStyle = document.head.querySelector(
-      'style[data-s-comp-prefix="s-btn->acme-btn"]'
-    ) as HTMLStyleElement | null;
-    expect(compStyle).toBeTruthy();
-
-    const css = compStyle!.textContent ?? "";
-    expect(css).toContain(".acme-btn");
-    expect(css).toContain(".acme-btn-primary");
-    expect(css).not.toContain(".s-other");
-    expect(css).not.toContain(".acme-other");
-    expect(sourceStyle.textContent).toContain(".s-other { margin: 0; }");
-  });
-
   it("auto-syncs newly appended <style> tags via MutationObserver", async () => {
     ensureRuntimePrefixStyles("my");
 

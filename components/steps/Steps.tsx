@@ -35,7 +35,6 @@ export interface StepItem {
 }
 
 export interface StepsProps extends SemanticProps<StepsSlots> {
-  prefixCls?: string;
   current?: number;
   initial?: number;
   direction?: "horizontal" | "vertical";
@@ -61,7 +60,7 @@ export function Steps(props: StepsProps) {
   const locale = useLocale("Steps");
   const screens = useBreakpoint();
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("steps", props.prefixCls);
+  const prefix = () => config().getPrefixCls("steps");
 
   const direction = () => {
     const responsive = props.responsive !== false;

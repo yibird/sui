@@ -68,7 +68,6 @@ export interface TabBarRenderProps {
 }
 
 export interface TabsProps extends SemanticProps<TabsSlots> {
-  prefixCls?: string;
   activeKey?: string;
   defaultActiveKey?: string;
   items?: TabItemType[];
@@ -174,7 +173,7 @@ function TabsBase(props: TabsProps) {
   const cfgPart = () =>
     (config().components as Record<string, ComponentStyleConfig<TabsSlots> | undefined>).tabs;
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("tabs", props.prefixCls);
+  const prefix = () => config().getPrefixCls("tabs");
   const instanceId = ++tabsSeq;
 
   const [paneItems, setPaneItems] = createSignal<Array<{ id: number; item: TabItemType }>>([]);
@@ -262,6 +261,9 @@ function TabsBase(props: TabsProps) {
 
   let hasMeasuredInk = false;
   let lastInkKey: string | undefined;
+  let lastInkVertical = untrack(isVertical);
+  let lastInkDir = untrack(() => config().direction);
+  let inkAnimUntil = 0;
 
   const [overflowState, setOverflowState] = createSignal<{
     hasOverflow: boolean;
@@ -290,6 +292,7 @@ function TabsBase(props: TabsProps) {
     }
 
     const vertical = untrack(isVertical);
+    const dir = untrack(() => config().direction);
     const origin = vertical ? el.offsetHeight : el.offsetWidth;
     const baseOffset = vertical ? el.offsetTop : el.offsetLeft;
     const ind = props.indicator;
@@ -311,15 +314,34 @@ function TabsBase(props: TabsProps) {
 
     const prev = untrack(() => inkBar());
     const ready = origin > 0;
+    const layoutChanged = vertical !== lastInkVertical || dir !== lastInkDir;
+    const keyChanged = key !== lastInkKey;
+
     if (prev.ready === ready && prev.offset === offset && prev.size === resolvedLen) {
+      if (ready) {
+        hasMeasuredInk = true;
+        lastInkKey = key;
+        lastInkVertical = vertical;
+        lastInkDir = dir;
+      }
       return;
     }
 
-    const animate =
-      !fromResize && hasMeasuredInk && ready && untrack(inkBarAnimated) && key !== lastInkKey;
+    let animate = false;
+    if (hasMeasuredInk && ready && untrack(inkBarAnimated) && !layoutChanged) {
+      if (keyChanged && !fromResize) {
+        animate = true;
+        inkAnimUntil = Date.now() + 260;
+      } else if (Date.now() < inkAnimUntil) {
+        animate = true;
+      }
+    }
+
     if (ready) {
       hasMeasuredInk = true;
       lastInkKey = key;
+      lastInkVertical = vertical;
+      lastInkDir = dir;
     }
     setInkBar({ offset, size: resolvedLen, ready, animate });
   };
@@ -684,45 +706,45 @@ function TabsBase(props: TabsProps) {
           class={`${prefix()}-nav-list`}
           style={props.tabBarGutter !== undefined ? { gap: `${props.tabBarGutter}px` } : undefined}
         >
-          <For each={resolvedItems()}>
+          <For each={resolvedItems()} keyed={(item) => item.key}>
             {(item) => {
-              const isActive = () => item.key === activeKey();
-              const isClosable = () => tabType() === "editable-card" && item.closable !== false;
+              const isActive = () => item().key === activeKey();
+              const isClosable = () => tabType() === "editable-card" && item().closable !== false;
 
               return (
                 <div
                   ref={(el) => {
-                    tabRefs.set(item.key, el);
+                    tabRefs.set(item().key, el);
                   }}
                   class={semantic.cls(
                     "item",
                     `${prefix()}-tab`,
                     isActive() && `${prefix()}-tab-active`,
-                    item.disabled && `${prefix()}-tab-disabled`,
+                    item().disabled && `${prefix()}-tab-disabled`,
                     isClosable() && `${prefix()}-tab-with-remove`,
-                    item.class
+                    item().class
                   )}
-                  style={semantic.sty("item", item.style)}
+                  style={semantic.sty("item", item().style)}
                   onClick={(e) => {
-                    if (!item.disabled) handleTabClick(item.key, e);
+                    if (!item().disabled) handleTabClick(item().key, e);
                   }}
                 >
                   <div
                     role="tab"
-                    id={tabId(item.key)}
-                    tabindex={item.disabled ? -1 : isActive() ? 0 : -1}
+                    id={tabId(item().key)}
+                    tabindex={item().disabled ? -1 : isActive() ? 0 : -1}
                     aria-selected={isActive() ? "true" : "false"}
-                    aria-disabled={item.disabled ? "true" : undefined}
-                    aria-controls={panelId(item.key)}
+                    aria-disabled={item().disabled ? "true" : undefined}
+                    aria-controls={panelId(item().key)}
                     class={`${prefix()}-tab-btn`}
                     onKeyDown={(e) => {
-                      if (!item.disabled) handleTabKeyDown(item.key, e);
+                      if (!item().disabled) handleTabKeyDown(item().key, e);
                     }}
                   >
-                    <Show when={item.icon !== undefined}>
-                      <span class={`${prefix()}-tab-icon`}>{item.icon}</span>
+                    <Show when={item().icon !== undefined}>
+                      <span class={`${prefix()}-tab-icon`}>{item().icon}</span>
                     </Show>
-                    <span class={`${prefix()}-tab-label`}>{item.label}</span>
+                    <span class={`${prefix()}-tab-label`}>{item().label}</span>
                   </div>
 
                   <Show when={isClosable()}>
@@ -730,18 +752,18 @@ function TabsBase(props: TabsProps) {
                       type="button"
                       class={semantic.cls("remove", `${prefix()}-tab-remove`)}
                       style={semantic.sty("remove")}
-                      disabled={item.disabled}
+                      disabled={item().disabled}
                       aria-label="Remove tab"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!item.disabled) props.onEdit?.(item.key, "remove");
+                        if (!item().disabled) props.onEdit?.(item().key, "remove");
                       }}
                     >
                       <Show
-                        when={item.closeIcon !== undefined || props.removeIcon !== undefined}
+                        when={item().closeIcon !== undefined || props.removeIcon !== undefined}
                         fallback={<CloseIcon size={12} />}
                       >
-                        {item.closeIcon ?? props.removeIcon}
+                        {item().closeIcon ?? props.removeIcon}
                       </Show>
                     </button>
                   </Show>
@@ -749,6 +771,8 @@ function TabsBase(props: TabsProps) {
               );
             }}
           </For>
+
+          <Show when={!overflowState().hasOverflow}>{renderAddButton()}</Show>
 
           <Show when={tabType() === "line"}>
             <div
@@ -787,25 +811,25 @@ function TabsBase(props: TabsProps) {
           overlayStyle={semantic.sty("popup")}
           content={
             <div role="menu" class={`${prefix()}-dropdown-menu`}>
-              <For each={moreMenuItems()}>
+              <For each={moreMenuItems()} keyed={(item) => item.key}>
                 {(item) => {
-                  const isActive = () => item.key === activeKey();
+                  const isActive = () => item().key === activeKey();
                   return (
                     <button
                       type="button"
                       role="menuitem"
-                      disabled={item.disabled}
-                      class={`${prefix()}-dropdown-menu-item ${isActive() ? `${prefix()}-dropdown-menu-item-active` : ""} ${item.disabled ? `${prefix()}-dropdown-menu-item-disabled` : ""}`}
+                      disabled={item().disabled}
+                      class={`${prefix()}-dropdown-menu-item ${isActive() ? `${prefix()}-dropdown-menu-item-active` : ""} ${item().disabled ? `${prefix()}-dropdown-menu-item-disabled` : ""}`}
                       onClick={(e) => {
-                        if (item.disabled) return;
-                        handleTabClick(item.key, e);
+                        if (item().disabled) return;
+                        handleTabClick(item().key, e);
                         setMoreOpen(false);
                       }}
                     >
-                      <Show when={item.icon !== undefined}>
-                        <span class={`${prefix()}-tab-icon`}>{item.icon}</span>
+                      <Show when={item().icon !== undefined}>
+                        <span class={`${prefix()}-tab-icon`}>{item().icon}</span>
                       </Show>
-                      <span class={`${prefix()}-dropdown-menu-label`}>{item.label}</span>
+                      <span class={`${prefix()}-dropdown-menu-label`}>{item().label}</span>
                     </button>
                   );
                 }}
@@ -827,7 +851,7 @@ function TabsBase(props: TabsProps) {
         </Popover>
       </Show>
 
-      {renderAddButton()}
+      <Show when={overflowState().hasOverflow}>{renderAddButton()}</Show>
 
       <Show
         when={
@@ -885,23 +909,24 @@ function TabsBase(props: TabsProps) {
           <div
             class={`${prefix()}-content ${prefix()}-content-${placement()} ${tabPaneAnimated() ? `${prefix()}-content-animated` : ""}`}
           >
-            <For each={resolvedItems()}>
+            <For each={resolvedItems()} keyed={(item) => item.key}>
               {(item) => {
-                const isActive = () => item.key === activeKey();
-                const shouldDestroy = () => item.destroyOnHidden ?? props.destroyOnHidden ?? false;
+                const isActive = () => item().key === activeKey();
+                const shouldDestroy = () =>
+                  item().destroyOnHidden ?? props.destroyOnHidden ?? false;
                 const shouldRender = () => {
                   if (isActive()) return true;
                   if (shouldDestroy()) return false;
-                  if (item.forceRender) return true;
-                  return visitedKeys().has(item.key);
+                  if (item().forceRender) return true;
+                  return visitedKeys().has(item().key);
                 };
 
                 return (
                   <div
-                    id={panelId(item.key)}
+                    id={panelId(item().key)}
                     role="tabpanel"
                     tabindex={isActive() ? 0 : -1}
-                    aria-labelledby={tabId(item.key)}
+                    aria-labelledby={tabId(item().key)}
                     hidden={!isActive()}
                     class={semantic.cls(
                       "content",
@@ -910,7 +935,7 @@ function TabsBase(props: TabsProps) {
                     )}
                     style={semantic.sty("content")}
                   >
-                    <Show when={shouldRender()}>{item.content ?? item.children}</Show>
+                    <Show when={shouldRender()}>{item().content ?? item().children}</Show>
                   </div>
                 );
               }}

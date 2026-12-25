@@ -24,20 +24,48 @@
     padding: 0 7px;
     border-radius: var(--s-radius-sm);
 
-    &.@{prefix}-select-multiple .@{prefix}-tag {
-      height: 18px;
-      line-height: 16px;
-      padding-inline: 4px;
-      font-size: 11px;
+    &.@{prefix}-select-single {
+      height: var(--s-control-height-sm);
+    }
+
+    &.@{prefix}-select-multiple {
+      padding-block: 0;
+      padding-inline: 2px 7px;
+
+      .@{prefix}-tag {
+        height: 16px;
+        line-height: 14px;
+        margin-block: 2px;
+        padding-inline: 4px;
+        border-radius: 2px;
+        font-size: 12px;
+      }
     }
   }
   &-middle {
     min-height: var(--s-control-height);
+
+    &.@{prefix}-select-single {
+      height: var(--s-control-height);
+    }
   }
   &-large {
     min-height: var(--s-control-height-lg);
     font-size: var(--s-font-size-lg);
     border-radius: var(--s-radius-lg);
+
+    &.@{prefix}-select-single {
+      height: var(--s-control-height-lg);
+    }
+
+    &.@{prefix}-select-multiple .@{prefix}-tag {
+      height: 32px;
+      line-height: 30px;
+      margin-block: 2px;
+      padding-inline: 8px 4px;
+      border-radius: var(--s-radius);
+      font-size: var(--s-font-size-lg);
+    }
   }
 
   &-variant-outlined {
@@ -126,8 +154,27 @@
   }
 
   &-multiple {
-    padding-block: 2px;
-    padding-inline: 4px 11px;
+    padding-block: 1px;
+    padding-inline: 3px 11px;
+
+    .@{prefix}-tag {
+      height: 24px;
+      line-height: 22px;
+      margin-block: 2px;
+      padding-inline: 8px 4px;
+      background: var(--s-color-fill-secondary);
+      border: 1px solid transparent;
+      border-radius: var(--s-radius-sm);
+      font-size: var(--s-font-size);
+    }
+  }
+
+  &-variant-filled.@{prefix}-select-multiple .@{prefix}-tag {
+    background: var(--s-color-bg-container);
+  }
+
+  &-rtl {
+    direction: rtl;
   }
 }
 
@@ -138,7 +185,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
 }
 
 .@{prefix}-select-selection-item {
@@ -146,6 +193,11 @@
   color: inherit;
   flex: 1 1 auto;
   min-width: 0;
+  transition: color var(--s-transition);
+
+  &-open {
+    color: var(--s-color-text-quaternary);
+  }
 
   &-searching {
     color: var(--s-color-text-quaternary);
@@ -196,13 +248,7 @@
 .@{prefix}-select-arrow {
   display: inline-flex;
   align-items: center;
-  transition:
-    transform 0.2s ease,
-    opacity var(--s-transition);
-
-  &-open {
-    transform: rotate(180deg);
-  }
+  transition: opacity var(--s-transition);
 }
 
 .@{prefix}-select-loading-icon {
@@ -236,7 +282,7 @@
     color var(--s-transition);
 
   &:hover {
-    color: var(--s-color-text-secondary);
+    color: var(--s-color-text-tertiary);
   }
 }
 
@@ -249,6 +295,18 @@
     }
     .@{prefix}-select-arrow {
       opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @media (hover: none) {
+    .@{prefix}-select-clear {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .@{prefix}-select-arrow {
+      opacity: 0;
+      pointer-events: none;
     }
   }
 }
@@ -261,6 +319,7 @@
   box-shadow: var(--s-shadow-secondary);
   padding: 4px;
   overflow: hidden;
+  z-index: var(--s-z-dropdown, 1050);
 }
 
 .@{prefix}-select-list {
@@ -287,18 +346,30 @@
   font-size: var(--s-font-size);
   line-height: var(--s-line-height);
   cursor: pointer;
-  transition: background-color var(--s-transition);
+  transition: background-color 0.3s ease;
 
-  &:hover:not(.@{prefix}-select-item-option-disabled),
   &-option-active:not(.@{prefix}-select-item-option-disabled) {
-    background: var(--s-color-bg-text-hover);
+    background: var(--s-color-fill-tertiary);
   }
 
-  &-option-selected,
-  &-option-selected:hover:not(.@{prefix}-select-item-option-disabled) {
-    background: var(--s-primary-bg) !important;
+  &-option-selected {
+    background: var(--s-primary-bg);
     font-weight: 600;
     color: var(--s-color-text);
+
+    &.@{prefix}-select-item-option-active:not(.@{prefix}-select-item-option-disabled) {
+      background: var(--s-primary-bg-hover);
+    }
+
+    & + .@{prefix}-select-item-option-selected {
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+    }
+
+    &:has(+ .@{prefix}-select-item-option-selected) {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+    }
   }
 
   &-option-disabled {
@@ -322,6 +393,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-select,
+  .@{prefix}-select-selection-item,
   .@{prefix}-select-arrow,
   .@{prefix}-select-clear,
   .@{prefix}-select-item {

@@ -124,6 +124,11 @@
     }
   }
 
+  &-nav-list &-nav-add {
+    margin-inline-start: 0;
+    margin-top: 0;
+  }
+
   &-extra-content {
     flex: none;
     display: inline-flex;
@@ -407,6 +412,10 @@
         margin-top: 2px;
         border-radius: var(--s-radius-lg) 0 0 var(--s-radius-lg);
       }
+
+      .@{prefix}-tabs-nav-list .@{prefix}-tabs-nav-add {
+        margin-top: 0;
+      }
     }
 
     &.@{prefix}-tabs-end > .@{prefix}-tabs-nav {
@@ -422,6 +431,10 @@
         margin-inline-start: 0;
         margin-top: 2px;
         border-radius: 0 var(--s-radius-lg) var(--s-radius-lg) 0;
+      }
+
+      .@{prefix}-tabs-nav-list .@{prefix}-tabs-nav-add {
+        margin-top: 0;
       }
     }
   }

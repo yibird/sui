@@ -476,12 +476,6 @@ export default function CheckboxGridDemo() {
       default: "-",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-checkbox"',
-    },
-    {
       name: "value",
       description: {
         zh: "在 Checkbox.Group 内用于标识选项值",
@@ -568,12 +562,6 @@ export default function CheckboxGridDemo() {
           },
           type: "Array<CheckboxOptionType | string | number>",
           default: "-",
-        },
-        {
-          name: "prefixCls",
-          description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-          type: "string",
-          default: '"s-checkbox-group"',
         },
         {
           name: "value",

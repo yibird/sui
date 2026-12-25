@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { Dropdown, Menu, Pagination, Popover, Tooltip, Tour, type SubMenuType } from "@sui";
+import {
+  ConfigProvider,
+  Dropdown,
+  Menu,
+  Pagination,
+  Popover,
+  Tooltip,
+  Tour,
+  type SubMenuType,
+} from "@sui";
 import { Popup, type PopupPlacement } from "../components/_internal/Popup";
 
 function mount(fn: () => unknown) {
@@ -534,10 +543,10 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
 
       const panel = document.body.querySelector<HTMLElement>(".s-tour-panel")!;
       const arrow = document.body.querySelector<HTMLElement>(".s-tour-arrow")!;
-      // target center x = 350, panel width = 300 -> left = 200
-      expect(panel.style.left).toBe("200px");
-      // rect.bottom (240) + default gapOffset (6) + 10 = 256
-      expect(panel.style.top).toBe("256px");
+      // target center x = 350, panel width = 300 -> translate3d(200px, 256px, 0)
+      expect(panel.style.left).toBe("0px");
+      expect(panel.style.top).toBe("0px");
+      expect(panel.style.transform).toBe("translate3d(200px, 256px, 0)");
       expect(panel.classList.contains("s-tour-panel-bottom")).toBe(true);
       expect(panel.classList.contains("s-tour-panel-ready")).toBe(true);
       expect(panel.style.visibility).toBe("");
@@ -568,9 +577,9 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       flush();
       const panel = document.body.querySelector<HTMLElement>(".s-tour-panel")!;
-      expect(panel.style.top).toBe("50%");
-      expect(panel.style.left).toBe("50%");
-      expect(panel.style.transform).toBe("translate(-50%, -50%)");
+      expect(panel.style.top).toBe("0px");
+      expect(panel.style.left).toBe("0px");
+      expect(panel.style.transform).toMatch(/^translate3d\(\d+px, \d+px, 0\)$/);
       expect(document.body.querySelector(".s-tour-arrow")).toBeNull();
 
       app.dispose();
@@ -666,8 +675,8 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
       flush();
       expect(onClose).toHaveBeenLastCalledWith(1);
 
-      const maskPath = document.body.querySelector<SVGPathElement>(".s-tour-mask path")!;
-      maskPath.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      const maskHit = document.body.querySelector<SVGRectElement>(".s-tour-mask-hit")!;
+      maskHit.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       flush();
       expect(onClose).toHaveBeenLastCalledWith(1);
 
@@ -877,7 +886,9 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
       appDefault.dispose();
 
       const appCustom = mount(() => (
-        <Menu mode="vertical" prefixCls="my-menu" items={[dangerSub]} />
+        <ConfigProvider prefixCls="my">
+          <Menu mode="vertical" items={[dangerSub]} />
+        </ConfigProvider>
       ));
       expect(appCustom.container.querySelector(".my-menu-submenu-danger")).toBeTruthy();
       appCustom.dispose();

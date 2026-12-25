@@ -739,23 +739,30 @@ export function TriggerArrowPopconfirmDemo() {
       type: "boolean",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-popconfirm"',
-    },
-    {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "浮层根节点类名或样式（映射至 root 插槽）",
-        en: "Overlay root class or style (mapped to root slot)",
+        zh: "浮层根节点类名（映射至 root 插槽）",
+        en: "Overlay root class name (mapped to root slot)",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<PopconfirmSlots> / SemanticStyles<PopconfirmSlots>",
+      name: "style",
+      description: {
+        zh: "浮层根节点行内样式（映射至 root 插槽）",
+        en: "Overlay root inline style (mapped to root slot)",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<PopconfirmSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<PopconfirmSlots>",
     },
   ],
   extraTables: [

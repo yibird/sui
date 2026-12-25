@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
+  cancelTopLayerClose,
   closeTopLayerPopover,
   cx,
   isBrowser,
@@ -22,6 +23,7 @@ import {
 import { useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useClickOutside } from "_hooks/useClickOutside";
+import { NoFormStyle } from "../form/context";
 import "./style/popup.less";
 
 export type PopupPlacement =
@@ -65,6 +67,7 @@ export interface PopupProps extends ParentProps {
   arrowStyle?: JSX.CSSProperties;
   arrowBg?: string;
   offset?: number;
+  motion?: "zoom" | "slide";
   mouseEnterDelay?: number;
   mouseLeaveDelay?: number;
   disabled?: boolean;
@@ -123,7 +126,14 @@ function computeCoords(
   preferred: NormalizedPlacement,
   offset: number,
   pointAtCenter: boolean
-): { top: number; left: number; placement: NormalizedPlacement; arrowStyle: JSX.CSSProperties } {
+): {
+  top: number;
+  left: number;
+  placement: NormalizedPlacement;
+  arrowStyle: JSX.CSSProperties;
+  arrowX: string;
+  arrowY: string;
+} {
   const vw = isBrowser ? window.innerWidth : 1024;
   const vh = isBrowser ? window.innerHeight : 768;
   const margin = 4;
@@ -204,21 +214,35 @@ function computeCoords(
   );
   const top = Math.max(margin, Math.min(pos.top, Math.max(margin, vh - popupRect.height - margin)));
 
-  // Arrow pointing toward trigger center
+  // Arrow pointing toward trigger center (16x8 flush half-box for top/bottom, 8x16 for left/right)
   const arrowStyle: JSX.CSSProperties = {};
+  let arrowX = "50%";
+  let arrowY = "50%";
   if (placement.startsWith("top") || placement.startsWith("bottom")) {
+    const edgePad = popupRect.width >= 32 ? 8 : Math.max(0, (popupRect.width - 16) / 2);
     const triggerCenter = triggerRect.left + triggerRect.width / 2;
-    const raw = triggerCenter - left - 4;
-    const clamped = Math.max(10, Math.min(raw, Math.max(10, popupRect.width - 18)));
+    const raw = triggerCenter - left - 8;
+    const clamped = Math.max(
+      edgePad,
+      Math.min(raw, Math.max(edgePad, popupRect.width - 16 - edgePad))
+    );
     arrowStyle.left = `${clamped}px`;
+    arrowX = `${clamped + 8}px`;
+    arrowY = placement.startsWith("top") ? "100%" : "0%";
   } else {
+    const edgePad = popupRect.height >= 32 ? 8 : Math.max(0, (popupRect.height - 16) / 2);
     const triggerCenter = triggerRect.top + triggerRect.height / 2;
-    const raw = triggerCenter - top - 4;
-    const clamped = Math.max(8, Math.min(raw, Math.max(8, popupRect.height - 16)));
+    const raw = triggerCenter - top - 8;
+    const clamped = Math.max(
+      edgePad,
+      Math.min(raw, Math.max(edgePad, popupRect.height - 16 - edgePad))
+    );
     arrowStyle.top = `${clamped}px`;
+    arrowX = placement.startsWith("left") ? "100%" : "0%";
+    arrowY = `${clamped + 8}px`;
   }
 
-  return { top, left, placement, arrowStyle };
+  return { top, left, placement, arrowStyle, arrowX, arrowY };
 }
 
 export function Popup(props: PopupProps) {
@@ -235,6 +259,8 @@ export function Popup(props: PopupProps) {
     untrack(() => Boolean(props.open ?? props.defaultOpen))
   );
   const [positioned, setPositioned] = createSignal(false);
+  const [entering, setEntering] = createSignal(false);
+  const [measuring, setMeasuring] = createSignal(false);
   const [closing, setClosing] = createSignal(false);
   const [placed, setPlaced] = createSignal<NormalizedPlacement>(
     untrack(() => normalizePlacement(props.placement))
@@ -244,12 +270,16 @@ export function Popup(props: PopupProps) {
     top: number;
     left: number;
     arrow: JSX.CSSProperties;
+    arrowX: string;
+    arrowY: string;
     width?: number;
     exactWidth?: boolean;
   }>({
     top: -9999,
     left: -9999,
     arrow: {},
+    arrowX: "50%",
+    arrowY: "50%",
   });
 
   const childOverlays = new Set<HTMLElement>();
@@ -259,8 +289,12 @@ export function Popup(props: PopupProps) {
   let leaveTimer: number | undefined;
   let exitTimer: number | undefined;
   let rafId: number | undefined;
+  let enterRafId: number | undefined;
   let contextPoint: DOMRect | null = null;
   let unregisterFromParent: (() => void) | undefined;
+  let wasOpen = untrack(() => Boolean(props.open ?? props.defaultOpen));
+
+  const motion = () => props.motion ?? "zoom";
 
   const triggers = createMemo<PopupTrigger[]>(() => {
     const t = props.trigger ?? "hover";
@@ -288,6 +322,10 @@ export function Popup(props: PopupProps) {
     if (rafId !== undefined) {
       window.cancelAnimationFrame(rafId);
       rafId = undefined;
+    }
+    if (enterRafId !== undefined) {
+      window.cancelAnimationFrame(enterRafId);
+      enterRafId = undefined;
     }
   };
 
@@ -355,8 +393,18 @@ export function Popup(props: PopupProps) {
 
     overlayRef.style.top = `${result.top}px`;
     overlayRef.style.left = `${result.left}px`;
+    overlayRef.style.setProperty("--arrow-x", result.arrowX);
+    overlayRef.style.setProperty("--arrow-y", result.arrowY);
     setPlaced(result.placement);
-    setCoords({ top: result.top, left: result.left, arrow: result.arrowStyle, width, exactWidth });
+    setCoords({
+      top: result.top,
+      left: result.left,
+      arrow: result.arrowStyle,
+      arrowX: result.arrowX,
+      arrowY: result.arrowY,
+      width,
+      exactWidth,
+    });
     setPositioned(true);
   };
 
@@ -429,6 +477,10 @@ export function Popup(props: PopupProps) {
         window.cancelAnimationFrame(rafId);
         rafId = undefined;
       }
+      if (enterRafId !== undefined) {
+        window.cancelAnimationFrame(enterRafId);
+        enterRafId = undefined;
+      }
       if (exitTimer !== undefined) {
         window.clearTimeout(exitTimer);
         exitTimer = undefined;
@@ -436,14 +488,29 @@ export function Popup(props: PopupProps) {
 
       if (!isOpen) {
         contextPoint = null;
-        setPositioned(false);
+        setEntering(false);
+        setMeasuring(false);
         const el = overlayRef;
         if (el) {
+          const isPopoverOpen = (() => {
+            try {
+              return typeof el.matches === "function" && el.matches(":popover-open");
+            } catch {
+              return false;
+            }
+          })();
+          const needsClose = wasOpen || isPopoverOpen || untrack(positioned) || untrack(closing);
+          wasOpen = false;
+          if (!needsClose) {
+            if (props.destroyOnHidden) setMounted(false);
+            return;
+          }
           if (supportsPopover() && !props.inline) {
             setClosing(true);
             void closeTopLayerPopover(el).then(() => {
               if (!untrack(open)) {
                 setClosing(false);
+                setPositioned(false);
                 if (props.destroyOnHidden) setMounted(false);
                 unregisterFromParent?.();
                 unregisterFromParent = undefined;
@@ -451,10 +518,13 @@ export function Popup(props: PopupProps) {
             });
           } else {
             setClosing(true);
-            const delay = prefersReducedMotion() || el.closest('[data-motion="off"]') ? 0 : 140;
+            const motionOff = prefersReducedMotion() || Boolean(el.closest('[data-motion="off"]'));
+            const delay = motionOff ? 0 : motion() === "slide" ? 220 : 140;
             exitTimer = window.setTimeout(() => {
+              exitTimer = undefined;
               if (!untrack(open)) {
                 setClosing(false);
+                setPositioned(false);
                 if (props.destroyOnHidden) setMounted(false);
                 unregisterFromParent?.();
                 unregisterFromParent = undefined;
@@ -463,17 +533,29 @@ export function Popup(props: PopupProps) {
           }
         } else {
           setClosing(false);
+          setPositioned(false);
           if (props.destroyOnHidden) setMounted(false);
         }
         return;
       }
 
       // Opening
+      const wasClosing = untrack(closing);
+      wasOpen = true;
+      if (overlayRef) {
+        cancelTopLayerClose(overlayRef);
+        overlayRef.removeAttribute("data-closing");
+      }
       setClosing(false);
       setMounted(true);
+      if (!wasClosing) {
+        setMeasuring(true);
+        setEntering(true);
+      }
 
       const sync = () => {
         if (!untrack(open) || !overlayRef) return;
+        cancelTopLayerClose(overlayRef);
         overlayRef.removeAttribute("data-closing");
         if (supportsPopover() && !props.inline) {
           try {
@@ -491,6 +573,18 @@ export function Popup(props: PopupProps) {
         unregisterFromParent?.();
         unregisterFromParent = parentCtx?.registerChildOverlay(overlayRef);
         updatePosition();
+        if (!wasClosing) {
+          // Frame 1: flush data-measuring removal while data-entering holds start scale/opacity
+          enterRafId = window.requestAnimationFrame(() => {
+            if (!untrack(open) || !overlayRef) return;
+            setMeasuring(false);
+            // Frame 2: remove data-entering so enter transition animates smoothly from frame 1
+            enterRafId = window.requestAnimationFrame(() => {
+              enterRafId = undefined;
+              if (untrack(open)) setEntering(false);
+            });
+          });
+        }
       };
 
       rafId = window.requestAnimationFrame(sync);
@@ -512,6 +606,10 @@ export function Popup(props: PopupProps) {
         if (rafId !== undefined) {
           window.cancelAnimationFrame(rafId);
           rafId = undefined;
+        }
+        if (enterRafId !== undefined) {
+          window.cancelAnimationFrame(enterRafId);
+          enterRafId = undefined;
         }
         ro?.disconnect();
         window.removeEventListener("scroll", onScrollOrResize, true);
@@ -560,6 +658,7 @@ export function Popup(props: PopupProps) {
 
   onSettled(() => () => {
     clearTimers();
+    if (overlayRef) cancelTopLayerClose(overlayRef);
     unregisterFromParent?.();
     unregisterFromParent = undefined;
   });
@@ -588,6 +687,10 @@ export function Popup(props: PopupProps) {
           }}
           id={props.overlayId}
           role={props.role}
+          data-motion={motion()}
+          data-placement={placed()}
+          data-entering={entering() ? "" : undefined}
+          data-measuring={measuring() ? "" : undefined}
           data-closing={closing() ? "" : undefined}
           data-positioned={positioned() ? "true" : "false"}
           hidden={!open() && !closing() && !supportsTopLayerExit()}
@@ -610,6 +713,8 @@ export function Popup(props: PopupProps) {
               "z-index": props.zIndex,
               "--s-popup-offset": `${offsetVal()}px`,
               "--s-popup-arrow-bg": props.arrowBg,
+              "--arrow-x": coords().arrowX,
+              "--arrow-y": coords().arrowY,
               visibility: (!positioned() || offscreen()) && open() ? "hidden" : undefined,
               "pointer-events": offscreen() ? "none" : undefined,
             } as JSX.CSSProperties,
@@ -640,7 +745,11 @@ export function Popup(props: PopupProps) {
               aria-hidden="true"
             />
           </Show>
-          <div class={`${popupPrefix()}-inner`}>{props.overlay()}</div>
+          <div class={`${popupPrefix()}-inner`}>
+            <NoFormStyle override status>
+              {props.overlay()}
+            </NoFormStyle>
+          </div>
         </div>
       </Show>
     </PopupParentContext>

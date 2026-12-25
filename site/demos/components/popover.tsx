@@ -519,12 +519,6 @@ export function PopoverSemanticDemo() {
       type: "JSX.CSSProperties",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-popover"',
-    },
-    {
       name: "classes",
       description: { zh: "语义化插槽类名映射", en: "Semantic class name map for slots" },
       type: "SemanticClassNames<PopoverSlots>",

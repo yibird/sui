@@ -15,7 +15,6 @@ export type SliderMarks = Record<
 >;
 
 export interface SliderProps extends SemanticProps<SliderSlots> {
-  prefixCls?: string;
   id?: string;
   min?: number;
   max?: number;
@@ -44,7 +43,7 @@ export function Slider(props: SliderProps) {
   const cfgPart = useComponentConfig("slider");
   const formItem = useFormItemControl({ disabled: () => props.disabled, id: () => props.id });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("slider", props.prefixCls);
+  const prefix = () => config().getPrefixCls("slider");
 
   const min = () => props.min ?? 0;
   const max = () => props.max ?? 100;
@@ -59,6 +58,7 @@ export function Slider(props: SliderProps) {
 
   const [activeHandle, setActiveHandle] = createSignal<number | null>(null);
   const [focusedHandle, setFocusedHandle] = createSignal<number | null>(null);
+  const [hoveredHandle, setHoveredHandle] = createSignal<number | null>(null);
   let railRef: HTMLDivElement | undefined;
   let dragCleanup: (() => void) | undefined;
 
@@ -247,6 +247,100 @@ export function Slider(props: SliderProps) {
     return arr;
   });
 
+  const renderHandle = (idx: number) => {
+    const v = () => vals()[idx] ?? min();
+    const handleStyle = (): JSX.CSSProperties =>
+      props.vertical ? { bottom: `${toPct(v())}%` } : { left: `${toPct(v())}%` };
+    const handleEl = (
+      <div
+        id={idx === 0 ? formItem.id() : undefined}
+        role="slider"
+        tabindex={formItem.disabled() ? -1 : 0}
+        aria-valuemin={min()}
+        aria-valuemax={max()}
+        aria-valuenow={v()}
+        aria-disabled={formItem.disabled() ? "true" : undefined}
+        aria-invalid={formItem.ariaInvalid()}
+        aria-describedby={formItem.ariaDescribedBy()}
+        aria-orientation={props.vertical ? "vertical" : "horizontal"}
+        class={semantic.cls(
+          "handle",
+          `${prefix()}-handle`,
+          activeHandle() === idx && `${prefix()}-handle-dragging`
+        )}
+        style={semantic.sty("handle")}
+        onMouseEnter={() => {
+          if (!formItem.disabled()) setHoveredHandle(idx);
+        }}
+        onMouseLeave={() => {
+          if (hoveredHandle() === idx) setHoveredHandle(null);
+        }}
+        onFocus={() => setFocusedHandle(idx)}
+        onBlur={() => {
+          if (focusedHandle() === idx) setFocusedHandle(null);
+          formItem.emitBlur();
+        }}
+        onKeyDown={(e) => {
+          if (formItem.disabled() || props.keyboard === false) return;
+          const st = step() ?? 1;
+          const revMul = props.reverse ? -1 : 1;
+          let delta = 0;
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = st * revMul;
+          else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -st * revMul;
+          else if (e.key === "PageUp") delta = st * 10 * revMul;
+          else if (e.key === "PageDown") delta = -st * 10 * revMul;
+          else if (e.key === "Home") {
+            e.preventDefault();
+            const next = [...vals()];
+            next[idx] = min();
+            emitVal(next, true);
+            return;
+          } else if (e.key === "End") {
+            e.preventDefault();
+            const next = [...vals()];
+            next[idx] = max();
+            emitVal(next, true);
+            return;
+          }
+          if (delta !== 0) {
+            e.preventDefault();
+            const next = [...vals()];
+            next[idx] = snapValue(next[idx] + delta);
+            emitVal(next, true);
+          }
+        }}
+      />
+    );
+
+    const tipText = () => formatTooltip(v());
+    return (
+      <Show
+        when={tipText() !== undefined}
+        fallback={
+          <span class={`${prefix()}-handle-wrap`} style={handleStyle()}>
+            {handleEl}
+          </span>
+        }
+      >
+        <Tooltip
+          title={tipText()}
+          open={
+            props.tooltip?.open !== undefined
+              ? props.tooltip.open
+              : activeHandle() === idx || focusedHandle() === idx || hoveredHandle() === idx
+                ? true
+                : undefined
+          }
+          placement={props.tooltip?.placement ?? (props.vertical ? "right" : "top")}
+          wrapperClass={`${prefix()}-handle-wrap`}
+          wrapperStyle={handleStyle()}
+        >
+          {handleEl}
+        </Tooltip>
+      </Show>
+    );
+  };
+
   return (
     <div
       ref={(el) => {
@@ -294,95 +388,7 @@ export function Slider(props: SliderProps) {
         </For>
       </Show>
 
-      <For each={handleIndices()}>
-        {(idx) => {
-          const v = () => vals()[idx] ?? min();
-          const handleStyle = (): JSX.CSSProperties =>
-            props.vertical ? { bottom: `${toPct(v())}%` } : { left: `${toPct(v())}%` };
-          const handleEl = (
-            <div
-              id={idx === 0 ? formItem.id() : undefined}
-              role="slider"
-              tabindex={formItem.disabled() ? -1 : 0}
-              aria-valuemin={min()}
-              aria-valuemax={max()}
-              aria-valuenow={v()}
-              aria-disabled={formItem.disabled() ? "true" : undefined}
-              aria-invalid={formItem.ariaInvalid()}
-              aria-describedby={formItem.ariaDescribedBy()}
-              aria-orientation={props.vertical ? "vertical" : "horizontal"}
-              class={semantic.cls(
-                "handle",
-                `${prefix()}-handle`,
-                activeHandle() === idx && `${prefix()}-handle-dragging`
-              )}
-              style={semantic.sty("handle")}
-              onFocus={() => setFocusedHandle(idx)}
-              onBlur={() => {
-                if (focusedHandle() === idx) setFocusedHandle(null);
-                formItem.emitBlur();
-              }}
-              onKeyDown={(e) => {
-                if (formItem.disabled() || props.keyboard === false) return;
-                const st = step() ?? 1;
-                const revMul = props.reverse ? -1 : 1;
-                let delta = 0;
-                if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = st * revMul;
-                else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -st * revMul;
-                else if (e.key === "PageUp") delta = st * 10 * revMul;
-                else if (e.key === "PageDown") delta = -st * 10 * revMul;
-                else if (e.key === "Home") {
-                  e.preventDefault();
-                  const next = [...vals()];
-                  next[idx] = min();
-                  emitVal(next, true);
-                  return;
-                } else if (e.key === "End") {
-                  e.preventDefault();
-                  const next = [...vals()];
-                  next[idx] = max();
-                  emitVal(next, true);
-                  return;
-                }
-                if (delta !== 0) {
-                  e.preventDefault();
-                  const next = [...vals()];
-                  next[idx] = snapValue(next[idx] + delta);
-                  emitVal(next, true);
-                }
-              }}
-            />
-          );
-
-          const tipText = () => formatTooltip(v());
-          return (
-            <Show
-              when={tipText() !== undefined}
-              fallback={
-                <span class={`${prefix()}-handle-wrap`} style={handleStyle()}>
-                  {handleEl}
-                </span>
-              }
-            >
-              <Tooltip
-                title={tipText()}
-                open={
-                  props.tooltip?.open !== undefined
-                    ? props.tooltip.open
-                    : activeHandle() === idx || focusedHandle() === idx
-                      ? true
-                      : undefined
-                }
-                placement={props.tooltip?.placement ?? (props.vertical ? "right" : "top")}
-                wrapperClass={`${prefix()}-handle-wrap`}
-                wrapperStyle={handleStyle()}
-              >
-                {handleEl}
-              </Tooltip>
-            </Show>
-          );
-        }}
-      </For>
+      <For each={handleIndices()}>{(idx) => renderHandle(idx)}</For>
 
       <Show when={markKeys().length > 0}>
         <div class={`${prefix()}-mark`}>

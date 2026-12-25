@@ -48,7 +48,6 @@ export interface PercentPositionType {
 }
 
 export interface ProgressProps extends SemanticProps<ProgressSlots> {
-  prefixCls?: string;
   rootClass?: string;
   type?: ProgressType;
   percent?: number;
@@ -176,7 +175,7 @@ export function Progress(props: ProgressProps) {
     (config().components as Record<string, ComponentStyleConfig<ProgressSlots> | undefined>)
       .progress;
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("progress", props.prefixCls);
+  const prefix = () => config().getPrefixCls("progress");
   const gradientId = `s-progress-grad-${createUniqueId()}`;
 
   const isRtl = () => config().direction === "rtl";
@@ -295,11 +294,11 @@ export function Progress(props: ProgressProps) {
   const circleRotation = () => `rotate(${startAngle()} 50 50)`;
   const circleLinecap = () => (stepsInfo() ? "butt" : strokeLinecap());
 
-  const renderIndicator = (extraClass?: string) => (
+  const renderIndicator = (extraClass?: string, extraStyle?: JSX.CSSProperties) => (
     <Show when={showInfo()}>
       <span
         class={semantic.cls("indicator", `${prefix()}-text`, extraClass)}
-        style={semantic.sty("indicator")}
+        style={semantic.sty("indicator", extraStyle)}
         title={typeof infoContent() === "string" ? (infoContent() as string) : undefined}
       >
         {infoContent()}
@@ -373,7 +372,9 @@ export function Progress(props: ProgressProps) {
                 <div class={`${prefix()}-success-bg`} style={successStyle()} />
               </Show>
               <Show when={isInnerPercent() && validPercent() < 12}>
-                {renderIndicator(`${prefix()}-text-inner ${prefix()}-text-inner-outer`)}
+                {renderIndicator(`${prefix()}-text-inner ${prefix()}-text-inner-outer`, {
+                  "inset-inline-start": `calc(${validPercent()}% + 6px)`,
+                })}
               </Show>
             </div>
           }

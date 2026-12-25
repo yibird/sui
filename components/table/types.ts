@@ -155,7 +155,6 @@ export interface TableCurrentDataSource<T = Record<string, unknown>> {
 }
 
 export interface TableProps<T = Record<string, unknown>> extends SemanticProps<TableSlots> {
-  prefixCls?: string;
   dataSource?: T[];
   columns?: ColumnsType<T>;
   rowKey?: string | ((record: T, index?: number) => TableKey);

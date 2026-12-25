@@ -17,7 +17,6 @@ import "./style/index.less";
 export type PopconfirmSlots = "root" | "container" | "title" | "content" | "icon" | "arrow";
 
 export interface PopconfirmProps extends ParentProps, SemanticProps<PopconfirmSlots> {
-  prefixCls?: string;
   title?: JSX.Element | (() => JSX.Element);
   description?: JSX.Element | (() => JSX.Element);
   icon?: JSX.Element | null;
@@ -62,7 +61,7 @@ export function Popconfirm(props: PopconfirmProps) {
       .popconfirm;
   const locale = useLocale("Popconfirm");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("popconfirm", props.prefixCls);
+  const prefix = () => config().getPrefixCls("popconfirm");
 
   const [confirmLoading, setConfirmLoading] = createSignal(false);
   let disposed = false;
@@ -185,6 +184,7 @@ export function Popconfirm(props: PopconfirmProps) {
       open={resolvedOpen()}
       onOpenChange={handleOpenChange}
       placement={props.placement ?? "top"}
+      motion="zoom"
       trigger={props.trigger ?? "click"}
       arrow={props.arrow !== false ? (typeof props.arrow === "object" ? props.arrow : true) : false}
       zIndex={props.zIndex ?? 1060}

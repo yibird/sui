@@ -17,7 +17,7 @@ import "./style/index.less";
 export type AlertSlots = "root" | "icon" | "content" | "title" | "description" | "action" | "close";
 
 export type AlertType = "success" | "info" | "warning" | "error";
-export type AlertVariant = "outlined" | "filled";
+export type AlertVariant = "outlined" | "filled" | "borderless";
 
 export interface AlertClosableConfig {
   closeIcon?: JSX.Element;
@@ -28,7 +28,6 @@ export interface AlertClosableConfig {
 }
 
 export interface AlertProps extends SemanticProps<AlertSlots> {
-  prefixCls?: string;
   type?: AlertType;
   variant?: AlertVariant;
   role?: JSX.HTMLAttributes<HTMLDivElement>["role"];
@@ -58,7 +57,7 @@ export function Alert(props: AlertProps) {
   const cfgPart = useComponentConfig("alert");
   const locale = useLocale("Alert");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("alert", props.prefixCls);
+  const prefix = () => config().getPrefixCls("alert");
 
   const [closed, setClosed] = createSignal(false);
   const [closing, setClosing] = createSignal(false);
@@ -147,57 +146,59 @@ export function Alert(props: AlertProps) {
         style={semantic.sty("root")}
       >
         <div class={`${prefix()}-inner`}>
-          <Show when={showIcon()}>
-            <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
-              {props.icon ?? DEFAULT_ICONS[type()]()}
-            </span>
-          </Show>
-          <div
-            class={semantic.cls("content", `${prefix()}-content`)}
-            style={semantic.sty("content")}
-          >
-            <Show when={heading() !== undefined}>
+          <div class={`${prefix()}-body`}>
+            <Show when={showIcon()}>
+              <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
+                {props.icon ?? DEFAULT_ICONS[type()]()}
+              </span>
+            </Show>
+            <div
+              class={semantic.cls("content", `${prefix()}-content`)}
+              style={semantic.sty("content")}
+            >
+              <Show when={heading() !== undefined}>
+                <div
+                  class={semantic.cls("title", `${prefix()}-message`)}
+                  style={semantic.sty("title")}
+                >
+                  {heading()}
+                </div>
+              </Show>
+              <Show when={props.description !== undefined}>
+                <div
+                  class={semantic.cls("description", `${prefix()}-description`)}
+                  style={semantic.sty("description")}
+                >
+                  {props.description}
+                </div>
+              </Show>
+            </div>
+            <Show when={props.action !== undefined}>
               <div
-                class={semantic.cls("title", `${prefix()}-message`)}
-                style={semantic.sty("title")}
+                class={semantic.cls("action", `${prefix()}-action`)}
+                style={semantic.sty("action")}
               >
-                {heading()}
+                {props.action}
               </div>
             </Show>
-            <Show when={props.description !== undefined}>
-              <div
-                class={semantic.cls("description", `${prefix()}-description`)}
-                style={semantic.sty("description")}
+            <Show when={isClosable()}>
+              <button
+                type="button"
+                disabled={isCloseDisabled()}
+                class={semantic.cls(
+                  "close",
+                  `${prefix()}-close-icon`,
+                  props.closeText !== undefined && `${prefix()}-close-text`,
+                  isCloseDisabled() && `${prefix()}-close-icon-disabled`
+                )}
+                style={semantic.sty("close")}
+                aria-label={closeAriaLabel()}
+                onClick={handleClose}
               >
-                {props.description}
-              </div>
+                {closeIconNode()}
+              </button>
             </Show>
           </div>
-          <Show when={props.action !== undefined}>
-            <div
-              class={semantic.cls("action", `${prefix()}-action`)}
-              style={semantic.sty("action")}
-            >
-              {props.action}
-            </div>
-          </Show>
-          <Show when={isClosable()}>
-            <button
-              type="button"
-              disabled={isCloseDisabled()}
-              class={semantic.cls(
-                "close",
-                `${prefix()}-close-icon`,
-                props.closeText !== undefined && `${prefix()}-close-text`,
-                isCloseDisabled() && `${prefix()}-close-icon-disabled`
-              )}
-              style={semantic.sty("close")}
-              aria-label={closeAriaLabel()}
-              onClick={handleClose}
-            >
-              {closeIconNode()}
-            </button>
-          </Show>
         </div>
       </div>
     </Show>

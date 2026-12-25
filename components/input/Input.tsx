@@ -29,7 +29,6 @@ import "./style/index.less";
 export type InputSlots = "root" | "input" | "prefix" | "suffix" | "count";
 
 export interface InputProps extends SemanticProps<InputSlots> {
-  prefixCls?: string;
   id?: string;
   name?: string;
   type?: string;
@@ -78,7 +77,7 @@ function InputBase(props: InputProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("input", props.prefixCls);
+  const prefix = () => config().getPrefixCls("input");
 
   const [value, setValue] = useControlledState<string>({
     value: () => formItem.getValue<string>(props.value),
@@ -152,7 +151,6 @@ function InputBase(props: InputProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "id",
     "name",
     "type",
@@ -395,7 +393,6 @@ function InputBase(props: InputProps) {
 
 // === TextArea ===
 export interface TextAreaProps extends SemanticProps<"root" | "count"> {
-  prefixCls?: string;
   id?: string;
   name?: string;
   value?: string;
@@ -433,7 +430,7 @@ function TextArea(props: TextAreaProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("input", props.prefixCls);
+  const prefix = () => config().getPrefixCls("input");
 
   const [value, setValue] = useControlledState<string>({
     value: () => formItem.getValue<string>(props.value),
@@ -685,7 +682,6 @@ function Search(props: SearchProps) {
 
 // === OTP ===
 export interface OTPProps extends SemanticProps<"root" | "input"> {
-  prefixCls?: string;
   length?: number;
   value?: string;
   defaultValue?: string;
@@ -711,7 +707,7 @@ function OTP(props: OTPProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("otp", props.prefixCls);
+  const prefix = () => config().getPrefixCls("otp");
 
   const len = () => props.length ?? 6;
   const [value, setValue] = useControlledState<string>({

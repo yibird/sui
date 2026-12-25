@@ -105,7 +105,8 @@
 
     .@{prefix}-typography-copy,
     .@{prefix}-typography-edit,
-    .@{prefix}-typography-expand {
+    .@{prefix}-typography-expand,
+    .@{prefix}-typography-collapse {
       -webkit-text-fill-color: var(--s-primary-text);
     }
   }
@@ -215,7 +216,8 @@ div.@{prefix}-typography {
 
 .@{prefix}-typography-copy,
 .@{prefix}-typography-edit,
-.@{prefix}-typography-expand {
+.@{prefix}-typography-expand,
+.@{prefix}-typography-collapse {
   .s-focus-ring();
   display: inline-flex;
   align-items: center;
@@ -249,7 +251,8 @@ div.@{prefix}-typography {
   .@{prefix}-typography-link,
   .@{prefix}-typography-copy,
   .@{prefix}-typography-edit,
-  .@{prefix}-typography-expand {
+  .@{prefix}-typography-expand,
+  .@{prefix}-typography-collapse {
     transition: none;
   }
 
@@ -285,7 +288,10 @@ div.@{prefix}-typography {
 .@{prefix}-typography-edit-enter-icon {
   position: absolute;
   inset-inline-end: 10px;
-  bottom: 6px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--s-color-text-tertiary);
   font-size: 13px;
   line-height: 1;

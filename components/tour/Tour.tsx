@@ -4,11 +4,19 @@ import {
   createSignal,
   createUniqueId,
   For,
+  onSettled,
   Show,
   untrack,
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
-import { CloseIcon, isBrowser, resolveSemantic, type SemanticProps } from "_utils/index";
+import {
+  CloseIcon,
+  cx,
+  isBrowser,
+  prefersReducedMotion,
+  resolveSemantic,
+  type SemanticProps,
+} from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
@@ -57,7 +65,6 @@ export interface TourStepProps {
 }
 
 export interface TourProps extends SemanticProps<TourSlots> {
-  prefixCls?: string;
   open?: boolean;
   current?: number;
   defaultCurrent?: number;
@@ -81,7 +88,7 @@ export function Tour(props: TourProps) {
   const cfgPart = useComponentConfig("tour");
   const locale = useLocale("Tour");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("tour", props.prefixCls);
+  const prefix = () => config().getPrefixCls("tour");
   const maskId = `s-tour-mask-${createUniqueId()}`;
 
   const [current, setCurrent] = useControlledState<number>({
@@ -92,6 +99,10 @@ export function Tour(props: TourProps) {
 
   const [targetRect, setTargetRect] = createSignal<DOMRect | null>(null);
   const [positioned, setPositioned] = createSignal(false);
+  const [mounted, setMounted] = createSignal(untrack(() => Boolean(props.open)));
+  const [entered, setEntered] = createSignal(false);
+  const [closing, setClosing] = createSignal(false);
+  const [lastStep, setLastStep] = createSignal<TourStepProps | undefined>(undefined);
   const titleId = `${maskId}-title`;
   const [panelPos, setPanelPos] = createSignal<{
     top: number;
@@ -106,10 +117,20 @@ export function Tour(props: TourProps) {
     side: "bottom",
     arrowStyle: {},
   });
+  let rootRef: HTMLDivElement | undefined;
   let panelRef: HTMLDivElement | undefined;
+  let exitTimer: number | undefined;
+
+  onSettled(() => () => {
+    if (exitTimer !== undefined) {
+      window.clearTimeout(exitTimer);
+      exitTimer = undefined;
+    }
+  });
 
   const steps = createMemo(() => props.steps ?? []);
-  const step = createMemo(() => steps()[current()]);
+  const activeStep = createMemo(() => steps()[current()]);
+  const step = createMemo(() => (props.open ? activeStep() : (lastStep() ?? activeStep())));
   const total = () => steps().length;
   const resolvedType = () => step()?.type ?? props.type ?? "default";
   const resolvedMask = () => (step()?.mask !== undefined ? step()!.mask : (props.mask ?? true));
@@ -122,13 +143,28 @@ export function Tour(props: TourProps) {
   const gapOffset = () => props.gap?.offset ?? 6;
   const gapRadius = () => props.gap?.radius ?? 4;
 
+  const centerPanelPos = () => {
+    const vw = isBrowser ? window.innerWidth : 1024;
+    const vh = isBrowser ? window.innerHeight : 768;
+    const pRect = panelRef?.getBoundingClientRect();
+    const pw = pRect && pRect.width > 0 ? pRect.width : Math.min(420, vw - 24);
+    const ph = pRect && pRect.height > 0 ? pRect.height : 200;
+    return {
+      top: Math.max(12, Math.round((vh - ph) / 2)),
+      left: Math.max(12, Math.round((vw - pw) / 2)),
+      centered: true,
+      side: "bottom" as const,
+      arrowStyle: {} as JSX.CSSProperties,
+    };
+  };
+
   const updateRect = (markReady = true) => {
     if (!isBrowser || !props.open) return;
-    const s = step();
+    const s = activeStep();
     const el = s?.target ? s.target() : null;
     if (!el) {
       setTargetRect(null);
-      setPanelPos({ top: 0, left: 0, centered: true, side: "bottom", arrowStyle: {} });
+      setPanelPos(centerPanelPos());
       if (markReady) setPositioned(true);
       return;
     }
@@ -146,7 +182,7 @@ export function Tour(props: TourProps) {
     const gap = gapOffset() + 10;
 
     if (placement === "center") {
-      setPanelPos({ top: 0, left: 0, centered: true, side: "bottom", arrowStyle: {} });
+      setPanelPos(centerPanelPos());
       if (markReady) setPositioned(true);
       return;
     }
@@ -225,14 +261,39 @@ export function Tour(props: TourProps) {
       open: Boolean(props.open),
       cur: current(),
       len: total(),
-      targetEl: step()?.target ? step()!.target!() : null,
+      targetEl: activeStep()?.target ? activeStep()!.target!() : null,
     }),
     ({ open, targetEl }) => {
-      if (!isBrowser || !open) {
-        setPositioned(false);
-        setTargetRect(null);
+      if (exitTimer !== undefined) {
+        window.clearTimeout(exitTimer);
+        exitTimer = undefined;
+      }
+      if (!isBrowser) return;
+      if (!open) {
+        if (untrack(mounted)) {
+          setClosing(true);
+          setEntered(false);
+          const delay = prefersReducedMotion() || rootRef?.closest('[data-motion="off"]') ? 0 : 220;
+          exitTimer = window.setTimeout(() => {
+            exitTimer = undefined;
+            if (!untrack(() => props.open)) {
+              setMounted(false);
+              setClosing(false);
+              setPositioned(false);
+              setTargetRect(null);
+            }
+          }, delay);
+        } else {
+          setPositioned(false);
+          setTargetRect(null);
+        }
         return;
       }
+
+      setLastStep(untrack(activeStep));
+      setClosing(false);
+      setMounted(true);
+
       if (targetEl && props.scrollIntoViewOptions !== false) {
         const opts =
           typeof props.scrollIntoViewOptions === "object"
@@ -257,18 +318,29 @@ export function Tour(props: TourProps) {
         ro = new ResizeObserver(() => updateRect(true));
         ensureObserve();
       }
-      // Pre-measure synchronously without enabling transition, then double-rAF after portal paint
-      untrack(() => updateRect(false));
+      const alreadyPositioned = untrack(positioned);
       let raf1 = 0;
       let raf2 = 0;
-      raf1 = requestAnimationFrame(() => {
-        ensureObserve();
-        untrack(() => updateRect(false));
-        raf2 = requestAnimationFrame(() => {
+      if (alreadyPositioned) {
+        // Keep current position & smoothly glide spotlight + panel between steps!
+        untrack(() => updateRect(true));
+        raf1 = requestAnimationFrame(() => {
           ensureObserve();
           untrack(() => updateRect(true));
         });
-      });
+      } else {
+        // Initial open: pre-measure without glide, then fade in after portal paint
+        untrack(() => updateRect(false));
+        raf1 = requestAnimationFrame(() => {
+          ensureObserve();
+          untrack(() => updateRect(false));
+          raf2 = requestAnimationFrame(() => {
+            ensureObserve();
+            untrack(() => updateRect(true));
+            setEntered(true);
+          });
+        });
+      }
       const onKey = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -298,17 +370,10 @@ export function Tour(props: TourProps) {
   const panelStyle = createMemo<JSX.CSSProperties>(() => {
     const p = panelPos();
     const ready = positioned();
-    if (p.centered) {
-      return {
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%)",
-        visibility: ready ? undefined : "hidden",
-      };
-    }
     return {
-      top: `${p.top}px`,
-      left: `${p.left}px`,
+      top: "0px",
+      left: "0px",
+      transform: `translate3d(${p.left}px, ${p.top}px, 0)`,
       visibility: ready ? undefined : "hidden",
     };
   });
@@ -334,27 +399,42 @@ export function Tour(props: TourProps) {
     }
   };
 
-  const maskPathD = () => {
-    if (!isBrowser) return "";
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+  const cutoutRect = createMemo(() => {
     const r = targetRect();
-    if (!r) return `M0,0 H${vw} V${vh} H0 Z`;
+    if (!r) {
+      return {
+        x: isBrowser ? window.innerWidth / 2 : 0,
+        y: isBrowser ? window.innerHeight / 2 : 0,
+        w: 0,
+        h: 0,
+        r: 0,
+      };
+    }
     const g = gapOffset();
     const x = Math.max(0, r.left - g);
     const y = Math.max(0, r.top - g);
-    const w = r.width + g * 2;
-    const h = r.height + g * 2;
+    const w = Math.max(0, r.width + g * 2);
+    const h = Math.max(0, r.height + g * 2);
     const rad = Math.min(gapRadius(), w / 2, h / 2);
-    return `M0,0 H${vw} V${vh} H0 Z M${x + rad},${y} h${w - rad * 2} a${rad},${rad} 0 0 1 ${rad},${rad} v${h - rad * 2} a${rad},${rad} 0 0 1 -${rad},${rad} h-${w - rad * 2} a${rad},${rad} 0 0 1 -${rad},-${rad} v-${h - rad * 2} a${rad},${rad} 0 0 1 ${rad},-${rad} Z`;
-  };
+    return { x, y, w, h, r: rad };
+  });
+
+  const stepIndices = createMemo(() => steps().map((_, i) => i));
 
   return (
-    <Show when={props.open && step()}>
+    <Show when={(props.open || mounted()) && step()}>
       {(s) => (
         <Portal>
           <div
-            class={semantic.cls("root", prefix())}
+            ref={(el) => {
+              rootRef = el;
+            }}
+            class={semantic.cls(
+              "root",
+              prefix(),
+              entered() && !closing() && `${prefix()}-open`,
+              closing() && `${prefix()}-closing`
+            )}
             style={semantic.sty(
               "root",
               props.zIndex !== undefined ? { "z-index": props.zIndex } : undefined
@@ -365,13 +445,102 @@ export function Tour(props: TourProps) {
           >
             <Show when={resolvedMask()}>
               <svg class={semantic.cls("mask", `${prefix()}-mask`)} style={semantic.sty("mask")}>
-                <path
-                  d={maskPathD()}
+                <defs>
+                  <mask id={maskId}>
+                    <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                    <rect
+                      class={cx(
+                        `${prefix()}-mask-cutout`,
+                        positioned() && `${prefix()}-mask-cutout-ready`
+                      )}
+                      x={cutoutRect().x}
+                      y={cutoutRect().y}
+                      width={cutoutRect().w}
+                      height={cutoutRect().h}
+                      rx={cutoutRect().r}
+                      ry={cutoutRect().r}
+                      fill="black"
+                      style={
+                        {
+                          x: `${cutoutRect().x}px`,
+                          y: `${cutoutRect().y}px`,
+                          width: `${cutoutRect().w}px`,
+                          height: `${cutoutRect().h}px`,
+                          rx: `${cutoutRect().r}px`,
+                          ry: `${cutoutRect().r}px`,
+                        } as JSX.CSSProperties
+                      }
+                    />
+                  </mask>
+                </defs>
+                <rect
+                  x="0"
+                  y="0"
+                  width="100%"
+                  height="100%"
                   fill={maskColor()}
-                  fill-rule="evenodd"
-                  style={{ "pointer-events": "auto" }}
-                  onClick={handleClose}
+                  mask={`url(#${maskId})`}
+                  style={{ "pointer-events": "none" }}
                 />
+                {/* Hit-test rects around the cutout so clicks pass through to target in Chromium */}
+                <Show
+                  when={targetRect()}
+                  fallback={
+                    <rect
+                      class={`${prefix()}-mask-hit`}
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height="100%"
+                      fill="transparent"
+                      style={{ "pointer-events": "auto" }}
+                      onClick={handleClose}
+                    />
+                  }
+                >
+                  <>
+                    <rect
+                      class={`${prefix()}-mask-hit`}
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height={Math.max(0, cutoutRect().y)}
+                      fill="transparent"
+                      style={{ "pointer-events": "auto" }}
+                      onClick={handleClose}
+                    />
+                    <rect
+                      class={`${prefix()}-mask-hit`}
+                      x="0"
+                      y={cutoutRect().y + cutoutRect().h}
+                      width="100%"
+                      height="100%"
+                      fill="transparent"
+                      style={{ "pointer-events": "auto" }}
+                      onClick={handleClose}
+                    />
+                    <rect
+                      class={`${prefix()}-mask-hit`}
+                      x="0"
+                      y={cutoutRect().y}
+                      width={Math.max(0, cutoutRect().x)}
+                      height={cutoutRect().h}
+                      fill="transparent"
+                      style={{ "pointer-events": "auto" }}
+                      onClick={handleClose}
+                    />
+                    <rect
+                      class={`${prefix()}-mask-hit`}
+                      x={cutoutRect().x + cutoutRect().w}
+                      y={cutoutRect().y}
+                      width="100%"
+                      height={cutoutRect().h}
+                      fill="transparent"
+                      style={{ "pointer-events": "auto" }}
+                      onClick={handleClose}
+                    />
+                  </>
+                </Show>
                 <Show when={props.disabledInteraction && targetRect()}>
                   {(r) => (
                     <rect
@@ -398,6 +567,7 @@ export function Tour(props: TourProps) {
                 `${prefix()}-panel`,
                 `${prefix()}-panel-${panelPos().side}`,
                 positioned() && `${prefix()}-panel-ready`,
+                entered() && !closing() && `${prefix()}-panel-open`,
                 resolvedType() === "primary" && `${prefix()}-panel-primary`
               )}
               style={semantic.sty("section", panelStyle())}
@@ -460,8 +630,8 @@ export function Tour(props: TourProps) {
                   <Show
                     when={props.indicatorsRender}
                     fallback={
-                      <For each={steps()}>
-                        {(_, idx) => (
+                      <For each={stepIndices()} keyed={(i) => i}>
+                        {(idx) => (
                           <span
                             class={{
                               [`${prefix()}-indicator`]: true,

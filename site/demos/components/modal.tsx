@@ -1202,12 +1202,20 @@ export function MaskBlurModalDemo() {
       type: "string",
     },
     {
-      name: "rootClass / rootStyle",
+      name: "rootClass",
       description: {
-        zh: "根节点额外类名与样式",
-        en: "Extra class name and inline style for the root element",
+        zh: "根节点额外类名",
+        en: "Extra class name for the root element",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
+    },
+    {
+      name: "rootStyle",
+      description: {
+        zh: "根节点额外行内样式",
+        en: "Extra inline style for the root element",
+      },
+      type: "JSX.CSSProperties",
     },
     {
       name: "onOk",
@@ -1226,23 +1234,30 @@ export function MaskBlurModalDemo() {
       type: "(e: MouseEvent | KeyboardEvent) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-modal"',
-    },
-    {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "根节点类名或样式（映射至 root 插槽）",
-        en: "Root element class or style (mapped to root slot)",
+        zh: "根节点类名（映射至 root 插槽）",
+        en: "Root element class name (mapped to root slot)",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<ModalSlots> / SemanticStyles<ModalSlots>",
+      name: "style",
+      description: {
+        zh: "根节点行内样式（映射至 root 插槽）",
+        en: "Root element inline style (mapped to root slot)",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<ModalSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<ModalSlots>",
     },
   ],
   extraTables: [
@@ -1294,10 +1309,19 @@ export function MaskBlurModalDemo() {
           default: "416",
         },
         {
-          name: "closable / maskClosable",
+          name: "closable",
           description: {
-            zh: "确认框默认均设为 false，需显式开启",
-            en: "Both default to false in confirm dialogs unless explicitly enabled",
+            zh: "是否显示右上角关闭按钮（确认框默认关闭，需显式开启）",
+            en: "Show top-right close button (defaults to false in confirm dialogs)",
+          },
+          type: "ModalClosableConfig",
+          default: "false",
+        },
+        {
+          name: "maskClosable",
+          description: {
+            zh: "点击遮罩是否允许关闭（确认框默认关闭，需显式开启）",
+            en: "Whether clicking the mask closes the dialog (defaults to false in confirm dialogs)",
           },
           type: "boolean",
           default: "false",
@@ -1330,10 +1354,50 @@ export function MaskBlurModalDemo() {
       },
       props: [
         {
-          name: "Modal.info / success / error / warning / warn / confirm",
+          name: "Modal.info",
           description: {
-            zh: "弹出对应类型的确认或提示对话框",
-            en: "Open an imperative dialog of the given semantic type",
+            zh: "弹出信息提示对话框",
+            en: "Open an imperative info dialog",
+          },
+          type: "(props: ModalFuncProps) => ModalInstance",
+        },
+        {
+          name: "Modal.success",
+          description: {
+            zh: "弹出成功提示对话框",
+            en: "Open an imperative success dialog",
+          },
+          type: "(props: ModalFuncProps) => ModalInstance",
+        },
+        {
+          name: "Modal.error",
+          description: {
+            zh: "弹出错误提示对话框",
+            en: "Open an imperative error dialog",
+          },
+          type: "(props: ModalFuncProps) => ModalInstance",
+        },
+        {
+          name: "Modal.warning",
+          description: {
+            zh: "弹出警告提示对话框",
+            en: "Open an imperative warning dialog",
+          },
+          type: "(props: ModalFuncProps) => ModalInstance",
+        },
+        {
+          name: "Modal.warn",
+          description: {
+            zh: "弹出警告提示对话框（Modal.warning 别名）",
+            en: "Open an imperative warning dialog (alias of Modal.warning)",
+          },
+          type: "(props: ModalFuncProps) => ModalInstance",
+        },
+        {
+          name: "Modal.confirm",
+          description: {
+            zh: "弹出确认对话框（默认展示确定与取消按钮）",
+            en: "Open an imperative confirmation dialog (shows both OK and Cancel by default)",
           },
           type: "(props: ModalFuncProps) => ModalInstance",
         },
@@ -1499,13 +1563,40 @@ export function MaskBlurModalDemo() {
       default: "rgba(0, 0, 0, 0.45)",
     },
     {
-      name: "--s-info / --s-success / --s-warning / --s-error",
+      name: "--s-info",
       description: {
-        zh: "确认框各语义状态图标色",
-        en: "Status icon colors for static/hook confirm dialogs",
+        zh: "信息类型确认框状态图标色",
+        en: "Status icon color for info dialogs",
       },
       type: "color",
-      default: "#1677ff / #52c41a / #faad14 / #ff4d4f",
+      default: "#1677ff",
+    },
+    {
+      name: "--s-success",
+      description: {
+        zh: "成功类型确认框状态图标色",
+        en: "Status icon color for success dialogs",
+      },
+      type: "color",
+      default: "#52c41a",
+    },
+    {
+      name: "--s-warning",
+      description: {
+        zh: "警告与确认类型弹框状态图标色",
+        en: "Status icon color for warning and confirm dialogs",
+      },
+      type: "color",
+      default: "#faad14",
+    },
+    {
+      name: "--s-error",
+      description: {
+        zh: "错误类型确认框状态图标色",
+        en: "Status icon color for error dialogs",
+      },
+      type: "color",
+      default: "#ff4d4f",
     },
   ],
   faq: [

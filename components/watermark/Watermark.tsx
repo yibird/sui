@@ -17,7 +17,6 @@ export interface WatermarkFont {
 }
 
 export interface WatermarkProps extends ParentProps, SemanticProps<WatermarkSlots> {
-  prefixCls?: string;
   content?: string | string[];
   image?: string;
   width?: number;
@@ -55,7 +54,7 @@ export function Watermark(props: WatermarkProps) {
   const cfgPart = useComponentConfig("watermark");
   const semantic = resolveSemantic(cfgPart, () => props);
   const isDark = useResolvedDarkFromTheme(() => config().theme);
-  const prefix = () => config().getPrefixCls("watermark", props.prefixCls);
+  const prefix = () => config().getPrefixCls("watermark");
 
   const [bgInfo, setBgInfo] = createSignal<{ url: string; width: number }>({
     url: "",

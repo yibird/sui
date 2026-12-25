@@ -451,12 +451,6 @@ export function SkeletonListDemo() {
       default: "true",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-skeleton"',
-    },
-    {
       name: "classes",
       description: { zh: "语义化插槽类名映射", en: "Semantic class name map for slots" },
       type: "SemanticClassNames<SkeletonSlots>",
@@ -586,15 +580,20 @@ export function SkeletonListDemo() {
           default: '"default"',
         },
         {
-          name: "prefixCls",
-          description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-          type: "string",
-          default: '"s-skeleton"',
+          name: "classes",
+          description: {
+            zh: "语义化插槽类名映射（仅 root）",
+            en: "Semantic slot class map (root slot)",
+          },
+          type: 'SemanticClassNames<"root">',
         },
         {
-          name: "classes / styles",
-          description: { zh: "语义化插槽（仅 root）", en: "Semantic props (root slot)" },
-          type: 'SemanticProps<"root">',
+          name: "styles",
+          description: {
+            zh: "语义化插槽样式映射（仅 root）",
+            en: "Semantic slot style map (root slot)",
+          },
+          type: 'SemanticStyles<"root">',
         },
       ],
     },
@@ -619,12 +618,6 @@ export function SkeletonListDemo() {
           description: { zh: "设置头像占位大小", en: "Size of the avatar placeholder" },
           type: '"small" | "default" | "large" | number',
           default: '"default"',
-        },
-        {
-          name: "prefixCls",
-          description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-          type: "string",
-          default: '"s-skeleton"',
         },
         {
           name: "class",
@@ -659,15 +652,20 @@ export function SkeletonListDemo() {
           default: '"default"',
         },
         {
-          name: "prefixCls",
-          description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-          type: "string",
-          default: '"s-skeleton"',
+          name: "classes",
+          description: {
+            zh: "语义化插槽类名映射（仅 root）",
+            en: "Semantic slot class map (root slot)",
+          },
+          type: 'SemanticClassNames<"root">',
         },
         {
-          name: "classes / styles",
-          description: { zh: "语义化插槽（仅 root）", en: "Semantic props (root slot)" },
-          type: 'SemanticProps<"root">',
+          name: "styles",
+          description: {
+            zh: "语义化插槽样式映射（仅 root）",
+            en: "Semantic slot style map (root slot)",
+          },
+          type: 'SemanticStyles<"root">',
         },
       ],
     },
@@ -680,12 +678,6 @@ export function SkeletonListDemo() {
           description: { zh: "是否展示流光动画", en: "Show shimmer animation" },
           type: "boolean",
           default: "false",
-        },
-        {
-          name: "prefixCls",
-          description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-          type: "string",
-          default: '"s-skeleton"',
         },
         {
           name: "class",
@@ -722,15 +714,20 @@ export function SkeletonListDemo() {
           type: "JSX.Element",
         },
         {
-          name: "prefixCls",
-          description: { zh: "自定义类名前缀", en: "Custom class prefix" },
-          type: "string",
-          default: '"s-skeleton"',
+          name: "classes",
+          description: {
+            zh: "语义化插槽类名映射（仅 root）",
+            en: "Semantic slot class map (root slot)",
+          },
+          type: 'SemanticClassNames<"root">',
         },
         {
-          name: "classes / styles",
-          description: { zh: "语义化插槽（仅 root）", en: "Semantic props (root slot)" },
-          type: 'SemanticProps<"root">',
+          name: "styles",
+          description: {
+            zh: "语义化插槽样式映射（仅 root）",
+            en: "Semantic slot style map (root slot)",
+          },
+          type: 'SemanticStyles<"root">',
         },
       ],
     },
@@ -848,8 +845,8 @@ export function SkeletonListDemo() {
         en: "Why do Skeleton.Avatar and Skeleton.Image not accept styles or classes?",
       },
       answer: {
-        zh: '当前实现中 Skeleton.Avatar 与 Skeleton.Image 仅接受 class 与 prefixCls，而 Skeleton.Button、Skeleton.Input 和 Skeleton.Node 支持 SemanticProps<"root">。',
-        en: 'In the current implementation, Skeleton.Avatar and Skeleton.Image accept class and prefixCls only, while Skeleton.Button, Skeleton.Input, and Skeleton.Node support SemanticProps<"root">.',
+        zh: '当前实现中 Skeleton.Avatar 与 Skeleton.Image 仅接受 class，而 Skeleton.Button、Skeleton.Input 和 Skeleton.Node 支持 SemanticProps<"root">。',
+        en: 'In the current implementation, Skeleton.Avatar and Skeleton.Image accept class only, while Skeleton.Button, Skeleton.Input, and Skeleton.Node support SemanticProps<"root">.',
       },
     },
     {

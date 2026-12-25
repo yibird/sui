@@ -19,7 +19,6 @@ export interface UseAppProps {
 }
 
 export interface AppProps extends ParentProps {
-  prefixCls?: string;
   class?: string;
   style?: JSX.CSSProperties | string;
   message?: MessageConfigOptions;
@@ -50,7 +49,7 @@ export function useApp(): UseAppProps {
 
 function AppBase(props: AppProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("app", props.prefixCls);
+  const prefix = () => config().getPrefixCls("app");
 
   const [messageApi, messageHolder] = useMessage(props.message);
   const [notificationApi, NotificationHolder] = useNotification(props.notification);

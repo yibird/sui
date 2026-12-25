@@ -10,7 +10,6 @@ export type SpaceSlots = "root" | "item" | "separator";
 export type SpaceSize = SizeType | number;
 
 export interface SpaceProps extends ParentProps, SemanticProps<SpaceSlots> {
-  prefixCls?: string;
   align?: "start" | "end" | "center" | "baseline" | "stretch";
   direction?: "horizontal" | "vertical";
   /** Ant Design 6 alias for direction */
@@ -23,7 +22,6 @@ export interface SpaceProps extends ParentProps, SemanticProps<SpaceSlots> {
 }
 
 export interface SpaceCompactProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   block?: boolean;
   direction?: "horizontal" | "vertical";
   /** Ant Design 6 alias for direction */
@@ -50,7 +48,7 @@ function SpaceBase(props: SpaceProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("space");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("space", props.prefixCls);
+  const prefix = () => config().getPrefixCls("space");
 
   const resolvedChildren = children(() => props.children);
   const childList = createMemo(() =>
@@ -114,7 +112,7 @@ function SpaceBase(props: SpaceProps) {
 
 function Compact(props: SpaceCompactProps) {
   const config = useConfig();
-  const prefix = () => config().getPrefixCls("space-compact", props.prefixCls);
+  const prefix = () => config().getPrefixCls("space-compact");
   const direction = () =>
     props.vertical ? "vertical" : (props.orientation ?? props.direction ?? "horizontal");
 

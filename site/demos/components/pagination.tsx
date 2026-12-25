@@ -441,15 +441,14 @@ export function AlignPaginationDemo() {
       type: "(current: number, size: number) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-pagination"',
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<PaginationSlots>",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<PaginationSlots> / SemanticStyles<PaginationSlots>",
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<PaginationSlots>",
     },
   ],
   semanticSlots: [

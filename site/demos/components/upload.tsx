@@ -761,11 +761,6 @@ export default function App() {
       type: "(e: DragEvent) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class name prefix" },
-      type: "string",
-    },
-    {
       name: "id",
       description: { zh: "隐藏 file input 的 id", en: "HTML id passed to the file input" },
       type: "string",

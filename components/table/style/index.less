@@ -104,12 +104,28 @@
   .@{prefix}-table-summary > tr > td {
     padding: 12px 8px;
   }
+
+  .@{prefix}-table-expanded-row > td {
+    padding: 0;
+  }
+
+  .@{prefix}-table-expanded-row-content {
+    padding: 12px 8px;
+  }
 }
 
 .@{prefix}-table-small {
   .@{prefix}-table-thead > tr > th,
   .@{prefix}-table-tbody > tr > td,
   .@{prefix}-table-summary > tr > td {
+    padding: 8px;
+  }
+
+  .@{prefix}-table-expanded-row > td {
+    padding: 0;
+  }
+
+  .@{prefix}-table-expanded-row-content {
     padding: 8px;
   }
 }
@@ -391,7 +407,45 @@
 }
 
 .@{prefix}-table-expanded-row > td {
+  padding: 0;
   background: var(--s-color-fill-alter);
+}
+
+.@{prefix}-table-expanded-row-motion {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.22s var(--s-motion-ease-out),
+    opacity 0.2s ease;
+
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.@{prefix}-table-expanded-row-content {
+  overflow: hidden;
+  min-height: 0;
+  padding: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .@{prefix}-table-expanded-row-content {
+    animation: s-table-expand-in 0.22s var(--s-motion-ease-out);
+  }
+}
+
+@keyframes s-table-expand-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .@{prefix}-table-summary > tr > td {
@@ -436,7 +490,11 @@
   .@{prefix}-table-summary > tr > td,
   .@{prefix}-table-column-sorter-up,
   .@{prefix}-table-column-sorter-down,
-  .@{prefix}-table-row-expand-icon {
+  .@{prefix}-table-row-expand-icon,
+  .@{prefix}-table-expanded-row-motion {
     transition: none;
+  }
+  .@{prefix}-table-expanded-row-content {
+    animation: none;
   }
 }

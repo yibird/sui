@@ -2765,11 +2765,6 @@ export default function App() {
   ],
   props: [
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式前缀", en: "Custom CSS class prefix" },
-      type: "string",
-    },
-    {
       name: "dataSource",
       description: { zh: "数据数组", en: "Data record array to be displayed" },
       type: "T[]",
@@ -3400,19 +3395,35 @@ export default function App() {
           default: '["bottomRight"]',
         },
         {
-          name: "current / defaultCurrent",
+          name: "current",
           description: {
-            zh: "当前页码（受控 / 非受控）",
-            en: "Current page number (controlled / default)",
+            zh: "当前页码（受控）",
+            en: "Current page number (controlled)",
+          },
+          type: "number",
+        },
+        {
+          name: "defaultCurrent",
+          description: {
+            zh: "默认初始页码（非受控）",
+            en: "Default initial page number (uncontrolled)",
           },
           type: "number",
           default: "1",
         },
         {
-          name: "pageSize / defaultPageSize",
+          name: "pageSize",
           description: {
-            zh: "每页条数（受控 / 非受控）",
-            en: "Items per page (controlled / default)",
+            zh: "每页条数（受控）",
+            en: "Items per page (controlled)",
+          },
+          type: "number",
+        },
+        {
+          name: "defaultPageSize",
+          description: {
+            zh: "默认每页条数（非受控）",
+            en: "Default items per page (uncontrolled)",
           },
           type: "number",
           default: "10",
@@ -3485,12 +3496,20 @@ export default function App() {
           default: "false",
         },
         {
-          name: "Summary.Row.class / style",
+          name: "Summary.Row.class",
           description: {
-            zh: "总结行的自定义类名与样式",
-            en: "Custom class and inline style on summary tr",
+            zh: "总结行的自定义类名",
+            en: "Custom class name on summary tr",
           },
-          type: "string / JSX.CSSProperties",
+          type: "string",
+        },
+        {
+          name: "Summary.Row.style",
+          description: {
+            zh: "总结行的自定义行内样式",
+            en: "Custom inline style on summary tr",
+          },
+          type: "JSX.CSSProperties | string",
         },
         {
           name: "Summary.Cell.index",
@@ -3498,10 +3517,18 @@ export default function App() {
           type: "number",
         },
         {
-          name: "Summary.Cell.colSpan / rowSpan",
+          name: "Summary.Cell.colSpan",
           description: {
-            zh: "总结单元格合并列数与行数",
-            en: "colSpan and rowSpan of summary cell",
+            zh: "总结单元格合并列数",
+            en: "colSpan of summary cell",
+          },
+          type: "number",
+        },
+        {
+          name: "Summary.Cell.rowSpan",
+          description: {
+            zh: "总结单元格合并行数",
+            en: "rowSpan of summary cell",
           },
           type: "number",
         },
@@ -3511,12 +3538,20 @@ export default function App() {
           type: '"left" | "center" | "right" | "start" | "end"',
         },
         {
-          name: "Summary.Cell.class / style",
+          name: "Summary.Cell.class",
           description: {
-            zh: "总结单元格的自定义类名与样式",
-            en: "Custom class and inline style on summary td",
+            zh: "总结单元格的自定义类名",
+            en: "Custom class name on summary td",
           },
-          type: "string / JSX.CSSProperties",
+          type: "string",
+        },
+        {
+          name: "Summary.Cell.style",
+          description: {
+            zh: "总结单元格的自定义行内样式",
+            en: "Custom inline style on summary td",
+          },
+          type: "JSX.CSSProperties | string",
         },
       ],
     },

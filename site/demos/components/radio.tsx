@@ -524,12 +524,6 @@ export default function RadioBlockDemo() {
       default: "-",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-radio"',
-    },
-    {
       name: "value",
       description: {
         zh: "在 Radio.Group 内用于与当前值比较",
@@ -643,12 +637,6 @@ export default function RadioBlockDemo() {
           },
           type: '"default" | "button"',
           default: '"default"',
-        },
-        {
-          name: "prefixCls",
-          description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-          type: "string",
-          default: '"s-radio-group"',
         },
         {
           name: "size",

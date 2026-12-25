@@ -1,4 +1,11 @@
-import { createContext, type Accessor } from "solid-js";
+import {
+  createComponent,
+  createContext,
+  createMemo,
+  untrack,
+  useContext,
+  type Accessor,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { SizeType, VariantType } from "../config-provider/context";
 
@@ -193,6 +200,39 @@ export const FormProviderContext = createContext<FormProviderContextValue | null
 export const FormListPrefixContext = createContext<Accessor<FormListPrefixContextValue> | null>(
   null
 );
+
+export interface NoFormStyleProps {
+  children?: JSX.Element;
+  status?: boolean;
+  override?: boolean;
+}
+
+export function NoFormStyle(props: NoFormStyleProps): JSX.Element {
+  const parentCtx = useContext(FormItemInputContext);
+  const isolatedCtx = createMemo<FormItemInputContextValue>(() => {
+    const p = parentCtx!();
+    if (props.override || !props.status) return p;
+    return {
+      ...p,
+      status: "",
+      hasFeedback: false,
+      feedbackIcon: undefined,
+      ariaDescribedBy: undefined,
+      errors: [],
+      warnings: [],
+      isBound: false,
+    };
+  });
+
+  const value = untrack(() => (props.override || !props.status || !parentCtx ? null : isolatedCtx));
+
+  return createComponent(FormItemInputContext, {
+    value,
+    get children() {
+      return props.children;
+    },
+  }) as JSX.Element;
+}
 
 // === Pure immutable NamePath helpers ===
 export function toArrayPath(name: NamePath | undefined): Array<string | number> {

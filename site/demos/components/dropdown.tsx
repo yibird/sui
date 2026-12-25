@@ -617,23 +617,30 @@ export function ClickFeedbackDemo() {
       type: "(triggerNode?: HTMLElement) => HTMLElement",
     },
     {
-      name: "overlayClassName / overlayStyle",
+      name: "overlayClassName",
       description: {
-        zh: "弹层根元素附加类名与样式",
-        en: "Extra class name and style on overlay root",
+        zh: "弹层根元素附加类名",
+        en: "Extra class name on overlay root",
       },
-      type: "string / JSX.CSSProperties",
-    },
-    {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
       type: "string",
-      default: '"s-dropdown"',
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<DropdownSlots> / SemanticStyles<DropdownSlots>",
+      name: "overlayStyle",
+      description: {
+        zh: "弹层根元素附加行内样式",
+        en: "Extra inline style on overlay root",
+      },
+      type: "JSX.CSSProperties",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<DropdownSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<DropdownSlots>",
     },
   ],
   extraTables: [

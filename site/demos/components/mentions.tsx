@@ -414,11 +414,6 @@ export function ControlledSplitMentionsDemo() {
   ],
   props: [
     {
-      name: "prefixCls",
-      type: "string",
-      description: { zh: "自定义样式类前缀。", en: "Custom CSS class prefix." },
-    },
-    {
       name: "id",
       type: "string",
       description: {

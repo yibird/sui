@@ -25,7 +25,6 @@ export interface DescriptionsItemType {
 }
 
 export interface DescriptionsProps extends SemanticProps<DescriptionsSlots> {
-  prefixCls?: string;
   title?: JSX.Element;
   extra?: JSX.Element;
   bordered?: boolean;
@@ -59,8 +58,14 @@ function resolveColumn(
 }
 
 interface RowCell {
+  key: string | number;
   item: DescriptionsItemType;
   colSpan: number;
+}
+
+interface RowEntry {
+  key: number;
+  cells: RowCell[];
 }
 
 export function Descriptions(props: DescriptionsProps) {
@@ -68,7 +73,7 @@ export function Descriptions(props: DescriptionsProps) {
   const cfgPart = useComponentConfig("descriptions");
   const screens = useBreakpoint();
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("descriptions", props.prefixCls);
+  const prefix = () => config().getPrefixCls("descriptions");
 
   const colCount = createMemo(() => resolveColumn(props.column, screens()));
   const layout = () => props.layout ?? "horizontal";
@@ -80,10 +85,10 @@ export function Descriptions(props: DescriptionsProps) {
   };
   const colon = () => (props.bordered ? false : (props.colon ?? true));
 
-  const rows = createMemo<RowCell[][]>(() => {
+  const rows = createMemo<RowEntry[]>(() => {
     const items = props.items ?? [];
     const maxCols = colCount();
-    const out: RowCell[][] = [];
+    const out: RowEntry[] = [];
     let currentRow: RowCell[] = [];
     let used = 0;
 
@@ -96,24 +101,24 @@ export function Descriptions(props: DescriptionsProps) {
 
       if (span > remaining && currentRow.length > 0) {
         currentRow[currentRow.length - 1].colSpan += remaining;
-        out.push(currentRow);
+        out.push({ key: out.length, cells: currentRow });
         currentRow = [];
         used = 0;
       }
 
       const finalSpan = isLast ? maxCols - used : Math.min(span, maxCols - used);
-      currentRow.push({ item, colSpan: Math.max(1, finalSpan) });
+      currentRow.push({ key: item.key ?? i, item, colSpan: Math.max(1, finalSpan) });
       used += finalSpan;
 
       if (used >= maxCols) {
-        out.push(currentRow);
+        out.push({ key: out.length, cells: currentRow });
         currentRow = [];
         used = 0;
       }
     }
 
     if (currentRow.length > 0) {
-      out.push(currentRow);
+      out.push({ key: out.length, cells: currentRow });
     }
     return out;
   });
@@ -147,32 +152,32 @@ export function Descriptions(props: DescriptionsProps) {
       <div class={semantic.cls("view", `${prefix()}-view`)} style={semantic.sty("view")}>
         <table class={`${prefix()}-table`}>
           <tbody>
-            <For each={rows()}>
+            <For each={rows()} keyed={(r) => r.key}>
               {(row) => (
                 <Show
                   when={layout() === "vertical"}
                   fallback={
                     <tr class={semantic.cls("row", `${prefix()}-row`)} style={semantic.sty("row")}>
-                      <For each={row}>
+                      <For each={row().cells} keyed={(c) => c.key}>
                         {(cell) => (
                           <Show
                             when={props.bordered}
                             fallback={
-                              <td class={`${prefix()}-item`} colspan={cell.colSpan}>
+                              <td class={`${prefix()}-item`} colspan={cell().colSpan}>
                                 <div class={`${prefix()}-item-container`}>
-                                  <Show when={cell.item.label !== undefined}>
+                                  <Show when={cell().item.label !== undefined}>
                                     <span
                                       class={semantic.cls("label", `${prefix()}-item-label`)}
-                                      style={semantic.sty("label", cell.item.labelStyle)}
+                                      style={semantic.sty("label", cell().item.labelStyle)}
                                     >
-                                      {cell.item.label}
+                                      {cell().item.label}
                                     </span>
                                   </Show>
                                   <span
                                     class={semantic.cls("content", `${prefix()}-item-content`)}
-                                    style={semantic.sty("content", cell.item.contentStyle)}
+                                    style={semantic.sty("content", cell().item.contentStyle)}
                                   >
-                                    {cell.item.children}
+                                    {cell().item.children}
                                   </span>
                                 </div>
                               </td>
@@ -182,16 +187,16 @@ export function Descriptions(props: DescriptionsProps) {
                               <th
                                 scope="row"
                                 class={semantic.cls("label", `${prefix()}-item-label`)}
-                                style={semantic.sty("label", cell.item.labelStyle)}
+                                style={semantic.sty("label", cell().item.labelStyle)}
                               >
-                                {cell.item.label}
+                                {cell().item.label}
                               </th>
                               <td
                                 class={semantic.cls("content", `${prefix()}-item-content`)}
-                                style={semantic.sty("content", cell.item.contentStyle)}
-                                colspan={Math.max(1, cell.colSpan * 2 - 1)}
+                                style={semantic.sty("content", cell().item.contentStyle)}
+                                colspan={Math.max(1, cell().colSpan * 2 - 1)}
                               >
-                                {cell.item.children}
+                                {cell().item.children}
                               </td>
                             </>
                           </Show>
@@ -202,28 +207,28 @@ export function Descriptions(props: DescriptionsProps) {
                 >
                   <>
                     <tr class={semantic.cls("row", `${prefix()}-row`)} style={semantic.sty("row")}>
-                      <For each={row}>
+                      <For each={row().cells} keyed={(c) => c.key}>
                         {(cell) => (
                           <th
                             scope="col"
                             class={semantic.cls("label", `${prefix()}-item-label`)}
-                            style={semantic.sty("label", cell.item.labelStyle)}
-                            colspan={cell.colSpan}
+                            style={semantic.sty("label", cell().item.labelStyle)}
+                            colspan={cell().colSpan}
                           >
-                            {cell.item.label}
+                            {cell().item.label}
                           </th>
                         )}
                       </For>
                     </tr>
                     <tr class={semantic.cls("row", `${prefix()}-row`)} style={semantic.sty("row")}>
-                      <For each={row}>
+                      <For each={row().cells} keyed={(c) => c.key}>
                         {(cell) => (
                           <td
                             class={semantic.cls("content", `${prefix()}-item-content`)}
-                            style={semantic.sty("content", cell.item.contentStyle)}
-                            colspan={cell.colSpan}
+                            style={semantic.sty("content", cell().item.contentStyle)}
+                            colspan={cell().colSpan}
                           >
-                            {cell.item.children}
+                            {cell().item.children}
                           </td>
                         )}
                       </For>

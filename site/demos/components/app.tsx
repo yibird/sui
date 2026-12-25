@@ -601,15 +601,6 @@ export function AppWrapperDemo() {
   ],
   props: [
     {
-      name: "prefixCls",
-      description: {
-        zh: "包裹容器自定义前缀类名（仅在 component !== false 时生效）",
-        en: "Custom class prefix for wrapper element (when component !== false)",
-      },
-      type: "string",
-      default: '"s-app"',
-    },
-    {
       name: "message",
       description: {
         zh: "传递给内部 useMessage() 的默认配置",
@@ -737,8 +728,14 @@ export function AppWrapperDemo() {
           default: '"topRight"',
         },
         {
-          name: "top / bottom",
-          description: { zh: "顶部/底部偏移（px）", en: "Top/bottom offset in pixels" },
+          name: "top",
+          description: { zh: "顶部弹出时距顶偏移（px）", en: "Offset from top edge in pixels" },
+          type: "number",
+          default: "24",
+        },
+        {
+          name: "bottom",
+          description: { zh: "底部弹出时距底偏移（px）", en: "Offset from bottom edge in pixels" },
           type: "number",
           default: "24",
         },
@@ -858,8 +855,8 @@ export function AppWrapperDemo() {
         en: "What happens when component={false} is set?",
       },
       answer: {
-        zh: "将不再渲染外层 .s-app 包裹标签（class、style、prefixCls 不会落到容器 DOM），仅保留 Fragment 中的 holder 节点与子组件。",
-        en: "The outer .s-app element is omitted (so class, style, and prefixCls are not attached to a wrapper DOM node); only the holders and children render.",
+        zh: "将不再渲染外层 .s-app 包裹标签（class、style 不会落到容器 DOM），仅保留 Fragment 中的 holder 节点与子组件。",
+        en: "The outer .s-app element is omitted (so class and style are not attached to a wrapper DOM node); only the holders and children render.",
       },
     },
   ],

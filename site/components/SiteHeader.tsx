@@ -67,7 +67,7 @@ export function SiteHeader() {
             <button
               type="button"
               class={{ "site-nav-btn": true, active: route().kind === "docs" }}
-              onClick={() => navigate({ kind: "docs", section: "introduction" })}
+              onClick={() => navigate({ kind: "docs", section: "installation" })}
             >
               {t("文档", "Docs")}
             </button>

@@ -13,7 +13,6 @@ import "./style/index.less";
 export type EmptySlots = "root" | "image" | "description" | "footer";
 
 export interface EmptyProps extends ParentProps, SemanticProps<EmptySlots> {
-  prefixCls?: string;
   image?: JSX.Element;
   imageStyle?: JSX.CSSProperties;
   description?: JSX.Element | false | null;
@@ -28,7 +27,7 @@ function EmptyBase(props: EmptyProps) {
   const cfgPart = useComponentConfig("empty");
   const locale = useLocale("Empty");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("empty", props.prefixCls);
+  const prefix = () => config().getPrefixCls("empty");
 
   const isSimple = () => (props.image as unknown) === PRESENTED_IMAGE_SIMPLE;
   const desc = () => (props.description === undefined ? locale().description : props.description);

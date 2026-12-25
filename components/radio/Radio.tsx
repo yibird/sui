@@ -27,7 +27,6 @@ export interface RadioOptionType {
 }
 
 export interface RadioProps extends ParentProps, SemanticProps<RadioSlots> {
-  prefixCls?: string;
   id?: string;
   name?: string;
   checked?: boolean;
@@ -41,7 +40,6 @@ export interface RadioProps extends ParentProps, SemanticProps<RadioSlots> {
 }
 
 export interface RadioGroupProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   name?: string;
   options?: Array<RadioOptionType | string | number>;
   optionType?: "default" | "button";
@@ -75,7 +73,7 @@ function RadioBase(props: RadioProps) {
     id: () => (groupCtx ? undefined : props.id),
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("radio", props.prefixCls);
+  const prefix = () => config().getPrefixCls("radio");
 
   const [checked, setChecked] = useControlledState<boolean>({
     value: () => {
@@ -184,7 +182,7 @@ function RadioButton(props: RadioProps) {
     id: () => (groupCtx ? undefined : props.id),
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const radioPrefix = () => config().getPrefixCls("radio", props.prefixCls);
+  const radioPrefix = () => config().getPrefixCls("radio");
   const prefix = () => `${radioPrefix()}-button`;
 
   const [isChecked, setIsChecked] = useControlledState<boolean>({
@@ -268,7 +266,7 @@ function RadioGroup(props: RadioGroupProps) {
     disabled: () => props.disabled,
   });
   const semantic = resolveSemantic(cfgPart as never, () => props);
-  const prefix = () => config().getPrefixCls("radio-group", props.prefixCls);
+  const prefix = () => config().getPrefixCls("radio-group");
   const autoName = `s-radio-group-${createUniqueId()}`;
 
   const [value, setValue] = useControlledState<RadioValueType | undefined>({
@@ -313,18 +311,21 @@ function RadioGroup(props: RadioGroupProps) {
         style={semantic.sty("root")}
       >
         <Show when={props.options && props.options.length > 0} fallback={props.children}>
-          <For each={normalizedOptions()}>
+          <For
+            each={normalizedOptions()}
+            keyed={(opt) => `${typeof opt.value}:${String(opt.value)}`}
+          >
             {(opt) => (
               <Show
                 when={props.optionType === "button"}
                 fallback={
-                  <RadioBase value={opt.value} disabled={opt.disabled}>
-                    {opt.label}
+                  <RadioBase value={opt().value} disabled={opt().disabled}>
+                    {opt().label}
                   </RadioBase>
                 }
               >
-                <RadioButton value={opt.value} disabled={opt.disabled}>
-                  {opt.label}
+                <RadioButton value={opt().value} disabled={opt().disabled}>
+                  {opt().label}
                 </RadioButton>
               </Show>
             )}

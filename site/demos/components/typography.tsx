@@ -87,7 +87,7 @@ export function BasicDemo() {
       <Paragraph>
         Press <Text keyboard>Ctrl</Text> + <Text keyboard>K</Text> to open command search, or
         customize theme variables inside <Text code>ConfigProvider</Text>. Read more in the{" "}
-        <Link href="#/docs/introduction">Getting Started Guide</Link>.
+        <Link href="#/docs/installation">Getting Started Guide</Link>.
       </Paragraph>
     </Typography>
   );
@@ -115,7 +115,7 @@ export function BasicDemo() {
             )}
             <Text code>ConfigProvider</Text>
             {t(" 中自定义主题变量。查看 ", ". Read more in the ")}
-            <Link href="#/docs/introduction">{t("快速开始文档", "Getting Started Guide")}</Link>
+            <Link href="#/docs/installation">{t("快速开始文档", "Getting Started Guide")}</Link>
             {t("。", ".")}
           </Paragraph>
         </Typography>
@@ -710,23 +710,30 @@ export function SemanticDemo() {
       type: "string",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "自定义根节点类名", en: "Custom class name on root element" },
       type: "string",
-      default: '"s-typography"',
     },
     {
-      name: "class / style",
-      description: { zh: "自定义根节点类名或样式", en: "Custom class or style on root element" },
-      type: "string / JSX.CSSProperties",
+      name: "style",
+      description: { zh: "自定义根节点行内样式", en: "Custom inline style on root element" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
+      name: "classes",
       description: {
-        zh: "语义化插槽类名与样式映射",
-        en: "Semantic slot class and style maps",
+        zh: "语义化插槽类名映射",
+        en: "Semantic slot class name map",
       },
-      type: "SemanticClassNames<TypographySlots> / SemanticStyles<TypographySlots>",
+      type: "SemanticClassNames<TypographySlots>",
+    },
+    {
+      name: "styles",
+      description: {
+        zh: "语义化插槽样式映射",
+        en: "Semantic slot inline style map",
+      },
+      type: "SemanticStyles<TypographySlots>",
     },
   ],
   extraTables: [
@@ -758,20 +765,84 @@ export function SemanticDemo() {
       },
       props: [
         {
-          name: "type / disabled / mark / code / keyboard / underline / delete / strong / italic",
-          description: {
-            zh: "行内文本样式修饰属性，详见 Typography 主表",
-            en: "Inline text styling modifiers; see Typography props table above",
-          },
-          type: "BaseTypographyProps",
+          name: "type",
+          description: { zh: "文本语义类型", en: "Semantic text type" },
+          type: "TypographyType",
         },
         {
-          name: "copyable / editable / ellipsis",
+          name: "disabled",
+          description: { zh: "禁用文本样式", en: "Disabled text style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "mark",
+          description: { zh: "添加标记高亮样式", en: "Marked highlight style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "code",
+          description: { zh: "添加行内代码样式", en: "Inline code style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "keyboard",
+          description: { zh: "添加键盘按键样式", en: "Keyboard key style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "underline",
+          description: { zh: "添加下划线样式", en: "Underline style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "delete",
+          description: { zh: "添加删除线样式", en: "Strikethrough style" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "strong",
+          description: { zh: "是否加粗", en: "Bold text" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "italic",
+          description: { zh: "是否斜体", en: "Italic text" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "copyable",
           description: {
-            zh: "复制、编辑与单/多行省略能力，详见下方配置表",
-            en: "Copy, edit, and ellipsis capabilities; see config tables below",
+            zh: "是否可拷贝，详见下方 CopyConfig",
+            en: "Enable copy action (see CopyConfig)",
           },
-          type: "boolean | CopyConfig | EditConfig | EllipsisConfig",
+          type: "boolean | CopyConfig",
+          default: "false",
+        },
+        {
+          name: "editable",
+          description: {
+            zh: "是否可编辑，详见下方 EditConfig",
+            en: "Enable inline editing (see EditConfig)",
+          },
+          type: "boolean | EditConfig",
+          default: "false",
+        },
+        {
+          name: "ellipsis",
+          description: {
+            zh: "单行或多行省略，详见下方 EllipsisConfig",
+            en: "Single or multi-line ellipsis (see EllipsisConfig)",
+          },
+          type: "boolean | EllipsisConfig",
+          default: "false",
         },
       ],
     },
@@ -784,12 +855,31 @@ export function SemanticDemo() {
       },
       props: [
         {
-          name: "copyable / editable / ellipsis",
+          name: "copyable",
           description: {
-            zh: "块级段落常用交互能力，继承自 BaseTypographyProps",
-            en: "Interactive paragraph features inherited from BaseTypographyProps",
+            zh: "是否可拷贝，继承自 BaseTypographyProps",
+            en: "Enable copy action, inherited from BaseTypographyProps",
           },
-          type: "boolean | CopyConfig | EditConfig | EllipsisConfig",
+          type: "boolean | CopyConfig",
+          default: "false",
+        },
+        {
+          name: "editable",
+          description: {
+            zh: "是否可编辑，继承自 BaseTypographyProps",
+            en: "Enable inline editing, inherited from BaseTypographyProps",
+          },
+          type: "boolean | EditConfig",
+          default: "false",
+        },
+        {
+          name: "ellipsis",
+          description: {
+            zh: "单行或多行省略，继承自 BaseTypographyProps",
+            en: "Single or multi-line ellipsis, inherited from BaseTypographyProps",
+          },
+          type: "boolean | EllipsisConfig",
+          default: "false",
         },
       ],
     },

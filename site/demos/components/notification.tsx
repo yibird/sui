@@ -875,17 +875,30 @@ export function UseNotificationDemo() {
       type: "() => void",
     },
     {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "单条通知卡片类名或样式（映射至 root 插槽）",
-        en: "Class or style on the notice card (root slot)",
+        zh: "单条通知卡片类名（映射至 root 插槽）",
+        en: "Class name on the notice card (root slot)",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<NotificationSlots> / SemanticStyles<NotificationSlots>",
+      name: "style",
+      description: {
+        zh: "单条通知卡片行内样式（映射至 root 插槽）",
+        en: "Inline style on the notice card (root slot)",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<NotificationSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<NotificationSlots>",
     },
   ],
   extraTables: [
@@ -980,10 +993,42 @@ export function UseNotificationDemo() {
       title: { zh: "静态方法与实例 API", en: "Static Methods & Instance API" },
       props: [
         {
-          name: "open / info / success / warning / error",
+          name: "open",
           description: {
-            zh: "弹出对应语义类型的通知卡片",
-            en: "Open a notification card with the specified type",
+            zh: "弹出通用通知卡片",
+            en: "Open a notification card",
+          },
+          type: "(args: NotificationArgsProps) => void",
+        },
+        {
+          name: "info",
+          description: {
+            zh: "弹出信息语义通知卡片",
+            en: "Open an info notification card",
+          },
+          type: "(args: NotificationArgsProps) => void",
+        },
+        {
+          name: "success",
+          description: {
+            zh: "弹出成功语义通知卡片",
+            en: "Open a success notification card",
+          },
+          type: "(args: NotificationArgsProps) => void",
+        },
+        {
+          name: "warning",
+          description: {
+            zh: "弹出警告语义通知卡片",
+            en: "Open a warning notification card",
+          },
+          type: "(args: NotificationArgsProps) => void",
+        },
+        {
+          name: "error",
+          description: {
+            zh: "弹出错误语义通知卡片",
+            en: "Open an error notification card",
           },
           type: "(args: NotificationArgsProps) => void",
         },
@@ -1004,10 +1049,18 @@ export function UseNotificationDemo() {
           type: "(options: NotificationConfigOptions) => void",
         },
         {
-          name: "useNotification / notification.useNotification",
+          name: "useNotification",
           description: {
-            zh: "返回 [api, ContextHolder] 以在组件树内渲染通知",
+            zh: "返回 [api, ContextHolder] 以在组件树内渲染并继承上下文",
             en: "Returns [api, ContextHolder] scoped to your component tree",
+          },
+          type: "(options?: NotificationConfigOptions) => [NotificationInstance, () => JSX.Element]",
+        },
+        {
+          name: "notification.useNotification",
+          description: {
+            zh: "挂载在 notification 上的 useNotification 静态别名",
+            en: "Static alias of useNotification on notification",
           },
           type: "(options?: NotificationConfigOptions) => [NotificationInstance, () => JSX.Element]",
         },
@@ -1099,13 +1152,49 @@ export function UseNotificationDemo() {
       default: "rgba(0, 0, 0, 0.45)",
     },
     {
-      name: "--s-primary / --s-info / --s-success / --s-warning / --s-error",
+      name: "--s-primary",
       description: {
-        zh: "图标与底部倒计时进度条语义色",
-        en: "Semantic icon and countdown progress bar colors",
+        zh: "默认通知进度条主色",
+        en: "Primary color for default countdown progress bar",
       },
       type: "color",
-      default: "#1677ff / #1677ff / #52c41a / #faad14 / #ff4d4f",
+      default: "#1677ff",
+    },
+    {
+      name: "--s-info",
+      description: {
+        zh: "信息类型图标与进度条语义色",
+        en: "Info semantic icon and progress bar color",
+      },
+      type: "color",
+      default: "#1677ff",
+    },
+    {
+      name: "--s-success",
+      description: {
+        zh: "成功类型图标与进度条语义色",
+        en: "Success semantic icon and progress bar color",
+      },
+      type: "color",
+      default: "#52c41a",
+    },
+    {
+      name: "--s-warning",
+      description: {
+        zh: "警告类型图标与进度条语义色",
+        en: "Warning semantic icon and progress bar color",
+      },
+      type: "color",
+      default: "#faad14",
+    },
+    {
+      name: "--s-error",
+      description: {
+        zh: "错误类型图标与进度条语义色",
+        en: "Error semantic icon and progress bar color",
+      },
+      type: "color",
+      default: "#ff4d4f",
     },
     {
       name: "--s-z-notification",

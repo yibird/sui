@@ -1183,29 +1183,36 @@ describe("Ant Design 6 General & Layout Parity", () => {
       expect(seps).toEqual([">", "/"]);
     });
 
-    it("renders custom dropdownIcon for menu items", () => {
-      const app = mount(() => (
-        <Breadcrumb
-          dropdownIcon={<span class="custom-caret">v</span>}
-          items={[
-            {
-              title: "Section",
-              menu: { items: [{ key: "a", label: "Alpha" }] },
-            },
-            { title: "Page" },
-          ]}
-        />
-      ));
-      const caret = app.container.querySelector(".s-breadcrumb-overlay-caret .custom-caret");
-      expect(caret?.textContent).toBe("v");
+    it("renders custom dropdownIcon for menu items", async () => {
+      vi.useFakeTimers();
+      try {
+        const app = mount(() => (
+          <Breadcrumb
+            dropdownIcon={<span class="custom-caret">v</span>}
+            items={[
+              {
+                title: "Section",
+                menu: { items: [{ key: "a", label: "Alpha" }] },
+              },
+              { title: "Page" },
+            ]}
+          />
+        ));
+        const caret = app.container.querySelector(".s-breadcrumb-overlay-caret .custom-caret");
+        expect(caret?.textContent).toBe("v");
 
-      const trigger = app.container.querySelector<HTMLElement>(".s-breadcrumb-overlay-trigger")!;
-      trigger.click();
-      flush();
-      expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe("Alpha");
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      flush();
-      expect(document.body.querySelector('[role="menuitem"]')).toBeNull();
+        const trigger = app.container.querySelector<HTMLElement>(".s-breadcrumb-overlay-trigger")!;
+        trigger.click();
+        flush();
+        expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe("Alpha");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        flush();
+        await vi.advanceTimersByTimeAsync(260);
+        flush();
+        expect(document.body.querySelector('[role="menuitem"]')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("auto-inserts separators and propagates semantic slots for declarative Breadcrumb.Item", () => {

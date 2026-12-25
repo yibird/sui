@@ -104,11 +104,14 @@
     }
   }
 
-  &-dropdown {
-    position: absolute;
-    top: calc(100% + 4px);
-    inset-inline-start: -4px;
+  // Do NOT put position: relative on Popup overlayClass — only elevate z-index
+  &-dropdown-portal {
     z-index: var(--s-z-dropdown);
+  }
+
+  &-dropdown {
+    position: relative;
+    z-index: 1;
     min-width: 120px;
     max-height: 280px;
     overflow-y: auto;
@@ -119,13 +122,6 @@
     background: var(--s-color-bg-elevated);
     border: 1px solid var(--s-color-bg-elevated-border);
     box-shadow: var(--s-shadow-secondary);
-    animation: s-slide-down 140ms var(--s-motion-ease-out-quint);
-
-    &-portal {
-      position: fixed;
-      inset-inline-start: auto;
-      top: auto;
-    }
   }
 
   &-dropdown-item {
@@ -162,9 +158,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .@{prefix}-breadcrumb-dropdown,
   .@{prefix}-breadcrumb-overlay-caret {
-    animation: none;
     transition: none;
   }
 }

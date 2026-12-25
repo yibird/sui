@@ -796,12 +796,36 @@ export function SemanticDemo() {
       type: "number",
     },
     {
-      name: "aria-label / aria-expanded / aria-controls / aria-pressed",
+      name: "aria-label",
       description: {
-        zh: "内置透传的 ARIA 无障碍属性",
-        en: "Built-in ARIA accessibility attributes",
+        zh: "透传无障碍标签（图标按钮建议配置）",
+        en: "ARIA accessible label (recommended for icon-only buttons)",
       },
-      type: 'string | "true" | "false"',
+      type: "string",
+    },
+    {
+      name: "aria-expanded",
+      description: {
+        zh: "透传 ARIA 展开状态属性",
+        en: "ARIA expanded state attribute",
+      },
+      type: '"true" | "false" | boolean',
+    },
+    {
+      name: "aria-controls",
+      description: {
+        zh: "透传受控区域元素 ID",
+        en: "ARIA controls target element ID",
+      },
+      type: "string",
+    },
+    {
+      name: "aria-pressed",
+      description: {
+        zh: "透传 ARIA 切换按钮按下状态",
+        en: "ARIA toggle button pressed state",
+      },
+      type: '"true" | "false" | "mixed" | boolean',
     },
     {
       name: "onClick",
@@ -820,23 +844,30 @@ export function SemanticDemo() {
       type: "(el: HTMLButtonElement | HTMLAnchorElement) => void",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-btn"',
-    },
-    {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "自定义根节点类名或样式",
-        en: "Custom class or inline style on root element",
+        zh: "自定义根节点类名",
+        en: "Custom class name on root element",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与行内样式映射", en: "Semantic slot class and style maps" },
-      type: 'SemanticProps<"root" | "icon" | "content">["classes" | "styles"]',
+      name: "style",
+      description: {
+        zh: "自定义根节点行内样式",
+        en: "Custom inline style on root element",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: 'SemanticClassNames<"root" | "icon" | "content">',
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽行内样式映射", en: "Semantic slot inline style map" },
+      type: 'SemanticStyles<"root" | "icon" | "content">',
     },
   ],
   extraTables: [
@@ -1575,23 +1606,30 @@ export function SemanticDemo() {
       type: "JSX.EventHandler<HTMLButtonElement | HTMLAnchorElement, MouseEvent>",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-float-btn"',
-    },
-    {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "自定义根节点类名或样式",
-        en: "Custom class or inline style on root element",
+        zh: "自定义根节点类名",
+        en: "Custom class name on root element",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与行内样式映射", en: "Semantic slot class and style maps" },
-      type: 'SemanticProps<"root" | "body" | "content" | "icon" | "description">["classes" | "styles"]',
+      name: "style",
+      description: {
+        zh: "自定义根节点行内样式",
+        en: "Custom inline style on root element",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: 'SemanticClassNames<"root" | "body" | "content" | "icon" | "description">',
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽行内样式映射", en: "Semantic slot inline style map" },
+      type: 'SemanticStyles<"root" | "body" | "content" | "icon" | "description">',
     },
   ],
   extraTables: [
@@ -1696,26 +1734,36 @@ export function SemanticDemo() {
           type: "(open: boolean) => void",
         },
         {
-          name: "prefixCls",
-          description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+          name: "class",
+          description: {
+            zh: "自定义根节点类名",
+            en: "Custom class name on group root",
+          },
           type: "string",
-          default: '"s-float-btn-group"',
         },
         {
-          name: "class / style",
+          name: "style",
           description: {
-            zh: "自定义根节点类名或样式",
-            en: "Custom class or inline style on group root",
+            zh: "自定义根节点行内样式",
+            en: "Custom inline style on group root",
           },
-          type: "string / JSX.CSSProperties",
+          type: "JSX.CSSProperties | string",
         },
         {
-          name: "classes / styles",
+          name: "classes",
           description: {
-            zh: "分组语义化插槽类名与行内样式（root 容器 / list 列表 / trigger 触发按钮）",
-            en: "Semantic slot class and style maps (root container / list wrapper / trigger button)",
+            zh: "分组语义化插槽类名映射（root 容器 / list 列表 / trigger 触发按钮）",
+            en: "Semantic slot class name map (root container / list wrapper / trigger button)",
           },
-          type: 'SemanticProps<"root" | "list" | "trigger">["classes" | "styles"]',
+          type: 'SemanticClassNames<"root" | "list" | "trigger">',
+        },
+        {
+          name: "styles",
+          description: {
+            zh: "分组语义化插槽行内样式映射（root 容器 / list 列表 / trigger 触发按钮）",
+            en: "Semantic slot inline style map (root container / list wrapper / trigger button)",
+          },
+          type: 'SemanticStyles<"root" | "list" | "trigger">',
         },
       ],
     },

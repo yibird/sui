@@ -12,7 +12,6 @@ export interface FlexProps
     ParentProps,
     SemanticProps<FlexSlots>,
     Omit<JSX.HTMLAttributes<HTMLElement>, "style" | "class" | "children"> {
-  prefixCls?: string;
   vertical?: boolean;
   /** Ant Design v6 orientation alias */
   orientation?: "horizontal" | "vertical";
@@ -35,7 +34,7 @@ export function Flex(props: FlexProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("flex");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("flex", props.prefixCls);
+  const prefix = () => config().getPrefixCls("flex");
 
   const Tag = dynamic(() => props.component ?? "div", {
     static: isStatic(props, "component"),
@@ -62,7 +61,6 @@ export function Flex(props: FlexProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "vertical",
     "orientation",
     "wrap",

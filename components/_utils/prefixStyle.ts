@@ -3,7 +3,6 @@ import { isBrowser } from "./dom";
 export const DEFAULT_PREFIX = "s";
 
 const PREFIX_ATTR = "data-s-prefix";
-const COMPONENT_PREFIX_ATTR = "data-s-comp-prefix";
 
 interface PrefixStyleBucket {
   styleEl: HTMLStyleElement;
@@ -13,12 +12,10 @@ interface PrefixStyleBucket {
 }
 
 const runtimeBuckets = new Map<string, PrefixStyleBucket>();
-const componentBuckets = new Map<string, PrefixStyleBucket>();
 let headObserver: MutationObserver | null = null;
 
 function resyncAllBuckets(): void {
   for (const bucket of runtimeBuckets.values()) bucket.sync();
-  for (const bucket of componentBuckets.values()) bucket.sync();
 }
 
 function ensureHeadObserver(): void {
@@ -122,21 +119,6 @@ function makeGlobalRewriter(fromPrefix: string, toPrefix: string) {
       return segment.replace(attrRe, `$1${toPrefix}-`);
     }
     return segment.replace(classRe, `.${toPrefix}-`);
-  };
-}
-
-function makeComponentRewriter(basePrefix: string, suffixCls: string, toPrefixCls: string) {
-  const escBase = escapeRegExp(`${basePrefix}-${suffixCls}`);
-  const classRe = new RegExp(`\\.${escBase}(?=(?:-[a-zA-Z0-9_-]*|(?![a-zA-Z0-9_-])))`, "g");
-  const attrRe = new RegExp(
-    `([\\s"'^|*~=])${escBase}(?=(?:-[a-zA-Z0-9_-]*|(?![a-zA-Z0-9_-])))`,
-    "g"
-  );
-  return (segment: string) => {
-    if (segment.startsWith("[")) {
-      return segment.replace(attrRe, `$1${toPrefixCls}`);
-    }
-    return segment.replace(classRe, `.${toPrefixCls}`);
   };
 }
 
@@ -271,7 +253,7 @@ function rewriteRawCssText(
 
 function isGeneratedStyleElement(node: Element | ProcessingInstruction | null): boolean {
   if (!(node instanceof HTMLStyleElement)) return false;
-  return node.hasAttribute(PREFIX_ATTR) || node.hasAttribute(COMPONENT_PREFIX_ATTR);
+  return node.hasAttribute(PREFIX_ATTR);
 }
 
 function syncBucket(
@@ -344,35 +326,6 @@ export function ensureRuntimePrefixStyles(
   ensureHeadObserver();
 }
 
-/**
- * Rewrites component-scoped stylesheet rules (e.g. `.s-btn*` -> `.acme-btn*`)
- * when a component receives an explicit `prefixCls` prop.
- */
-export function ensureComponentPrefixStyles(
-  suffixCls: string,
-  customizePrefixCls: string,
-  basePrefix: string = DEFAULT_PREFIX
-): void {
-  if (!isBrowser || !suffixCls || !customizePrefixCls) return;
-  const defaultCls = `${basePrefix}-${suffixCls}`;
-  if (customizePrefixCls === defaultCls) return;
-  const key = `${defaultCls}->${customizePrefixCls}`;
-  const escBase = escapeRegExp(defaultCls);
-  const matchRe = new RegExp(
-    `(?:\\.|[\\s"'^|*~=])${escBase}(?=(?:-[a-zA-Z0-9_-]*|(?![a-zA-Z0-9_-])))`,
-    "g"
-  );
-  const bucket = getOrCreateBucket(
-    componentBuckets,
-    key,
-    COMPONENT_PREFIX_ATTR,
-    makeComponentRewriter(basePrefix, suffixCls, customizePrefixCls),
-    matchRe
-  );
-  bucket.sync();
-  ensureHeadObserver();
-}
-
 /** Removes all runtime-generated prefix stylesheets (useful for tests/cleanup). */
 export function clearRuntimePrefixStyles(): void {
   if (headObserver) {
@@ -383,8 +336,4 @@ export function clearRuntimePrefixStyles(): void {
     bucket.styleEl.remove();
   }
   runtimeBuckets.clear();
-  for (const bucket of componentBuckets.values()) {
-    bucket.styleEl.remove();
-  }
-  componentBuckets.clear();
 }

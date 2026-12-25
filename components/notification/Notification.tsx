@@ -1,16 +1,16 @@
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { render, type JSX } from "@solidjs/web";
 import {
-  AlertTriangleIcon,
   announceToScreenReader,
-  CheckCircleIcon,
+  CheckCircleFilled,
+  CloseCircleFilled,
   CloseIcon,
   cx,
-  InfoCircleIcon,
+  ExclamationCircleFilled,
+  InfoCircleFilled,
   isBrowser,
   mergeStyle,
   supportsPopover,
-  XCircleIcon,
   type ComponentStyleConfig,
   type SemanticProps,
 } from "_utils/index";
@@ -159,10 +159,10 @@ function getStackThreshold(stack: boolean | { threshold?: number }): number | nu
 function NotificationStatusIcon(props: { type?: NotificationType; custom?: JSX.Element }) {
   return (
     <Show when={props.custom === undefined} fallback={props.custom}>
-      {props.type === "success" && <CheckCircleIcon size={24} />}
-      {props.type === "error" && <XCircleIcon size={24} />}
-      {props.type === "warning" && <AlertTriangleIcon size={24} />}
-      {props.type === "info" && <InfoCircleIcon size={24} />}
+      {props.type === "success" && <CheckCircleFilled size={24} />}
+      {props.type === "error" && <CloseCircleFilled size={24} />}
+      {props.type === "warning" && <ExclamationCircleFilled size={24} />}
+      {props.type === "info" && <InfoCircleFilled size={24} />}
     </Show>
   );
 }
@@ -216,10 +216,22 @@ function createNotificationController(
     closeTimers.clear();
   });
 
-  const removeNotice = (id: string) => {
+  const removeNotice = (id: string, userDismissed = false) => {
     clearTimer(id);
     const target = notices().find((n) => n.id === id);
     if (!target || target.closing()) return;
+
+    if (userDismissed && isBrowser) {
+      const host = hostRefs[target.placement()];
+      if (host && document.activeElement && host.contains(document.activeElement)) {
+        const closeBtns = Array.from(
+          host.querySelectorAll<HTMLButtonElement>(`.${getOpts().prefixCls}-close`)
+        );
+        const curIdx = closeBtns.indexOf(document.activeElement as HTMLButtonElement);
+        const nextBtn = closeBtns[curIdx + 1] ?? closeBtns[curIdx - 1];
+        nextBtn?.focus();
+      }
+    }
 
     target.setClosing(true);
     clearCloseTimer(id);
@@ -384,7 +396,9 @@ function createNotificationController(
           ? args.description
           : "";
     if (announceText) {
-      announceToScreenReader(announceText, type === "error" ? "high" : "normal", liveRegionEl);
+      const hasActions = (args.actions ?? args.btn) !== undefined;
+      const spoken = hasActions ? `${announceText}. Actions available` : announceText;
+      announceToScreenReader(spoken, type === "error" ? "high" : "normal", liveRegionEl);
     }
   };
 
@@ -434,6 +448,12 @@ function createNotificationController(
 
   const setPlacementHover = (placement: NotificationPlacement, active: boolean) => {
     setHoveredPlacement((prev) => ({ ...prev, [placement]: active }));
+    for (const item of notices()) {
+      if (item.placement() === placement && item.pauseOnHover()) {
+        if (active) pauseTimer(item);
+        else resumeTimer(item);
+      }
+    }
   };
 
   const Holder = (): JSX.Element => {
@@ -501,6 +521,7 @@ function createNotificationController(
                           <div
                             data-depth={isStacked() && depth() <= 2 ? String(depth()) : undefined}
                             data-depth-hidden={isStacked() && depth() > 2 ? "true" : undefined}
+                            data-closing={item.closing() ? "true" : undefined}
                             class={cx(
                               `${prefix()}-notice-wrapper`,
                               getOpts().configClasses?.wrapper,
@@ -511,160 +532,173 @@ function createNotificationController(
                               item.styles()?.wrapper
                             )}
                           >
-                            <div
-                              role={item.role()}
-                              class={cx(
-                                `${prefix()}-notice`,
-                                item.type() && `${prefix()}-notice-${item.type()}`,
-                                hasIcon() && `${prefix()}-notice-with-icon`,
-                                item.closable() && `${prefix()}-notice-closable`,
-                                item.closing() && `${prefix()}-notice-closing`,
-                                getOpts().rtl && `${prefix()}-notice-rtl`,
-                                getOpts().configClasses?.root,
-                                item.class(),
-                                item.classes()?.root
-                              )}
-                              style={mergeStyle(
-                                getOpts().configStyles?.root,
-                                item.style(),
-                                item.styles()?.root
-                              )}
-                              onMouseEnter={() => {
-                                if (item.pauseOnHover()) pauseTimer(item);
-                              }}
-                              onMouseLeave={() => {
-                                if (item.pauseOnHover()) resumeTimer(item);
-                              }}
-                              onFocusIn={() => pauseTimer(item)}
-                              onFocusOut={() => resumeTimer(item)}
-                              onClick={() => item.onClick?.()}
-                            >
-                              <Show when={hasIcon()}>
-                                <span
-                                  class={cx(
-                                    `${prefix()}-icon`,
-                                    getOpts().configClasses?.icon,
-                                    item.classes()?.icon
-                                  )}
-                                  style={mergeStyle(
-                                    getOpts().configStyles?.icon,
-                                    item.styles()?.icon
-                                  )}
-                                >
-                                  <NotificationStatusIcon type={item.type()} custom={item.icon()} />
-                                </span>
-                              </Show>
-
+                            <div class={`${prefix()}-notice-motion`}>
                               <div
+                                role={item.role()}
                                 class={cx(
-                                  `${prefix()}-section`,
-                                  getOpts().configClasses?.section,
-                                  item.classes()?.section
+                                  `${prefix()}-notice`,
+                                  item.type() && `${prefix()}-notice-${item.type()}`,
+                                  hasIcon() && `${prefix()}-notice-with-icon`,
+                                  item.closable() && `${prefix()}-notice-closable`,
+                                  item.closing() && `${prefix()}-notice-closing`,
+                                  getOpts().rtl && `${prefix()}-notice-rtl`,
+                                  getOpts().configClasses?.root,
+                                  item.class(),
+                                  item.classes()?.root
                                 )}
                                 style={mergeStyle(
-                                  getOpts().configStyles?.section,
-                                  item.styles()?.section
+                                  getOpts().configStyles?.root,
+                                  item.style(),
+                                  item.styles()?.root
                                 )}
+                                onMouseEnter={() => {
+                                  if (item.pauseOnHover()) pauseTimer(item);
+                                }}
+                                onMouseLeave={() => {
+                                  if (item.pauseOnHover() && !hoveredPlacement()[placement]) {
+                                    resumeTimer(item);
+                                  }
+                                }}
+                                onFocusIn={() => pauseTimer(item)}
+                                onFocusOut={() => resumeTimer(item)}
+                                onClick={() => item.onClick?.()}
                               >
-                                <Show when={hasTitle()}>
-                                  <div
+                                <Show when={hasIcon()}>
+                                  <span
                                     class={cx(
-                                      `${prefix()}-title`,
-                                      getOpts().configClasses?.title,
-                                      item.classes()?.title
+                                      `${prefix()}-icon`,
+                                      getOpts().configClasses?.icon,
+                                      item.classes()?.icon
                                     )}
                                     style={mergeStyle(
-                                      getOpts().configStyles?.title,
-                                      item.styles()?.title
+                                      getOpts().configStyles?.icon,
+                                      item.styles()?.icon
                                     )}
                                   >
-                                    {item.title()}
-                                  </div>
+                                    <NotificationStatusIcon
+                                      type={item.type()}
+                                      custom={item.icon()}
+                                    />
+                                  </span>
                                 </Show>
 
-                                <Show when={hasDescription()}>
-                                  <div
-                                    class={cx(
-                                      `${prefix()}-description`,
-                                      getOpts().configClasses?.description,
-                                      item.classes()?.description
-                                    )}
-                                    style={mergeStyle(
-                                      getOpts().configStyles?.description,
-                                      item.styles()?.description
-                                    )}
-                                  >
-                                    {item.description()}
-                                  </div>
-                                </Show>
-
-                                <Show when={hasActions()}>
-                                  <div
-                                    class={cx(
-                                      `${prefix()}-actions`,
-                                      getOpts().configClasses?.actions,
-                                      item.classes()?.actions
-                                    )}
-                                    style={mergeStyle(
-                                      getOpts().configStyles?.actions,
-                                      item.styles()?.actions
-                                    )}
-                                  >
-                                    {item.actions()}
-                                  </div>
-                                </Show>
-                              </div>
-
-                              <Show when={item.closable()}>
-                                <button
-                                  type="button"
+                                <div
                                   class={cx(
-                                    `${prefix()}-close`,
-                                    getOpts().configClasses?.close,
-                                    item.classes()?.close
+                                    `${prefix()}-section`,
+                                    getOpts().configClasses?.section,
+                                    item.classes()?.section
                                   )}
                                   style={mergeStyle(
-                                    getOpts().configStyles?.close,
-                                    item.styles()?.close
+                                    getOpts().configStyles?.section,
+                                    item.styles()?.section
                                   )}
-                                  aria-label={getOpts().closeLabel}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    removeNotice(item.id);
-                                  }}
                                 >
-                                  {item.closeIcon() ?? <CloseIcon size={14} />}
-                                </button>
-                              </Show>
+                                  <Show when={hasTitle()}>
+                                    <div
+                                      class={cx(
+                                        `${prefix()}-title`,
+                                        getOpts().configClasses?.title,
+                                        item.classes()?.title
+                                      )}
+                                      style={mergeStyle(
+                                        getOpts().configStyles?.title,
+                                        item.styles()?.title
+                                      )}
+                                    >
+                                      {item.title()}
+                                    </div>
+                                  </Show>
 
-                              <For
-                                each={
-                                  item.showProgress() && item.duration() > 0 && !item.closing()
-                                    ? [item.progressKey()]
-                                    : []
-                                }
-                              >
-                                {(key) => (
-                                  <div
-                                    data-progress-key={key}
+                                  <Show when={hasDescription()}>
+                                    <div
+                                      class={cx(
+                                        `${prefix()}-description`,
+                                        getOpts().configClasses?.description,
+                                        item.classes()?.description
+                                      )}
+                                      style={mergeStyle(
+                                        getOpts().configStyles?.description,
+                                        item.styles()?.description
+                                      )}
+                                    >
+                                      {item.description()}
+                                    </div>
+                                  </Show>
+
+                                  <Show when={hasActions()}>
+                                    <div
+                                      class={cx(
+                                        `${prefix()}-actions`,
+                                        getOpts().configClasses?.actions,
+                                        item.classes()?.actions
+                                      )}
+                                      style={mergeStyle(
+                                        getOpts().configStyles?.actions,
+                                        item.styles()?.actions
+                                      )}
+                                    >
+                                      {item.actions()}
+                                    </div>
+                                  </Show>
+                                </div>
+
+                                <Show when={item.closable()}>
+                                  <button
+                                    type="button"
                                     class={cx(
-                                      `${prefix()}-progress`,
-                                      getOpts().configClasses?.progress,
-                                      item.classes()?.progress
+                                      `${prefix()}-close`,
+                                      getOpts().configClasses?.close,
+                                      item.classes()?.close
                                     )}
                                     style={mergeStyle(
-                                      {
-                                        "animation-duration": `${item.duration()}s`,
-                                        "animation-play-state": item.paused()
-                                          ? "paused"
-                                          : "running",
-                                      },
-                                      getOpts().configStyles?.progress,
-                                      item.styles()?.progress
+                                      getOpts().configStyles?.close,
+                                      item.styles()?.close
                                     )}
-                                  />
-                                )}
-                              </For>
+                                    aria-label={getOpts().closeLabel}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      removeNotice(item.id, true);
+                                    }}
+                                  >
+                                    {item.closeIcon() ?? <CloseIcon size={14} />}
+                                  </button>
+                                </Show>
+
+                                <For
+                                  each={
+                                    item.showProgress() && item.duration() > 0 && !item.closing()
+                                      ? [item.progressKey()]
+                                      : []
+                                  }
+                                >
+                                  {(key) => (
+                                    <>
+                                      <div
+                                        class={`${prefix()}-progress-track`}
+                                        aria-hidden="true"
+                                      />
+                                      <div
+                                        data-progress-key={key}
+                                        class={cx(
+                                          `${prefix()}-progress`,
+                                          getOpts().configClasses?.progress,
+                                          item.classes()?.progress
+                                        )}
+                                        style={mergeStyle(
+                                          {
+                                            "animation-duration": `${item.duration()}s`,
+                                            "animation-play-state": item.paused()
+                                              ? "paused"
+                                              : "running",
+                                          },
+                                          getOpts().configStyles?.progress,
+                                          item.styles()?.progress
+                                        )}
+                                      />
+                                    </>
+                                  )}
+                                </For>
+                              </div>
                             </div>
                           </div>
                         );

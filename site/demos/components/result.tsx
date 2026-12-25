@@ -613,12 +613,6 @@ export function ResultSemanticDemo() {
       type: "JSX.Element",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
-      type: "string",
-      default: '"s-result"',
-    },
-    {
       name: "class",
       description: { zh: "根节点自定义类名", en: "Root element class name" },
       type: "string",

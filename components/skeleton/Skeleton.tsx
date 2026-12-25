@@ -21,7 +21,6 @@ export interface SkeletonParagraphProps {
 }
 
 export interface SkeletonProps extends ParentProps, SemanticProps<SkeletonSlots> {
-  prefixCls?: string;
   active?: boolean;
   loading?: boolean;
   round?: boolean;
@@ -31,7 +30,6 @@ export interface SkeletonProps extends ParentProps, SemanticProps<SkeletonSlots>
 }
 
 export interface SkeletonButtonProps extends SemanticProps<"root"> {
-  prefixCls?: string;
   active?: boolean;
   block?: boolean;
   size?: "small" | "default" | "large";
@@ -39,30 +37,27 @@ export interface SkeletonButtonProps extends SemanticProps<"root"> {
 }
 
 export interface SkeletonInputProps extends SemanticProps<"root"> {
-  prefixCls?: string;
   active?: boolean;
   block?: boolean;
   size?: "small" | "default" | "large";
 }
 
 export interface SkeletonImageProps extends SemanticProps<"root"> {
-  prefixCls?: string;
   active?: boolean;
 }
 
 export interface SkeletonNodeProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   active?: boolean;
   fullSize?: boolean;
 }
 
-function SkeletonAvatar(props: SkeletonAvatarProps & { prefixCls?: string }) {
+function SkeletonAvatar(props: SkeletonAvatarProps) {
   const config = useConfig();
   const semantic = resolveSemantic(
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
   const sizeVal = () => props.size ?? "default";
   const shapeVal = () => props.shape ?? "circle";
   const customStyle = createMemo(() => {
@@ -95,7 +90,7 @@ function SkeletonButton(props: SkeletonButtonProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
   const size = () => props.size ?? "default";
   const shape = () => props.shape ?? "default";
   return (
@@ -126,7 +121,7 @@ function SkeletonInput(props: SkeletonInputProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
   const size = () => props.size ?? "default";
   return (
     <span
@@ -155,7 +150,7 @@ function SkeletonImage(props: SkeletonImageProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
   return (
     <span
       class={semantic.cls("root", `${prefix()}-element`, props.active && `${prefix()}-active`)}
@@ -176,7 +171,7 @@ function SkeletonNode(props: SkeletonNodeProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
   return (
     <span
       class={semantic.cls(
@@ -204,7 +199,7 @@ function SkeletonBase(props: SkeletonProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("skeleton");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("skeleton", props.prefixCls);
+  const prefix = () => config().getPrefixCls("skeleton");
 
   const isLoading = () => props.loading !== false;
   const hasAvatar = () => Boolean(props.avatar);

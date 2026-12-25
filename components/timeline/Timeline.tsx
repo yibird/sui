@@ -62,7 +62,6 @@ export interface TimelineProps extends SemanticProps<TimelineSlots> {
   dotRender?: (item: TimelineItemType, index: number) => JSX.Element;
   labelRender?: (item: TimelineItemType, index: number) => JSX.Element;
   contentRender?: (item: TimelineItemType, index: number) => JSX.Element;
-  prefixCls?: string;
   children?: JSX.Element;
 }
 
@@ -139,7 +138,7 @@ function TimelineBase(props: TimelineProps) {
   const cfgPart = () =>
     (config().components as Partial<Record<string, ComponentStyleConfig<TimelineSlots>>>).timeline;
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("timeline", props.prefixCls);
+  const prefix = () => config().getPrefixCls("timeline");
 
   const [registeredItems, setRegisteredItems] = createSignal<
     Array<{ id: number; item: TimelineItemType }>
@@ -227,10 +226,10 @@ function TimelineBase(props: TimelineProps) {
         )}
         style={rootStyle()}
       >
-        <For each={displayItems()}>
+        <For each={displayItems()} keyed={(entry) => entry.item.key ?? entry.originalIndex}>
           {(entry, idx) => {
-            const item = () => entry.item;
-            const itemIndex = () => entry.originalIndex;
+            const item = () => entry().item;
+            const itemIndex = () => entry().originalIndex;
             const isLast = () => idx() === displayItems().length - 1;
             const isPending = () => Boolean(item().pending);
             const isNextPending = () => Boolean(displayItems()[idx() + 1]?.item.pending);

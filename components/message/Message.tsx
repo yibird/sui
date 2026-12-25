@@ -148,8 +148,9 @@ function createMessageController(
 ) {
   const [notices, setNotices] = createSignal<InternalNotice[]>([]);
   const [isDecreasing, setIsDecreasing] = createSignal(false);
+  const noticeMap = new Map<string, InternalNotice>();
   const timers = new Map<string, number>();
-  const resolvers = new Map<string, () => void>();
+  const resolvers = new Map<string, Array<() => void>>();
   let liveRegionEl: HTMLDivElement | undefined;
   let hostEl: HTMLDivElement | undefined;
   let lastActiveCount = 0;
@@ -192,9 +193,18 @@ function createMessageController(
     }
   };
 
+  const resolveNotice = (id: string) => {
+    const list = resolvers.get(id);
+    if (!list) return;
+    resolvers.delete(id);
+    for (const resolve of list) {
+      resolve();
+    }
+  };
+
   const removeNotice = (id: string) => {
     clearTimer(id);
-    const target = notices().find((n) => n.id === id);
+    const target = noticeMap.get(id);
     if (!target || target.closing()) return;
 
     // Freeze closing notice's vertical position so it fades/slides up in place while siblings glide up
@@ -202,12 +212,11 @@ function createMessageController(
     target.setEntering(false);
     target.setClosing(true);
     window.setTimeout(() => {
-      setNotices((prev) => prev.filter((n) => n.id !== id));
-      target.onClose?.();
-      const resolve = resolvers.get(id);
-      if (resolve) {
-        resolve();
-        resolvers.delete(id);
+      if (noticeMap.get(id) === target && target.closing()) {
+        noticeMap.delete(id);
+        setNotices((prev) => prev.filter((n) => n !== target));
+        target.onClose?.();
+        resolveNotice(id);
       }
     }, 200);
   };
@@ -260,10 +269,15 @@ function createMessageController(
     const pauseOnHover = args.pauseOnHover ?? opts.pauseOnHover;
 
     const promise = new Promise<void>((resolve) => {
-      resolvers.set(id, resolve);
+      const list = resolvers.get(id);
+      if (list) {
+        list.push(resolve);
+      } else {
+        resolvers.set(id, [resolve]);
+      }
     });
 
-    const existing = notices().find((n) => n.id === id);
+    const existing = noticeMap.get(id);
     if (existing) {
       existing.frozenY = null;
       existing.setClosing(false);
@@ -325,6 +339,7 @@ function createMessageController(
         startedAt: Date.now(),
       };
 
+      noticeMap.set(id, nextNotice);
       setNotices((prev) => {
         const next = [...prev, nextNotice];
         const max = opts.maxCount;
@@ -337,7 +352,11 @@ function createMessageController(
             const oldestIdx = next.findIndex((n) => !n.closing());
             if (oldestIdx < 0) break;
             const [dropped] = next.splice(oldestIdx, 1);
+            if (noticeMap.get(dropped.id) === dropped) {
+              noticeMap.delete(dropped.id);
+            }
             clearTimer(dropped.id);
+            resolveNotice(dropped.id);
             activeCount--;
           }
         }
@@ -393,8 +412,8 @@ function createMessageController(
     if (key !== undefined) {
       removeNotice(String(key));
     } else {
-      for (const n of notices()) {
-        removeNotice(n.id);
+      for (const id of Array.from(noticeMap.keys())) {
+        removeNotice(id);
       }
     }
   };

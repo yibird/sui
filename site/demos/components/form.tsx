@@ -1944,11 +1944,6 @@ export function IntegratedFormDemo() {
   ],
   props: [
     {
-      name: "prefixCls",
-      type: "string",
-      description: { zh: "自定义样式类前缀。", en: "Custom CSS class prefix." },
-    },
-    {
       name: "form",
       type: "FormInstance<Values>",
       description: { zh: "由 useForm 创建的表单实例。", en: "Form instance created by useForm." },
@@ -2140,11 +2135,6 @@ export function IntegratedFormDemo() {
         en: "Field wrapper managing label layout, rules, and context binding. Also exposes static Form.Item.useStatus().",
       },
       props: [
-        {
-          name: "prefixCls",
-          type: "string",
-          description: { zh: "自定义样式类前缀。", en: "Custom CSS class prefix." },
-        },
         {
           name: "name",
           type: "NamePath",

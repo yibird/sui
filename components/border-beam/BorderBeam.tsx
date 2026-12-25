@@ -21,7 +21,6 @@ export interface BorderBeamItem {
 }
 
 export interface BorderBeamProps extends SemanticProps<BorderBeamSlots> {
-  prefixCls?: string;
   color?: string | BorderBeamColorStop[];
   count?: number;
   duration?: number;
@@ -38,7 +37,7 @@ const DEFAULT_COLOR: BorderBeamColorStop[] = [
 const DEFAULT_COUNT = 1;
 const DEFAULT_DURATION = 6;
 const DEFAULT_LINE_WIDTH = "1px";
-const DEFAULT_OUTSET = "-1px";
+const DEFAULT_OUTSET = "0px";
 const DEFAULT_SIZE = 100;
 
 function resolveBeamGradient(color?: string | BorderBeamColorStop[]): string {
@@ -66,7 +65,7 @@ export function BorderBeam(props: BorderBeamProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("border-beam", props.prefixCls);
+  const prefix = () => config().getPrefixCls("border-beam");
 
   const rootLineWidth = () => toPx(props.lineWidth) ?? DEFAULT_LINE_WIDTH;
   const rootOutset = () => toPx(props.outset) ?? DEFAULT_OUTSET;

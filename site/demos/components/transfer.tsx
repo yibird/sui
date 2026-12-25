@@ -552,11 +552,6 @@ export default function App() {
       type: '(direction: "left" | "right", value: string) => void',
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义类名前缀", en: "Custom class name prefix" },
-      type: "string",
-    },
-    {
       name: "classes",
       description: { zh: "语义化插槽类名映射", en: "Semantic slot class name overrides" },
       type: "Partial<Record<TransferSlots, string>>",

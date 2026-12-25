@@ -11,11 +11,12 @@ import {
   type Accessor,
   type ParentProps,
 } from "solid-js";
-import { Portal, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { isBrowser, resolveSemantic, UserIcon, type SemanticProps } from "_utils/index";
 import { RESPONSIVE_ARRAY, useBreakpoint, type Breakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { Popup } from "../_internal/Popup";
 import "./style/index.less";
 
 export type AvatarSlots = "root" | "image" | "string" | "icon";
@@ -36,7 +37,6 @@ interface AvatarGroupContextValue {
 const AvatarGroupContext = createContext<Accessor<AvatarGroupContextValue>>(() => ({}));
 
 export interface AvatarProps extends ParentProps, SemanticProps<AvatarSlots> {
-  prefixCls?: string;
   src?: string;
   srcSet?: string;
   alt?: string;
@@ -50,7 +50,6 @@ export interface AvatarProps extends ParentProps, SemanticProps<AvatarSlots> {
 }
 
 export interface AvatarGroupProps extends ParentProps, SemanticProps<"root" | "excess"> {
-  prefixCls?: string;
   size?: AvatarSize;
   shape?: AvatarShape;
   /** Legacy Antd v4/v5 shorthand */
@@ -82,7 +81,7 @@ function AvatarBase(props: AvatarProps) {
   const groupCtx = useContext(AvatarGroupContext);
   const screens = useBreakpoint();
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("avatar", props.prefixCls);
+  const prefix = () => config().getPrefixCls("avatar");
 
   const [imgError, setImgError] = createSignal(false);
   const [scale, setScale] = createSignal(1);
@@ -237,79 +236,7 @@ function AvatarGroup(props: AvatarGroupProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("avatar-group", props.prefixCls);
-
-  const [popoverOpen, setPopoverOpen] = createSignal(false);
-  const [popoverPos, setPopoverPos] = createSignal<{
-    top: number;
-    left: number;
-    bottom: boolean;
-    arrowShift: number;
-  }>({
-    top: 0,
-    left: 0,
-    bottom: false,
-    arrowShift: 0,
-  });
-  let excessRef: HTMLSpanElement | undefined;
-  let popoverRef: HTMLDivElement | undefined;
-  let closeTimer: number | undefined;
-
-  const cancelClose = () => {
-    if (closeTimer !== undefined) {
-      window.clearTimeout(closeTimer);
-      closeTimer = undefined;
-    }
-  };
-
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer = window.setTimeout(() => setPopoverOpen(false), 120);
-  };
-
-  const updatePopoverPos = () => {
-    if (!isBrowser || !excessRef) return;
-    const rect = excessRef.getBoundingClientRect();
-    const preferBottom = props.max?.popover?.placement === "bottom" || rect.top < 64;
-    const vw = window.innerWidth;
-    const estHalf = 90;
-    const triggerCenter = rect.left + rect.width / 2;
-    const left = Math.max(estHalf + 8, Math.min(triggerCenter, vw - estHalf - 8));
-    setPopoverPos({
-      top: preferBottom ? rect.bottom + 10 : rect.top - 10,
-      left,
-      bottom: preferBottom,
-      arrowShift: triggerCenter - left,
-    });
-  };
-
-  const openPopover = () => {
-    cancelClose();
-    updatePopoverPos();
-    setPopoverOpen(true);
-  };
-
-  createEffect(
-    () => popoverOpen(),
-    (isOpen) => {
-      if (!isBrowser || !isOpen) return;
-      const onDocClick = (e: MouseEvent) => {
-        const target = e.target as Node;
-        if (excessRef?.contains(target) || popoverRef?.contains(target)) return;
-        setPopoverOpen(false);
-      };
-      const onScroll = () => updatePopoverPos();
-      document.addEventListener("mousedown", onDocClick);
-      window.addEventListener("scroll", onScroll, true);
-      window.addEventListener("resize", onScroll);
-      return () => {
-        cancelClose();
-        document.removeEventListener("mousedown", onDocClick);
-        window.removeEventListener("scroll", onScroll, true);
-        window.removeEventListener("resize", onScroll);
-      };
-    }
-  );
+  const prefix = () => config().getPrefixCls("avatar-group");
 
   const maxCount = () => props.max?.count ?? props.maxCount;
   const trigger = () => props.max?.popover?.trigger ?? props.maxPopoverTrigger ?? "hover";
@@ -345,21 +272,24 @@ function AvatarGroup(props: AvatarGroupProps) {
       >
         <For each={visibleItems()}>{(node) => node}</For>
         <Show when={hiddenItems().length > 0}>
-          <span
-            ref={excessRef}
-            class={`${prefix()}-excess-wrap`}
-            onMouseEnter={() => {
-              if (trigger() === "hover") openPopover();
-            }}
-            onMouseLeave={() => {
-              if (trigger() === "hover") scheduleClose();
-            }}
-            onClick={() => {
-              if (trigger() === "click") {
-                if (popoverOpen()) setPopoverOpen(false);
-                else openPopover();
-              }
-            }}
+          <Popup
+            trigger={trigger()}
+            placement={props.max?.popover?.placement === "bottom" ? "bottom" : "top"}
+            motion="zoom"
+            arrow
+            arrowClass={`${prefix()}-popover-arrow`}
+            arrowBg="var(--s-color-bg-elevated)"
+            mouseEnterDelay={0.1}
+            mouseLeaveDelay={0.12}
+            role={trigger() === "click" ? "dialog" : "tooltip"}
+            wrapperClass={`${prefix()}-excess-wrap`}
+            overlay={() => (
+              <div class={`${prefix()}-popover`} aria-label={locale().more}>
+                <AvatarGroupContext value={groupCtxValue}>
+                  <For each={hiddenItems()}>{(node) => node}</For>
+                </AvatarGroupContext>
+              </div>
+            )}
           >
             <AvatarBase
               size={props.size}
@@ -370,37 +300,7 @@ function AvatarGroup(props: AvatarGroupProps) {
             >
               {`+${hiddenItems().length}`}
             </AvatarBase>
-            <Show when={popoverOpen()}>
-              <Portal>
-                <div
-                  ref={popoverRef}
-                  class={`${prefix()}-popover ${prefix()}-popover-portal ${popoverPos().bottom ? `${prefix()}-popover-bottom` : ""}`}
-                  style={{ top: `${popoverPos().top}px`, left: `${popoverPos().left}px` }}
-                  role={trigger() === "click" ? "dialog" : "tooltip"}
-                  aria-label={locale().more}
-                  onMouseEnter={() => {
-                    if (trigger() === "hover") cancelClose();
-                  }}
-                  onMouseLeave={() => {
-                    if (trigger() === "hover") scheduleClose();
-                  }}
-                >
-                  <div
-                    class={`${prefix()}-popover-arrow`}
-                    style={
-                      popoverPos().arrowShift !== 0
-                        ? { left: `calc(50% + ${popoverPos().arrowShift}px)` }
-                        : undefined
-                    }
-                    aria-hidden="true"
-                  />
-                  <AvatarGroupContext value={groupCtxValue}>
-                    <For each={hiddenItems()}>{(node) => node}</For>
-                  </AvatarGroupContext>
-                </div>
-              </Portal>
-            </Show>
-          </span>
+          </Popup>
         </Show>
       </div>
     );

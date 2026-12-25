@@ -34,5 +34,9 @@
 }
 
 .@{prefix}-popover-arrow {
-  background: var(--s-popup-arrow-bg, var(--s-color-bg-elevated));
+  background: transparent;
+
+  &::before {
+    background: var(--s-popup-arrow-bg, var(--s-color-bg-elevated));
+  }
 }

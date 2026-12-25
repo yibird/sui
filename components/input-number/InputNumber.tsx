@@ -16,7 +16,6 @@ import "./style/index.less";
 export type InputNumberSlots = "root" | "input" | "prefix" | "suffix" | "actions" | "action";
 
 export interface InputNumberProps extends SemanticProps<InputNumberSlots> {
-  prefixCls?: string;
   id?: string;
   name?: string;
   value?: number | string | null;
@@ -82,7 +81,7 @@ export function InputNumber(props: InputNumberProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("input-number", props.prefixCls);
+  const prefix = () => config().getPrefixCls("input-number");
 
   const [value, setValue] = useControlledState<number | string | null>({
     value: () => formItem.getValue<number | string | null>(props.value),
@@ -237,7 +236,13 @@ export function InputNumber(props: InputNumberProps) {
             formItem.emitChange(null);
           }
         }}
-        onFocus={(e) => props.onFocus?.(e)}
+        onFocus={(e) => {
+          if (formItem.disabled()) {
+            e.currentTarget.blur();
+            return;
+          }
+          props.onFocus?.(e);
+        }}
         onBlur={(e) => {
           setTyping(false);
           if (!props.readOnly && !formItem.disabled()) {
@@ -297,9 +302,14 @@ export function InputNumber(props: InputNumberProps) {
         }}
       />
 
-      <Show when={props.suffix !== undefined}>
+      <Show
+        when={props.suffix !== undefined || (formItem.hasFeedback() && formItem.feedbackIcon())}
+      >
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
           {props.suffix}
+          <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+            {formItem.feedbackIcon()}
+          </Show>
         </span>
       </Show>
 

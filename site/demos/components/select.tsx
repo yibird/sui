@@ -1110,12 +1110,6 @@ export default function VirtualSelectDemo() {
       default: "-",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-select"',
-    },
-    {
       name: "searchValue",
       description: { zh: "受控搜索关键字", en: "Controlled search input string" },
       type: "string",

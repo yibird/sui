@@ -660,25 +660,38 @@ export function PercentPositionGapDemo() {
       type: "string",
     },
     {
-      name: "prefixCls / rootClass",
+      name: "rootClass",
       description: {
-        zh: "自定义前缀类名或根节点额外类名",
-        en: "Custom class prefix or extra root class name",
+        zh: "根节点额外类名",
+        en: "Extra root class name",
       },
       type: "string",
     },
     {
-      name: "class / style",
+      name: "class",
       description: {
-        zh: "根节点类名或样式（映射至 root 插槽）",
-        en: "Root element class or style (mapped to root slot)",
+        zh: "根节点类名（映射至 root 插槽）",
+        en: "Root element class name (mapped to root slot)",
       },
-      type: "string / JSX.CSSProperties",
+      type: "string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<ProgressSlots> / SemanticStyles<ProgressSlots>",
+      name: "style",
+      description: {
+        zh: "根节点行内样式（映射至 root 插槽）",
+        en: "Root element inline style (mapped to root slot)",
+      },
+      type: "JSX.CSSProperties | string",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<ProgressSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<ProgressSlots>",
     },
   ],
   extraTables: [
@@ -687,10 +700,18 @@ export function PercentPositionGapDemo() {
       title: { zh: "ProgressGradient", en: "ProgressGradient" },
       props: [
         {
-          name: "from / to",
+          name: "from",
           description: {
-            zh: "渐变起始与终止颜色（未传百分比色标时生效）",
-            en: "Start and end colors when percentage keys are omitted",
+            zh: "渐变起始颜色（未传百分比色标时生效）",
+            en: "Gradient start color when percentage keys are omitted",
+          },
+          type: "string",
+        },
+        {
+          name: "to",
+          description: {
+            zh: "渐变终止颜色（未传百分比色标时生效）",
+            en: "Gradient end color when percentage keys are omitted",
           },
           type: "string",
         },

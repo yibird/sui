@@ -677,23 +677,24 @@ export function SemanticBorderBeamDemo() {
       default: "100",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "根节点类名", en: "Root element class name" },
       type: "string",
-      default: '"s-border-beam"',
     },
     {
-      name: "class / style",
-      description: { zh: "根节点类名或样式", en: "Root element class or style" },
-      type: "string / JSX.CSSProperties",
+      name: "style",
+      description: { zh: "根节点行内样式", en: "Root element inline style" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
-      description: {
-        zh: "语义化插槽类名与样式映射",
-        en: "Semantic slot class and style maps",
-      },
-      type: "SemanticClassNames<BorderBeamSlots> / SemanticStyles<BorderBeamSlots>",
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<BorderBeamSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<BorderBeamSlots>",
     },
   ],
   extraTables: [

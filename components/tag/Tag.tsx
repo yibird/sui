@@ -29,7 +29,6 @@ export type TagPresetColor = TagStatusColor | AntdPresetColorKey | TagInverseCol
 export type TagVariant = "filled" | "outlined" | "solid";
 
 export interface TagProps extends ParentProps, SemanticProps<TagSlots> {
-  prefixCls?: string;
   color?: TagPresetColor | (string & {});
   closable?: boolean | { closeIcon?: JSX.Element; "aria-label"?: string };
   closeIcon?: JSX.Element;
@@ -44,7 +43,6 @@ export interface TagProps extends ParentProps, SemanticProps<TagSlots> {
 }
 
 export interface CheckableTagProps extends ParentProps, SemanticProps<"root"> {
-  prefixCls?: string;
   checked: boolean;
   disabled?: boolean;
   icon?: JSX.Element;
@@ -67,7 +65,6 @@ export interface CheckableTagGroupOption<
 export interface CheckableTagGroupProps<
   T extends CheckableTagGroupValue = CheckableTagGroupValue,
 > extends SemanticProps<"root" | "item"> {
-  prefixCls?: string;
   options: Array<T | CheckableTagGroupOption<T>>;
   multiple?: boolean;
   disabled?: boolean;
@@ -91,7 +88,7 @@ function TagBase(props: TagProps) {
   const cfgPart = useComponentConfig("tag");
   const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("tag", props.prefixCls);
+  const prefix = () => config().getPrefixCls("tag");
 
   const [visible, setVisible] = createSignal(true);
   const [closing, setClosing] = createSignal(false);
@@ -174,7 +171,6 @@ function TagBase(props: TagProps) {
     if (props.disabled) return;
     props.onClose?.(e);
     if (e.defaultPrevented || closing()) return;
-    setClosing(true);
 
     const finalize = () => setVisible(false);
 
@@ -184,9 +180,16 @@ function TagBase(props: TagProps) {
       tagRef.closest('[data-motion="off"]') ||
       typeof tagRef.getAnimations !== "function"
     ) {
+      setClosing(true);
       finalize();
       return;
     }
+
+    const rect = tagRef.getBoundingClientRect();
+    tagRef.style.width = `${rect.width}px`;
+    tagRef.style.maxWidth = `${rect.width}px`;
+    void tagRef.offsetWidth;
+    setClosing(true);
 
     requestAnimationFrame(() => {
       if (!tagRef) {
@@ -200,7 +203,7 @@ function TagBase(props: TagProps) {
       }
       Promise.race([
         Promise.allSettled(anims.map((a) => a.finished)),
-        new Promise((r) => setTimeout(r, 200)),
+        new Promise((r) => setTimeout(r, 260)),
       ]).then(finalize);
     });
   };
@@ -307,7 +310,8 @@ function CheckableTag(props: CheckableTagProps) {
     () => undefined,
     () => props
   );
-  const prefix = () => config().getPrefixCls("tag-checkable", props.prefixCls);
+  const basePrefix = () => config().getPrefixCls("tag");
+  const prefix = () => config().getPrefixCls("tag-checkable");
   let btnRef: HTMLButtonElement | undefined;
 
   return (
@@ -319,6 +323,7 @@ function CheckableTag(props: CheckableTagProps) {
       disabled={props.disabled}
       class={semantic.cls(
         "root",
+        basePrefix(),
         prefix(),
         props.checked && `${prefix()}-checked`,
         props.disabled && `${prefix()}-disabled`
@@ -357,7 +362,7 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
     () => undefined,
     () => props
   );
-  const prefix = () => `${config().getPrefixCls("tag", props.prefixCls)}-checkable-group`;
+  const prefix = () => `${config().getPrefixCls("tag")}-checkable-group`;
 
   const [rawValue, setRawValue] = useControlledState<T | T[] | null>({
     value: () => props.value,
@@ -396,17 +401,17 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
       class={semantic.cls("root", prefix(), props.disabled && `${prefix()}-disabled`)}
       style={semantic.sty("root")}
     >
-      <For each={normalizedOptions()}>
+      <For each={normalizedOptions()} keyed={(opt) => opt.value}>
         {(opt) => (
           <CheckableTag
-            checked={isOptionChecked(opt.value)}
-            disabled={Boolean(props.disabled || opt.disabled)}
-            icon={opt.icon}
-            class={semantic.cls("item", opt.class)}
-            style={semantic.sty("item", opt.style)}
-            onChange={(checked) => handleOptionChange(opt.value, checked)}
+            checked={isOptionChecked(opt().value)}
+            disabled={Boolean(props.disabled || opt().disabled)}
+            icon={opt().icon}
+            class={semantic.cls("item", opt().class)}
+            style={semantic.sty("item", opt().style)}
+            onChange={(checked) => handleOptionChange(opt().value, checked)}
           >
-            {opt.label}
+            {opt().label}
           </CheckableTag>
         )}
       </For>

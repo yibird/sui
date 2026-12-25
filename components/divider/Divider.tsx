@@ -8,7 +8,6 @@ import "./style/index.less";
 export type DividerSlots = "root" | "rail" | "content";
 
 export interface DividerProps extends ParentProps, SemanticProps<DividerSlots> {
-  prefixCls?: string;
   type?: "horizontal" | "vertical";
   orientation?: "horizontal" | "vertical" | "left" | "right" | "center";
   /** Ant Design 6 shorthand for vertical orientation */
@@ -28,7 +27,7 @@ export function Divider(props: DividerProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("divider");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("divider", props.prefixCls);
+  const prefix = () => config().getPrefixCls("divider");
 
   const kids = resolveChildren(() => props.children);
   const layoutType = (): "horizontal" | "vertical" => {
@@ -86,7 +85,6 @@ export function Divider(props: DividerProps) {
 
   const rest = omit(
     props,
-    "prefixCls",
     "type",
     "orientation",
     "vertical",

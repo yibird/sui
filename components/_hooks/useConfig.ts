@@ -9,9 +9,9 @@ export function useConfig(): Accessor<ConfigContextValue> {
   return useContext(ConfigContext);
 }
 
-export function usePrefixCls(suffixCls?: string, customPrefixCls?: string) {
+export function usePrefixCls(suffixCls?: string) {
   const config = useConfig();
-  return () => config().getPrefixCls(suffixCls, customPrefixCls);
+  return () => config().getPrefixCls(suffixCls);
 }
 
 export function useComponentConfig<K extends keyof ComponentConfigMap>(name: K) {

@@ -1,6 +1,6 @@
-import { createEffect, createSignal, Show, untrack, type ParentProps } from "solid-js";
+import { createEffect, createSignal, onSettled, Show, untrack, type ParentProps } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
-import { resolveSemantic, type SemanticProps } from "_utils/index";
+import { cx, prefersReducedMotion, resolveSemantic, type SemanticProps } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import "./style/index.less";
@@ -8,7 +8,6 @@ import "./style/index.less";
 export type SpinSlots = "root" | "wrapper" | "indicator" | "dot" | "tip" | "container";
 
 export interface SpinProps extends ParentProps, SemanticProps<SpinSlots> {
-  prefixCls?: string;
   spinning?: boolean;
   size?: "small" | "default" | "middle" | "medium" | "large";
   tip?: JSX.Element;
@@ -29,24 +28,56 @@ export function Spin(props: SpinProps) {
   const cfgPart = useComponentConfig("spin");
   const locale = useLocale("Spin");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("spin", props.prefixCls);
+  const prefix = () => config().getPrefixCls("spin");
 
   const [active, setActive] = createSignal(
     untrack(() => Boolean(props.spinning ?? true) && !props.delay)
   );
+  const [mounted, setMounted] = createSignal(
+    untrack(() => Boolean(props.spinning ?? true) && !props.delay)
+  );
   const [autoPercent, setAutoPercent] = createSignal(0);
+  let unmountTimer: number | undefined;
+
+  const clearUnmountTimer = () => {
+    if (unmountTimer !== undefined) {
+      window.clearTimeout(unmountTimer);
+      unmountTimer = undefined;
+    }
+  };
+
+  onSettled(() => () => clearUnmountTimer());
 
   createEffect(
     () => ({ spinning: props.spinning ?? true, delay: props.delay ?? 0 }),
     ({ spinning, delay }) => {
       if (!spinning) {
         setActive(false);
+        if (untrack(() => mounted())) {
+          clearUnmountTimer();
+          if (prefersReducedMotion()) {
+            setMounted(false);
+            return;
+          }
+          unmountTimer = window.setTimeout(() => {
+            unmountTimer = undefined;
+            setMounted(false);
+          }, 200);
+        }
         return;
       }
+      clearUnmountTimer();
       if (delay > 0) {
-        const timer = window.setTimeout(() => setActive(true), delay);
+        if (!untrack(() => active())) {
+          setMounted(false);
+        }
+        const timer = window.setTimeout(() => {
+          setMounted(true);
+          setActive(true);
+        }, delay);
         return () => window.clearTimeout(timer);
       }
+      setMounted(true);
       setActive(true);
     }
   );
@@ -161,7 +192,7 @@ export function Spin(props: SpinProps) {
         class={semantic.cls("indicator", `${prefix()}-indicator`)}
         style={semantic.sty("indicator")}
       >
-        {renderIndicator()}
+        <span class={`${prefix()}-dot-holder`}>{renderIndicator()}</span>
       </span>
       <Show when={description() !== undefined}>
         <div class={semantic.cls("tip", `${prefix()}-text`)} style={semantic.sty("tip")}>
@@ -175,7 +206,7 @@ export function Spin(props: SpinProps) {
     <Show
       when={!props.fullscreen}
       fallback={
-        <Show when={active()}>
+        <Show when={mounted()}>
           <Portal>{spinElement()}</Portal>
         </Show>
       }
@@ -185,8 +216,10 @@ export function Spin(props: SpinProps) {
           class={semantic.cls("wrapper", `${prefix()}-nested-loading`, props.wrapperClassName)}
           style={semantic.sty("wrapper")}
         >
-          <Show when={active()}>
-            <div class={`${prefix()}-overlay`}>{spinElement()}</div>
+          <Show when={mounted()}>
+            <div class={cx(`${prefix()}-overlay`, active() && `${prefix()}-overlay-active`)}>
+              {spinElement()}
+            </div>
           </Show>
           <div
             class={semantic.cls(

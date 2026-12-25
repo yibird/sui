@@ -148,6 +148,39 @@
   }
 }
 
+.@{prefix}-picker-range {
+  position: relative;
+}
+
+.@{prefix}-picker-active-bar {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: var(--s-primary);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s ease-out;
+}
+
+.@{prefix}-picker-focused .@{prefix}-picker-active-bar {
+  opacity: 1;
+}
+
+.@{prefix}-picker-variant-borderless .@{prefix}-picker-active-bar,
+.@{prefix}-picker-disabled .@{prefix}-picker-active-bar {
+  opacity: 0;
+}
+
+.@{prefix}-picker-status-error .@{prefix}-picker-active-bar {
+  background: var(--s-error);
+}
+
+.@{prefix}-picker-status-warning .@{prefix}-picker-active-bar {
+  background: var(--s-warning);
+}
+
 .@{prefix}-picker-range-separator {
   display: inline-flex;
   align-items: center;
@@ -317,6 +350,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-picker,
+  .@{prefix}-picker-active-bar,
   .@{prefix}-picker-suffix-glyph,
   .@{prefix}-picker-clear,
   .@{prefix}-picker-time-cell {

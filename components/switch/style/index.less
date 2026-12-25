@@ -19,9 +19,16 @@
     background: var(--s-color-text-tertiary);
   }
 
-  // Ant Design v6 signature handle press-stretch interaction
-  &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
-    width: 22px;
+  // Ant Design v6 signature pill handle press-stretch interaction
+  &:active:not(.@{prefix}-switch-disabled) {
+    .@{prefix}-switch-handle::before {
+      inset-inline-end: -30%;
+      inset-inline-start: 0;
+    }
+
+    &:not(.@{prefix}-switch-checked) .@{prefix}-switch-inner-unchecked {
+      margin-inline-start: 2px;
+    }
   }
 
   &-checked {
@@ -31,8 +38,16 @@
       background: var(--s-primary-hover);
     }
 
-    &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
-      inset-inline-start: calc(100% - 24px);
+    &:active:not(.@{prefix}-switch-disabled) {
+      .@{prefix}-switch-handle::before {
+        inset-inline-start: -30%;
+        inset-inline-end: 0;
+      }
+
+      .@{prefix}-switch-inner-checked {
+        margin-inline-start: -2px;
+        margin-inline-end: 2px;
+      }
     }
 
     .@{prefix}-switch-handle {
@@ -59,10 +74,6 @@
     height: 16px;
     line-height: 16px;
 
-    &:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
-      width: 15px;
-    }
-
     .@{prefix}-switch-handle {
       width: 12px;
       height: 12px;
@@ -72,14 +83,10 @@
       inset-inline-start: calc(100% - 14px);
     }
 
-    &.@{prefix}-switch-checked:active:not(.@{prefix}-switch-disabled) .@{prefix}-switch-handle {
-      inset-inline-start: calc(100% - 17px);
-    }
-
     .@{prefix}-switch-inner {
       padding-inline-start: 18px;
       padding-inline-end: 6px;
-      font-size: 10px;
+      font-size: 9px;
       line-height: 16px;
     }
 
@@ -102,18 +109,26 @@
   inset-inline-start: 2px;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 2px 4px 0 rgba(0, 35, 11, 0.2);
+  border-radius: 9999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition:
-    inset-inline-start 0.2s var(--s-motion-ease-in-out),
-    width 0.16s var(--s-motion-ease-out);
+  transition: inset-inline-start 0.2s var(--s-motion-ease-in-out);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 2px 4px 0 rgba(0, 35, 11, 0.2);
+    transition: all 0.2s var(--s-motion-ease-in-out);
+  }
 }
 
 .@{prefix}-switch-loading-icon {
+  position: relative;
+  z-index: 1;
   color: var(--s-color-text-tertiary);
   @media (prefers-reduced-motion: no-preference) {
     animation: s-spin 1s linear infinite;
@@ -164,6 +179,7 @@
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-switch,
   .@{prefix}-switch-handle,
+  .@{prefix}-switch-handle::before,
   .@{prefix}-switch-inner,
   .@{prefix}-switch-inner-checked,
   .@{prefix}-switch-inner-unchecked {

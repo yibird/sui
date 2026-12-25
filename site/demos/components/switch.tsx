@@ -409,12 +409,6 @@ export default function ControlledSwitchDemo() {
       default: "false",
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义样式类前缀", en: "Custom CSS class prefix" },
-      type: "string",
-      default: '"s-switch"',
-    },
-    {
       name: "size",
       description: { zh: "开关尺寸", en: "Switch size" },
       type: '"default" | "small"',

@@ -1,10 +1,11 @@
-import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ClockIcon,
   CloseCircleFilled,
   formatTime,
   parseDate,
+  prefersReducedMotion,
   resolveSemantic,
   type DateInput,
   type SemanticProps,
@@ -65,7 +66,11 @@ export function TimePanel(props: TimePanelProps) {
   const disMins = () => new Set(disabledCfg().disabledMinutes?.(curHour()) ?? []);
   const disSecs = () => new Set(disabledCfg().disabledSeconds?.(curHour(), curMin()) ?? []);
 
+  let didInitialScroll = false;
+  let isUserSelection = false;
+
   const setPart = (h: number, m: number, s: number) => {
+    isUserSelection = true;
     const d = new Date(baseDate().getTime());
     d.setHours(h, m, s, 0);
     props.onChange(d);
@@ -75,20 +80,29 @@ export function TimePanel(props: TimePanelProps) {
   let minColRef: HTMLUListElement | undefined;
   let secColRef: HTMLUListElement | undefined;
 
-  const scrollColToSelected = (col: HTMLUListElement | undefined) => {
+  const scrollColToSelected = (col: HTMLUListElement | undefined, smooth: boolean) => {
     if (!col) return;
     const sel = col.querySelector<HTMLElement>(`.${pickerPrefix()}-time-cell-selected`);
-    if (sel) col.scrollTop = Math.max(0, sel.offsetTop - 4);
+    if (!sel) return;
+    const top = Math.max(0, sel.offsetTop - 4);
+    if (smooth && typeof col.scrollTo === "function") {
+      col.scrollTo({ top, behavior: "smooth" });
+    } else {
+      col.scrollTop = top;
+    }
   };
 
   createEffect(
     () => ({ h: curHour(), m: curMin(), s: curSec(), hasVal: Boolean(props.value) }),
     ({ hasVal }) => {
       if (!hasVal) return;
+      const smooth = (didInitialScroll || isUserSelection) && !prefersReducedMotion();
+      didInitialScroll = true;
+      isUserSelection = false;
       requestAnimationFrame(() => {
-        scrollColToSelected(hourColRef);
-        scrollColToSelected(minColRef);
-        scrollColToSelected(secColRef);
+        scrollColToSelected(hourColRef, smooth);
+        scrollColToSelected(minColRef, smooth);
+        scrollColToSelected(secColRef, smooth);
       });
     }
   );
@@ -235,7 +249,6 @@ export function TimePanel(props: TimePanelProps) {
 }
 
 export interface TimePickerProps extends SemanticProps<TimePickerSlots> {
-  prefixCls?: string;
   id?: string;
   value?: DateInput;
   defaultValue?: DateInput;
@@ -274,7 +287,7 @@ function TimePickerBase(props: TimePickerProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("picker", props.prefixCls);
+  const prefix = () => config().getPrefixCls("picker");
   const size = () => normalizeSize(formItem.size());
 
   const fmt = () => props.format ?? (props.use12Hours ? "hh:mm:ss A" : "HH:mm:ss");
@@ -343,6 +356,7 @@ function TimePickerBase(props: TimePickerProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       block
       disabled={formItem.disabled() || props.readOnly}
       overlayClass={semantic.cls("popup", `${prefix()}-dropdown`)}
@@ -487,7 +501,7 @@ function TimeRangePicker(props: TimeRangePickerProps) {
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
-  const prefix = () => config().getPrefixCls("picker", props.prefixCls);
+  const prefix = () => config().getPrefixCls("picker");
   const size = () => normalizeSize(formItem.size());
   const fmt = () => props.format ?? (props.use12Hours ? "hh:mm:ss A" : "HH:mm:ss");
   const showHour = () => /[Hh]/.test(fmt());
@@ -518,6 +532,37 @@ function TimeRangePicker(props: TimeRangePickerProps) {
   const [draftRange, setDraftRange] = createSignal<[Date | null, Date | null] | null>(
     untrack(() => range())
   );
+  const [activeInput, setActiveInput] = createSignal<0 | 1>(0);
+  const [barStyle, setBarStyle] = createSignal<{ left: number; width: number }>({
+    left: 0,
+    width: 0,
+  });
+
+  let rootRef: HTMLDivElement | undefined;
+  let startWrapRef: HTMLDivElement | undefined;
+  let endWrapRef: HTMLDivElement | undefined;
+
+  const updateActiveBar = (active = untrack(activeInput)) => {
+    const target = active === 1 ? endWrapRef : startWrapRef;
+    if (!target || !rootRef) return;
+    setBarStyle({ left: target.offsetLeft, width: target.offsetWidth });
+  };
+
+  createEffect(
+    () => ({ isOpen: open(), active: activeInput(), sz: size() }),
+    ({ active }) => {
+      updateActiveBar(active);
+      const raf = requestAnimationFrame(() => updateActiveBar(active));
+      return () => cancelAnimationFrame(raf);
+    }
+  );
+
+  onSettled(() => {
+    if (typeof ResizeObserver === "undefined" || !rootRef) return;
+    const ro = new ResizeObserver(() => updateActiveBar());
+    ro.observe(rootRef);
+    return () => ro.disconnect();
+  });
 
   const panelRange = () => (props.needConfirm ? draftRange() : range());
   const canClear = () =>
@@ -553,6 +598,7 @@ function TimeRangePicker(props: TimeRangePickerProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={false}
+      motion="slide"
       block
       disabled={formItem.disabled() || props.readOnly}
       overlayClass={semantic.cls("popup", `${prefix()}-dropdown`)}
@@ -619,9 +665,13 @@ function TimeRangePicker(props: TimeRangePickerProps) {
       )}
     >
       <div
+        ref={(el) => {
+          rootRef = el;
+        }}
         class={semantic.cls(
           "root",
           prefix(),
+          `${prefix()}-range`,
           `${prefix()}-${size()}`,
           `${prefix()}-variant-${formItem.variant()}`,
           canClear() && `${prefix()}-has-clear`,
@@ -631,7 +681,14 @@ function TimeRangePicker(props: TimeRangePickerProps) {
         )}
         style={semantic.sty("root")}
       >
-        <div class={semantic.cls("input", `${prefix()}-input`)} style={semantic.sty("input")}>
+        <div
+          ref={(el) => {
+            startWrapRef = el;
+          }}
+          class={semantic.cls("input", `${prefix()}-input`)}
+          style={semantic.sty("input")}
+          onClick={() => setActiveInput(0)}
+        >
           <input
             id={formItem.id()}
             type="text"
@@ -640,16 +697,25 @@ function TimeRangePicker(props: TimeRangePickerProps) {
             value={range()?.[0] ? formatTime(range()![0], fmt()) : ""}
             placeholder={props.placeholder?.[0] ?? locale().rangePlaceholder[0]}
             aria-invalid={formItem.ariaInvalid()}
+            onFocus={() => setActiveInput(0)}
           />
         </div>
         <span class={`${prefix()}-range-separator`}>→</span>
-        <div class={semantic.cls("input", `${prefix()}-input`)} style={semantic.sty("input")}>
+        <div
+          ref={(el) => {
+            endWrapRef = el;
+          }}
+          class={semantic.cls("input", `${prefix()}-input`)}
+          style={semantic.sty("input")}
+          onClick={() => setActiveInput(1)}
+        >
           <input
             type="text"
             readonly
             disabled={formItem.disabled()}
             value={range()?.[1] ? formatTime(range()![1], fmt()) : ""}
             placeholder={props.placeholder?.[1] ?? locale().rangePlaceholder[1]}
+            onFocus={() => setActiveInput(1)}
           />
         </div>
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
@@ -675,6 +741,13 @@ function TimeRangePicker(props: TimeRangePickerProps) {
             </Show>
           </span>
         </span>
+        <div
+          class={`${prefix()}-active-bar`}
+          style={{
+            left: `${barStyle().left}px`,
+            width: `${barStyle().width}px`,
+          }}
+        />
       </div>
     </Popup>
   );

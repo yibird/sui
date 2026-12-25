@@ -126,6 +126,53 @@
   }
 }
 
+.@{prefix}-tree-draggable-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--s-color-icon);
+  opacity: 0.45;
+  cursor: grab;
+  line-height: 24px;
+  transition: opacity var(--s-transition);
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+.@{prefix}-tree-treenode-disabled .@{prefix}-tree-draggable-icon {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.@{prefix}-tree-subtree-motion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.22s var(--s-motion-ease-out-quint),
+    opacity 0.18s ease;
+
+  &-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+
+    @starting-style {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  &-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+}
+
 .@{prefix}-tree-switcher-line-icon {
   display: inline-flex;
   align-items: center;
@@ -260,6 +307,8 @@
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-tree-switcher,
   .@{prefix}-tree-switcher-icon,
+  .@{prefix}-tree-draggable-icon,
+  .@{prefix}-tree-subtree-motion,
   .@{prefix}-tree-node-content-wrapper {
     transition: none;
   }

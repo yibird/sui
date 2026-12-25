@@ -74,6 +74,31 @@ export function getISOWeek(d: Date): number {
   return Math.ceil(((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+export function getISOWeekYear(d: Date): number {
+  const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = target.getUTCDay() || 7;
+  target.setUTCDate(target.getUTCDate() + 4 - dayNum);
+  return target.getUTCFullYear();
+}
+
+function formatWeekOrdinal(week: number, locale?: string): string {
+  if (locale?.toLowerCase().startsWith("zh")) {
+    return `${week}周`;
+  }
+  const mod100 = week % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${week}th`;
+  switch (week % 10) {
+    case 1:
+      return `${week}st`;
+    case 2:
+      return `${week}nd`;
+    case 3:
+      return `${week}rd`;
+    default:
+      return `${week}th`;
+  }
+}
+
 export function getStartOfWeek(d: Date, weekStart = 1): Date {
   const day = d.getDay();
   const diff = (day - weekStart + 7) % 7;
@@ -168,12 +193,19 @@ export function getCalendarCells(viewDate: Date, weekStart = 1): CalendarCell[] 
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-const TOKEN_RE = /\[([^\]]+)\]|YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a|Q|wo|WW/g;
+const TOKEN_RE = /\[([^\]]+)\]|GGGG|gggg|YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a|Q|wo|WW|w/g;
 
-export function formatDate(date: DateInput, format = "YYYY-MM-DD"): string {
+function isWeekFormat(format: string): boolean {
+  const stripped = format.replace(/\[[^\]]*\]/g, "");
+  return /(?:wo|WW|\bw\b)/.test(stripped) && !/[MD]/.test(stripped);
+}
+
+export function formatDate(date: DateInput, format = "YYYY-MM-DD", locale?: string): string {
   const d = parseDate(date);
   if (!d) return "";
-  const year = d.getFullYear();
+  const weekMode = isWeekFormat(format);
+  const year = weekMode ? getISOWeekYear(d) : d.getFullYear();
+  const weekYear = getISOWeekYear(d);
   const month = d.getMonth() + 1;
   const day = d.getDate();
   const hour = d.getHours();
@@ -187,6 +219,9 @@ export function formatDate(date: DateInput, format = "YYYY-MM-DD"): string {
   return format.replace(TOKEN_RE, (tok, literal?: string) => {
     if (literal !== undefined) return literal;
     switch (tok) {
+      case "GGGG":
+      case "gggg":
+        return String(weekYear);
       case "YYYY":
         return String(year);
       case "YY":
@@ -223,8 +258,10 @@ export function formatDate(date: DateInput, format = "YYYY-MM-DD"): string {
         return String(quarter);
       case "WW":
         return pad2(week);
+      case "w":
+        return String(week);
       case "wo":
-        return `${week}`;
+        return formatWeekOrdinal(week, locale);
       default:
         return tok;
     }
@@ -291,6 +328,23 @@ export function parseDate(input: DateInput, format?: string): Date | null {
     return parseTimeString(str);
   }
 
+  // Explicit week strings (e.g. 2027-35周, 2027-35th, 2027-W35) or format-aware week parsing (e.g. YYYY-wo / YYYY-WW)
+  const explicitWeekMatch = str.match(
+    /^(\d{4})[-\s]?(?:W(\d{1,2})|(\d{1,2})(?:周|st|nd|rd|th|wo|w))$/i
+  );
+  const plainWeekMatch =
+    format && isWeekFormat(format) ? str.match(/^(\d{4})[-/.](\d{1,2})$/) : null;
+  const matchedWeek = explicitWeekMatch ?? plainWeekMatch;
+  if (matchedWeek) {
+    const y = parseInt(matchedWeek[1], 10);
+    const w = parseInt(matchedWeek[2] ?? matchedWeek[3], 10);
+    if (w < 1 || w > 53) return null;
+    const jan4 = new Date(y, 0, 4);
+    const start = getStartOfWeek(jan4, 1);
+    const result = addDays(start, (w - 1) * 7);
+    return getISOWeekYear(result) === y && getISOWeek(result) === w ? result : null;
+  }
+
   // Format-aware local parsing for MM/DD/YYYY, DD/MM/YYYY, YYYY/MM/DD, YYYY-MM-DD, etc.
   if (format) {
     const quarterMatchFmt = str.match(/^(\d{4})[-\s/]?Q([1-4])$/i);
@@ -349,7 +403,7 @@ export function parseDate(input: DateInput, format?: string): Date | null {
 
   // Year / Month / Quarter / Date common patterns
   const ymdMatch = str.match(
-    /^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[ T](\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?)?/
+    /^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[ T](\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?)?$/
   );
   if (ymdMatch) {
     const y = parseInt(ymdMatch[1], 10);
@@ -377,15 +431,6 @@ export function parseDate(input: DateInput, format?: string): Date | null {
     return new Date(y, (q - 1) * 3, 1, 0, 0, 0, 0);
   }
 
-  const weekMatch = str.match(/^(\d{4})-(\d{1,2})(?:周|wo|w)$/i);
-  if (weekMatch) {
-    const y = parseInt(weekMatch[1], 10);
-    const w = parseInt(weekMatch[2], 10);
-    const jan4 = new Date(y, 0, 4);
-    const start = getStartOfWeek(jan4, 1);
-    return addDays(start, (w - 1) * 7);
-  }
-
   const native = new Date(str);
   return isValidDate(native) ? native : null;
 }
@@ -402,7 +447,7 @@ export function getDefaultFormat(
     case "month":
       return "YYYY-MM";
     case "week":
-      return "YYYY-WW";
+      return "YYYY-wo";
     case "date":
     default:
       return showTime ? "YYYY-MM-DD HH:mm:ss" : "YYYY-MM-DD";

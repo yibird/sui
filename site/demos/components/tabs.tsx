@@ -984,20 +984,24 @@ export function CustomTabBarDemo() {
       type: '(info: { direction: "left" | "right" | "top" | "bottom" }) => void',
     },
     {
-      name: "prefixCls",
-      description: { zh: "自定义前缀类名", en: "Custom class prefix" },
+      name: "class",
+      description: { zh: "根节点类名", en: "Root wrapper class name" },
       type: "string",
-      default: '"s-tabs"',
     },
     {
-      name: "class / style",
-      description: { zh: "根节点类名或样式", en: "Root wrapper class or style" },
-      type: "string / JSX.CSSProperties | string",
+      name: "style",
+      description: { zh: "根节点行内样式", en: "Root wrapper inline style" },
+      type: "JSX.CSSProperties | string",
     },
     {
-      name: "classes / styles",
-      description: { zh: "语义化插槽类名与样式映射", en: "Semantic slot class and style maps" },
-      type: "SemanticClassNames<TabsSlots> / SemanticStyles<TabsSlots>",
+      name: "classes",
+      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
+      type: "SemanticClassNames<TabsSlots>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
+      type: "SemanticStyles<TabsSlots>",
     },
   ],
   extraTables: [
@@ -1025,10 +1029,18 @@ export function CustomTabBarDemo() {
           type: "JSX.Element",
         },
         {
-          name: "content / children",
+          name: "content",
           description: {
-            zh: "面板内容（优先渲染 content）",
-            en: "Panel content (content takes precedence over children)",
+            zh: "面板内容（优先于 children 渲染）",
+            en: "Panel content (takes precedence over children)",
+          },
+          type: "JSX.Element",
+        },
+        {
+          name: "children",
+          description: {
+            zh: "面板内容（未设置 content 时使用）",
+            en: "Panel content (used when content is omitted)",
           },
           type: "JSX.Element",
         },
@@ -1073,12 +1085,20 @@ export function CustomTabBarDemo() {
           default: "false",
         },
         {
-          name: "class / style",
+          name: "class",
           description: {
-            zh: "应用于对应标签头项的类名与样式",
-            en: "Class and style applied to the tab header item",
+            zh: "应用于对应标签头项的类名",
+            en: "Class name applied to the tab header item",
           },
-          type: "string / JSX.CSSProperties",
+          type: "string",
+        },
+        {
+          name: "style",
+          description: {
+            zh: "应用于对应标签头项的行内样式",
+            en: "Inline style applied to the tab header item",
+          },
+          type: "JSX.CSSProperties",
         },
       ],
     },
@@ -1104,12 +1124,49 @@ export function CustomTabBarDemo() {
           type: "JSX.Element",
         },
         {
-          name: "icon / disabled / closable / closeIcon / forceRender / destroyOnHidden",
+          name: "icon",
+          description: { zh: "选项卡头前置图标", en: "Leading icon in tab header" },
+          type: "JSX.Element",
+        },
+        {
+          name: "disabled",
+          description: { zh: "是否禁用该页签", en: "Whether this tab is disabled" },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "closable",
           description: {
-            zh: "语义与 TabItemType 同名字段一致",
-            en: "Same behavior as corresponding TabItemType fields",
+            zh: "editable-card 模式下是否显示关闭按钮",
+            en: "Whether removable in editable-card mode",
           },
-          type: "TabItemType",
+          type: "boolean",
+          default: "true",
+        },
+        {
+          name: "closeIcon",
+          description: {
+            zh: "单项自定义关闭图标（优先于 Tabs.removeIcon）",
+            en: "Per-item close icon (overrides Tabs.removeIcon)",
+          },
+          type: "JSX.Element",
+        },
+        {
+          name: "forceRender",
+          description: {
+            zh: "未访问且未销毁时是否预先挂载面板",
+            en: "Pre-mount panel before first activation when not destroyed",
+          },
+          type: "boolean",
+          default: "false",
+        },
+        {
+          name: "destroyOnHidden",
+          description: {
+            zh: "覆盖全局 destroyOnHidden",
+            en: "Overrides global destroyOnHidden for this panel",
+          },
+          type: "boolean",
         },
         {
           name: "children",

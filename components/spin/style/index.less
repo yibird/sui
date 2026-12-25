@@ -20,6 +20,27 @@
     justify-content: center;
   }
 
+  &-dot-holder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.3);
+    transition:
+      transform 0.2s var(--s-motion-ease-in-out),
+      opacity 0.2s var(--s-motion-ease-in-out);
+  }
+
+  &-spinning &-dot-holder {
+    opacity: 1;
+    transform: scale(1);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+
   // Iconic Antd 4-dot spinner
   &-dot {
     position: relative;
@@ -112,13 +133,18 @@
     inset: 0;
     z-index: var(--s-z-message);
     background: var(--s-color-bg-mask);
-    backdrop-filter: blur(var(--s-mask-blur, 4px));
     color: var(--s-primary);
-    opacity: 1;
+    opacity: 0;
+    pointer-events: none;
     transition: opacity 0.2s ease;
 
-    @starting-style {
-      opacity: 0;
+    &.@{prefix}-spin-spinning {
+      opacity: 1;
+      pointer-events: auto;
+
+      @starting-style {
+        opacity: 0;
+      }
     }
 
     .@{prefix}-spin-text {
@@ -138,6 +164,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+
+    &-active {
+      opacity: 1;
+      pointer-events: auto;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 
   &-container {
@@ -178,6 +216,8 @@
     opacity: 0.7;
   }
   .@{prefix}-spin-fullscreen,
+  .@{prefix}-spin-overlay,
+  .@{prefix}-spin-dot-holder,
   .@{prefix}-spin-container,
   .@{prefix}-spin-container::after,
   .@{prefix}-spin-percent-svg circle:last-child {
