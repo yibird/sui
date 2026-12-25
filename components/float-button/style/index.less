@@ -1,0 +1,195 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x FloatButton (40x40, elevated secondary shadow, unified square group bar)
+.sui-float-btn {
+  .sui-reset();
+  .sui-focus-ring();
+
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 48px;
+  z-index: var(--sui-z-fixed);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--sui-color-bg-elevated);
+  color: var(--sui-color-text);
+  box-shadow: var(--sui-shadow-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--sui-transition);
+
+  &:hover {
+    background: var(--sui-color-fill-tertiary);
+  }
+
+  &-circle {
+    border-radius: 50%;
+  }
+
+  &-square {
+    border-radius: var(--sui-radius-lg);
+  }
+
+  &-primary {
+    background: var(--sui-primary);
+    color: var(--sui-primary-fg);
+
+    &:hover {
+      background: var(--sui-primary-hover);
+    }
+  }
+
+  &-in-group {
+    position: relative;
+    inset: auto;
+  }
+
+  &-body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  &-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    line-height: 1.1;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  &-description {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    word-break: break-word;
+    padding: 0 2px;
+  }
+
+  &-badge {
+    position: absolute;
+    top: -4px;
+    inset-inline-end: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: var(--sui-error);
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 1px var(--sui-color-bg-container);
+
+    &-dot {
+      min-width: 6px;
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      top: 4px;
+      inset-inline-end: 4px;
+    }
+  }
+
+  // Classic Antd dark hover tooltip pill
+  &-tooltip {
+    position: absolute;
+    inset-inline-end: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    border-radius: var(--sui-radius);
+    background: var(--sui-color-bg-spotlight);
+    color: #ffffff;
+    box-shadow: var(--sui-shadow-secondary);
+    pointer-events: none;
+    z-index: 10;
+    animation: sui-fade-in 120ms ease;
+  }
+}
+
+.sui-float-btn-group {
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 48px;
+  z-index: var(--sui-z-fixed);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: sui-slide-down 160ms ease-out;
+  }
+
+  // Square group renders a single unified elevated bar with hairline dividers (exact Antd 5)
+  &-square &-list {
+    gap: 0;
+    border-radius: var(--sui-radius-lg);
+    box-shadow: var(--sui-shadow-secondary);
+    overflow: hidden;
+    background: var(--sui-color-bg-elevated);
+
+    .sui-float-btn {
+      box-shadow: none;
+      border-radius: 0;
+
+      &:not(:last-child) {
+        border-bottom: 1px solid var(--sui-color-border-secondary);
+      }
+    }
+  }
+
+  &-placement-bottom {
+    flex-direction: column-reverse;
+  }
+
+  &-placement-left {
+    flex-direction: row;
+
+    .sui-float-btn-group-list {
+      flex-direction: row;
+    }
+  }
+
+  &-placement-right {
+    flex-direction: row-reverse;
+
+    .sui-float-btn-group-list {
+      flex-direction: row-reverse;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-float-btn,
+  .sui-float-btn-group-list {
+    transition: none;
+    animation: none;
+  }
+}

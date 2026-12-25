@@ -1,0 +1,442 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Button styling
+.sui-btn {
+  .sui-reset();
+  .sui-focus-ring();
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-align: center;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--sui-radius);
+  background: transparent;
+  text-decoration: none;
+  transition: all var(--sui-transition);
+
+  // Antd 5 exact heights: 24px / 32px / 40px
+  &-small {
+    height: var(--sui-control-height-sm);
+    padding: 0 7px;
+    font-size: var(--sui-font-size);
+    border-radius: var(--sui-radius-sm);
+    gap: 6px;
+  }
+
+  &-middle {
+    height: var(--sui-control-height);
+    padding: 4px 15px;
+    font-size: var(--sui-font-size);
+  }
+
+  &-large {
+    height: var(--sui-control-height-lg);
+    padding: 6.428571px 15px;
+    font-size: var(--sui-font-size-lg);
+    border-radius: var(--sui-radius-lg);
+  }
+
+  // Shapes
+  &-round {
+    border-radius: var(--sui-control-height);
+    padding-inline: 16px;
+
+    &.sui-btn-small {
+      border-radius: var(--sui-control-height-sm);
+      padding-inline: 12px;
+    }
+
+    &.sui-btn-large {
+      border-radius: var(--sui-control-height-lg);
+      padding-inline: 20px;
+    }
+  }
+
+  &-circle {
+    border-radius: 50%;
+    padding: 0;
+  }
+
+  &-icon-only {
+    padding: 0;
+
+    &.sui-btn-small {
+      width: var(--sui-control-height-sm);
+    }
+
+    &.sui-btn-middle {
+      width: var(--sui-control-height);
+    }
+
+    &.sui-btn-large {
+      width: var(--sui-control-height-lg);
+    }
+  }
+
+  &-block {
+    display: flex;
+    width: 100%;
+  }
+
+  // Inner slots
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    flex-shrink: 0;
+  }
+
+  &-content {
+    display: inline-block;
+    line-height: 1;
+  }
+
+  &-spin {
+    animation: sui-spin 1s linear infinite;
+  }
+
+  // === Variants × Colors (Ant Design 5.x exact specs) ===
+  &-variant-solid {
+    &.sui-btn-color-primary,
+    &.sui-btn-color-default {
+      background: var(--sui-primary);
+      color: var(--sui-primary-fg);
+      border-color: transparent;
+      box-shadow: var(--sui-shadow-primary);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-primary-active);
+      }
+    }
+
+    &.sui-btn-color-danger {
+      background: var(--sui-error);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: var(--sui-shadow-danger);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-error-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-error-active);
+      }
+    }
+
+    &.sui-btn-color-success {
+      background: var(--sui-success);
+      color: #ffffff;
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-success-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-success-active);
+      }
+    }
+
+    &.sui-btn-color-warning {
+      background: var(--sui-warning);
+      color: #ffffff;
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-warning-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-warning-active);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      background: var(--btn-color);
+      color: #ffffff;
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--btn-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--btn-active);
+      }
+    }
+  }
+
+  &-variant-outlined {
+    background: var(--sui-color-bg-container);
+    border-color: var(--sui-color-border);
+    color: var(--sui-color-text);
+    box-shadow: var(--sui-shadow-xs);
+
+    &:hover:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-hover);
+      border-color: var(--sui-primary-hover);
+    }
+
+    &:active:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-active);
+      border-color: var(--sui-primary-active);
+    }
+
+    &.sui-btn-color-primary {
+      border-color: var(--sui-primary);
+      color: var(--sui-primary);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-primary-hover);
+        border-color: var(--sui-primary-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-primary-active);
+        border-color: var(--sui-primary-active);
+      }
+    }
+
+    &.sui-btn-color-danger {
+      border-color: var(--sui-error);
+      color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        border-color: var(--sui-error-hover);
+        color: var(--sui-error-hover);
+      }
+
+      &:active:not(:disabled):not(.sui-btn-disabled) {
+        border-color: var(--sui-error-active);
+        color: var(--sui-error-active);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      border-color: var(--btn-color);
+      color: var(--btn-color);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        border-color: var(--btn-hover);
+        color: var(--btn-hover);
+      }
+    }
+  }
+
+  &-variant-dashed {
+    background: var(--sui-color-bg-container);
+    border-style: dashed;
+    border-color: var(--sui-color-border);
+    color: var(--sui-color-text);
+    box-shadow: var(--sui-shadow-xs);
+
+    &:hover:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-hover);
+      border-color: var(--sui-primary-hover);
+    }
+
+    &:active:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-active);
+      border-color: var(--sui-primary-active);
+    }
+
+    &.sui-btn-color-danger {
+      border-color: var(--sui-error);
+      color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        border-color: var(--sui-error-hover);
+        color: var(--sui-error-hover);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      border-color: var(--btn-color);
+      color: var(--btn-color);
+    }
+  }
+
+  &-variant-filled {
+    background: var(--sui-color-fill-tertiary);
+    border-color: transparent;
+    color: var(--sui-color-text);
+
+    &:hover:not(:disabled):not(.sui-btn-disabled) {
+      background: var(--sui-color-fill-secondary);
+    }
+
+    &:active:not(:disabled):not(.sui-btn-disabled) {
+      background: var(--sui-color-fill);
+    }
+
+    &.sui-btn-color-primary {
+      background: var(--sui-primary-bg);
+      color: var(--sui-primary);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-primary-bg-hover);
+      }
+    }
+
+    &.sui-btn-color-danger {
+      background: var(--sui-error-bg);
+      color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-error-border);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--btn-border);
+      }
+    }
+  }
+
+  &-variant-text {
+    background: transparent;
+    border-color: transparent;
+    color: var(--sui-color-text);
+
+    &:hover:not(:disabled):not(.sui-btn-disabled) {
+      background: var(--sui-color-bg-text-hover);
+    }
+
+    &:active:not(:disabled):not(.sui-btn-disabled) {
+      background: var(--sui-color-bg-text-active);
+    }
+
+    &.sui-btn-color-primary {
+      color: var(--sui-primary);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-primary-bg);
+      }
+    }
+
+    &.sui-btn-color-danger {
+      color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--sui-error-bg);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      color: var(--btn-color);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        background: var(--btn-bg);
+      }
+    }
+  }
+
+  // Antd Link button: NO underline on hover, smooth blue shift
+  &-variant-link {
+    background: transparent;
+    border-color: transparent;
+    color: var(--sui-primary-text);
+    box-shadow: none;
+
+    &:hover:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-text-hover);
+    }
+
+    &:active:not(:disabled):not(.sui-btn-disabled) {
+      color: var(--sui-primary-text-active);
+    }
+
+    &.sui-btn-color-danger {
+      color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-error-hover);
+      }
+    }
+
+    &.sui-btn-color-preset {
+      color: var(--btn-color);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--btn-hover);
+      }
+    }
+  }
+
+  // Ghost background modifier (Antd crisp transparent white/colored outline)
+  &-background-ghost {
+    background: transparent !important;
+    box-shadow: none;
+
+    &.sui-btn-color-default {
+      color: #ffffff;
+      border-color: #ffffff;
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-primary-hover);
+        border-color: var(--sui-primary-hover);
+      }
+    }
+
+    &.sui-btn-color-primary {
+      color: var(--sui-primary);
+      border-color: var(--sui-primary);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-primary-hover);
+        border-color: var(--sui-primary-hover);
+      }
+    }
+
+    &.sui-btn-color-danger {
+      color: var(--sui-error);
+      border-color: var(--sui-error);
+
+      &:hover:not(:disabled):not(.sui-btn-disabled) {
+        color: var(--sui-error-hover);
+        border-color: var(--sui-error-hover);
+      }
+    }
+  }
+
+  // Loading state (Antd uses soft opacity, not gray disabled)
+  &-loading {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  // Antd exact disabled visuals (gray bg + muted text + border, NO opacity washout)
+  &:disabled,
+  &-disabled {
+    cursor: not-allowed;
+    color: var(--sui-color-text-disabled) !important;
+    box-shadow: none !important;
+    pointer-events: none;
+
+    &:not(.sui-btn-variant-text):not(.sui-btn-variant-link) {
+      border-color: var(--sui-color-border) !important;
+      background: var(--sui-color-bg-disabled) !important;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-btn {
+    transition: none;
+  }
+}

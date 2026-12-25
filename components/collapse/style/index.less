@@ -1,0 +1,169 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Collapse (colorFillAlter header, pure white body, #d9d9d9 border, 8px radius)
+.sui-collapse {
+  .sui-reset();
+  border: 1px solid var(--sui-color-border);
+  border-radius: var(--sui-radius-lg);
+  background: var(--sui-color-fill-alter);
+  overflow: hidden;
+
+  &-borderless {
+    border: 0;
+    border-radius: 0;
+    background: var(--sui-color-fill-alter);
+
+    .sui-collapse-content-box {
+      background: transparent;
+      border-top: 0;
+    }
+
+    .sui-collapse-item {
+      border-bottom: 1px solid var(--sui-color-border);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+  }
+
+  &-ghost {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+
+    .sui-collapse-item {
+      border-bottom: 0;
+    }
+
+    .sui-collapse-header {
+      background: transparent;
+    }
+
+    .sui-collapse-content-box {
+      background: transparent;
+      border-top: 0;
+    }
+  }
+
+  &-item {
+    border-bottom: 1px solid var(--sui-color-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &-disabled {
+      .sui-collapse-header {
+        color: var(--sui-color-text-disabled);
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  &-header {
+    .sui-focus-ring();
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    background: var(--sui-color-fill-alter);
+    color: var(--sui-color-text);
+    font-family: inherit;
+    font-size: var(--sui-font-size);
+    font-weight: 400;
+    line-height: var(--sui-line-height);
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--sui-transition), color var(--sui-transition);
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &-header-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &-extra {
+    flex-shrink: 0;
+    color: var(--sui-color-text-secondary);
+    font-size: var(--sui-font-size);
+  }
+
+  &-expand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sui-color-text);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+
+    &-open {
+      transform: rotate(90deg);
+    }
+  }
+
+  // Smooth CSS grid intrinsic height transition
+  &-content-wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.24s cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 0.2s ease;
+
+    &-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+
+  &-content-inner {
+    overflow: hidden;
+  }
+
+  // Pure white body separated by #d9d9d9 border-top (signature Antd 5 look!)
+  &-content-box {
+    padding: 16px;
+    background: var(--sui-color-bg-container);
+    border-top: 1px solid var(--sui-color-border);
+    font-size: var(--sui-font-size);
+    color: var(--sui-color-text);
+    line-height: var(--sui-line-height);
+  }
+
+  // Sizes
+  &-small {
+    .sui-collapse-header {
+      padding: 8px 12px;
+    }
+
+    .sui-collapse-content-box {
+      padding: 12px;
+    }
+  }
+
+  &-large {
+    .sui-collapse-header {
+      padding: 16px 24px;
+      font-size: var(--sui-font-size-lg);
+    }
+
+    .sui-collapse-content-box {
+      padding: 24px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-collapse-expand-icon,
+  .sui-collapse-content-wrapper {
+    transition: none;
+  }
+}

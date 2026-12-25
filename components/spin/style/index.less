@@ -1,0 +1,167 @@
+// Authentic Ant Design 5.x Spin (iconic 4-dot rotating pulse + percent progress ring + white veil)
+.sui-spin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--sui-primary);
+  font-family: var(--sui-font-sans);
+  font-size: var(--sui-font-size);
+  line-height: var(--sui-line-height);
+  text-align: center;
+  vertical-align: middle;
+
+  &-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // Iconic Antd 4-dot spinner
+  &-dot {
+    position: relative;
+    display: inline-block;
+    font-size: 20px;
+    width: 1em;
+    height: 1em;
+  }
+
+  &-dot-spin {
+    transform: rotate(45deg);
+    animation: sui-ant-spin-rotate 1.2s infinite linear;
+  }
+
+  &-dot-item {
+    position: absolute;
+    display: block;
+    width: 9px;
+    height: 9px;
+    background: currentColor;
+    border-radius: 100%;
+    transform: scale(0.75);
+    transform-origin: 50% 50%;
+    opacity: 0.3;
+    animation: sui-ant-spin-move 1s infinite linear alternate;
+
+    &:nth-child(1) {
+      top: 0;
+      inset-inline-start: 0;
+    }
+
+    &:nth-child(2) {
+      top: 0;
+      inset-inline-end: 0;
+      animation-delay: 0.4s;
+    }
+
+    &:nth-child(3) {
+      inset-inline-end: 0;
+      bottom: 0;
+      animation-delay: 0.8s;
+    }
+
+    &:nth-child(4) {
+      bottom: 0;
+      inset-inline-start: 0;
+      animation-delay: 1.2s;
+    }
+  }
+
+  // Sizes (14 / 20 / 32px)
+  &-small {
+    .sui-spin-dot {
+      font-size: 14px;
+    }
+
+    .sui-spin-dot-item {
+      width: 6px;
+      height: 6px;
+    }
+  }
+
+  &-large {
+    .sui-spin-dot {
+      font-size: 32px;
+    }
+
+    .sui-spin-dot-item {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  &-percent-svg {
+    transform: rotate(-90deg);
+
+    circle:last-child {
+      transition: stroke-dashoffset 0.25s linear;
+    }
+  }
+
+  &-text {
+    font-size: var(--sui-font-size);
+    color: var(--sui-primary);
+    text-shadow: 0 1px 2px var(--sui-color-bg-container);
+  }
+
+  &-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: var(--sui-z-message);
+    background: var(--sui-color-bg-mask);
+    color: var(--sui-primary);
+
+    .sui-spin-text {
+      color: #ffffff;
+      text-shadow: none;
+    }
+  }
+
+  &-nested-loading {
+    position: relative;
+  }
+
+  &-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-container {
+    position: relative;
+    transition: opacity 0.3s;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: var(--sui-color-bg-container);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+  }
+
+  &-blur {
+    clear: both;
+    opacity: 0.5;
+    user-select: none;
+    pointer-events: none;
+
+    &::after {
+      opacity: 0.4;
+      pointer-events: auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-spin-dot-spin {
+    animation-duration: 3s;
+  }
+}

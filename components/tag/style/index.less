@@ -1,0 +1,174 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Tag (4px rectangular radius, 22px height, 13 presets, custom solid color)
+.sui-tag {
+  .sui-reset();
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: auto;
+  padding-inline: 7px;
+  padding-block: 0;
+  margin-inline-end: 0;
+  border-radius: var(--sui-radius-sm);
+  border: 1px solid var(--sui-color-border);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  background: var(--sui-color-fill-alter);
+  color: var(--sui-color-text);
+  vertical-align: middle;
+  transition: all 0.2s;
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  &-content {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &-close-icon {
+    .sui-focus-ring();
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-inline-start: 1px;
+    border: 0;
+    background: transparent;
+    color: var(--sui-color-icon);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--sui-color-icon-hover);
+    }
+  }
+
+  &-borderless {
+    border-color: transparent;
+  }
+
+  // Variant solid (status colors)
+  &-variant-solid {
+    border-color: transparent;
+
+    .sui-tag-close-icon {
+      color: rgba(255, 255, 255, 0.85);
+
+      &:hover {
+        color: #ffffff;
+      }
+    }
+
+    &.sui-tag-color-default {
+      background: var(--sui-color-fill);
+      color: var(--sui-color-text);
+    }
+
+    &.sui-tag-color-primary,
+    &.sui-tag-color-info,
+    &.sui-tag-color-processing {
+      background: var(--sui-primary);
+      color: var(--sui-primary-fg);
+    }
+
+    &.sui-tag-color-success {
+      background: var(--sui-success);
+      color: #ffffff;
+    }
+
+    &.sui-tag-color-warning {
+      background: var(--sui-warning);
+      color: #ffffff;
+    }
+
+    &.sui-tag-color-error {
+      background: var(--sui-error);
+      color: #ffffff;
+    }
+  }
+
+  // Variant outlined & filled (status colors)
+  &-variant-outlined,
+  &-variant-filled {
+    &.sui-tag-color-primary,
+    &.sui-tag-color-info,
+    &.sui-tag-color-processing {
+      background: var(--sui-primary-bg);
+      color: var(--sui-primary);
+      border-color: var(--sui-primary-border);
+    }
+
+    &.sui-tag-color-success {
+      background: var(--sui-success-bg);
+      color: var(--sui-success-fg);
+      border-color: var(--sui-success-border);
+    }
+
+    &.sui-tag-color-warning {
+      background: var(--sui-warning-bg);
+      color: var(--sui-warning-fg);
+      border-color: var(--sui-warning-border);
+    }
+
+    &.sui-tag-color-error {
+      background: var(--sui-error-bg);
+      color: var(--sui-error-fg);
+      border-color: var(--sui-error-border);
+    }
+  }
+
+  &-variant-filled {
+    border-color: transparent !important;
+
+    &.sui-tag-color-default {
+      background: var(--sui-color-fill-tertiary);
+    }
+  }
+}
+
+// Authentic Ant Design 5.x CheckableTag (transparent -> #1677ff)
+.sui-tag-checkable {
+  .sui-reset();
+  .sui-focus-ring();
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 7px;
+  padding-block: 0;
+  border-radius: var(--sui-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sui-color-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    color: var(--sui-primary);
+    background: var(--sui-color-fill-secondary);
+  }
+
+  &-checked {
+    background: var(--sui-primary);
+    color: var(--sui-primary-fg);
+
+    &:hover:not(:disabled) {
+      background: var(--sui-primary-hover);
+      color: var(--sui-primary-fg);
+    }
+  }
+
+  &-disabled {
+    color: var(--sui-color-text-disabled);
+    cursor: not-allowed;
+  }
+}

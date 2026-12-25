@@ -1,0 +1,549 @@
+// Design tokens for sui — authentic Ant Design 5.x Light, Dark & Compact token system
+// Follows modern-web-guidance dark-mode pattern: color-scheme + raw light/dark pairs + @media + @supports light-dark() + explicit [data-theme]
+
+:root {
+  interpolate-size: allow-keywords;
+
+  // === Raw Light / Dark Color Pairs (Ant Design 5.x exact values) ===
+  --sui-primary-light: #1677ff;
+  --sui-primary-dark: #1668dc;
+  --sui-primary-hover-light: #4096ff;
+  --sui-primary-hover-dark: #3c89e8;
+  --sui-primary-active-light: #0958d9;
+  --sui-primary-active-dark: #1554ad;
+  --sui-primary-bg-light: #e6f4ff;
+  --sui-primary-bg-dark: #111a2c;
+  --sui-primary-bg-hover-light: #bae0ff;
+  --sui-primary-bg-hover-dark: #112545;
+  --sui-primary-border-light: #91caff;
+  --sui-primary-border-dark: #15325b;
+  --sui-primary-border-hover-light: #69b1ff;
+  --sui-primary-border-hover-dark: #15417e;
+  --sui-primary-text-light: #1677ff;
+  --sui-primary-text-dark: #1668dc;
+  --sui-primary-text-hover-light: #4096ff;
+  --sui-primary-text-hover-dark: #3c89e8;
+  --sui-primary-text-active-light: #0958d9;
+  --sui-primary-text-active-dark: #1554ad;
+  --sui-primary-fg-light: #ffffff;
+  --sui-primary-fg-dark: #ffffff;
+
+  // Success
+  --sui-success-light: #52c41a;
+  --sui-success-dark: #49aa19;
+  --sui-success-hover-light: #73d13d;
+  --sui-success-hover-dark: #306317;
+  --sui-success-active-light: #389e0d;
+  --sui-success-active-dark: #6abe39;
+  --sui-success-bg-light: #f6ffed;
+  --sui-success-bg-dark: #162312;
+  --sui-success-border-light: #b7eb8f;
+  --sui-success-border-dark: #274916;
+  --sui-success-fg-light: #52c41a;
+  --sui-success-fg-dark: #49aa19;
+
+  // Warning
+  --sui-warning-light: #faad14;
+  --sui-warning-dark: #d89614;
+  --sui-warning-hover-light: #ffd666;
+  --sui-warning-hover-dark: #aa7714;
+  --sui-warning-active-light: #d48806;
+  --sui-warning-active-dark: #e8b339;
+  --sui-warning-bg-light: #fffbe6;
+  --sui-warning-bg-dark: #2b2111;
+  --sui-warning-border-light: #ffe58f;
+  --sui-warning-border-dark: #594214;
+  --sui-warning-fg-light: #faad14;
+  --sui-warning-fg-dark: #d89614;
+
+  // Error
+  --sui-error-light: #ff4d4f;
+  --sui-error-dark: #dc4446;
+  --sui-error-hover-light: #ff7875;
+  --sui-error-hover-dark: #e86e6b;
+  --sui-error-active-light: #d9363e;
+  --sui-error-active-dark: #ad393a;
+  --sui-error-bg-light: #fff2f0;
+  --sui-error-bg-dark: #2c1618;
+  --sui-error-border-light: #ffccc7;
+  --sui-error-border-dark: #5b2526;
+  --sui-error-fg-light: #ff4d4f;
+  --sui-error-fg-dark: #dc4446;
+
+  // Info
+  --sui-info-light: #1677ff;
+  --sui-info-dark: #1668dc;
+  --sui-info-bg-light: #e6f4ff;
+  --sui-info-bg-dark: #111a2c;
+  --sui-info-border-light: #91caff;
+  --sui-info-border-dark: #15325b;
+  --sui-info-fg-light: #1677ff;
+  --sui-info-fg-dark: #1668dc;
+
+  // Neutral Surfaces & Borders
+  --sui-color-bg-container-light: #ffffff;
+  --sui-color-bg-container-dark: #141414;
+  --sui-color-bg-elevated-light: #ffffff;
+  --sui-color-bg-elevated-dark: #1f1f1f;
+  --sui-color-bg-layout-light: #f5f5f5;
+  --sui-color-bg-layout-dark: #000000;
+  --sui-color-bg-spotlight-light: rgba(0, 0, 0, 0.85);
+  --sui-color-bg-spotlight-dark: #424242;
+  --sui-color-bg-mask-light: rgba(0, 0, 0, 0.45);
+  --sui-color-bg-mask-dark: rgba(0, 0, 0, 0.45);
+  --sui-color-bg-text-hover-light: rgba(0, 0, 0, 0.06);
+  --sui-color-bg-text-hover-dark: rgba(255, 255, 255, 0.12);
+  --sui-color-bg-text-active-light: rgba(0, 0, 0, 0.15);
+  --sui-color-bg-text-active-dark: rgba(255, 255, 255, 0.18);
+
+  --sui-color-fill-light: rgba(0, 0, 0, 0.15);
+  --sui-color-fill-dark: rgba(255, 255, 255, 0.18);
+  --sui-color-fill-secondary-light: rgba(0, 0, 0, 0.06);
+  --sui-color-fill-secondary-dark: rgba(255, 255, 255, 0.12);
+  --sui-color-fill-tertiary-light: rgba(0, 0, 0, 0.04);
+  --sui-color-fill-tertiary-dark: rgba(255, 255, 255, 0.08);
+  --sui-color-fill-quaternary-light: rgba(0, 0, 0, 0.02);
+  --sui-color-fill-quaternary-dark: rgba(255, 255, 255, 0.04);
+  --sui-color-fill-alter-light: rgba(0, 0, 0, 0.02);
+  --sui-color-fill-alter-dark: rgba(255, 255, 255, 0.04);
+
+  --sui-color-text-light: rgba(0, 0, 0, 0.88);
+  --sui-color-text-dark: rgba(255, 255, 255, 0.85);
+  --sui-color-text-secondary-light: rgba(0, 0, 0, 0.65);
+  --sui-color-text-secondary-dark: rgba(255, 255, 255, 0.65);
+  --sui-color-text-tertiary-light: rgba(0, 0, 0, 0.45);
+  --sui-color-text-tertiary-dark: rgba(255, 255, 255, 0.45);
+  --sui-color-text-quaternary-light: rgba(0, 0, 0, 0.25);
+  --sui-color-text-quaternary-dark: rgba(255, 255, 255, 0.25);
+  --sui-color-text-disabled-light: rgba(0, 0, 0, 0.25);
+  --sui-color-text-disabled-dark: rgba(255, 255, 255, 0.25);
+
+  --sui-color-border-light: #d9d9d9;
+  --sui-color-border-dark: #424242;
+  --sui-color-border-secondary-light: #f0f0f0;
+  --sui-color-border-secondary-dark: #303030;
+  --sui-color-split-light: rgba(5, 5, 5, 0.06);
+  --sui-color-split-dark: rgba(253, 253, 253, 0.12);
+
+  --sui-color-bg-disabled-light: rgba(0, 0, 0, 0.04);
+  --sui-color-bg-disabled-dark: rgba(255, 255, 255, 0.08);
+  --sui-color-icon-light: rgba(0, 0, 0, 0.45);
+  --sui-color-icon-dark: rgba(255, 255, 255, 0.45);
+  --sui-color-icon-hover-light: rgba(0, 0, 0, 0.88);
+  --sui-color-icon-hover-dark: rgba(255, 255, 255, 0.85);
+
+  // Dark header/sider fixed Antd navy palette
+  --sui-sider-dark-bg: #001529;
+  --sui-sider-dark-trigger: #002140;
+
+  // === Light defaults ===
+  --sui-primary: var(--sui-primary-light);
+  --sui-primary-hover: var(--sui-primary-hover-light);
+  --sui-primary-active: var(--sui-primary-active-light);
+  --sui-primary-bg: var(--sui-primary-bg-light);
+  --sui-primary-bg-hover: var(--sui-primary-bg-hover-light);
+  --sui-primary-border: var(--sui-primary-border-light);
+  --sui-primary-border-hover: var(--sui-primary-border-hover-light);
+  --sui-primary-text: var(--sui-primary-text-light);
+  --sui-primary-text-hover: var(--sui-primary-text-hover-light);
+  --sui-primary-text-active: var(--sui-primary-text-active-light);
+  --sui-primary-fg: var(--sui-primary-fg-light);
+  --sui-primary-subtle: var(--sui-primary-bg-light);
+  --sui-ring: var(--sui-primary-border-light);
+
+  --sui-success: var(--sui-success-light);
+  --sui-success-hover: var(--sui-success-hover-light);
+  --sui-success-active: var(--sui-success-active-light);
+  --sui-success-bg: var(--sui-success-bg-light);
+  --sui-success-border: var(--sui-success-border-light);
+  --sui-success-fg: var(--sui-success-fg-light);
+
+  --sui-warning: var(--sui-warning-light);
+  --sui-warning-hover: var(--sui-warning-hover-light);
+  --sui-warning-active: var(--sui-warning-active-light);
+  --sui-warning-bg: var(--sui-warning-bg-light);
+  --sui-warning-border: var(--sui-warning-border-light);
+  --sui-warning-fg: var(--sui-warning-fg-light);
+
+  --sui-error: var(--sui-error-light);
+  --sui-error-hover: var(--sui-error-hover-light);
+  --sui-error-active: var(--sui-error-active-light);
+  --sui-error-bg: var(--sui-error-bg-light);
+  --sui-error-border: var(--sui-error-border-light);
+  --sui-error-fg: var(--sui-error-fg-light);
+
+  --sui-info: var(--sui-info-light);
+  --sui-info-bg: var(--sui-info-bg-light);
+  --sui-info-border: var(--sui-info-border-light);
+  --sui-info-fg: var(--sui-info-fg-light);
+
+  --sui-color-bg-container: var(--sui-color-bg-container-light);
+  --sui-color-bg-elevated: var(--sui-color-bg-elevated-light);
+  --sui-color-bg-layout: var(--sui-color-bg-layout-light);
+  --sui-color-bg-spotlight: var(--sui-color-bg-spotlight-light);
+  --sui-color-bg-mask: var(--sui-color-bg-mask-light);
+  --sui-color-bg-text-hover: var(--sui-color-bg-text-hover-light);
+  --sui-color-bg-text-active: var(--sui-color-bg-text-active-light);
+  --sui-color-bg-disabled: var(--sui-color-bg-disabled-light);
+
+  --sui-color-fill: var(--sui-color-fill-light);
+  --sui-color-fill-secondary: var(--sui-color-fill-secondary-light);
+  --sui-color-fill-tertiary: var(--sui-color-fill-tertiary-light);
+  --sui-color-fill-quaternary: var(--sui-color-fill-quaternary-light);
+  --sui-color-fill-alter: var(--sui-color-fill-alter-light);
+
+  --sui-color-text: var(--sui-color-text-light);
+  --sui-color-text-secondary: var(--sui-color-text-secondary-light);
+  --sui-color-text-tertiary: var(--sui-color-text-tertiary-light);
+  --sui-color-text-quaternary: var(--sui-color-text-quaternary-light);
+  --sui-color-text-disabled: var(--sui-color-text-disabled-light);
+
+  --sui-color-border: var(--sui-color-border-light);
+  --sui-color-border-secondary: var(--sui-color-border-secondary-light);
+  --sui-color-split: var(--sui-color-split-light);
+  --sui-color-icon: var(--sui-color-icon-light);
+  --sui-color-icon-hover: var(--sui-color-icon-hover-light);
+
+  // Compatibility aliases
+  --sui-bg: var(--sui-color-bg-container);
+  --sui-bg-subtle: var(--sui-color-fill-alter);
+  --sui-bg-muted: var(--sui-color-fill-tertiary);
+  --sui-bg-elevated: var(--sui-color-bg-elevated);
+  --sui-bg-overlay: var(--sui-color-bg-mask);
+  --sui-fg: var(--sui-color-text);
+  --sui-fg-secondary: var(--sui-color-text-secondary);
+  --sui-fg-muted: var(--sui-color-text-tertiary);
+  --sui-border: var(--sui-color-border);
+  --sui-border-strong: var(--sui-color-border);
+
+  // Fallback for browsers without light-dark()
+  @media (prefers-color-scheme: dark) {
+    --sui-primary: var(--sui-primary-dark);
+    --sui-primary-hover: var(--sui-primary-hover-dark);
+    --sui-primary-active: var(--sui-primary-active-dark);
+    --sui-primary-bg: var(--sui-primary-bg-dark);
+    --sui-primary-bg-hover: var(--sui-primary-bg-hover-dark);
+    --sui-primary-border: var(--sui-primary-border-dark);
+    --sui-primary-border-hover: var(--sui-primary-border-hover-dark);
+    --sui-primary-text: var(--sui-primary-text-dark);
+    --sui-primary-text-hover: var(--sui-primary-text-hover-dark);
+    --sui-primary-text-active: var(--sui-primary-text-active-dark);
+    --sui-primary-fg: var(--sui-primary-fg-dark);
+    --sui-primary-subtle: var(--sui-primary-bg-dark);
+    --sui-ring: var(--sui-primary-border-dark);
+
+    --sui-success: var(--sui-success-dark);
+    --sui-success-hover: var(--sui-success-hover-dark);
+    --sui-success-active: var(--sui-success-active-dark);
+    --sui-success-bg: var(--sui-success-bg-dark);
+    --sui-success-border: var(--sui-success-border-dark);
+    --sui-success-fg: var(--sui-success-fg-dark);
+
+    --sui-warning: var(--sui-warning-dark);
+    --sui-warning-hover: var(--sui-warning-hover-dark);
+    --sui-warning-active: var(--sui-warning-active-dark);
+    --sui-warning-bg: var(--sui-warning-bg-dark);
+    --sui-warning-border: var(--sui-warning-border-dark);
+    --sui-warning-fg: var(--sui-warning-fg-dark);
+
+    --sui-error: var(--sui-error-dark);
+    --sui-error-hover: var(--sui-error-hover-dark);
+    --sui-error-active: var(--sui-error-active-dark);
+    --sui-error-bg: var(--sui-error-bg-dark);
+    --sui-error-border: var(--sui-error-border-dark);
+    --sui-error-fg: var(--sui-error-fg-dark);
+
+    --sui-info: var(--sui-info-dark);
+    --sui-info-bg: var(--sui-info-bg-dark);
+    --sui-info-border: var(--sui-info-border-dark);
+    --sui-info-fg: var(--sui-info-fg-dark);
+
+    --sui-color-bg-container: var(--sui-color-bg-container-dark);
+    --sui-color-bg-elevated: var(--sui-color-bg-elevated-dark);
+    --sui-color-bg-layout: var(--sui-color-bg-layout-dark);
+    --sui-color-bg-spotlight: var(--sui-color-bg-spotlight-dark);
+    --sui-color-bg-mask: var(--sui-color-bg-mask-dark);
+    --sui-color-bg-text-hover: var(--sui-color-bg-text-hover-dark);
+    --sui-color-bg-text-active: var(--sui-color-bg-text-active-dark);
+    --sui-color-bg-disabled: var(--sui-color-bg-disabled-dark);
+
+    --sui-color-fill: var(--sui-color-fill-dark);
+    --sui-color-fill-secondary: var(--sui-color-fill-secondary-dark);
+    --sui-color-fill-tertiary: var(--sui-color-fill-tertiary-dark);
+    --sui-color-fill-quaternary: var(--sui-color-fill-quaternary-dark);
+    --sui-color-fill-alter: var(--sui-color-fill-alter-dark);
+
+    --sui-color-text: var(--sui-color-text-dark);
+    --sui-color-text-secondary: var(--sui-color-text-secondary-dark);
+    --sui-color-text-tertiary: var(--sui-color-text-tertiary-dark);
+    --sui-color-text-quaternary: var(--sui-color-text-quaternary-dark);
+    --sui-color-text-disabled: var(--sui-color-text-disabled-dark);
+
+    --sui-color-border: var(--sui-color-border-dark);
+    --sui-color-border-secondary: var(--sui-color-border-secondary-dark);
+    --sui-color-split: var(--sui-color-split-dark);
+    --sui-color-icon: var(--sui-color-icon-dark);
+    --sui-color-icon-hover: var(--sui-color-icon-hover-dark);
+  }
+
+  // Progressive enhancement: light-dark() responds automatically to color-scheme on any subtree
+  @supports (color: light-dark(white, black)) {
+    --sui-primary: light-dark(var(--sui-primary-light), var(--sui-primary-dark));
+    --sui-primary-hover: light-dark(var(--sui-primary-hover-light), var(--sui-primary-hover-dark));
+    --sui-primary-active: light-dark(var(--sui-primary-active-light), var(--sui-primary-active-dark));
+    --sui-primary-bg: light-dark(var(--sui-primary-bg-light), var(--sui-primary-bg-dark));
+    --sui-primary-bg-hover: light-dark(var(--sui-primary-bg-hover-light), var(--sui-primary-bg-hover-dark));
+    --sui-primary-border: light-dark(var(--sui-primary-border-light), var(--sui-primary-border-dark));
+    --sui-primary-border-hover: light-dark(var(--sui-primary-border-hover-light), var(--sui-primary-border-hover-dark));
+    --sui-primary-text: light-dark(var(--sui-primary-text-light), var(--sui-primary-text-dark));
+    --sui-primary-text-hover: light-dark(var(--sui-primary-text-hover-light), var(--sui-primary-text-hover-dark));
+    --sui-primary-text-active: light-dark(var(--sui-primary-text-active-light), var(--sui-primary-text-active-dark));
+    --sui-primary-fg: light-dark(var(--sui-primary-fg-light), var(--sui-primary-fg-dark));
+    --sui-primary-subtle: light-dark(var(--sui-primary-bg-light), var(--sui-primary-bg-dark));
+    --sui-ring: light-dark(var(--sui-primary-border-light), var(--sui-primary-border-dark));
+
+    --sui-success: light-dark(var(--sui-success-light), var(--sui-success-dark));
+    --sui-success-hover: light-dark(var(--sui-success-hover-light), var(--sui-success-hover-dark));
+    --sui-success-active: light-dark(var(--sui-success-active-light), var(--sui-success-active-dark));
+    --sui-success-bg: light-dark(var(--sui-success-bg-light), var(--sui-success-bg-dark));
+    --sui-success-border: light-dark(var(--sui-success-border-light), var(--sui-success-border-dark));
+    --sui-success-fg: light-dark(var(--sui-success-fg-light), var(--sui-success-fg-dark));
+
+    --sui-warning: light-dark(var(--sui-warning-light), var(--sui-warning-dark));
+    --sui-warning-hover: light-dark(var(--sui-warning-hover-light), var(--sui-warning-hover-dark));
+    --sui-warning-active: light-dark(var(--sui-warning-active-light), var(--sui-warning-active-dark));
+    --sui-warning-bg: light-dark(var(--sui-warning-bg-light), var(--sui-warning-bg-dark));
+    --sui-warning-border: light-dark(var(--sui-warning-border-light), var(--sui-warning-border-dark));
+    --sui-warning-fg: light-dark(var(--sui-warning-fg-light), var(--sui-warning-fg-dark));
+
+    --sui-error: light-dark(var(--sui-error-light), var(--sui-error-dark));
+    --sui-error-hover: light-dark(var(--sui-error-hover-light), var(--sui-error-hover-dark));
+    --sui-error-active: light-dark(var(--sui-error-active-light), var(--sui-error-active-dark));
+    --sui-error-bg: light-dark(var(--sui-error-bg-light), var(--sui-error-bg-dark));
+    --sui-error-border: light-dark(var(--sui-error-border-light), var(--sui-error-border-dark));
+    --sui-error-fg: light-dark(var(--sui-error-fg-light), var(--sui-error-fg-dark));
+
+    --sui-info: light-dark(var(--sui-info-light), var(--sui-info-dark));
+    --sui-info-bg: light-dark(var(--sui-info-bg-light), var(--sui-info-bg-dark));
+    --sui-info-border: light-dark(var(--sui-info-border-light), var(--sui-info-border-dark));
+    --sui-info-fg: light-dark(var(--sui-info-fg-light), var(--sui-info-fg-dark));
+
+    --sui-color-bg-container: light-dark(var(--sui-color-bg-container-light), var(--sui-color-bg-container-dark));
+    --sui-color-bg-elevated: light-dark(var(--sui-color-bg-elevated-light), var(--sui-color-bg-elevated-dark));
+    --sui-color-bg-layout: light-dark(var(--sui-color-bg-layout-light), var(--sui-color-bg-layout-dark));
+    --sui-color-bg-spotlight: light-dark(var(--sui-color-bg-spotlight-light), var(--sui-color-bg-spotlight-dark));
+    --sui-color-bg-mask: light-dark(var(--sui-color-bg-mask-light), var(--sui-color-bg-mask-dark));
+    --sui-color-bg-text-hover: light-dark(var(--sui-color-bg-text-hover-light), var(--sui-color-bg-text-hover-dark));
+    --sui-color-bg-text-active: light-dark(var(--sui-color-bg-text-active-light), var(--sui-color-bg-text-active-dark));
+    --sui-color-bg-disabled: light-dark(var(--sui-color-bg-disabled-light), var(--sui-color-bg-disabled-dark));
+
+    --sui-color-fill: light-dark(var(--sui-color-fill-light), var(--sui-color-fill-dark));
+    --sui-color-fill-secondary: light-dark(var(--sui-color-fill-secondary-light), var(--sui-color-fill-secondary-dark));
+    --sui-color-fill-tertiary: light-dark(var(--sui-color-fill-tertiary-light), var(--sui-color-fill-tertiary-dark));
+    --sui-color-fill-quaternary: light-dark(var(--sui-color-fill-quaternary-light), var(--sui-color-fill-quaternary-dark));
+    --sui-color-fill-alter: light-dark(var(--sui-color-fill-alter-light), var(--sui-color-fill-alter-dark));
+
+    --sui-color-text: light-dark(var(--sui-color-text-light), var(--sui-color-text-dark));
+    --sui-color-text-secondary: light-dark(var(--sui-color-text-secondary-light), var(--sui-color-text-secondary-dark));
+    --sui-color-text-tertiary: light-dark(var(--sui-color-text-tertiary-light), var(--sui-color-text-tertiary-dark));
+    --sui-color-text-quaternary: light-dark(var(--sui-color-text-quaternary-light), var(--sui-color-text-quaternary-dark));
+    --sui-color-text-disabled: light-dark(var(--sui-color-text-disabled-light), var(--sui-color-text-disabled-dark));
+
+    --sui-color-border: light-dark(var(--sui-color-border-light), var(--sui-color-border-dark));
+    --sui-color-border-secondary: light-dark(var(--sui-color-border-secondary-light), var(--sui-color-border-secondary-dark));
+    --sui-color-split: light-dark(var(--sui-color-split-light), var(--sui-color-split-dark));
+    --sui-color-icon: light-dark(var(--sui-color-icon-light), var(--sui-color-icon-dark));
+    --sui-color-icon-hover: light-dark(var(--sui-color-icon-hover-light), var(--sui-color-icon-hover-dark));
+  }
+
+  // Geometry, Ant Design 5.x Typography, Heights, Shadows & Motion
+  --sui-radius: 6px;
+  --sui-radius-xs: max(1px, calc(var(--sui-radius) - 4px));
+  --sui-radius-sm: max(2px, calc(var(--sui-radius) - 2px));
+  --sui-radius-md: var(--sui-radius);
+  --sui-radius-lg: calc(var(--sui-radius) + 2px);
+  --sui-radius-full: 9999px;
+
+  --sui-control-height: 32px;
+  --sui-control-height-sm: 24px;
+  --sui-control-height-lg: 40px;
+
+  --sui-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --sui-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+
+  --sui-font-size: 14px;
+  --sui-font-size-xs: 12px;
+  --sui-font-size-sm: 12px;
+  --sui-font-size-md: var(--sui-font-size);
+  --sui-font-size-lg: 16px;
+  --sui-line-height: 1.5714285714;
+  --sui-line-height-sm: 1.6666666667;
+  --sui-line-height-lg: 1.5;
+
+  // Ant Design 5.x exact elevation shadows
+  --sui-shadow-xs: 0 2px 0 rgba(0, 0, 0, 0.02);
+  --sui-shadow-primary: 0 2px 0 rgba(5, 145, 255, 0.1);
+  --sui-shadow-danger: 0 2px 0 rgba(255, 38, 5, 0.06);
+  --sui-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+  --sui-shadow-md: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --sui-shadow-lg: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --sui-shadow-secondary: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+
+  --sui-transition: 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+
+  --sui-z-dropdown: 1050;
+  --sui-z-sticky: 1020;
+  --sui-z-fixed: 1030;
+  --sui-z-drawer: 1000;
+  --sui-z-message: 1010;
+
+  color-scheme: light dark;
+}
+
+// Explicit theme mode overrides (works on :root and any scoped ConfigProvider wrapper)
+[data-theme="light"] {
+  color-scheme: light;
+  --sui-primary: var(--sui-primary-light);
+  --sui-primary-hover: var(--sui-primary-hover-light);
+  --sui-primary-active: var(--sui-primary-active-light);
+  --sui-primary-bg: var(--sui-primary-bg-light);
+  --sui-primary-bg-hover: var(--sui-primary-bg-hover-light);
+  --sui-primary-border: var(--sui-primary-border-light);
+  --sui-primary-border-hover: var(--sui-primary-border-hover-light);
+  --sui-primary-text: var(--sui-primary-text-light);
+  --sui-primary-text-hover: var(--sui-primary-text-hover-light);
+  --sui-primary-text-active: var(--sui-primary-text-active-light);
+  --sui-primary-fg: var(--sui-primary-fg-light);
+  --sui-primary-subtle: var(--sui-primary-bg-light);
+  --sui-ring: var(--sui-primary-border-light);
+
+  --sui-success: var(--sui-success-light);
+  --sui-success-hover: var(--sui-success-hover-light);
+  --sui-success-active: var(--sui-success-active-light);
+  --sui-success-bg: var(--sui-success-bg-light);
+  --sui-success-border: var(--sui-success-border-light);
+  --sui-success-fg: var(--sui-success-fg-light);
+
+  --sui-warning: var(--sui-warning-light);
+  --sui-warning-hover: var(--sui-warning-hover-light);
+  --sui-warning-active: var(--sui-warning-active-light);
+  --sui-warning-bg: var(--sui-warning-bg-light);
+  --sui-warning-border: var(--sui-warning-border-light);
+  --sui-warning-fg: var(--sui-warning-fg-light);
+
+  --sui-error: var(--sui-error-light);
+  --sui-error-hover: var(--sui-error-hover-light);
+  --sui-error-active: var(--sui-error-active-light);
+  --sui-error-bg: var(--sui-error-bg-light);
+  --sui-error-border: var(--sui-error-border-light);
+  --sui-error-fg: var(--sui-error-fg-light);
+
+  --sui-info: var(--sui-info-light);
+  --sui-info-bg: var(--sui-info-bg-light);
+  --sui-info-border: var(--sui-info-border-light);
+  --sui-info-fg: var(--sui-info-fg-light);
+
+  --sui-color-bg-container: var(--sui-color-bg-container-light);
+  --sui-color-bg-elevated: var(--sui-color-bg-elevated-light);
+  --sui-color-bg-layout: var(--sui-color-bg-layout-light);
+  --sui-color-bg-spotlight: var(--sui-color-bg-spotlight-light);
+  --sui-color-bg-mask: var(--sui-color-bg-mask-light);
+  --sui-color-bg-text-hover: var(--sui-color-bg-text-hover-light);
+  --sui-color-bg-text-active: var(--sui-color-bg-text-active-light);
+  --sui-color-bg-disabled: var(--sui-color-bg-disabled-light);
+
+  --sui-color-fill: var(--sui-color-fill-light);
+  --sui-color-fill-secondary: var(--sui-color-fill-secondary-light);
+  --sui-color-fill-tertiary: var(--sui-color-fill-tertiary-light);
+  --sui-color-fill-quaternary: var(--sui-color-fill-quaternary-light);
+  --sui-color-fill-alter: var(--sui-color-fill-alter-light);
+
+  --sui-color-text: var(--sui-color-text-light);
+  --sui-color-text-secondary: var(--sui-color-text-secondary-light);
+  --sui-color-text-tertiary: var(--sui-color-text-tertiary-light);
+  --sui-color-text-quaternary: var(--sui-color-text-quaternary-light);
+  --sui-color-text-disabled: var(--sui-color-text-disabled-light);
+
+  --sui-color-border: var(--sui-color-border-light);
+  --sui-color-border-secondary: var(--sui-color-border-secondary-light);
+  --sui-color-split: var(--sui-color-split-light);
+  --sui-color-icon: var(--sui-color-icon-light);
+  --sui-color-icon-hover: var(--sui-color-icon-hover-light);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --sui-primary: var(--sui-primary-dark);
+  --sui-primary-hover: var(--sui-primary-hover-dark);
+  --sui-primary-active: var(--sui-primary-active-dark);
+  --sui-primary-bg: var(--sui-primary-bg-dark);
+  --sui-primary-bg-hover: var(--sui-primary-bg-hover-dark);
+  --sui-primary-border: var(--sui-primary-border-dark);
+  --sui-primary-border-hover: var(--sui-primary-border-hover-dark);
+  --sui-primary-text: var(--sui-primary-text-dark);
+  --sui-primary-text-hover: var(--sui-primary-text-hover-dark);
+  --sui-primary-text-active: var(--sui-primary-text-active-dark);
+  --sui-primary-fg: var(--sui-primary-fg-dark);
+  --sui-primary-subtle: var(--sui-primary-bg-dark);
+  --sui-ring: var(--sui-primary-border-dark);
+
+  --sui-success: var(--sui-success-dark);
+  --sui-success-hover: var(--sui-success-hover-dark);
+  --sui-success-active: var(--sui-success-active-dark);
+  --sui-success-bg: var(--sui-success-bg-dark);
+  --sui-success-border: var(--sui-success-border-dark);
+  --sui-success-fg: var(--sui-success-fg-dark);
+
+  --sui-warning: var(--sui-warning-dark);
+  --sui-warning-hover: var(--sui-warning-hover-dark);
+  --sui-warning-active: var(--sui-warning-active-dark);
+  --sui-warning-bg: var(--sui-warning-bg-dark);
+  --sui-warning-border: var(--sui-warning-border-dark);
+  --sui-warning-fg: var(--sui-warning-fg-dark);
+
+  --sui-error: var(--sui-error-dark);
+  --sui-error-hover: var(--sui-error-hover-dark);
+  --sui-error-active: var(--sui-error-active-dark);
+  --sui-error-bg: var(--sui-error-bg-dark);
+  --sui-error-border: var(--sui-error-border-dark);
+  --sui-error-fg: var(--sui-error-fg-dark);
+
+  --sui-info: var(--sui-info-dark);
+  --sui-info-bg: var(--sui-info-bg-dark);
+  --sui-info-border: var(--sui-info-border-dark);
+  --sui-info-fg: var(--sui-info-fg-dark);
+
+  --sui-color-bg-container: var(--sui-color-bg-container-dark);
+  --sui-color-bg-elevated: var(--sui-color-bg-elevated-dark);
+  --sui-color-bg-layout: var(--sui-color-bg-layout-dark);
+  --sui-color-bg-spotlight: var(--sui-color-bg-spotlight-dark);
+  --sui-color-bg-mask: var(--sui-color-bg-mask-dark);
+  --sui-color-bg-text-hover: var(--sui-color-bg-text-hover-dark);
+  --sui-color-bg-text-active: var(--sui-color-bg-text-active-dark);
+  --sui-color-bg-disabled: var(--sui-color-bg-disabled-dark);
+
+  --sui-color-fill: var(--sui-color-fill-dark);
+  --sui-color-fill-secondary: var(--sui-color-fill-secondary-dark);
+  --sui-color-fill-tertiary: var(--sui-color-fill-tertiary-dark);
+  --sui-color-fill-quaternary: var(--sui-color-fill-quaternary-dark);
+  --sui-color-fill-alter: var(--sui-color-fill-alter-dark);
+
+  --sui-color-text: var(--sui-color-text-dark);
+  --sui-color-text-secondary: var(--sui-color-text-secondary-dark);
+  --sui-color-text-tertiary: var(--sui-color-text-tertiary-dark);
+  --sui-color-text-quaternary: var(--sui-color-text-quaternary-dark);
+  --sui-color-text-disabled: var(--sui-color-text-disabled-dark);
+
+  --sui-color-border: var(--sui-color-border-dark);
+  --sui-color-border-secondary: var(--sui-color-border-secondary-dark);
+  --sui-color-split: var(--sui-color-split-dark);
+  --sui-color-icon: var(--sui-color-icon-dark);
+  --sui-color-icon-hover: var(--sui-color-icon-hover-dark);
+}
+
+// Ant Design 5.x Compact Algorithm
+[data-compact="true"] {
+  --sui-control-height: 28px;
+  --sui-control-height-sm: 22px;
+  --sui-control-height-lg: 36px;
+}

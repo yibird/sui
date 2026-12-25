@@ -1,0 +1,84 @@
+// Authentic Ant Design 5.x Divider
+.sui-divider {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: var(--sui-color-text);
+  font-family: var(--sui-font-sans);
+  font-size: var(--sui-font-size);
+  line-height: var(--sui-line-height);
+  --sui-divider-style: solid;
+
+  &-solid {
+    --sui-divider-style: solid;
+  }
+
+  &-dashed {
+    --sui-divider-style: dashed;
+  }
+
+  &-dotted {
+    --sui-divider-style: dotted;
+  }
+
+  &-horizontal {
+    display: flex;
+    clear: both;
+    width: 100%;
+    min-width: 100%;
+    margin: 24px 0;
+    border-block-start: 1px var(--sui-divider-style) var(--sui-color-split);
+
+    &.sui-divider-size-small {
+      margin: 8px 0;
+    }
+
+    &.sui-divider-size-middle {
+      margin: 16px 0;
+    }
+  }
+
+  &-horizontal&-with-text {
+    align-items: center;
+    margin: 16px 0;
+    border-block-start: 0;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--sui-color-text);
+  }
+
+  &-plain {
+    font-weight: 400;
+    font-size: 14px;
+    color: var(--sui-color-text);
+  }
+
+  &-rail {
+    flex: 1 1 0%;
+    border-block-start: 1px var(--sui-divider-style) var(--sui-color-split);
+  }
+
+  &-with-text-left &-rail-start {
+    flex: 0 0 5%;
+  }
+
+  &-with-text-right &-rail-end {
+    flex: 0 0 5%;
+  }
+
+  &-inner-text {
+    display: inline-block;
+    padding-inline: 1em;
+  }
+
+  &-vertical {
+    position: relative;
+    top: -0.06em;
+    display: inline-block;
+    height: 0.9em;
+    margin: 0 8px;
+    vertical-align: middle;
+    border-inline-start: 1px var(--sui-divider-style) var(--sui-color-split);
+  }
+}

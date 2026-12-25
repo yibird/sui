@@ -1,0 +1,121 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Message (borderless elevated white pill, top: 8px, filled icons, box-shadow-secondary)
+.sui-message-container {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--sui-z-message);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 520px);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+
+  &[popover] {
+    inset: 8px auto auto 50%;
+    transform: translateX(-50%);
+  }
+
+  &[popover]:not(:is(:popover-open, .\:popover-open)) {
+    display: none;
+  }
+}
+
+.sui-message {
+  .sui-reset();
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: var(--sui-radius-lg);
+  background: var(--sui-color-bg-elevated);
+  color: var(--sui-color-text);
+  box-shadow: var(--sui-shadow-secondary);
+  animation: sui-slide-down 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+
+  &-closing {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  &-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    font-size: var(--sui-font-size);
+    font-weight: 400;
+    line-height: var(--sui-line-height);
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 0;
+    flex-shrink: 0;
+  }
+
+  &-text {
+    word-break: break-word;
+    color: var(--sui-color-text);
+  }
+
+  &-close {
+    .sui-focus-ring();
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    margin-inline-start: 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sui-color-icon);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--sui-color-icon-hover);
+    }
+  }
+
+  &-spin {
+    animation: sui-spin 1s linear infinite;
+  }
+
+  &-info .sui-message-icon {
+    color: var(--sui-info);
+  }
+
+  &-success .sui-message-icon {
+    color: var(--sui-success);
+  }
+
+  &-warning .sui-message-icon {
+    color: var(--sui-warning);
+  }
+
+  &-error .sui-message-icon {
+    color: var(--sui-error);
+  }
+
+  &-loading .sui-message-icon {
+    color: var(--sui-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-message {
+    animation: none;
+    transition: none;
+  }
+}

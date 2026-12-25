@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./es",
+    "rootDir": ".",
+    "declarationMap": false
+  },
+  "include": ["env.d.ts", "components", "_utils", "_hooks"],
+  "exclude": ["site", "tests", "**/*.test.ts", "**/*.test.tsx"]
+}

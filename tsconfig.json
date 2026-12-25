@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "paths": {
+      "@sui/*": ["./components/*"],
+      "@sui": ["./components/index.ts"],
+      "_utils/*": ["./_utils/*"],
+      "_utils": ["./_utils/index.ts"],
+      "_hooks/*": ["./_hooks/*"],
+      "_hooks": ["./_hooks/index.ts"]
+    }
+  },
+  "include": ["env.d.ts", "components", "_utils", "_hooks", "site", "tests", "vite.config.ts", "vite.lib.config.ts", "vitest.config.ts"]
+}

@@ -1,0 +1,347 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Drawer (378px/736px, start-aligned × close, crisp #f0f0f0 dividers, white footer, native <dialog> Top Layer)
+.sui-drawer-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  transition-property: display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  transition-behavior: allow-discrete;
+
+  &[open] {
+    display: flex;
+    pointer-events: auto;
+  }
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0);
+    transition-property: background-color, display, overlay;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  &[open]:where(:not([data-closing]))::backdrop {
+    background-color: var(--sui-color-bg-mask);
+
+    @starting-style {
+      background-color: rgba(0, 0, 0, 0);
+    }
+  }
+
+  &.sui-drawer-right {
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+
+  &.sui-drawer-left {
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  &.sui-drawer-top {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+
+  &.sui-drawer-bottom {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+
+  .sui-drawer-content {
+    transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &.sui-drawer-right .sui-drawer-content {
+    transform: translateX(100%);
+  }
+
+  &.sui-drawer-left .sui-drawer-content {
+    transform: translateX(-100%);
+  }
+
+  &.sui-drawer-top .sui-drawer-content {
+    transform: translateY(-100%);
+  }
+
+  &.sui-drawer-bottom .sui-drawer-content {
+    transform: translateY(100%);
+  }
+
+  &[open]:where(:not([data-closing])) .sui-drawer-content {
+    transform: translate(0, 0);
+  }
+
+  &[open]:where(:not([data-closing])).sui-drawer-right .sui-drawer-content {
+    @starting-style {
+      transform: translateX(100%);
+    }
+  }
+
+  &[open]:where(:not([data-closing])).sui-drawer-left .sui-drawer-content {
+    @starting-style {
+      transform: translateX(-100%);
+    }
+  }
+
+  &[open]:where(:not([data-closing])).sui-drawer-top .sui-drawer-content {
+    @starting-style {
+      transform: translateY(-100%);
+    }
+  }
+
+  &[open]:where(:not([data-closing])).sui-drawer-bottom .sui-drawer-content {
+    @starting-style {
+      transform: translateY(100%);
+    }
+  }
+}
+
+.sui-drawer-portal,
+.sui-drawer-inline {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sui-z-drawer);
+  pointer-events: none;
+
+  &.sui-drawer-inline {
+    position: absolute;
+    overflow: hidden;
+  }
+
+  .sui-drawer-mask {
+    position: absolute;
+    inset: 0;
+    background: var(--sui-color-bg-mask);
+    opacity: 0;
+    transition: opacity 0.28s ease;
+    pointer-events: none;
+  }
+
+  .sui-drawer-wrapper {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+  }
+
+  &.sui-drawer-right .sui-drawer-wrapper {
+    justify-content: flex-end;
+  }
+
+  &.sui-drawer-left .sui-drawer-wrapper {
+    justify-content: flex-start;
+  }
+
+  &.sui-drawer-top .sui-drawer-wrapper {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  &.sui-drawer-bottom .sui-drawer-wrapper {
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .sui-drawer-content {
+    pointer-events: auto;
+    transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &.sui-drawer-right .sui-drawer-content {
+    transform: translateX(100%);
+  }
+
+  &.sui-drawer-left .sui-drawer-content {
+    transform: translateX(-100%);
+  }
+
+  &.sui-drawer-top .sui-drawer-content {
+    transform: translateY(-100%);
+  }
+
+  &.sui-drawer-bottom .sui-drawer-content {
+    transform: translateY(100%);
+  }
+
+  &.sui-drawer-open {
+    .sui-drawer-mask {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sui-drawer-content {
+      transform: translate(0, 0);
+    }
+  }
+}
+
+.sui-drawer-content {
+  .sui-reset();
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--sui-color-bg-elevated);
+  color: var(--sui-color-text);
+  overflow: hidden;
+
+  &-right {
+    height: 100%;
+    box-shadow:
+      -6px 0 16px 0 rgba(0, 0, 0, 0.08),
+      -3px 0 6px -4px rgba(0, 0, 0, 0.12),
+      -9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  &-left {
+    height: 100%;
+    box-shadow:
+      6px 0 16px 0 rgba(0, 0, 0, 0.08),
+      3px 0 6px -4px rgba(0, 0, 0, 0.12),
+      9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  &-top {
+    width: 100%;
+    box-shadow:
+      0 6px 16px 0 rgba(0, 0, 0, 0.08),
+      0 3px 6px -4px rgba(0, 0, 0, 0.12),
+      0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  &-bottom {
+    width: 100%;
+    box-shadow:
+      0 -6px 16px 0 rgba(0, 0, 0, 0.08),
+      0 -3px 6px -4px rgba(0, 0, 0, 0.12),
+      0 -9px 28px 8px rgba(0, 0, 0, 0.05);
+  }
+}
+
+.sui-drawer-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--sui-color-split);
+}
+
+.sui-drawer-header-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sui-drawer-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sui-color-text);
+  .sui-ellipsis();
+}
+
+.sui-drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sui-drawer-close {
+  .sui-focus-ring();
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin-inline-end: 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sui-color-icon);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--sui-transition), background-color var(--sui-transition);
+
+  &:hover {
+    color: var(--sui-color-icon-hover);
+    background: var(--sui-color-bg-text-hover);
+  }
+
+  &-end {
+    margin-inline-end: 0;
+    margin-inline-start: 8px;
+  }
+}
+
+.sui-drawer-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 24px;
+  font-size: var(--sui-font-size);
+  line-height: var(--sui-line-height);
+  color: var(--sui-color-text);
+  .sui-scrollbar();
+}
+
+// Antd 5 Drawer white footer
+.sui-drawer-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--sui-color-split);
+  background: var(--sui-color-bg-elevated);
+}
+
+.sui-drawer-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sui-drawer-skeleton-line {
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--sui-color-fill-tertiary) 25%,
+    var(--sui-color-fill-secondary) 37%,
+    var(--sui-color-fill-tertiary) 63%
+  );
+  background-size: 400% 100%;
+  animation: sui-shimmer 1.4s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sui-drawer-dialog,
+  .sui-drawer-dialog::backdrop,
+  .sui-drawer-dialog .sui-drawer-content,
+  .sui-drawer-portal .sui-drawer-mask,
+  .sui-drawer-portal .sui-drawer-content,
+  .sui-drawer-inline .sui-drawer-mask,
+  .sui-drawer-inline .sui-drawer-content {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,50 @@
+// Authentic Ant Design 5.x Empty
+.sui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-inline: 8px;
+  font-family: var(--sui-font-sans);
+  font-size: var(--sui-font-size);
+  line-height: var(--sui-line-height);
+  color: var(--sui-color-text-tertiary);
+  box-sizing: border-box;
+
+  &-image {
+    height: 100px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &-description {
+    margin: 0;
+    color: var(--sui-color-text-tertiary);
+  }
+
+  &-footer {
+    margin-top: 16px;
+  }
+
+  &-simple {
+    margin-block: 32px;
+    color: var(--sui-color-text-quaternary);
+
+    .sui-empty-image {
+      height: 41px;
+    }
+
+    .sui-empty-description {
+      color: var(--sui-color-text-quaternary);
+    }
+  }
+}

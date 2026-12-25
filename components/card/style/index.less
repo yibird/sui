@@ -1,0 +1,269 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Card (56px bordered head, 24px body, white actions w/ 16px hairline, Card.Grid shadow borders)
+.sui-card {
+  .sui-reset();
+  background: var(--sui-color-bg-container);
+  border-radius: var(--sui-radius-lg);
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  &-outlined {
+    border: 1px solid var(--sui-color-border-secondary);
+  }
+
+  &-borderless {
+    border: 0;
+    box-shadow: var(--sui-shadow-sm);
+  }
+
+  &-type-inner {
+    border: 1px solid var(--sui-color-border-secondary);
+
+    .sui-card-head {
+      background: var(--sui-color-fill-alter);
+      padding-inline: 24px;
+      min-height: 48px;
+    }
+
+    .sui-card-head-title {
+      font-size: 14px;
+      padding: 12px 0;
+    }
+  }
+
+  &-hoverable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: transparent;
+      box-shadow: var(--sui-shadow-sm);
+    }
+  }
+
+  &-head {
+    min-height: 56px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--sui-color-border-secondary);
+    border-radius: var(--sui-radius-lg) var(--sui-radius-lg) 0 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    &-with-tabs {
+      padding-top: 0;
+    }
+
+    &-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    &-title {
+      flex: 1;
+      padding: 16px 0;
+      font-size: var(--sui-font-size-lg);
+      font-weight: 600;
+      color: var(--sui-color-text);
+      .sui-ellipsis();
+    }
+  }
+
+  &-extra {
+    flex-shrink: 0;
+    font-size: var(--sui-font-size);
+    color: var(--sui-color-text);
+  }
+
+  &-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: -1px;
+  }
+
+  &-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+
+  &-tab-item {
+    .sui-focus-ring();
+    position: relative;
+    border: 0;
+    background: transparent;
+    padding: 12px 0;
+    font-family: inherit;
+    font-size: var(--sui-font-size);
+    font-weight: 400;
+    color: var(--sui-color-text);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color var(--sui-transition), border-color var(--sui-transition);
+
+    &:hover:not(:disabled) {
+      color: var(--sui-primary-hover);
+    }
+
+    &-active {
+      color: var(--sui-primary);
+      border-bottom-color: var(--sui-primary);
+      font-weight: 500;
+    }
+
+    &:disabled {
+      color: var(--sui-color-text-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  &-cover {
+    display: block;
+    width: 100%;
+
+    > img {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+      border-radius: var(--sui-radius-lg) var(--sui-radius-lg) 0 0;
+    }
+  }
+
+  &-body {
+    padding: 24px;
+    font-size: var(--sui-font-size);
+    color: var(--sui-color-text);
+
+    &::after {
+      content: "";
+      display: table;
+      clear: both;
+    }
+  }
+
+  &-small {
+    .sui-card-head {
+      min-height: 38px;
+      padding: 0 12px;
+    }
+
+    .sui-card-head-title {
+      padding: 8px 0;
+      font-size: var(--sui-font-size);
+    }
+
+    .sui-card-body {
+      padding: 12px;
+    }
+
+    .sui-card-tab-item {
+      padding: 8px 0;
+    }
+  }
+
+  // Authentic Antd 5 white footer actions bar with centered 16px hairline separators & blue hover
+  &-actions {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--sui-color-bg-container);
+    border-top: 1px solid var(--sui-color-border-secondary);
+    border-radius: 0 0 var(--sui-radius-lg) var(--sui-radius-lg);
+  }
+
+  &-action-item {
+    position: relative;
+    flex: 1 1 0%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px 0;
+    color: var(--sui-color-text-tertiary);
+    font-size: var(--sui-font-size);
+    cursor: pointer;
+    transition: color var(--sui-transition);
+
+    &:not(:last-child) {
+      border-inline-end: 1px solid var(--sui-color-border-secondary);
+    }
+
+    &:hover {
+      color: var(--sui-primary);
+    }
+  }
+
+  &-loading-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-skeleton-line {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--sui-color-fill-tertiary) 25%,
+      var(--sui-color-fill-secondary) 37%,
+      var(--sui-color-fill-tertiary) 63%
+    );
+    background-size: 400% 100%;
+    animation: sui-shimmer 1.4s ease infinite;
+  }
+}
+
+.sui-card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  &-avatar {
+    flex-shrink: 0;
+  }
+
+  &-detail {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &-title {
+    font-size: var(--sui-font-size-lg);
+    font-weight: 600;
+    color: var(--sui-color-text);
+    margin-bottom: 8px;
+    .sui-ellipsis();
+  }
+
+  &-description {
+    font-size: var(--sui-font-size);
+    color: var(--sui-color-text-tertiary);
+    line-height: var(--sui-line-height);
+  }
+}
+
+// Seamless Antd Card.Grid using inset box-shadow borders
+.sui-card-grid {
+  float: left;
+  width: 33.333333%;
+  padding: 24px;
+  border: 0;
+  box-shadow:
+    1px 0 0 0 var(--sui-color-border-secondary),
+    0 1px 0 0 var(--sui-color-border-secondary),
+    1px 1px 0 0 var(--sui-color-border-secondary),
+    1px 0 0 0 var(--sui-color-border-secondary) inset,
+    0 1px 0 0 var(--sui-color-border-secondary) inset;
+  box-sizing: border-box;
+  transition: box-shadow 0.2s;
+
+  &-hoverable:hover {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--sui-shadow-sm);
+  }
+}

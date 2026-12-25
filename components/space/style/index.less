@@ -1,0 +1,123 @@
+.sui-space {
+  display: inline-flex;
+  box-sizing: border-box;
+  font-family: var(--sui-font-sans);
+
+  &-horizontal {
+    flex-direction: row;
+  }
+
+  &-vertical {
+    flex-direction: column;
+  }
+
+  &-wrap {
+    flex-wrap: wrap;
+  }
+
+  &-align-start {
+    align-items: flex-start;
+  }
+
+  &-align-end {
+    align-items: flex-end;
+  }
+
+  &-align-center {
+    align-items: center;
+  }
+
+  &-align-baseline {
+    align-items: baseline;
+  }
+
+  &-item {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &-item-split {
+    display: inline-flex;
+    align-items: center;
+    color: var(--sui-color-split);
+  }
+}
+
+// Authentic Ant Design 5.x Space.Compact (joined radii + translucent solid button separator)
+.sui-space-compact {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: stretch;
+
+  &-block {
+    display: flex;
+    width: 100%;
+  }
+
+  &-vertical {
+    flex-direction: column;
+  }
+
+  &:not(&-vertical) {
+    > .sui-btn:not(:first-child) {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      margin-inline-start: -1px;
+    }
+
+    > .sui-btn:not(:last-child) {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    // Antd translucent hairline between adjacent solid buttons
+    > .sui-btn-compact-solid:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 0;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    > .sui-btn:hover,
+    > .sui-btn:focus-visible,
+    > .sui-btn:active {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  &-vertical {
+    > .sui-btn:not(:first-child) {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+      margin-top: -1px;
+    }
+
+    > .sui-btn:not(:last-child) {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+
+    > .sui-btn-compact-solid:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    > .sui-btn:hover,
+    > .sui-btn:focus-visible,
+    > .sui-btn:active {
+      position: relative;
+      z-index: 2;
+    }
+  }
+}

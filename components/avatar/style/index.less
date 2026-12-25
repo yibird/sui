@@ -1,0 +1,104 @@
+// Authentic Ant Design 5.x Avatar (#ccc neutral fill, -8px overlap, white ring, overflow popover)
+.sui-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background: var(--sui-color-text-quaternary);
+  color: #ffffff;
+  font-family: var(--sui-font-sans);
+  font-weight: 400;
+  user-select: none;
+  box-sizing: border-box;
+
+  &-circle {
+    border-radius: 50%;
+  }
+
+  &-square {
+    border-radius: var(--sui-radius);
+  }
+
+  &-image {
+    background: transparent;
+  }
+
+  &-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-string {
+    position: absolute;
+    left: 50%;
+    transform-origin: 0 center;
+    white-space: nowrap;
+    line-height: 1;
+  }
+}
+
+.sui-avatar-group {
+  display: inline-flex;
+  align-items: center;
+
+  > .sui-avatar,
+  > .sui-avatar-group-excess-wrap > .sui-avatar {
+    border: 1px solid var(--sui-color-bg-container);
+    box-sizing: border-box;
+  }
+
+  > .sui-avatar:not(:first-child),
+  > .sui-avatar-group-excess-wrap {
+    margin-inline-start: -8px;
+  }
+
+  &-excess-wrap {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+
+  &-excess {
+    background: var(--sui-color-fill-secondary);
+    color: var(--sui-color-text-secondary);
+  }
+
+  // Authentic Antd floating popover displaying overflow avatars
+  &-popover {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--sui-z-dropdown);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--sui-radius-lg);
+    background: var(--sui-color-bg-elevated);
+    box-shadow: var(--sui-shadow-secondary);
+    white-space: nowrap;
+    animation: sui-fade-in 140ms ease;
+
+    &-bottom {
+      bottom: auto;
+      top: calc(100% + 10px);
+    }
+
+    .sui-avatar {
+      margin-inline-start: 0 !important;
+      border: 0 !important;
+    }
+  }
+}

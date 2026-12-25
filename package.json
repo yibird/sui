@@ -1,0 +1,71 @@
+{
+  "name": "sui",
+  "version": "0.1.0",
+  "description": "A shadcn-styled component library built with SolidJS 2.x, Less, and CSS variables, featuring Ant Design-like APIs and semantic classes/styles props.",
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "*.less"
+  ],
+  "main": "./es/components/index.js",
+  "module": "./es/components/index.js",
+  "types": "./es/components/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/components/index.d.ts",
+      "import": "./es/components/index.js"
+    },
+    "./style.css": "./es/style.css",
+    "./es/*": {
+      "types": "./es/*.d.ts",
+      "import": "./es/*.js"
+    },
+    "./locale/zh_CN": {
+      "types": "./es/components/locale/zh_CN.d.ts",
+      "import": "./es/components/locale/zh_CN.js"
+    },
+    "./locale/en_US": {
+      "types": "./es/components/locale/en_US.d.ts",
+      "import": "./es/components/locale/en_US.js"
+    },
+    "./components/*": {
+      "types": "./es/components/*/index.d.ts",
+      "import": "./es/components/*/index.js"
+    },
+    "./*": {
+      "types": "./es/components/*/index.d.ts",
+      "import": "./es/components/*/index.js"
+    }
+  },
+  "files": [
+    "es",
+    "components",
+    "_utils",
+    "_hooks"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^24.0.0",
+    "happy-dom": "^20.0.0",
+    "less": "^4.9.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

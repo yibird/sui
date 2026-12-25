@@ -1,0 +1,392 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Steps (borderless wait/finish circles, inline rail after title, navigation chevrons)
+.sui-steps {
+  .sui-reset();
+  display: flex;
+  width: 100%;
+
+  &-horizontal {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  &-vertical {
+    flex-direction: column;
+  }
+
+  &-item {
+    position: relative;
+    display: flex;
+    flex: 1 1 0%;
+    min-width: 0;
+    gap: 8px;
+    .sui-focus-ring();
+
+    &:not(:last-child) {
+      padding-inline-end: 16px;
+    }
+
+    &-clickable {
+      cursor: pointer;
+
+      &:hover .sui-steps-item-title-inner,
+      &:hover .sui-steps-item-description {
+        color: var(--sui-primary);
+      }
+
+      &:hover.sui-steps-item-wait .sui-steps-item-icon {
+        border-color: var(--sui-primary);
+        color: var(--sui-primary);
+      }
+    }
+
+    &-disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    &-indicator {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    // Antd 5: 32px borderless circles with crisp tinted fills
+    &-icon {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: var(--sui-color-fill-secondary);
+      color: var(--sui-color-text-secondary);
+      font-size: var(--sui-font-size);
+      font-weight: 400;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+      flex-shrink: 0;
+    }
+
+    &-rail {
+      background: var(--sui-color-split);
+      transition: background-color 0.2s;
+    }
+
+    &-content {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    &-title {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--sui-color-text-tertiary);
+      line-height: 32px;
+      transition: color 0.2s;
+    }
+
+    &-title-inner {
+      flex-shrink: 0;
+    }
+
+    &-subtitle {
+      font-size: var(--sui-font-size);
+      font-weight: 400;
+      color: var(--sui-color-text-tertiary);
+      flex-shrink: 0;
+    }
+
+    &-description {
+      font-size: var(--sui-font-size);
+      color: var(--sui-color-text-tertiary);
+      line-height: var(--sui-line-height);
+      max-width: 240px;
+    }
+
+    // Status styles (exact Antd 5)
+    &-process {
+      .sui-steps-item-icon {
+        background: var(--sui-primary);
+        border-color: var(--sui-primary);
+        color: var(--sui-primary-fg);
+      }
+
+      .sui-steps-item-title {
+        color: var(--sui-color-text);
+      }
+
+      .sui-steps-item-description {
+        color: var(--sui-color-text);
+      }
+    }
+
+    &-finish {
+      .sui-steps-item-icon {
+        background: var(--sui-primary-bg);
+        border-color: transparent;
+        color: var(--sui-primary);
+      }
+
+      .sui-steps-item-title {
+        color: var(--sui-color-text);
+      }
+
+      .sui-steps-item-description {
+        color: var(--sui-color-text-tertiary);
+      }
+
+      .sui-steps-item-rail {
+        background: var(--sui-primary);
+      }
+    }
+
+    &-error {
+      .sui-steps-item-icon {
+        background: var(--sui-error);
+        border-color: var(--sui-error);
+        color: #ffffff;
+      }
+
+      .sui-steps-item-title,
+      .sui-steps-item-description {
+        color: var(--sui-error);
+      }
+    }
+  }
+
+  // Authentic Antd 5 horizontal rail sits INLINE right after the title text!
+  &-horizontal:not(&-label-vertical):not(&-type-navigation):not(&-type-inline) {
+    .sui-steps-item:not(:last-child) .sui-steps-item-title::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      margin-inline-start: 8px;
+      background: var(--sui-color-split);
+      transition: background-color 0.2s;
+    }
+
+    .sui-steps-item-finish:not(:last-child) .sui-steps-item-title::after {
+      background: var(--sui-primary);
+    }
+
+    .sui-steps-item-rail {
+      display: none;
+    }
+
+    .sui-steps-item:last-child {
+      flex: 0 0 auto;
+    }
+  }
+
+  // Vertical layout
+  &-vertical {
+    .sui-steps-item {
+      padding-inline-end: 0;
+      padding-bottom: 12px;
+
+      &:last-child {
+        padding-bottom: 0;
+      }
+    }
+
+    .sui-steps-item-indicator {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sui-steps-item-rail {
+      width: 1px;
+      flex: 1 1 auto;
+      min-height: 24px;
+      margin-top: 6px;
+    }
+
+    .sui-steps-item-description {
+      padding-bottom: 8px;
+    }
+  }
+
+  // Small size (24px circles)
+  &-small {
+    .sui-steps-item-icon {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+
+    .sui-steps-item-title {
+      font-size: 14px;
+      line-height: 24px;
+    }
+
+    .sui-steps-item-description {
+      font-size: 14px;
+    }
+  }
+
+  // Label placement vertical
+  &-label-vertical&-horizontal {
+    .sui-steps-item {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-inline-end: 0;
+    }
+
+    .sui-steps-item-indicator {
+      position: relative;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .sui-steps-item-rail {
+      display: block;
+      position: absolute;
+      top: 50%;
+      inset-inline-start: calc(50% + 24px);
+      width: calc(100% - 48px);
+      height: 1px;
+    }
+
+    .sui-steps-item-title {
+      justify-content: center;
+    }
+
+    .sui-steps-item-description {
+      margin-inline: auto;
+    }
+  }
+
+  // Progress dot mode (8px solid dots)
+  &-dot-mode {
+    .sui-steps-item-icon {
+      width: 16px;
+      height: 16px;
+      margin-top: 8px;
+      border: 0;
+      background: transparent;
+    }
+
+    .sui-steps-dot {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sui-color-text-quaternary);
+    }
+
+    .sui-steps-item-process .sui-steps-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--sui-primary);
+    }
+
+    .sui-steps-item-finish .sui-steps-dot {
+      background: var(--sui-primary);
+    }
+
+    .sui-steps-item-error .sui-steps-dot {
+      background: var(--sui-error);
+    }
+  }
+
+  // Navigation type with chevron separators & bottom active bar
+  &-type-navigation {
+    border-bottom: 1px solid var(--sui-color-split);
+
+    .sui-steps-item {
+      justify-content: center;
+      align-items: center;
+      padding: 0 12px 12px;
+      border-bottom: 2px solid transparent;
+
+      &-process {
+        border-bottom-color: var(--sui-primary);
+      }
+
+      &:last-child {
+        flex: 1 1 0%;
+      }
+    }
+
+    .sui-steps-nav-arrow {
+      display: inline-flex;
+      color: var(--sui-color-text-quaternary);
+      margin-inline-start: auto;
+    }
+  }
+
+  // Inline type
+  &-type-inline {
+    gap: 8px;
+
+    .sui-steps-item {
+      flex: 0 0 auto;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 12px 4px;
+      border-radius: var(--sui-radius);
+
+      &:hover {
+        background: var(--sui-color-bg-text-hover);
+      }
+
+      &-icon {
+        width: 10px;
+        height: 10px;
+        border: 0;
+        background: transparent;
+      }
+
+      .sui-steps-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--sui-color-text-quaternary);
+      }
+
+      &-process .sui-steps-dot {
+        background: var(--sui-primary);
+      }
+
+      &-finish .sui-steps-dot {
+        background: var(--sui-primary-bg-hover);
+      }
+
+      &-title {
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
+  }
+
+  // Progress ring
+  &-progress-ring {
+    position: absolute;
+    inset: -4px;
+    width: calc(100% + 8px);
+    height: calc(100% + 8px);
+    transform: rotate(-90deg);
+  }
+
+  &-progress-track {
+    fill: none;
+    stroke: var(--sui-color-fill-secondary);
+    stroke-width: 2;
+  }
+
+  &-progress-bar {
+    fill: none;
+    stroke: var(--sui-primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 240ms ease;
+  }
+}

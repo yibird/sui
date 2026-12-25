@@ -1,0 +1,64 @@
+// Shared Less mixins for sui components (Ant Design 5.x style)
+
+.sui-reset() {
+  box-sizing: border-box;
+  font-family: var(--sui-font-sans);
+  font-size: var(--sui-font-size);
+  line-height: var(--sui-line-height);
+  color: var(--sui-color-text);
+
+  &,
+  &::before,
+  &::after {
+    box-sizing: border-box;
+  }
+}
+
+.sui-focus-ring() {
+  &:focus-visible {
+    outline: 3px solid var(--sui-primary-border);
+    outline-offset: 1px;
+    transition: outline-offset 0s, outline 0s;
+  }
+}
+
+.sui-ellipsis() {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sui-scrollbar() {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sui-color-fill) transparent;
+
+  @supports not (scrollbar-color: auto) {
+    scrollbar-width: auto;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--sui-color-fill);
+      border-radius: 9999px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
+
+.sui-sr-only() {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
