@@ -21,7 +21,7 @@ import {
   triggerWave,
   type AntdPresetColorKey,
 } from "_utils/index";
-import { LoaderIcon } from "_icon";
+import { Loader } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
 import { normalizeSize } from "../config-provider/context";
@@ -241,7 +241,7 @@ export function Button(props: ButtonProps) {
     if (innerLoading()) {
       lastCustomLoadingIcon = undefined;
     }
-    return cfgPart()?.loadingIcon ?? <LoaderIcon class={`${prefix()}-spin`} />;
+    return cfgPart()?.loadingIcon ?? <Loader class={`${prefix()}-spin`} />;
   });
 
   const hasLabel = createMemo(() => {

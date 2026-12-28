@@ -17,7 +17,7 @@ import {
   isObject,
   resolveSemantic,
 } from "_utils/index";
-import { ChevronLeftIcon, ChevronRightIcon } from "_icon";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { observeResize } from "_hooks/useResizeObserver";
 import type { CarouselProps, DotPlacement } from "./types";
@@ -282,13 +282,13 @@ export function Carousel(props: CarouselProps) {
     if (target && target.closest("input, textarea, select, [contenteditable='true']")) {
       return;
     }
-    if (e.key === "ArrowLeft") {
+    if (e.key === "ArrowLeft" || (isVerticalDots() && e.key === "ArrowUp")) {
       e.preventDefault();
-      if (isRtl()) next();
+      if (!isVerticalDots() && isRtl()) next();
       else prev();
-    } else if (e.key === "ArrowRight") {
+    } else if (e.key === "ArrowRight" || (isVerticalDots() && e.key === "ArrowDown")) {
       e.preventDefault();
-      if (isRtl()) prev();
+      if (!isVerticalDots() && isRtl()) prev();
       else next();
     } else if (e.key === "Home") {
       e.preventDefault();
@@ -420,7 +420,15 @@ export function Carousel(props: CarouselProps) {
         >
           <Show
             when={props.prevArrow !== undefined}
-            fallback={isRtl() ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
+            fallback={
+              isVerticalDots() ? (
+                <ChevronUp size={16} />
+              ) : isRtl() ? (
+                <ChevronRight size={16} />
+              ) : (
+                <ChevronLeft size={16} />
+              )
+            }
           >
             {props.prevArrow}
           </Show>
@@ -436,7 +444,15 @@ export function Carousel(props: CarouselProps) {
         >
           <Show
             when={props.nextArrow !== undefined}
-            fallback={isRtl() ? <ChevronLeftIcon size={16} /> : <ChevronRightIcon size={16} />}
+            fallback={
+              isVerticalDots() ? (
+                <ChevronDown size={16} />
+              ) : isRtl() ? (
+                <ChevronLeft size={16} />
+              ) : (
+                <ChevronRight size={16} />
+              )
+            }
           >
             {props.nextArrow}
           </Show>

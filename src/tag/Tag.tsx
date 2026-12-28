@@ -11,7 +11,7 @@ import {
   triggerWave,
   type AntdPresetColorKey,
 } from "_utils/index";
-import { CloseIcon } from "_icon";
+import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
@@ -204,7 +204,7 @@ function TagBase(props: TagProps) {
   };
   const closeIconNode = () => {
     if (props.closeIcon !== undefined) {
-      return props.closeIcon === true ? <CloseIcon size={10} /> : props.closeIcon;
+      return props.closeIcon === true ? <Close size={10} /> : props.closeIcon;
     }
     if (isObject(props.closable) && props.closable?.closeIcon !== undefined) {
       return props.closable.closeIcon;
@@ -216,7 +216,7 @@ function TagBase(props: TagProps) {
     ) {
       return (cfgPart()!.closable as { closeIcon?: JSX.Element }).closeIcon;
     }
-    return <CloseIcon size={10} />;
+    return <Close size={10} />;
   };
 
   const tagClass = () =>

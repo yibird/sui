@@ -24,8 +24,8 @@ import {
   CheckCircleFilled,
   CloseCircleFilled,
   ExclamationCircleFilled,
-  LoaderIcon,
-  QuestionCircleIcon,
+  Loader,
+  QuestionCircle,
 } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -353,7 +353,7 @@ function FormItemBase(props: FormItemProps) {
       warnings: fieldMeta().warnings,
     });
     if (s === "validating") {
-      icon = <LoaderIcon size={14} class={`${config().prefixCls}-spin-icon`} />;
+      icon = <Loader size={14} class={`${config().prefixCls}-spin-icon`} />;
     } else if (s === "success") {
       icon = customIcons?.success ?? (
         <CheckCircleFilled size={14} style={{ color: "var(--s-success)" }} />
@@ -460,7 +460,7 @@ function FormItemBase(props: FormItemProps) {
             return (
               <Tooltip title={titleNode}>
                 <span class={`${prefix()}-item-tooltip`}>
-                  {iconNode ?? <QuestionCircleIcon size={14} />}
+                  {iconNode ?? <QuestionCircle size={14} />}
                 </span>
               </Tooltip>
             );

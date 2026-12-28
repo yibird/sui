@@ -9,7 +9,7 @@ import {
   resolveSemantic,
   type DateInput,
 } from "_utils/index";
-import { ArrowRightIcon, ClockIcon, CloseCircleFilled } from "_icon";
+import { ArrowRight, Clock, CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { observeResize } from "_hooks/useResizeObserver";
@@ -300,7 +300,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
           />
         </div>
         <span class={`${prefix()}-range-separator`}>
-          <ArrowRightIcon size={14} />
+          <ArrowRight size={14} />
         </span>
         <div
           ref={(el) => {
@@ -329,7 +329,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
           <span class={`${prefix()}-suffix-icon`}>
             <span class={`${prefix()}-suffix-glyph`}>
               {props.suffixIcon ?? props.suffix ?? cfgPart()?.suffix ?? cfgPart()?.suffixIcon ?? (
-                <ClockIcon size={14} />
+                <Clock size={14} />
               )}
             </span>
             <Show when={canClear()}>

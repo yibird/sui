@@ -10,7 +10,7 @@ import {
   isString,
   resolveSemantic,
 } from "_utils/index";
-import { CheckIcon, CopyIcon, EditIcon, EnterIcon } from "_icon";
+import { Check, Copy, Edit, Enter as EnterIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
@@ -302,7 +302,7 @@ function BaseBlock(
     const ic = copyCfg().icon;
     if (Array.isArray(ic)) return copied() ? ic[1] : ic[0];
     if (ic && !copied()) return ic;
-    return copied() ? <CheckIcon size={14} /> : <CopyIcon size={14} />;
+    return copied() ? <Check size={14} /> : <Copy size={14} />;
   };
 
   const editTooltipTitle = () => {
@@ -341,7 +341,7 @@ function BaseBlock(
               startEdit();
             }}
           >
-            {editCfg().icon ?? <EditIcon size={14} />}
+            {editCfg().icon ?? <Edit size={14} />}
           </button>
         </Tooltip>
       </Show>

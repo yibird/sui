@@ -226,7 +226,11 @@ describe("W2-2 Parity: General, Layout & Navigation", () => {
       expect(compact.querySelector(".s-btn")).toBeTruthy();
 
       const spaceLess = readSrc("src/space/style/index.less");
-      expect(spaceLess).toContain(
+      const normalizedSpace = spaceLess
+        .replace(/\s+/g, " ")
+        .replace(/\(\s+/g, "(")
+        .replace(/\s+\)/g, ")");
+      expect(normalizedSpace).toContain(
         '> .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(> .@{prefix}-select:not([style*="width"]))'
       );
       expect(spaceLess).not.toMatch(

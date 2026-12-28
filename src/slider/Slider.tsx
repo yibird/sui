@@ -276,6 +276,7 @@ export function Slider(props: SliderProps) {
   });
 
   const isInRange = (num: number) => {
+    if (props.included === false) return false;
     const [lo, hi] = rangeMinMax();
     return num >= lo && num <= hi;
   };
@@ -442,38 +443,40 @@ export function Slider(props: SliderProps) {
       onPointerDown={handlePointerDown}
     >
       <div class={semantic.cls("rail", `${prefix()}-rail`)} style={semantic.sty("rail")} />
-      <Show
-        when={isRange()}
-        fallback={
-          <div
-            class={semantic.cls("track", `${prefix()}-track`)}
-            style={semantic.sty("track", singleTrackStyle())}
-          />
-        }
-      >
-        <div
-          class={semantic.cls("tracks", `${prefix()}-tracks`)}
-          style={semantic.sty("tracks", tracksWrapperStyle())}
+      <Show when={props.included !== false}>
+        <Show
+          when={isRange()}
+          fallback={
+            <div
+              class={semantic.cls("track", `${prefix()}-track`)}
+              style={semantic.sty("track", singleTrackStyle())}
+            />
+          }
         >
-          <For each={rangeSegments()}>
-            {(seg) => (
-              <div
-                class={semantic.cls(
-                  "track",
-                  `${prefix()}-track`,
-                  isDraggableTrack() && !hasAnyHandleDisabled() && `${prefix()}-track-draggable`
-                )}
-                style={semantic.sty(
-                  "track",
-                  isVertical()
-                    ? { bottom: `${seg.start}%`, height: `${seg.size}%` }
-                    : { left: `${seg.start}%`, width: `${seg.size}%` }
-                )}
-                onPointerDown={isDraggableTrack() ? handleTrackPointerDown : undefined}
-              />
-            )}
-          </For>
-        </div>
+          <div
+            class={semantic.cls("tracks", `${prefix()}-tracks`)}
+            style={semantic.sty("tracks", tracksWrapperStyle())}
+          >
+            <For each={rangeSegments()}>
+              {(seg) => (
+                <div
+                  class={semantic.cls(
+                    "track",
+                    `${prefix()}-track`,
+                    isDraggableTrack() && !hasAnyHandleDisabled() && `${prefix()}-track-draggable`
+                  )}
+                  style={semantic.sty(
+                    "track",
+                    isVertical()
+                      ? { bottom: `${seg.start}%`, height: `${seg.size}%` }
+                      : { left: `${seg.start}%`, width: `${seg.size}%` }
+                  )}
+                  onPointerDown={isDraggableTrack() ? handleTrackPointerDown : undefined}
+                />
+              )}
+            </For>
+          </div>
+        </Show>
       </Show>
 
       <Show when={props.dots || markKeys().length > 0}>

@@ -20,20 +20,19 @@ import {
   mergeStyle,
   resolveSemantic,
 } from "_utils/index";
-import { ChevronDownIcon, CloseCircleFilled, LoaderIcon, SearchIcon } from "_icon";
+import { ChevronDown, CloseCircleFilled, Loader, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize } from "../config-provider/context";
 import { Popup } from "../_internal/Popup";
+import type { VirtualListRef, VirtualScrollAlign } from "../_internal/virtual-list";
 import { Tag } from "../tag";
 import {
-  computeSelectVisibleSlice,
   filterSelectOptions,
   flattenSelectOptions,
   formatSelectTagLabel,
-  SELECT_ITEM_HEIGHT,
   splitSelectTokens,
 } from "./helpers";
 import { SelectDropdown } from "./SelectDropdown";
@@ -109,10 +108,9 @@ function SelectBase(props: SelectProps) {
   const [search, setSearch] = createSignal("");
   const [focused, setFocused] = createSignal(false);
   const [activeIdx, setActiveIdx] = createSignal(0);
-  const [scrollTop, setScrollTop] = createSignal(0);
   let searchInputRef: HTMLInputElement | undefined;
   let comboboxRef: HTMLDivElement | undefined;
-  let listRef: HTMLDivElement | undefined;
+  let listRef: VirtualListRef | undefined;
   let focusRaf: number | undefined;
 
   const cancelFocusRaf = () => {
@@ -271,17 +269,8 @@ function SelectBase(props: SelectProps) {
       ?.popupMatchSelectWidth ??
     config().popupMatchSelectWidth;
 
-  const useVirtual = createMemo(() =>
-    Boolean(
-      (props.virtual ?? config().virtual) !== false &&
-      matchWidthProp() !== false &&
-      filteredItems().length > 80
-    )
-  );
-
-  const visibleSlice = createMemo(() =>
-    computeSelectVisibleSlice(filteredItems(), useVirtual(), scrollTop(), listHeight())
-  );
+  const virtualEnabled = () =>
+    (props.virtual ?? config().virtual) !== false && matchWidthProp() !== false;
 
   const selectableItems = createMemo(() =>
     filteredItems().filter((i) => i.kind === "option" && !i.disabled)
@@ -305,30 +294,14 @@ function SelectBase(props: SelectProps) {
       return props.defaultActiveFirstOption === false ? -1 : 0;
     });
 
-  const scrollIndexIntoView = (idx: number) => {
+  const scrollIndexIntoView = (idx: number, align: VirtualScrollAlign = "auto") => {
     if (!listRef || idx < 0) return;
     untrack(() => {
       const targetItem = selectableItems()[idx];
       if (!targetItem || !listRef) return;
-      if (useVirtual()) {
-        const flatIdx = filteredItems().indexOf(targetItem);
-        if (flatIdx < 0) return;
-        const itemTop = flatIdx * SELECT_ITEM_HEIGHT;
-        const itemBottom = itemTop + SELECT_ITEM_HEIGHT;
-        const viewTop = listRef.scrollTop;
-        const viewBottom = viewTop + listHeight();
-        if (itemTop < viewTop) {
-          listRef.scrollTop = itemTop;
-          setScrollTop(itemTop);
-        } else if (itemBottom > viewBottom) {
-          const nextTop = Math.max(0, itemBottom - listHeight());
-          listRef.scrollTop = nextTop;
-          setScrollTop(nextTop);
-        }
-        return;
-      }
-      const el = listRef.querySelector<HTMLElement>(`[data-option-index="${idx}"]`);
-      el?.scrollIntoView?.({ block: "nearest" });
+      const flatIdx = filteredItems().indexOf(targetItem);
+      if (flatIdx < 0) return;
+      listRef.scrollTo({ index: flatIdx, align });
     });
   };
 
@@ -338,13 +311,17 @@ function SelectBase(props: SelectProps) {
     scrollTo: (target) => {
       if (!listRef) return;
       const idx = isNumber(target) ? target : target?.index;
-      if (idx !== undefined) scrollIndexIntoView(idx);
+      const align = isNumber(target) ? undefined : target?.align;
+      if (idx !== undefined) scrollIndexIntoView(idx, align);
     },
   };
 
   onSettled(() => {
     if (typeof props.ref === "function") props.ref(selectRefApi);
-    return () => cancelFocusRaf();
+    return () => {
+      cancelFocusRaf();
+      listRef = undefined;
+    };
   });
 
   // Reset active highlight to selected option and scroll it into view whenever dropdown opens
@@ -403,7 +380,6 @@ function SelectBase(props: SelectProps) {
       loading={props.loading}
       isMultiple={isMultiple()}
       filteredItems={filteredItems()}
-      visibleSlice={visibleSlice()}
       listHeight={listHeight()}
       listCls={semantic.cls("popup.list", `${prefix()}-list`)}
       listSty={semantic.sty("popup.list")}
@@ -417,12 +393,11 @@ function SelectBase(props: SelectProps) {
       menuItemSelectedIcon={props.menuItemSelectedIcon ?? cfgPart()?.menuItemSelectedIcon}
       optionRender={props.optionRender}
       popupRender={props.popupRender ?? props.dropdownRender}
-      useVirtual={useVirtual()}
-      onListRef={(el) => {
-        listRef = el;
+      virtualEnabled={virtualEnabled()}
+      onListRef={(api) => {
+        listRef = api;
       }}
-      onScroll={(top, e) => {
-        if (useVirtual()) setScrollTop(top);
+      onPopupScroll={(e) => {
         props.onPopupScroll?.(e);
       }}
       onHoverOption={(idx, v) => {
@@ -440,7 +415,7 @@ function SelectBase(props: SelectProps) {
 
   const renderSuffixContent = () => {
     if (props.loading) {
-      return <LoaderIcon size={12} class={`${prefix()}-loading-icon`} />;
+      return <Loader size={12} class={`${prefix()}-loading-icon`} />;
     }
     if (typeof props.suffix === "function") {
       return props.suffix({
@@ -456,9 +431,9 @@ function SelectBase(props: SelectProps) {
     if (cfgPart()?.suffix !== undefined) return cfgPart()?.suffix;
     if (cfgPart()?.suffixIcon !== undefined) return cfgPart()?.suffixIcon;
     if (canSearch() && open()) {
-      return effectiveSearchIcon() ?? <SearchIcon size={12} />;
+      return effectiveSearchIcon() ?? <Search size={12} />;
     }
-    return <ChevronDownIcon size={12} />;
+    return <ChevronDown size={12} />;
   };
 
   const rootStyle = createMemo(() => semantic.sty("root"));

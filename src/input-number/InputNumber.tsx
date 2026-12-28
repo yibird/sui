@@ -1,6 +1,6 @@
 import { createEffect, createSignal, Show, untrack } from "solid-js";
-import { cx, isNullish, isNumber, isObject, resolveSemantic } from "_utils/index";
-import { ChevronDownIcon, ChevronUpIcon, CloseCircleFilled, MinusIcon, PlusIcon } from "_icon";
+import { clamp, cx, isNullish, isNumber, isObject, resolveSemantic } from "_utils/index";
+import { ChevronDown, ChevronUp, CloseCircleFilled, Minus, Plus } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -204,7 +204,7 @@ export function InputNumber(props: InputNumberProps) {
       formItem.emitChange(null);
       return null;
     }
-    const clamped = Math.min(Math.max(parsed, min()), max());
+    const clamped = clamp(parsed, min(), max());
     const finalVal =
       props.precision !== undefined ? Number(clamped.toFixed(props.precision)) : clamped;
     setValue(finalVal);
@@ -218,7 +218,7 @@ export function InputNumber(props: InputNumberProps) {
       formItem.emitChange(null);
       return;
     }
-    const clamped = Math.min(Math.max(raw, min()), max());
+    const clamped = clamp(raw, min(), max());
     const finalVal =
       props.precision !== undefined ? Number(clamped.toFixed(props.precision)) : clamped;
     const output = props.stringMode ? String(finalVal) : finalVal;
@@ -245,7 +245,7 @@ export function InputNumber(props: InputNumberProps) {
           : (() => {
               const baseNum = Number(baseStr);
               const delta = dir === "up" ? step() : -step();
-              const nextNum = Math.min(Math.max(addExact(baseNum, delta), min()), max());
+              const nextNum = clamp(addExact(baseNum, delta), min(), max());
               return props.precision !== undefined
                 ? nextNum.toFixed(props.precision)
                 : String(nextNum);
@@ -267,7 +267,7 @@ export function InputNumber(props: InputNumberProps) {
           ? Number(value())
           : 0;
     const delta = dir === "up" ? step() : -step();
-    const next = Math.min(Math.max(addExact(base, delta), min()), max());
+    const next = clamp(addExact(base, delta), min(), max());
     const formatted = props.precision !== undefined ? Number(next.toFixed(props.precision)) : next;
     setTyping(false);
     setValue(formatted);
@@ -332,13 +332,13 @@ export function InputNumber(props: InputNumberProps) {
 
   const upIcon = () => {
     if (isObject(props.controls) && props.controls.upIcon) return props.controls.upIcon;
-    return isSpinner() ? <PlusIcon size={12} /> : <ChevronUpIcon size={10} />;
+    return isSpinner() ? <Plus size={12} /> : <ChevronUp size={10} />;
   };
   const downIcon = () => {
     if (isObject(props.controls) && props.controls.downIcon) {
       return props.controls.downIcon;
     }
-    return isSpinner() ? <MinusIcon size={12} /> : <ChevronDownIcon size={10} />;
+    return isSpinner() ? <Minus size={12} /> : <ChevronDown size={10} />;
   };
 
   const handleClear = () => {
@@ -462,7 +462,7 @@ export function InputNumber(props: InputNumberProps) {
           }
           const parsed = parseDraft(e.currentTarget.value);
           if (parsed !== null) {
-            const clamped = Math.min(Math.max(parsed, min()), max());
+            const clamped = clamp(parsed, min(), max());
             if (clamped === parsed) {
               setValue(parsed);
               formItem.emitChange(parsed);

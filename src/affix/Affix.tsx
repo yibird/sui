@@ -2,6 +2,7 @@ import { createEffect, createSignal, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isBrowser, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import type { AffixProps } from "./types";
 import "./style/index.less";
@@ -28,7 +29,6 @@ export function Affix(props: AffixProps) {
 
   let placeholderRef: HTMLDivElement | undefined;
   let fixedRef: HTMLDivElement | undefined;
-  let rafId = 0;
 
   const getOffsetTop = () => {
     if (props.offsetBottom === undefined && props.offsetTop === undefined) {
@@ -121,20 +121,7 @@ export function Affix(props: AffixProps) {
     }
   };
 
-  const scheduleUpdate = () => {
-    if (!isBrowser || rafId) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = 0;
-      updatePosition();
-    });
-  };
-
-  const cancelScheduled = () => {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  };
+  const scheduleUpdate = useRafFn(updatePosition);
 
   createEffect(
     () =>
@@ -159,7 +146,7 @@ export function Affix(props: AffixProps) {
       scheduleUpdate();
 
       return () => {
-        cancelScheduled();
+        scheduleUpdate.cancel();
         target.removeEventListener("scroll", onEvent);
         if (target !== window) {
           window.removeEventListener("scroll", onEvent);
@@ -181,7 +168,6 @@ export function Affix(props: AffixProps) {
   onSettled(() => {
     props.ref?.({ updatePosition });
     updatePosition();
-    return () => cancelScheduled();
   });
 
   return (

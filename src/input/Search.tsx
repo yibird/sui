@@ -1,6 +1,6 @@
 import { createSignal, omit, untrack } from "solid-js";
 import { cx, isBool, resolveSemantic } from "_utils/index";
-import { SearchIcon } from "_icon";
+import { Search as SearchIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";

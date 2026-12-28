@@ -1,8 +1,8 @@
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import type { JSX } from "@solidjs/web";
-import { cx, isFunc, isNumber, isObject, isString, resolveSemantic, toPx } from "_utils/index";
+import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { cx, isFunc, isNumber, isObject, isString, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
-import type { ListyProps, ListyRef, ListyScrollAlign } from "./types";
+import { VirtualList, type VirtualListRef } from "../_internal/virtual-list";
+import type { ListyProps, ListyRef } from "./types";
 import "./style/index.less";
 
 interface ListyGroupRow<T> {
@@ -43,38 +43,6 @@ function resolveRowKey<T>(
   return index;
 }
 
-function findStartIndex<T>(rows: ListyRow<T>[], scrollTop: number): number {
-  let lo = 0;
-  let hi = rows.length - 1;
-  let ans = rows.length;
-  while (lo <= hi) {
-    const mid = (lo + hi) >>> 1;
-    if (rows[mid].top + rows[mid].height > scrollTop) {
-      ans = mid;
-      hi = mid - 1;
-    } else {
-      lo = mid + 1;
-    }
-  }
-  return ans;
-}
-
-function findEndIndex<T>(rows: ListyRow<T>[], scrollBottom: number, from: number): number {
-  let lo = from;
-  let hi = rows.length - 1;
-  let ans = rows.length;
-  while (lo <= hi) {
-    const mid = (lo + hi) >>> 1;
-    if (rows[mid].top >= scrollBottom) {
-      ans = mid;
-      hi = mid - 1;
-    } else {
-      lo = mid + 1;
-    }
-  }
-  return ans;
-}
-
 export function Listy<T = unknown>(props: ListyProps<T>) {
   const config = useConfig();
   const cfgPart = useComponentConfig("listy");
@@ -82,11 +50,9 @@ export function Listy<T = unknown>(props: ListyProps<T>) {
   const prefix = () => config().getPrefixCls("listy", props.prefixCls);
 
   const [scrollTop, setScrollTop] = createSignal(0);
-  let holderRef: HTMLDivElement | undefined;
-  const rowRefs = new Map<string, HTMLDivElement>();
+  let virtualListRef: VirtualListRef | undefined;
   onSettled(() => () => {
-    holderRef = undefined;
-    rowRefs.clear();
+    virtualListRef = undefined;
   });
 
   const estItemHeight = () => {
@@ -178,21 +144,6 @@ export function Listy<T = unknown>(props: ListyProps<T>) {
     return { rows, groupRows, itemRowByKey, groupRowByKey, totalHeight: top };
   });
 
-  const windowSlice = createMemo<{ rows: ListyRow<T>[]; offsetY: number }>(() => {
-    const { rows } = flatRows();
-    if (!isVirtual()) {
-      return { rows, offsetY: 0 };
-    }
-    const viewH = props.height as number;
-    const top = scrollTop();
-    const first = findStartIndex(rows, top);
-    const startIdx = Math.max(0, first - OVERSCAN);
-    const last = findEndIndex(rows, top + viewH, Math.min(first, rows.length));
-    const endIdx = Math.min(rows.length, last + OVERSCAN);
-    const offsetY = startIdx < rows.length ? rows[startIdx].top : 0;
-    return { rows: rows.slice(startIdx, endIdx), offsetY };
-  });
-
   const activeStickyState = createMemo<{ group: ListyGroupRow<T>; pushOffset: number } | undefined>(
     () => {
       if (!isVirtual() || !props.group || !props.sticky) return undefined;
@@ -222,93 +173,29 @@ export function Listy<T = unknown>(props: ListyProps<T>) {
     }
   );
 
-  const scrollToRow = (row: ListyRow<T>, align: ListyScrollAlign = "auto", offset = 0) => {
-    if (!holderRef) return;
-    let rowTop = row.top;
-    let rowHeight = row.height;
-    if (!isVirtual()) {
-      const el = rowRefs.get(row.id);
-      if (el && el.offsetHeight > 0) {
-        rowTop = el.offsetTop;
-        rowHeight = el.offsetHeight;
-      }
-    }
-    const viewH = isNumber(props.height) ? props.height : holderRef.clientHeight || rowHeight;
-    const currentTop = holderRef.scrollTop;
-    let nextTop = currentTop;
-
-    if (align === "top") {
-      nextTop = rowTop + offset;
-    } else if (align === "bottom") {
-      nextTop = rowTop + rowHeight - viewH + offset;
-    } else {
-      if (rowTop < currentTop) {
-        nextTop = rowTop + offset;
-      } else if (rowTop + rowHeight > currentTop + viewH) {
-        nextTop = rowTop + rowHeight - viewH + offset;
-      } else {
-        nextTop = currentTop + offset;
-      }
-    }
-
-    const clamped = Math.max(0, nextTop);
-    holderRef.scrollTop = clamped;
-    setScrollTop(clamped);
-  };
-
   const api: ListyRef = {
     scrollTo(arg) {
-      if (!holderRef || arg === undefined) return;
+      if (!virtualListRef || arg === undefined) return;
       if (isNumber(arg)) {
-        const clamped = Math.max(0, arg);
-        holderRef.scrollTop = clamped;
-        setScrollTop(clamped);
-        return;
-      }
-      if ("key" in arg) {
+        virtualListRef.scrollTo(arg);
+      } else if ("key" in arg) {
         const target = flatRows().itemRowByKey.get(arg.key);
-        if (target) scrollToRow(target, arg.align, arg.offset);
-        return;
-      }
-      if ("groupKey" in arg) {
+        if (target) {
+          virtualListRef.scrollTo({ key: target.id, align: arg.align, offset: arg.offset });
+        }
+      } else if ("groupKey" in arg) {
         const target = flatRows().groupRowByKey.get(arg.groupKey);
-        if (target) scrollToRow(target, arg.align, arg.offset);
-        return;
+        if (target) {
+          virtualListRef.scrollTo({ key: target.id, align: arg.align, offset: arg.offset });
+        }
+      } else {
+        virtualListRef.scrollTo({ top: arg.top, left: arg.left });
       }
-      if (arg.top !== undefined) {
-        const clamped = Math.max(0, arg.top);
-        holderRef.scrollTop = clamped;
-        setScrollTop(clamped);
-      }
-      if (arg.left !== undefined) {
-        holderRef.scrollLeft = Math.max(0, arg.left);
-      }
+      setScrollTop(virtualListRef.getScrollTop());
     },
   };
 
   props.ref?.(api);
-
-  const handleScroll = (e: Event) => {
-    const el = e.currentTarget as HTMLDivElement | null;
-    if (el) {
-      setScrollTop(el.scrollTop);
-    }
-    props.onScroll?.(e);
-  };
-
-  const holderStyle = (): JSX.CSSProperties => ({
-    height: toPx(props.height),
-    "overflow-y": props.height !== undefined ? "auto" : undefined,
-    "overflow-x": props.scrollWidth !== undefined ? "auto" : undefined,
-  });
-
-  const spacerStyle = (): JSX.CSSProperties => ({
-    height: isVirtual() ? `${flatRows().totalHeight}px` : undefined,
-    "min-width": toPx(props.scrollWidth),
-  });
-
-  const innerStyle = (): JSX.CSSProperties =>
-    isVirtual() ? { transform: `translateY(${windowSlice().offsetY}px)` } : {};
 
   const renderGroupTitle = (row: ListyGroupRow<T>) =>
     props.group?.title ? props.group.title(row.groupKey, row.items) : String(row.groupKey);
@@ -323,96 +210,98 @@ export function Listy<T = unknown>(props: ListyProps<T>) {
       )}
       style={semantic.sty("root")}
     >
-      <div
-        ref={(el) => {
-          holderRef = el;
+      <VirtualList<ListyRow<T>>
+        ref={(listApi) => {
+          virtualListRef = listApi;
         }}
+        items={flatRows().rows}
+        itemKey={(row) => row.id}
+        itemHeight={estItemHeight()}
+        getItemHeight={props.group ? (row) => row.height : undefined}
+        height={props.height}
+        scrollWidth={props.scrollWidth}
+        virtual={isVirtual()}
+        overscan={OVERSCAN}
         class={`${prefix()}-holder`}
-        style={holderStyle()}
-        onScroll={handleScroll}
-      >
-        <Show when={activeStickyState()}>
-          {(sticky) => (
-            <div
-              class={`${prefix()}-group-header-overlay`}
-              style={{
-                height: `${DEFAULT_GROUP_HEADER_HEIGHT}px`,
-                "margin-bottom": `${-DEFAULT_GROUP_HEADER_HEIGHT}px`,
-              }}
-            >
+        spacerClass={`${prefix()}-holder-spacer`}
+        innerClass={cx(
+          `${prefix()}-holder-inner`,
+          isVirtual() && `${prefix()}-holder-inner-virtual`
+        )}
+        onScroll={(e, top) => {
+          setScrollTop(top);
+          props.onScroll?.(e);
+        }}
+        overlay={
+          <Show when={activeStickyState()}>
+            {(sticky) => (
               <div
-                data-key={`group:${String(sticky().group.groupKey)}`}
-                class={semantic.cls(
-                  "groupHeader",
-                  `${prefix()}-group-header`,
-                  `${prefix()}-group-header-sticky`
-                )}
-                style={semantic.sty("groupHeader", {
+                class={`${prefix()}-group-header-overlay`}
+                style={{
                   height: `${DEFAULT_GROUP_HEADER_HEIGHT}px`,
-                  transform:
-                    sticky().pushOffset !== 0 ? `translateY(${sticky().pushOffset}px)` : undefined,
-                })}
+                  "margin-bottom": `${-DEFAULT_GROUP_HEADER_HEIGHT}px`,
+                }}
               >
-                {renderGroupTitle(sticky().group)}
-              </div>
-            </div>
-          )}
-        </Show>
-
-        <div class={`${prefix()}-holder-spacer`} style={spacerStyle()}>
-          <div
-            class={cx(
-              `${prefix()}-holder-inner`,
-              isVirtual() && `${prefix()}-holder-inner-virtual`
-            )}
-            style={innerStyle()}
-          >
-            <For each={windowSlice().rows} keyed={(row) => row.id}>
-              {(row) => (
-                <Show
-                  when={row().kind === "group"}
-                  fallback={
-                    <div
-                      ref={(el) => {
-                        rowRefs.set(row().id, el);
-                      }}
-                      data-key={`item:${String((row() as ListyItemRow<T>).itemKey)}`}
-                      class={semantic.cls("item", `${prefix()}-item`)}
-                      style={semantic.sty(
-                        "item",
-                        isVirtual() ? { height: `${row().height}px` } : undefined
-                      )}
-                    >
-                      {props.itemRender(
-                        (row() as ListyItemRow<T>).item,
-                        (row() as ListyItemRow<T>).index
-                      )}
-                    </div>
-                  }
+                <div
+                  data-key={`group:${String(sticky().group.groupKey)}`}
+                  class={semantic.cls(
+                    "groupHeader",
+                    `${prefix()}-group-header`,
+                    `${prefix()}-group-header-sticky`
+                  )}
+                  style={semantic.sty("groupHeader", {
+                    height: `${DEFAULT_GROUP_HEADER_HEIGHT}px`,
+                    transform:
+                      sticky().pushOffset !== 0
+                        ? `translateY(${sticky().pushOffset}px)`
+                        : undefined,
+                  })}
                 >
-                  <div
-                    ref={(el) => {
-                      rowRefs.set(row().id, el);
-                    }}
-                    data-key={`group:${String((row() as ListyGroupRow<T>).groupKey)}`}
-                    class={semantic.cls(
-                      "groupHeader",
-                      `${prefix()}-group-header`,
-                      !isVirtual() && props.sticky && `${prefix()}-group-header-sticky`
-                    )}
-                    style={semantic.sty(
-                      "groupHeader",
-                      isVirtual() ? { height: `${row().height}px` } : undefined
-                    )}
-                  >
-                    {renderGroupTitle(row() as ListyGroupRow<T>)}
-                  </div>
-                </Show>
+                  {renderGroupTitle(sticky().group)}
+                </div>
+              </div>
+            )}
+          </Show>
+        }
+      >
+        {(row, _idx, itemRef) => (
+          <Show
+            when={row().kind === "group"}
+            fallback={
+              <div
+                ref={itemRef}
+                data-key={`item:${String((row() as ListyItemRow<T>).itemKey)}`}
+                class={semantic.cls("item", `${prefix()}-item`)}
+                style={semantic.sty(
+                  "item",
+                  isVirtual() ? { height: `${row().height}px` } : undefined
+                )}
+              >
+                {props.itemRender(
+                  (row() as ListyItemRow<T>).item,
+                  (row() as ListyItemRow<T>).index
+                )}
+              </div>
+            }
+          >
+            <div
+              ref={itemRef}
+              data-key={`group:${String((row() as ListyGroupRow<T>).groupKey)}`}
+              class={semantic.cls(
+                "groupHeader",
+                `${prefix()}-group-header`,
+                !isVirtual() && props.sticky && `${prefix()}-group-header-sticky`
               )}
-            </For>
-          </div>
-        </div>
-      </div>
+              style={semantic.sty(
+                "groupHeader",
+                isVirtual() ? { height: `${row().height}px` } : undefined
+              )}
+            >
+              {renderGroupTitle(row() as ListyGroupRow<T>)}
+            </div>
+          </Show>
+        )}
+      </VirtualList>
     </div>
   );
 }

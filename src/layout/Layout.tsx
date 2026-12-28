@@ -11,7 +11,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { resolveSemantic, toPx } from "_utils/index";
-import { ChevronLeftIcon, ChevronRightIcon, MenuIcon } from "_icon";
+import { ChevronLeft, ChevronRight, Menu } from "_icon";
 import { useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -305,7 +305,7 @@ function Sider(props: SiderProps) {
             aria-label={triggerAriaLabel()}
             onClick={handleToggle}
           >
-            {resolvedTrigger() ?? <MenuIcon size={16} />}
+            {resolvedTrigger() ?? <Menu size={16} />}
           </button>
         </Show>
         <Show when={showTrigger() && !isZeroWidth()}>
@@ -321,9 +321,9 @@ function Sider(props: SiderProps) {
               when={resolvedTrigger() !== undefined}
               fallback={
                 (props.reverseArrow ? !collapsed() : collapsed()) ? (
-                  <ChevronRightIcon size={15} />
+                  <ChevronRight size={15} />
                 ) : (
-                  <ChevronLeftIcon size={15} />
+                  <ChevronLeft size={15} />
                 )
               }
             >

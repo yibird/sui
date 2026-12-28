@@ -146,6 +146,8 @@ const zhCN: Locale = {
     selectAll: "全选所有",
     selectCurrent: "全选当页",
     selectInvert: "反选当页",
+    remove: "删除",
+    removeAll: "删除全部",
     notFoundContent: "列表为空",
   },
   Tour: {

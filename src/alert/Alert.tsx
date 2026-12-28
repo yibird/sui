@@ -12,7 +12,7 @@ import {
 import {
   CheckCircleFilled,
   CloseCircleFilled,
-  CloseIcon,
+  Close,
   ExclamationCircleFilled,
   InfoCircleFilled,
 } from "_icon";
@@ -147,7 +147,7 @@ export function Alert(props: AlertProps) {
     if (!isNullish(ci) && !isBool(ci)) return ci;
     const cfgCi = closableCfg()?.closeIcon;
     if (!isNullish(cfgCi) && !isBool(cfgCi)) return cfgCi;
-    return <CloseIcon size={12} />;
+    return <Close size={12} />;
   };
 
   const renderTypeIcon = () => {

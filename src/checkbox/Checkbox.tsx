@@ -1,6 +1,6 @@
 import { createContext, createEffect, createMemo, For, Show, untrack, useContext } from "solid-js";
 import { cx, isNullish, isObject, resolveSemantic, triggerWave } from "_utils/index";
-import { CheckIcon } from "_icon";
+import { Check } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -168,7 +168,7 @@ function CheckboxBase(props: CheckboxProps) {
           style={semantic.sty("icon")}
         >
           <Show when={innerChecked() && !props.indeterminate}>
-            <CheckIcon size={12} class={`${prefix()}-check-icon`} />
+            <Check size={12} class={`${prefix()}-check-icon`} />
           </Show>
         </span>
       </span>

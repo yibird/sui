@@ -131,6 +131,8 @@ export interface Locale {
     selectAll: string;
     selectCurrent: string;
     selectInvert: string;
+    remove?: string;
+    removeAll?: string;
     notFoundContent: string;
   };
   Tour: {

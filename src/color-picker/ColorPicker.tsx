@@ -8,7 +8,7 @@ import {
   resolveSemantic,
   SuiColor,
 } from "_utils/index";
-import { ChevronRightIcon } from "_icon";
+import { ChevronRight } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { NoFormStyle } from "../form/context";
@@ -19,7 +19,6 @@ import { Popup } from "../_internal/Popup";
 import { Input } from "../input";
 import { InputNumber } from "../input-number";
 import { Select } from "../select";
-import { Button } from "../button";
 import { Segmented } from "../segmented";
 import { bindColorPickerDrag, formatGradientCss, parseGradientInput } from "./helpers";
 import { GradientBar } from "./GradientBar";
@@ -172,7 +171,7 @@ export function ColorPicker(props: ColorPickerProps) {
                       expanded() && `${prefix()}-preset-chevron-open`
                     )}
                   >
-                    <ChevronRightIcon size={12} />
+                    <ChevronRight size={12} />
                   </span>
                   <span class={`${prefix()}-preset-label`}>{group.label}</span>
                 </button>
@@ -264,7 +263,7 @@ export function ColorPicker(props: ColorPickerProps) {
                 value={activeMode()}
                 options={allowedModes().map((m) => ({
                   value: m,
-                  label: m === "gradient" ? "Gradient" : "Single",
+                  label: m === "gradient" ? locale().gradientColor : locale().singleColor,
                 }))}
                 onChange={(v) => {
                   const m = v as ColorPickerMode;
@@ -274,17 +273,16 @@ export function ColorPicker(props: ColorPickerProps) {
               />
             </Show>
             <Show when={props.allowClear}>
-              <Button
-                size="small"
-                type="text"
+              <button
+                type="button"
+                class={`${prefix()}-clear`}
                 aria-label="Clear color"
+                title={locale().transparent}
                 onClick={() => {
                   updateColor(new SuiColor(color().hsb, true), true);
                   props.onClear?.();
                 }}
-              >
-                {locale().transparent}
-              </Button>
+              />
             </Show>
           </div>
         </Show>

@@ -4,7 +4,7 @@ import { cx, isBrowser, isNullish, isObject, mergeStyle, prefersReducedMotion } 
 import {
   CheckCircleFilled,
   CloseCircleFilled,
-  CloseIcon,
+  Close,
   ExclamationCircleFilled,
   InfoCircleFilled,
 } from "_icon";
@@ -298,7 +298,7 @@ export function NoticeItem(props: NoticeItemProps) {
                 }
               }}
             >
-              {item().closeIcon() ?? <CloseIcon size={14} />}
+              {item().closeIcon() ?? <Close size={14} />}
             </button>
           </Show>
 

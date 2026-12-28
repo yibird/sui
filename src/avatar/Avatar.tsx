@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isBrowser, isNullish, isNumber, isString, resolveSemantic } from "_utils/index";
-import { UserIcon } from "_icon";
+import { User } from "_icon";
 import { RESPONSIVE_ARRAY, useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -161,7 +161,7 @@ function AvatarBase(props: AvatarProps) {
                     class={semantic.cls("icon", `${prefix()}-icon`)}
                     style={semantic.sty("icon")}
                   >
-                    <UserIcon size={iconFontSize()} />
+                    <User size={iconFontSize()} />
                   </span>
                 }
               >

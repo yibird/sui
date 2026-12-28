@@ -22,7 +22,7 @@ import {
   resolveSemantic,
   toPx,
 } from "_utils/index";
-import { CloseIcon } from "_icon";
+import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Button } from "../button";
@@ -157,7 +157,7 @@ export function ModalBase(props: ModalProps) {
     if (isObject(c) && (c as Record<string, unknown>).closeIcon !== undefined) {
       return (c as Record<string, unknown>).closeIcon as JSX.Element;
     }
-    return <CloseIcon size={16} />;
+    return <Close size={16} />;
   };
   const isCentered = () => props.centered ?? cfgPart()?.centered ?? false;
 

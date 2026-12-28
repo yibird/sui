@@ -14,7 +14,7 @@ import {
   resolveSemantic,
   type ComponentStyleConfig,
 } from "_utils/index";
-import { EllipsisIcon } from "_icon";
+import { Ellipsis } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { observeResize } from "_hooks/useResizeObserver";
@@ -270,7 +270,7 @@ function MenuBase(props: MenuProps) {
 
   const overflowSubMenu = createMemo<SubMenuType>(() => ({
     key: OVERFLOW_KEY,
-    label: props.overflowedIndicator ?? <EllipsisIcon size={16} />,
+    label: props.overflowedIndicator ?? <Ellipsis size={16} />,
     class: `${prefix()}-overflowed-submenu`,
     children: overflowedItems(),
   }));

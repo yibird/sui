@@ -1,6 +1,13 @@
 import { createEffect, createMemo, createUniqueId, Show, untrack } from "solid-js";
-import { cx, isArray, isBrowser, resolveSemantic, type ComponentStyleConfig } from "_utils/index";
-import { EllipsisIcon } from "_icon";
+import {
+  cx,
+  isArray,
+  isBrowser,
+  nextFrame,
+  resolveSemantic,
+  type ComponentStyleConfig,
+} from "_utils/index";
+import { Ellipsis } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { Popup } from "../_internal/Popup";
@@ -46,20 +53,12 @@ function DropdownBase(props: DropdownProps) {
     () => open() && Boolean(props.autoFocus),
     (shouldFocus) => {
       if (!isBrowser || !shouldFocus) return;
-      let raf1 = 0;
-      let raf2 = 0;
-      raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => {
-          const el = document
-            .getElementById(overlayId)
-            ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
-          el?.focus({ preventScroll: true });
-        });
-      });
-      return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-      };
+      return nextFrame(() => {
+        const el = document
+          .getElementById(overlayId)
+          ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
+        el?.focus({ preventScroll: true });
+      }, 2);
     }
   );
 
@@ -218,7 +217,7 @@ function DropdownButton(props: DropdownButtonProps) {
         danger={props.danger}
         size={props.size}
         disabled={props.disabled}
-        icon={props.icon ?? <EllipsisIcon size={15} />}
+        icon={props.icon ?? <Ellipsis size={15} />}
         aria-label={isZh() ? "展开菜单" : "Open menu"}
       />
     </DropdownBase>

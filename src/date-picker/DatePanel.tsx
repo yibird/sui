@@ -13,7 +13,7 @@ import {
   isSameYear,
   mergeStyle,
 } from "_utils/index";
-import { ChevronLeftIcon, ChevronRightIcon, DoubleLeftIcon, DoubleRightIcon } from "_icon";
+import { ChevronLeft, ChevronRight, DoubleLeft, DoubleRight } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { buildDayKey, getDateRangeBounds, resolvePickerPanelModeShift } from "./helpers";
@@ -135,7 +135,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             aria-label="Previous Year"
             onClick={() => handleHeaderShift(-1, true)}
           >
-            {props.superPrevIcon ?? <DoubleLeftIcon size={12} />}
+            {props.superPrevIcon ?? <DoubleLeft size={12} />}
           </button>
           <Show when={panelMode() === "date" || panelMode() === "week"}>
             <button
@@ -144,7 +144,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
               aria-label="Previous Month"
               onClick={() => handleHeaderShift(-1, false)}
             >
-              {props.prevIcon ?? <ChevronLeftIcon size={12} />}
+              {props.prevIcon ?? <ChevronLeft size={12} />}
             </button>
           </Show>
         </div>
@@ -178,7 +178,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
               aria-label="Next Month"
               onClick={() => handleHeaderShift(1, false)}
             >
-              {props.nextIcon ?? <ChevronRightIcon size={12} />}
+              {props.nextIcon ?? <ChevronRight size={12} />}
             </button>
           </Show>
           <button
@@ -187,7 +187,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             aria-label="Next Year"
             onClick={() => handleHeaderShift(1, true)}
           >
-            {props.superNextIcon ?? <DoubleRightIcon size={12} />}
+            {props.superNextIcon ?? <DoubleRight size={12} />}
           </button>
         </div>
       </div>

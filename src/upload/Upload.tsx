@@ -9,7 +9,7 @@ import {
   prefersReducedMotion,
   resolveSemantic,
 } from "_utils/index";
-import { CloseIcon } from "_icon";
+import { Close as CloseIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";

@@ -10,7 +10,7 @@ import {
   resolveSemantic,
   type DateInput,
 } from "_utils/index";
-import { CalendarIcon, CloseCircleFilled } from "_icon";
+import { Calendar, CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { observeResize } from "_hooks/useResizeObserver";
@@ -460,7 +460,7 @@ export function RangePicker(props: RangePickerProps) {
           <span class={`${prefix()}-suffix-icon`}>
             <span class={`${prefix()}-suffix-glyph`}>
               {props.suffixIcon ?? props.suffix ?? cfgPart()?.suffix ?? cfgPart()?.suffixIcon ?? (
-                <CalendarIcon size={14} />
+                <Calendar size={14} />
               )}
             </span>
             <Show when={canClear()}>

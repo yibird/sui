@@ -1,7 +1,16 @@
-import { createMemo, createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isArray, isNumber, isObject, isString, resolveSemantic } from "_utils/index";
-import { ChevronDownIcon, CloseCircleFilled, SearchIcon } from "_icon";
+import { ChevronDown, CloseCircleFilled, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { NoFormStyle } from "../form/context";
@@ -79,8 +88,28 @@ function CascaderBase(props: CascaderProps) {
 
   const [search, setSearch] = createSignal("");
   const [focused, setFocused] = createSignal(false);
+  const [searchActiveIdx, setSearchActiveIdx] = createSignal(0);
+  const [activePath, setActivePath] = createSignal<CascaderValue>(
+    untrack(() => {
+      const v = value();
+      if (!props.multiple && isArray(v) && v.length > 0 && !isArray(v[0])) {
+        return v as CascaderValue;
+      }
+      return [];
+    })
+  );
   let comboboxRef: HTMLDivElement | undefined;
   let searchInputRef: HTMLInputElement | undefined;
+
+  createEffect(
+    () => (props.multiple ? null : JSON.stringify(value() ?? [])),
+    (sig) => {
+      if (sig === null) return;
+      const parsed = JSON.parse(sig) as CascaderValue;
+      if (parsed.length === 0) setActivePath([]);
+      else if (!isArray(parsed[0])) setActivePath(parsed);
+    }
+  );
 
   const currentSearch = () => searchCfg()?.searchValue ?? props.searchValue ?? search();
   const emitSearch = (v: string) => {
@@ -166,15 +195,149 @@ function CascaderBase(props: CascaderProps) {
     }
   };
 
+  const getCascaderColumns = (path: CascaderValue): CascaderOption[][] => {
+    const cols: CascaderOption[][] = [props.options ?? []];
+    let cur = props.options ?? [];
+    for (const seg of path) {
+      const found = cur.find((o) => getField(o, vk()) === seg);
+      const kids = found ? getField<CascaderOption[] | undefined>(found, ck()) : undefined;
+      if (kids && kids.length > 0) {
+        cols.push(kids);
+        cur = kids;
+      } else {
+        break;
+      }
+    }
+    return cols;
+  };
+
+  const renderHighlightedSearchText = (text: string, query: string): JSX.Element => {
+    const q = query.trim();
+    if (!q) return text;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+    const ql = q.toLowerCase();
+    return (
+      <>
+        {parts.map((part) =>
+          part.toLowerCase() === ql ? (
+            <span class={`${cascPrefix()}-menu-item-keyword`}>{part}</span>
+          ) : (
+            part
+          )
+        )}
+      </>
+    );
+  };
+
   const handleKeyDown = (e: KeyboardEvent) => {
     if (formItem.disabled()) return;
     if (e.key === "Escape" && open()) {
       e.preventDefault();
       setOpen(false);
       setSearch("");
-    } else if ((e.key === "ArrowDown" || e.key === "Enter") && !open()) {
+      return;
+    }
+    if (!open()) {
+      if (e.key === "ArrowDown" || e.key === "Enter") {
+        e.preventDefault();
+        setOpen(true);
+        if (activePath().length === 0) {
+          const firstEnabled = (props.options ?? []).find((o) => !o.disabled);
+          if (firstEnabled) setActivePath([getField<string | number>(firstEnabled, vk())]);
+        }
+      }
+      return;
+    }
+
+    // Search mode keyboard navigation
+    if (currentSearch().trim()) {
+      const results = searchPaths();
+      if (results.length === 0) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSearchActiveIdx((prev) => (prev + 1) % results.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSearchActiveIdx((prev) => (prev - 1 + results.length) % results.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const entry = results[Math.min(searchActiveIdx(), results.length - 1)];
+        if (entry) handleSelectPath(entry.path, entry.opts, true);
+      }
+      return;
+    }
+
+    // Multi-column menu keyboard navigation
+    const path = activePath();
+    const cols = getCascaderColumns(path);
+    const colIdx = path.length > 0 ? Math.min(path.length - 1, cols.length - 1) : 0;
+    const col = cols[colIdx] ?? [];
+    const enabledIndices: number[] = [];
+    for (let i = 0; i < col.length; i++) {
+      if (!col[i].disabled) enabledIndices.push(i);
+    }
+
+    const isRTL = config().direction === "rtl";
+    const expandKey = isRTL ? "ArrowLeft" : "ArrowRight";
+    const collapseKey = isRTL ? "ArrowRight" : "ArrowLeft";
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (enabledIndices.length === 0) return;
       e.preventDefault();
-      setOpen(true);
+      const curVal = path[colIdx];
+      const curRawIdx = col.findIndex((o) => getField(o, vk()) === curVal);
+      const curPos = enabledIndices.indexOf(curRawIdx);
+      const nextPos =
+        curPos === -1
+          ? e.key === "ArrowDown"
+            ? 0
+            : enabledIndices.length - 1
+          : (curPos + (e.key === "ArrowDown" ? 1 : -1) + enabledIndices.length) %
+            enabledIndices.length;
+      const nextOpt = col[enabledIndices[nextPos]];
+      if (nextOpt) {
+        setActivePath([...path.slice(0, colIdx), getField<string | number>(nextOpt, vk())]);
+      }
+    } else if (e.key === expandKey) {
+      if (path.length === 0) return;
+      const curOpt = col.find((o) => getField(o, vk()) === path[colIdx]);
+      if (!curOpt || curOpt.disabled) return;
+      const kids = getField<CascaderOption[] | undefined>(curOpt, ck());
+      const firstChild = isArray(kids) ? kids.find((c) => !c.disabled) : undefined;
+      if (firstChild) {
+        e.preventDefault();
+        setActivePath([...path.slice(0, colIdx + 1), getField<string | number>(firstChild, vk())]);
+      } else if (curOpt.isLeaf === false && props.loadData && !curOpt.loading) {
+        e.preventDefault();
+        const opts = findOptionsByPath(props.options ?? [], path.slice(0, colIdx + 1), vk(), ck());
+        props.loadData(opts);
+      }
+    } else if (e.key === collapseKey) {
+      if (path.length > 1) {
+        e.preventDefault();
+        setActivePath(path.slice(0, -1));
+      }
+    } else if (e.key === "Enter") {
+      if (path.length === 0) return;
+      const curOpt = col.find((o) => getField(o, vk()) === path[colIdx]);
+      if (!curOpt || curOpt.disabled) return;
+      e.preventDefault();
+      const selPath = path.slice(0, colIdx + 1);
+      const opts = findOptionsByPath(props.options ?? [], selPath, vk(), ck());
+      const kids = getField<CascaderOption[] | undefined>(curOpt, ck());
+      const hasKids = isArray(kids) && kids.length > 0;
+      const isLeaf = curOpt.isLeaf !== undefined ? curOpt.isLeaf : !hasKids && !props.loadData;
+      if (props.multiple) {
+        if (!curOpt.disableCheckbox) handleSelectPath(selPath, opts, isLeaf);
+      } else if (isLeaf || props.changeOnSelect) {
+        handleSelectPath(selPath, opts, isLeaf);
+      } else if (hasKids) {
+        const firstChild = kids!.find((c) => !c.disabled);
+        if (firstChild) {
+          setActivePath([...selPath, getField<string | number>(firstChild, vk())]);
+        }
+      }
     }
   };
 
@@ -210,15 +373,20 @@ function CascaderBase(props: CascaderProps) {
                 fallback={props.notFoundContent ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
               >
                 <For each={searchPaths()} keyed={(entry) => pathKey(entry.path)}>
-                  {(entry) => (
+                  {(entry, idx) => (
                     <div
-                      class={semantic.cls("popup.listItem", `${cascPrefix()}-menu-item`)}
+                      class={semantic.cls(
+                        "popup.listItem",
+                        `${cascPrefix()}-menu-item`,
+                        idx() === searchActiveIdx() && `${cascPrefix()}-menu-item-active`
+                      )}
                       style={semantic.sty("popup.listItem")}
+                      onMouseEnter={() => setSearchActiveIdx(idx())}
                       onClick={() => handleSelectPath(entry().path, entry().opts, true)}
                     >
                       {searchCfg()?.render
                         ? searchCfg()!.render!(currentSearch(), entry().opts)
-                        : entry().text}
+                        : renderHighlightedSearchText(entry().text, currentSearch())}
                     </div>
                   )}
                 </For>
@@ -230,6 +398,8 @@ function CascaderBase(props: CascaderProps) {
             options={props.options ?? []}
             fieldNames={props.fieldNames}
             value={value()}
+            activePath={activePath()}
+            onActivePathChange={setActivePath}
             multiple={props.multiple}
             expandTrigger={props.expandTrigger}
             changeOnSelect={props.changeOnSelect}
@@ -267,8 +437,8 @@ function CascaderBase(props: CascaderProps) {
     if (canSearch() && open() && (searchCfg()?.searchIcon ?? cfgPart()?.searchIcon)) {
       return searchCfg()?.searchIcon ?? cfgPart()?.searchIcon;
     }
-    if (canSearch() && open()) return <SearchIcon size={12} />;
-    return <ChevronDownIcon size={13} />;
+    if (canSearch() && open()) return <Search size={12} />;
+    return <ChevronDown size={13} />;
   };
 
   return (
@@ -445,6 +615,7 @@ function CascaderBase(props: CascaderProps) {
                 onInput={(e) => {
                   const v = e.currentTarget.value;
                   setSearch(v);
+                  setSearchActiveIdx(0);
                   emitSearch(v);
                   if (!open()) setOpen(true);
                 }}

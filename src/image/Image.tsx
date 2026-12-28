@@ -11,7 +11,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isBool, isObject, isString, mergeStyle, resolveSemantic, toPx } from "_utils/index";
-import { EyeIcon } from "_icon";
+import { Eye } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
@@ -265,7 +265,7 @@ function ImageBase(props: ImageProps) {
     }
     return (
       <>
-        <EyeIcon size={15} />
+        <Eye size={15} />
         <span>{locale().preview}</span>
       </>
     );

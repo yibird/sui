@@ -11,7 +11,7 @@ import {
   toPx,
   type ComponentStyleConfig,
 } from "_utils/index";
-import { CheckCircleFilled, CheckIcon, CloseCircleFilled, CloseIcon } from "_icon";
+import { CheckCircleFilled, Check, CloseCircleFilled, Close } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { Tooltip } from "../tooltip";
 import type {
@@ -255,10 +255,10 @@ export function Progress(props: ProgressProps) {
       return `${validPercent()}%`;
     }
     if (status === "exception") {
-      return isCircleLike() ? <CloseIcon size="1em" /> : <CloseCircleFilled size="1em" />;
+      return isCircleLike() ? <Close size="1em" /> : <CloseCircleFilled size="1em" />;
     }
     if (status === "success") {
-      return isCircleLike() ? <CheckIcon size="1em" /> : <CheckCircleFilled size="1em" />;
+      return isCircleLike() ? <Check size="1em" /> : <CheckCircleFilled size="1em" />;
     }
     return `${validPercent()}%`;
   });

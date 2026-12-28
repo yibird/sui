@@ -141,6 +141,42 @@
   margin-bottom: 0;
 }
 
+.@{prefix}-color-picker-clear {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--s-color-border-secondary);
+  border-radius: 4px;
+  background: var(--s-color-bg-container);
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color var(--s-transition);
+  .s-focus-ring();
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top left,
+      transparent calc(50% - 1px),
+      var(--s-error) calc(50% - 1px),
+      var(--s-error) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+    pointer-events: none;
+  }
+
+  &:hover {
+    border-color: var(--s-primary-hover);
+  }
+}
+
 .@{prefix}-color-picker-sat-area {
   position: relative;
   width: 100%;

@@ -146,6 +146,8 @@ const enUS: Locale = {
     selectAll: "Select all data",
     selectCurrent: "Select current page",
     selectInvert: "Invert current page",
+    remove: "Remove",
+    removeAll: "Remove all",
     notFoundContent: "Not Found",
   },
   Tour: {

@@ -2,6 +2,7 @@ import { createEffect, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Portal } from "@solidjs/web";
 import {
+  clamp,
   cx,
   isNullish,
   isNumber,
@@ -108,7 +109,7 @@ function SpinComponent(props: SpinProps) {
 
   const displayPercent = () => {
     if (props.percent === "auto") return autoPercent();
-    if (isNumber(props.percent)) return Math.min(100, Math.max(0, props.percent));
+    if (isNumber(props.percent)) return clamp(props.percent, 0, 100);
     return undefined;
   };
 

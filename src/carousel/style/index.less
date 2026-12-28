@@ -204,6 +204,22 @@
   }
 
   &-vertical {
+    > .@{prefix}-carousel-prev {
+      top: 8px;
+      bottom: auto;
+      inset-inline-start: 50%;
+      inset-inline-end: auto;
+      transform: translateX(-50%);
+    }
+
+    > .@{prefix}-carousel-next {
+      top: auto;
+      bottom: 8px;
+      inset-inline-start: 50%;
+      inset-inline-end: auto;
+      transform: translateX(-50%);
+    }
+
     .@{prefix}-carousel-dot {
       margin-inline: 0;
       margin-block: 4px;
@@ -223,10 +239,16 @@
       transform-origin: center top;
       animation-name: s-carousel-dot-progress-y;
     }
+
+    &:has(.@{prefix}-carousel-dot-progress) .@{prefix}-carousel-dot-active > button {
+      width: 3px;
+      height: 16px;
+    }
   }
 
-  // When autoplay dotDuration is active, dim track background so linear progress reads clearly
+  // When autoplay dotDuration is active, keep 16px width & dim track background so linear progress reads clearly
   &:has(.@{prefix}-carousel-dot-progress) .@{prefix}-carousel-dot-active > button {
+    width: 16px;
     background: rgba(255, 255, 255, 0.35);
     opacity: 1;
   }

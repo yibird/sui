@@ -18,7 +18,7 @@ import {
   type TreeKey,
   type TreeNodeBase,
 } from "_utils/index";
-import { ChevronDownIcon, CloseCircleFilled } from "_icon";
+import { ChevronDown, CloseCircleFilled, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -261,7 +261,7 @@ function TreeSelectBase(props: TreeSelectProps) {
           switcherIcon={props.switcherIcon ?? cfgPart()?.switcherIcon}
           expandAction={props.treeExpandAction}
           virtual={props.virtual ?? config().virtual ?? true}
-          height={props.listHeight}
+          height={props.listHeight ?? 256}
           blockNode
           titleRender={props.treeTitleRender as ((n: TreeNodeBase) => JSX.Element) | undefined}
           classes={{
@@ -357,7 +357,8 @@ function TreeSelectBase(props: TreeSelectProps) {
     if (props.suffixIcon !== undefined) return props.suffixIcon;
     if (props.suffix !== undefined) return props.suffix;
     if (cfgPart()?.suffixIcon !== undefined) return cfgPart()?.suffixIcon;
-    return <ChevronDownIcon size={13} />;
+    if (canSearch() && open()) return <Search size={12} />;
+    return <ChevronDown size={13} />;
   };
 
   return (
@@ -377,10 +378,7 @@ function TreeSelectBase(props: TreeSelectProps) {
       disabled={formItem.disabled()}
       overlayId={popupId}
       overlayClass={semantic.cls("popup.root", `${tsPrefix()}-dropdown`, `${prefix()}-dropdown`)}
-      overlayStyle={mergeStyle(
-        semantic.sty("popup.root"),
-        props.listHeight ? { "max-height": `${props.listHeight}px` } : undefined
-      )}
+      overlayStyle={semantic.sty("popup.root")}
       overlay={() => (
         <div class={`${tsPrefix()}-popup-scroll`} onScroll={(e) => props.onPopupScroll?.(e)}>
           {renderOverlay()}
@@ -508,8 +506,16 @@ function TreeSelectBase(props: TreeSelectProps) {
             </Show>
           </Show>
 
-          <Show when={!isMulti() && selectedList().length > 0 && !(canSearch() && open())}>
-            <span class={`${prefix()}-selection-item`}>{getLabel(selectedList()[0])}</span>
+          <Show when={!isMulti() && selectedList().length > 0 && !currentSearch()}>
+            <span
+              class={cx(
+                `${prefix()}-selection-item`,
+                open() && `${prefix()}-selection-item-open`,
+                open() && canSearch() && `${prefix()}-selection-item-searching`
+              )}
+            >
+              {getLabel(selectedList()[0])}
+            </span>
           </Show>
 
           <Show when={canSearch()}>
@@ -559,6 +565,7 @@ function TreeSelectBase(props: TreeSelectProps) {
               class={cx(
                 `${prefix()}-arrow`,
                 open() &&
+                  !canSearch() &&
                   !(props.suffixIcon ?? props.suffix ?? cfgPart()?.suffixIcon) &&
                   `${prefix()}-arrow-open`
               )}

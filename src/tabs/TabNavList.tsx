@@ -1,15 +1,7 @@
 import { createMemo, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type resolveSemantic } from "_utils/index";
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-  CloseIcon,
-  EllipsisIcon,
-  PlusIcon,
-} from "_icon";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Close, Ellipsis, Plus } from "_icon";
 import { observeResize } from "_hooks/useResizeObserver";
 import { Popover } from "../popover";
 import { getMorePlacement, isExtraPair, type OverflowState } from "./helpers";
@@ -68,7 +60,7 @@ export function TabNavList(p: TabNavListProps) {
       >
         <Show
           when={p.tabsProps.addIcon !== undefined || p.cfgAddIcon() !== undefined}
-          fallback={<PlusIcon size={14} />}
+          fallback={<Plus size={14} />}
         >
           {p.tabsProps.addIcon ?? p.cfgAddIcon()}
         </Show>
@@ -105,8 +97,8 @@ export function TabNavList(p: TabNavListProps) {
           aria-label="Scroll previous tabs"
           onClick={() => p.onScrollTabs("prev")}
         >
-          <Show when={p.isVertical()} fallback={<ChevronLeftIcon size={14} />}>
-            <ChevronUpIcon size={14} />
+          <Show when={p.isVertical()} fallback={<ChevronLeft size={14} />}>
+            <ChevronUp size={14} />
           </Show>
         </button>
       </Show>
@@ -208,7 +200,7 @@ export function TabNavList(p: TabNavListProps) {
                           p.tabsProps.removeIcon !== undefined ||
                           p.cfgRemoveIcon() !== undefined
                         }
-                        fallback={<CloseIcon size={12} />}
+                        fallback={<Close size={12} />}
                       >
                         {item().closeIcon ?? p.tabsProps.removeIcon ?? p.cfgRemoveIcon()}
                       </Show>
@@ -243,8 +235,8 @@ export function TabNavList(p: TabNavListProps) {
           aria-label="Scroll next tabs"
           onClick={() => p.onScrollTabs("next")}
         >
-          <Show when={p.isVertical()} fallback={<ChevronRightIcon size={14} />}>
-            <ChevronDownIcon size={14} />
+          <Show when={p.isVertical()} fallback={<ChevronRight size={14} />}>
+            <ChevronDown size={14} />
           </Show>
         </button>
 
@@ -309,7 +301,7 @@ export function TabNavList(p: TabNavListProps) {
                 p.tabsProps.moreIcon !== undefined ||
                 p.cfgMoreIcon() !== undefined
               }
-              fallback={<EllipsisIcon size={16} />}
+              fallback={<Ellipsis size={16} />}
             >
               {mergedMore().icon ?? p.tabsProps.moreIcon ?? p.cfgMoreIcon()}
             </Show>

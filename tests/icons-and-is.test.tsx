@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "@solidjs/web";
 import * as Icons from "_icon";
-import { CloseIcon } from "_icon/CloseIcon";
+import { Close } from "_icon/Close";
 import { CheckCircleFilled } from "_icon/CheckCircleFilled";
 import * as Utils from "_utils/index";
 import {
@@ -73,7 +73,7 @@ describe("src/_icon single-file icon directory", () => {
         {iconFns.map((Comp) => (
           <Comp size={16} />
         ))}
-        <CloseIcon size={14} class="single-close" />
+        <Close size={14} class="single-close" />
         <CheckCircleFilled size={18} class="single-check" />
       </div>
     ));

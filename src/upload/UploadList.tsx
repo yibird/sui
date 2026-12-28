@@ -1,6 +1,6 @@
 import { Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { DownloadIcon, EyeIcon, LoaderIcon, PaperclipIcon, TrashIcon } from "_icon";
+import { Download, Eye, Loader, Paperclip, Trash } from "_icon";
 import { Tooltip } from "../tooltip";
 import { defaultIsImageUrl, getUploadProgressBarStyle, resolveUploadListBool } from "./helpers";
 import type {
@@ -59,9 +59,9 @@ export function UploadListItem(props: UploadListItemProps) {
   const renderIconNode = (f: UploadFile, size: number) => {
     if (props.iconRender) return props.iconRender(f, props.listType);
     if (f.status === "uploading") {
-      return <LoaderIcon size={size} class={`${props.prefix}-loading-icon`} />;
+      return <Loader size={size} class={`${props.prefix}-loading-icon`} />;
     }
-    return <PaperclipIcon size={size} />;
+    return <Paperclip size={size} />;
   };
 
   const progressWrapStyle = () =>
@@ -82,21 +82,19 @@ export function UploadListItem(props: UploadListItemProps) {
     const custom = props.listCfg.previewIcon;
     return typeof custom === "function"
       ? custom(file())
-      : (custom ?? <EyeIcon size={props.isCard ? 16 : 13} />);
+      : (custom ?? <Eye size={props.isCard ? 16 : 13} />);
   };
   const downloadIconNode = () => {
     const custom = props.listCfg.downloadIcon;
     return typeof custom === "function"
       ? custom(file())
-      : (custom ?? (
-          <DownloadIcon size={props.isCard ? 16 : props.listType === "picture" ? 14 : 13} />
-        ));
+      : (custom ?? <Download size={props.isCard ? 16 : props.listType === "picture" ? 14 : 13} />);
   };
   const removeIconNode = () => {
     const custom = props.listCfg.removeIcon;
     return typeof custom === "function"
       ? custom(file())
-      : (custom ?? <TrashIcon size={props.isCard ? 16 : props.listType === "text" ? 13 : 14} />);
+      : (custom ?? <Trash size={props.isCard ? 16 : props.listType === "text" ? 13 : 14} />);
   };
   const errorTitle = () => {
     const f = file();

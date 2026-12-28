@@ -67,7 +67,15 @@
 
     &-disabled {
       cursor: default !important;
-      pointer-events: none;
+
+      > .@{prefix}-splitter-bar-dragger {
+        cursor: default !important;
+        pointer-events: none;
+      }
+
+      .@{prefix}-splitter-bar-grip {
+        display: none;
+      }
     }
 
     &-dragger {
@@ -97,8 +105,8 @@
         opacity var(--s-transition);
     }
 
-    &:hover &-dragger,
-    &:focus-visible &-dragger {
+    &:not(&-disabled):hover &-dragger,
+    &:not(&-disabled):focus-visible &-dragger {
       &::before {
         background: var(--s-primary-bg);
       }
@@ -109,7 +117,7 @@
       }
     }
 
-    &-active &-dragger {
+    &-active:not(&-disabled) &-dragger {
       &::before {
         background: var(--s-primary-bg-hover);
       }

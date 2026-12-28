@@ -9,7 +9,7 @@ import {
   resolveSemantic,
   type DateInput,
 } from "_utils/index";
-import { ClockIcon, CloseCircleFilled } from "_icon";
+import { Clock, CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -278,7 +278,7 @@ function TimePickerBase(props: TimePickerProps) {
           <span class={`${prefix()}-suffix-icon`}>
             <span class={`${prefix()}-suffix-glyph`}>
               {props.suffixIcon ?? props.suffix ?? cfgPart()?.suffix ?? cfgPart()?.suffixIcon ?? (
-                <ClockIcon size={14} />
+                <Clock size={14} />
               )}
             </span>
             <Show when={canClear()}>

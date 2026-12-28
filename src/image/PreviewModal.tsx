@@ -11,15 +11,15 @@ import {
   mergeStyle,
 } from "_utils/index";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CloseIcon,
-  FlipHorizontalIcon,
-  FlipVerticalIcon,
-  RotateLeftIcon,
-  RotateRightIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
+  ChevronLeft,
+  ChevronRight,
+  Close as CloseIcon,
+  FlipHorizontal,
+  FlipVertical,
+  RotateLeft,
+  RotateRight,
+  ZoomIn,
+  ZoomOut,
 } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -277,7 +277,7 @@ export function PreviewLightbox(props: LightboxProps) {
         aria-label={locale().flipY}
         onClick={onFlipY}
       >
-        <FlipVerticalIcon size={18} />
+        <FlipVertical size={18} />
       </button>
       <button
         type="button"
@@ -286,7 +286,7 @@ export function PreviewLightbox(props: LightboxProps) {
         aria-label={locale().flipX}
         onClick={onFlipX}
       >
-        <FlipHorizontalIcon size={18} />
+        <FlipHorizontal size={18} />
       </button>
       <button
         type="button"
@@ -295,7 +295,7 @@ export function PreviewLightbox(props: LightboxProps) {
         aria-label={locale().rotateLeft}
         onClick={onRotateLeft}
       >
-        <RotateLeftIcon size={18} />
+        <RotateLeft size={18} />
       </button>
       <button
         type="button"
@@ -304,7 +304,7 @@ export function PreviewLightbox(props: LightboxProps) {
         aria-label={locale().rotateRight}
         onClick={onRotateRight}
       >
-        <RotateRightIcon size={18} />
+        <RotateRight size={18} />
       </button>
       <button
         type="button"
@@ -314,7 +314,7 @@ export function PreviewLightbox(props: LightboxProps) {
         disabled={scale() <= props.minScale}
         onClick={() => onZoomOut()}
       >
-        <ZoomOutIcon size={18} />
+        <ZoomOut size={18} />
       </button>
       <button
         type="button"
@@ -333,7 +333,7 @@ export function PreviewLightbox(props: LightboxProps) {
         disabled={scale() >= props.maxScale}
         onClick={() => onZoomIn()}
       >
-        <ZoomInIcon size={18} />
+        <ZoomIn size={18} />
       </button>
     </div>
   );
@@ -431,7 +431,7 @@ export function PreviewLightbox(props: LightboxProps) {
               props.onPrev?.();
             }}
           >
-            <ChevronLeftIcon size={22} />
+            <ChevronLeft size={22} />
           </button>
           <button
             type="button"
@@ -443,7 +443,7 @@ export function PreviewLightbox(props: LightboxProps) {
               props.onNext?.();
             }}
           >
-            <ChevronRightIcon size={22} />
+            <ChevronRight size={22} />
           </button>
         </Show>
 

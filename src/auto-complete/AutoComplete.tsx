@@ -3,7 +3,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
-  For,
+  onSettled,
   Show,
   untrack,
 } from "solid-js";
@@ -13,6 +13,7 @@ import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";
 import { Popup } from "../_internal/Popup";
+import { VirtualList, type VirtualListRef } from "../_internal/virtual-list";
 import { Input } from "../input";
 import type { AutoCompleteOption as AutoCompleteOptionType, AutoCompleteProps } from "./types";
 import "./style/index.less";
@@ -58,6 +59,13 @@ function AutoCompleteBase(props: AutoCompleteProps) {
   const optionId = (i: number) => `${baseId}-opt-${i}`;
   let inputEl: HTMLInputElement | undefined;
   let contentEl: HTMLDivElement | undefined;
+  let listRef: VirtualListRef | undefined;
+
+  onSettled(() => () => {
+    inputEl = undefined;
+    contentEl = undefined;
+    listRef = undefined;
+  });
 
   const inputPrefix = () => config().getPrefixCls("input");
   const hasPlaceholderOverlay = () => props.placeholder !== undefined && !(value() ?? "");
@@ -151,44 +159,53 @@ function AutoCompleteBase(props: AutoCompleteProps) {
   const renderPopupMenu = () => {
     const listNode = (
       <Show when={filtered().length > 0} fallback={props.notFoundContent}>
-        <div
+        <VirtualList<AutoCompleteOption>
+          ref={(api) => {
+            listRef = api;
+          }}
           id={listboxId}
           role="listbox"
           class={semantic.cls("popup.list", `${prefix()}-list`)}
           style={semantic.sty("popup.list")}
+          items={filtered()}
+          itemKey={(opt) => opt.value}
+          itemHeight={32}
+          maxHeight={256}
+          virtual={(props.virtual ?? config().virtual) !== false}
+          threshold={80}
+          overscan={4}
           onScroll={(e) => props.onPopupScroll?.(e)}
         >
-          <For each={filtered()} keyed={(opt) => opt.value}>
-            {(opt, idx) => (
-              <div
-                id={optionId(idx())}
-                role="option"
-                aria-selected={idx() === activeIdx() ? "true" : "false"}
-                aria-disabled={opt().disabled ? "true" : undefined}
-                class={semantic.cls(
-                  "popup.listItem",
-                  `${prefix()}-item`,
-                  idx() === activeIdx() && `${prefix()}-item-active`,
-                  Boolean(opt().disabled) && `${prefix()}-item-disabled`
-                )}
-                style={semantic.sty("popup.listItem")}
-                onMouseEnter={() => {
-                  if (!opt().disabled) setActiveIdx(idx());
-                }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  selectOption(opt());
-                }}
-              >
-                {props.optionRender
-                  ? props.optionRender(opt(), { index: idx() })
-                  : props.labelRender
-                    ? props.labelRender({ label: opt().label, value: opt().value })
-                    : (opt().label ?? opt().value)}
-              </div>
-            )}
-          </For>
-        </div>
+          {(opt, idx, itemRef) => (
+            <div
+              ref={itemRef}
+              id={optionId(idx())}
+              role="option"
+              aria-selected={idx() === activeIdx() ? "true" : "false"}
+              aria-disabled={opt().disabled ? "true" : undefined}
+              class={semantic.cls(
+                "popup.listItem",
+                `${prefix()}-item`,
+                idx() === activeIdx() && `${prefix()}-item-active`,
+                Boolean(opt().disabled) && `${prefix()}-item-disabled`
+              )}
+              style={semantic.sty("popup.listItem")}
+              onMouseEnter={() => {
+                if (!opt().disabled) setActiveIdx(idx());
+              }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                selectOption(opt());
+              }}
+            >
+              {props.optionRender
+                ? props.optionRender(opt(), { index: idx() })
+                : props.labelRender
+                  ? props.labelRender({ label: opt().label, value: opt().value })
+                  : (opt().label ?? opt().value)}
+            </div>
+          )}
+        </VirtualList>
       </Show>
     );
     const pr = props.popupRender ?? props.dropdownRender;
@@ -300,6 +317,7 @@ function AutoCompleteBase(props: AutoCompleteProps) {
                 const next = findEnabled(activeIdx() + 1, 1);
                 if (next !== -1) {
                   setActiveIdx(next);
+                  listRef?.scrollTo({ index: next, align: "auto" });
                   if (props.backfill && list[next]) {
                     setValue(list[next].value);
                     formItem.emitChange(list[next].value);
@@ -310,6 +328,7 @@ function AutoCompleteBase(props: AutoCompleteProps) {
                 const next = findEnabled(activeIdx() - 1, -1);
                 if (next !== -1) {
                   setActiveIdx(next);
+                  listRef?.scrollTo({ index: next, align: "auto" });
                   if (props.backfill && list[next]) {
                     setValue(list[next].value);
                     formItem.emitChange(list[next].value);

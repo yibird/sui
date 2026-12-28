@@ -20,6 +20,7 @@ import {
   resolveSemantic,
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import type { AnchorLinkItemProps, AnchorProps } from "./types";
 import "./style/index.less";
@@ -63,7 +64,6 @@ function AnchorBase(props: AnchorProps) {
   let rootRef: HTMLDivElement | undefined;
   let animating = false;
   let animTimer: number | undefined;
-  let rafId: number | undefined;
   let inkReadyRafId: number | undefined;
   let initRafId: number | undefined;
 
@@ -114,13 +114,7 @@ function AnchorBase(props: AnchorProps) {
     transition: inkReady() ? undefined : "none",
   }));
 
-  const scheduleInk = () => {
-    if (rafId !== undefined) window.cancelAnimationFrame(rafId);
-    rafId = window.requestAnimationFrame(() => {
-      rafId = undefined;
-      updateInk();
-    });
-  };
+  const scheduleInk = useRafFn(updateInk);
 
   const getScrollContainer = () => (props.getContainer ? props.getContainer() : window);
 
@@ -209,7 +203,6 @@ function AnchorBase(props: AnchorProps) {
       unsubResize?.();
       window.removeEventListener("resize", onResize);
       if (animTimer !== undefined) window.clearTimeout(animTimer);
-      if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       if (inkReadyRafId !== undefined) window.cancelAnimationFrame(inkReadyRafId);
       if (initRafId !== undefined) window.cancelAnimationFrame(initRafId);
     };

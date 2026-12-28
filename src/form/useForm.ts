@@ -6,7 +6,14 @@ import {
   useContext,
   type Accessor,
 } from "solid-js";
-import { isBool, isFunc, isObject, prefersReducedMotion } from "_utils/index";
+import {
+  debounce,
+  isBool,
+  isFunc,
+  isObject,
+  prefersReducedMotion,
+  type DebouncedFunction,
+} from "_utils/index";
 import { useConfig } from "_hooks/useConfig";
 import {
   cloneValue,
@@ -183,7 +190,10 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
   };
 
   const fieldSeq = new Map<string, number>();
-  const debounceTimers = new Map<string, number>();
+  const fieldDebouncers = new Map<
+    string,
+    { wait: number; fn: DebouncedFunction<(trig: string) => void> }
+  >();
   const config = useConfig();
   const localeMessages = () => config().locale.Form.defaultValidateMessages;
 
@@ -363,19 +373,23 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       const triggers = ent.validateTrigger();
       if (triggers.includes("onChange") || triggers.includes("onInput")) {
         const trig = triggers.includes("onChange") ? "onChange" : "onInput";
-        const debounce = ent.validateDebounce?.() ?? 0;
-        const prevTimer = debounceTimers.get(key);
-        if (prevTimer !== undefined) {
-          window.clearTimeout(prevTimer);
-          debounceTimers.delete(key);
-        }
-        if (debounce > 0) {
-          const timer = window.setTimeout(() => {
-            debounceTimers.delete(key);
-            void validateSingleField(path, trig);
-          }, debounce);
-          debounceTimers.set(key, timer);
+        const debounceMs = ent.validateDebounce?.() ?? 0;
+        const existingDebouncer = fieldDebouncers.get(key);
+        if (debounceMs > 0) {
+          let entry = existingDebouncer;
+          if (!entry || entry.wait !== debounceMs) {
+            existingDebouncer?.fn.cancel();
+            entry = {
+              wait: debounceMs,
+              fn: debounce((t: string) => {
+                void validateSingleField(path, t);
+              }, debounceMs),
+            };
+            fieldDebouncers.set(key, entry);
+          }
+          entry.fn(trig);
         } else {
+          existingDebouncer?.fn.cancel();
           void validateSingleField(path, trig);
         }
       } else if (meta.errors.length > 0) {
@@ -471,10 +485,10 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       return () => {
         if (entities.get(key) === entity) {
           entities.delete(key);
-          const pendingTimer = debounceTimers.get(key);
-          if (pendingTimer !== undefined) {
-            window.clearTimeout(pendingTimer);
-            debounceTimers.delete(key);
+          const pending = fieldDebouncers.get(key);
+          if (pending) {
+            pending.fn.cancel();
+            fieldDebouncers.delete(key);
           }
           fieldSeq.delete(key);
           if (!entity.preserve() || !preserve) {
@@ -502,10 +516,10 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       preserve = p;
     },
     clearAllFields: () => {
-      for (const timer of debounceTimers.values()) {
-        window.clearTimeout(timer);
+      for (const entry of fieldDebouncers.values()) {
+        entry.fn.cancel();
       }
-      debounceTimers.clear();
+      fieldDebouncers.clear();
       fieldSeq.clear();
       store = {};
       metaMap.clear();

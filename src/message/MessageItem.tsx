@@ -1,14 +1,7 @@
 import { createMemo, onSettled, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isBrowser, isFunc, mergeStyle } from "_utils/index";
-import {
-  AlertTriangleIcon,
-  CheckCircleIcon,
-  CloseIcon,
-  InfoCircleIcon,
-  LoaderIcon,
-  XCircleIcon,
-} from "_icon";
+import { AlertTriangle, CheckCircle, Close, InfoCircle, Loader, XCircle } from "_icon";
 import { observeResize } from "_hooks/useResizeObserver";
 import type { MessageArgsProps, MessageSlots, MessageType } from "./types";
 
@@ -61,11 +54,11 @@ export interface InternalMessageNotice {
 export function MessageIcon(props: { type: MessageType; custom?: JSX.Element; prefix: string }) {
   return (
     <Show when={props.custom === undefined} fallback={props.custom}>
-      {props.type === "success" && <CheckCircleIcon size={16} />}
-      {props.type === "error" && <XCircleIcon size={16} />}
-      {props.type === "warning" && <AlertTriangleIcon size={16} />}
-      {props.type === "info" && <InfoCircleIcon size={16} />}
-      {props.type === "loading" && <LoaderIcon size={16} class={`${props.prefix}-spin`} />}
+      {props.type === "success" && <CheckCircle size={16} />}
+      {props.type === "error" && <XCircle size={16} />}
+      {props.type === "warning" && <AlertTriangle size={16} />}
+      {props.type === "info" && <InfoCircle size={16} />}
+      {props.type === "loading" && <Loader size={16} class={`${props.prefix}-spin`} />}
     </Show>
   );
 }
@@ -199,7 +192,7 @@ export function MessageItem(props: MessageItemProps) {
                 props.onRemove(item().id);
               }}
             >
-              {item().args().closeIcon ?? <CloseIcon size={13} />}
+              {item().args().closeIcon ?? <Close size={13} />}
             </button>
           </Show>
         </div>

@@ -24,11 +24,12 @@ import {
   type TreeKey,
   type TreeNodeBase,
 } from "_utils/index";
-import { FileIcon, FolderIcon, FolderOpenIcon } from "_icon";
+import { File as FileIcon, Folder, FolderOpen } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
 import { Empty } from "../empty";
+import { useVirtualRange } from "../_internal/virtual-list";
 import {
   buildLineMeta,
   expandWithParents,
@@ -131,17 +132,25 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         get nativeElement() {
           return rootRef;
         },
-        scrollTo: ({ key, offset }) => {
+        scrollTo: ({ key, align, offset }) => {
           if (!holderRef) return;
-          if (isNumber(offset)) {
-            holderRef.scrollTop = offset;
-            setScrollTop(offset);
+          if (key === undefined && isNumber(offset)) {
+            const clamped = Math.max(0, offset);
+            holderRef.scrollTop = clamped;
+            setScrollTop(clamped);
             return;
           }
           if (key === undefined) return;
           const idx = flatIndexMap().get(key) ?? -1;
           if (idx >= 0 && useVirtual()) {
-            const top = idx * ROW_HEIGHT;
+            const viewH = props.height ?? (holderRef.clientHeight || ROW_HEIGHT);
+            const top = virtualRange.resolveScrollTop(
+              idx,
+              holderRef.scrollTop,
+              viewH,
+              align ?? "top",
+              offset ?? 0
+            );
             holderRef.scrollTop = top;
             setScrollTop(top);
           } else {
@@ -237,24 +246,16 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const isDescendant = (ancestorKey: TreeKey, targetKey: TreeKey) =>
     isDescendantKey(maps().childrenMap, ancestorKey, targetKey);
 
-  const useVirtual = createMemo(() =>
-    Boolean((props.virtual ?? config().virtual ?? true) && props.height && flatNodes().length > 60)
-  );
-
-  const visibleSlice = createMemo(() => {
-    const all = flatNodes();
-    if (!useVirtual() || !props.height) {
-      return { nodes: all, offsetTop: 0, totalHeight: undefined };
-    }
-    const start = Math.max(0, Math.floor(scrollTop() / ROW_HEIGHT) - 4);
-    const count = Math.ceil(props.height / ROW_HEIGHT) + 8;
-    const end = Math.min(all.length, start + count);
-    return {
-      nodes: all.slice(start, end),
-      offsetTop: start * ROW_HEIGHT,
-      totalHeight: all.length * ROW_HEIGHT,
-    };
+  const virtualRange = useVirtualRange<FlatTreeNode<T>>({
+    items: flatNodes,
+    scrollTop,
+    viewportHeight: () => props.height,
+    itemHeight: () => ROW_HEIGHT,
+    enabled: () => Boolean((props.virtual ?? config().virtual ?? true) && props.height),
+    threshold: () => 60,
+    overscan: () => 4,
   });
+  const useVirtual = virtualRange.isVirtual;
 
   const toggleExpand = async (node: FlatTreeNode<T>) => {
     const cur = expandedKeys() ?? [];
@@ -550,20 +551,26 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
           >
             <div
               style={
-                visibleSlice().totalHeight !== undefined
-                  ? { height: `${visibleSlice().totalHeight}px`, position: "relative" }
+                virtualRange.range().totalHeight !== undefined
+                  ? { height: `${virtualRange.range().totalHeight}px`, position: "relative" }
                   : undefined
               }
             >
               <div
                 style={
-                  visibleSlice().totalHeight !== undefined
-                    ? { transform: `translateY(${visibleSlice().offsetTop}px)` }
+                  virtualRange.range().totalHeight !== undefined
+                    ? {
+                        transform: `translateY(${virtualRange.range().offsetTop}px)`,
+                        "will-change": "transform",
+                      }
                     : undefined
                 }
               >
-                <For each={visibleSlice().nodes} keyed={(n) => n.key}>
-                  {(node, idx) => renderTreeRow(node, idx)}
+                <For each={virtualRange.visibleItems()} keyed={(n) => n.key}>
+                  {(node, localIdx) => {
+                    const absIdx = createMemo(() => virtualRange.range().startIndex + localIdx());
+                    return renderTreeRow(node, absIdx);
+                  }}
                 </For>
               </div>
             </div>
@@ -589,9 +596,9 @@ function DirectoryTree<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
           isLeaf ? (
             <FileIcon size={14} />
           ) : expanded ? (
-            <FolderOpenIcon size={14} />
+            <FolderOpen size={14} />
           ) : (
-            <FolderIcon size={14} />
+            <Folder size={14} />
           ))
       }
       classes={

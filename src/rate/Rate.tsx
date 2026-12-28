@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show, untrack } from "solid-js";
-import { isObject, isString, resolveSemantic } from "_utils/index";
-import { StarFilledIcon } from "_icon";
+import { clamp, isObject, isString, resolveSemantic } from "_utils/index";
+import { StarFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -49,7 +49,7 @@ export function Rate(props: RateProps) {
       });
     }
     if (ch !== undefined) return ch;
-    return <StarFilledIcon />;
+    return <StarFilled />;
   };
 
   const resolveStarValue = (idx: number, e: MouseEvent, el: HTMLElement): number => {
@@ -146,8 +146,8 @@ export function Rate(props: RateProps) {
         const rtlMul = config().direction === "rtl" ? -1 : 1;
         const cur = value() ?? 0;
         let next: number | undefined;
-        if (e.key === "ArrowRight") next = Math.max(0, Math.min(count(), cur + step * rtlMul));
-        else if (e.key === "ArrowLeft") next = Math.max(0, Math.min(count(), cur - step * rtlMul));
+        if (e.key === "ArrowRight") next = clamp(cur + step * rtlMul, 0, count());
+        else if (e.key === "ArrowLeft") next = clamp(cur - step * rtlMul, 0, count());
         else if (e.key === "ArrowUp") next = Math.min(count(), cur + step);
         else if (e.key === "ArrowDown") next = Math.max(0, cur - step);
         else if (e.key === "Home") next = 0;

@@ -10,7 +10,7 @@ import {
   useContext,
 } from "solid-js";
 import { isArray, isString, resolveSemantic } from "_utils/index";
-import { ChevronRightIcon } from "_icon";
+import { ChevronRight } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { normalizeSize } from "../config-provider/context";
@@ -251,7 +251,7 @@ function CollapseBase(props: CollapseProps) {
                     }
                   }}
                 >
-                  <Show when={effectiveExpandIcon()} fallback={<ChevronRightIcon size={15} />}>
+                  <Show when={effectiveExpandIcon()} fallback={<ChevronRight size={12} />}>
                     {effectiveExpandIcon()!({ isActive: isActive(), collapsible: collapsible() })}
                   </Show>
                 </span>
@@ -274,7 +274,7 @@ function CollapseBase(props: CollapseProps) {
               >
                 <div
                   id={headerId()}
-                  role={isHeaderTextOnly() ? undefined : "button"}
+                  role={isHeaderTextOnly() ? undefined : props.accordion ? "tab" : "button"}
                   tabindex={isHeaderTextOnly() ? undefined : isDisabled() || isIconOnly() ? -1 : 0}
                   class={semantic.cls("header", `${prefix()}-header`, item().classes?.header)}
                   style={semantic.sty("header", item().styles?.header)}

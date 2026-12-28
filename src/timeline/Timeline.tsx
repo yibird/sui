@@ -9,7 +9,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isNullish, resolveSemantic, toPx } from "_utils/index";
-import { LoaderIcon } from "_icon";
+import { Loader } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import type { TimelineItemType, TimelineMode, TimelineProps } from "./types";
 import "./style/index.less";
@@ -296,7 +296,7 @@ function TimelineBase(props: TimelineProps) {
                       when={hasCustomIcon()}
                       fallback={
                         <Show when={showLoading()}>
-                          <LoaderIcon size={14} class={`${prefix()}-item-loading-icon`} />
+                          <Loader size={14} class={`${prefix()}-item-loading-icon`} />
                         </Show>
                       }
                     >

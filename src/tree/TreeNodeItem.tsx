@@ -12,7 +12,7 @@ import {
   type TreeNodeBase,
   type resolveSemantic,
 } from "_utils/index";
-import { CaretRightIcon, FileIcon, GripVerticalIcon, LoaderIcon, MinusIcon, PlusIcon } from "_icon";
+import { CaretRight, File as FileIcon, GripVertical, Loader, Minus, Plus } from "_icon";
 import { Checkbox } from "../checkbox";
 import { isNodeDraggable, type TreeLineMeta } from "./helpers";
 import type { DataNode, TreeProps, TreeSlots } from "./types";
@@ -61,7 +61,7 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
       if (d.icon === false) return null;
       if (d.icon !== undefined) return d.icon;
     }
-    return <GripVerticalIcon size={12} />;
+    return <GripVertical size={12} />;
   };
 
   const renderNodeIcon = () => {
@@ -342,7 +342,7 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
             when={!props.isLoading}
             fallback={
               props.treeProps.switcherLoadingIcon ?? (
-                <LoaderIcon size={12} class={`${props.prefix}-loading-icon`} />
+                <Loader size={12} class={`${props.prefix}-loading-icon`} />
               )
             }
           >
@@ -360,11 +360,11 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
                 if (props.hasShowLine) {
                   return (
                     <span class={`${props.prefix}-switcher-line-icon`}>
-                      {props.isExpanded ? <MinusIcon size={9} /> : <PlusIcon size={9} />}
+                      {props.isExpanded ? <Minus size={9} /> : <Plus size={9} />}
                     </span>
                   );
                 }
-                return <CaretRightIcon size={10} />;
+                return <CaretRight size={10} />;
               })()}
             </span>
           </Show>

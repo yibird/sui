@@ -11,7 +11,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isElement, isNullish, isString, resolveSemantic } from "_utils/index";
-import { ChevronDownIcon } from "_icon";
+import { ChevronDown } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Popup } from "../_internal/Popup";
@@ -280,7 +280,7 @@ function BreadcrumbMenuNode(props: {
             )}
             aria-hidden="true"
           >
-            {props.dropdownIcon ?? <ChevronDownIcon size={12} />}
+            {props.dropdownIcon ?? <ChevronDown size={12} />}
           </span>
         </span>
       </Popup>

@@ -1,7 +1,7 @@
-import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isArray } from "_utils/index";
-import { ChevronLeftIcon, ChevronRightIcon, LoaderIcon } from "_icon";
+import { ChevronLeft, ChevronRight, Loader } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { NoFormStyle } from "../form/context";
@@ -20,6 +20,8 @@ export interface CascaderPanelProps {
   options: CascaderOption[];
   fieldNames?: CascaderFieldNames;
   value?: CascaderValue | CascaderValue[];
+  activePath?: CascaderValue;
+  onActivePathChange?: (path: CascaderValue) => void;
   multiple?: boolean;
   expandTrigger?: "click" | "hover";
   changeOnSelect?: boolean;
@@ -46,19 +48,22 @@ export function CascaderPanel(props: CascaderPanelProps) {
     defaultValue: untrack(() => []),
   });
 
-  const [activePath, setActivePath] = createSignal<CascaderValue>(
-    untrack(() => {
+  const [activePath, setActivePath] = useControlledState<CascaderValue>({
+    value: () => props.activePath,
+    defaultValue: untrack(() => {
       const v = props.value;
       if (!props.multiple && isArray(v) && v.length > 0 && !isArray(v[0])) {
         return v as CascaderValue;
       }
       return [];
-    })
-  );
+    }),
+    onChange: (next) => props.onActivePathChange?.(next),
+  });
 
-  // Sync activePath when controlled value resets/clears
+  // Sync activePath when controlled value resets/clears (only when activePath is uncontrolled)
   createEffect(
-    () => (props.multiple ? null : JSON.stringify(innerVal() ?? [])),
+    () =>
+      props.multiple || props.activePath !== undefined ? null : JSON.stringify(innerVal() ?? []),
     (sig) => {
       if (sig === null) return;
       const parsed = JSON.parse(sig) as CascaderValue;
@@ -178,7 +183,13 @@ export function CascaderPanel(props: CascaderPanelProps) {
     <NoFormStyle override status>
       <Show
         when={props.options.length > 0}
-        fallback={props.notFoundContent ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+        fallback={
+          <div class={cx(`${cascPrefix()}-menus`, `${cascPrefix()}-menu-empty`)}>
+            <div class={`${cascPrefix()}-menu`}>
+              {props.notFoundContent ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+            </div>
+          </div>
+        }
       >
         <div class={cx(`${cascPrefix()}-menus`, isRTL() && `${cascPrefix()}-rtl`)}>
           <For each={columns()}>
@@ -247,16 +258,12 @@ export function CascaderPanel(props: CascaderPanelProps) {
                               when={!opt().loading}
                               fallback={
                                 props.loadingIcon ?? (
-                                  <LoaderIcon size={12} class={`${treePrefix()}-loading-icon`} />
+                                  <Loader size={12} class={`${treePrefix()}-loading-icon`} />
                                 )
                               }
                             >
                               {props.expandIcon ??
-                                (isRTL() ? (
-                                  <ChevronLeftIcon size={12} />
-                                ) : (
-                                  <ChevronRightIcon size={12} />
-                                ))}
+                                (isRTL() ? <ChevronLeft size={12} /> : <ChevronRight size={12} />)}
                             </Show>
                           </span>
                         </Show>

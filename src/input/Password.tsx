@@ -1,6 +1,6 @@
 import { createSignal, omit, Show } from "solid-js";
 import { isObject } from "_utils/index";
-import { EyeIcon, EyeOffIcon } from "_icon";
+import { Eye, EyeOff } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { InputBase } from "./InputBase";
 import type { PasswordProps } from "./types";
@@ -49,9 +49,9 @@ export function Password(props: PasswordProps) {
               {props.iconRender ? (
                 props.iconRender(visible())
               ) : visible() ? (
-                <EyeIcon size={15} />
+                <Eye size={15} />
               ) : (
-                <EyeOffIcon size={15} />
+                <EyeOff size={15} />
               )}
             </button>
           </Show>

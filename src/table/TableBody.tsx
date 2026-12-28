@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
 import { cx, isObject, isString, mergeStyle } from "_utils/index";
-import { MinusIcon, PlusIcon } from "_icon";
+import { Minus, Plus } from "_icon";
 import { Checkbox } from "../checkbox";
 import { Radio } from "../radio";
 import { Empty } from "../empty";
@@ -166,11 +166,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                     p.expand.toggleExpand(row.record, row.index);
                   }}
                 >
-                  {p.expand.expandedSet().has(row.key) ? (
-                    <MinusIcon size={10} />
-                  ) : (
-                    <PlusIcon size={10} />
-                  )}
+                  {p.expand.expandedSet().has(row.key) ? <Minus size={10} /> : <Plus size={10} />}
                 </button>
               )}
             </Show>
@@ -373,7 +369,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                               aria-label={isExpanded() ? p.locale().collapse : p.locale().expand}
                               onClick={() => p.expand.toggleExpand(row().record, row().index)}
                             >
-                              {isExpanded() ? <MinusIcon size={10} /> : <PlusIcon size={10} />}
+                              {isExpanded() ? <Minus size={10} /> : <Plus size={10} />}
                             </button>
                           </Show>
                         </Show>

@@ -13,6 +13,7 @@ import {
   type Accessor,
 } from "solid-js";
 import {
+  clamp,
   cx,
   getScrollTop,
   isArray,
@@ -26,7 +27,7 @@ import {
   scrollToTarget,
   triggerWave,
 } from "_utils/index";
-import { ArrowUpIcon, CloseIcon, FileTextIcon, PlusIcon } from "_icon";
+import { ArrowUp, Close, FileText, Plus } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
@@ -149,7 +150,7 @@ function FloatButtonBase(props: FloatButtonProps) {
               class={semantic.cls("icon", `${prefix()}-icon`, groupCtx().itemIconClass?.())}
               style={semantic.sty("icon", groupCtx().itemIconStyle?.())}
             >
-              {resolvedIcon() ?? <FileTextIcon size={18} />}
+              {resolvedIcon() ?? <FileText size={18} />}
             </span>
           </Show>
           <Show when={resolvedDesc() !== undefined}>
@@ -426,8 +427,8 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
             aria-expanded={open() ? "true" : "false"}
             icon={
               open()
-                ? (props.closeIcon ?? cfgPart()?.closeIcon ?? <CloseIcon size={18} />)
-                : (props.icon ?? <PlusIcon size={18} />)
+                ? (props.closeIcon ?? cfgPart()?.closeIcon ?? <Close size={18} />)
+                : (props.icon ?? <Plus size={18} />)
             }
             onClick={(e) => {
               props.onClick?.(e as MouseEvent);
@@ -487,7 +488,7 @@ function BackTop(props: BackTopProps) {
       setVisible(top >= threshold);
       if (showProg) {
         const max = getMaxScroll(target);
-        setProgress(max > 0 ? Math.min(1, Math.max(0, top / max)) : 0);
+        setProgress(max > 0 ? clamp(top / max, 0, 1) : 0);
       }
     };
     onScroll();
@@ -559,7 +560,7 @@ function BackTop(props: BackTopProps) {
           closing() && `${config().getPrefixCls("float-btn", props.prefixCls)}-closing`
         )}
         style={btStyle()}
-        icon={props.icon ?? cfgPart()?.backTopIcon ?? <ArrowUpIcon size={18} />}
+        icon={props.icon ?? cfgPart()?.backTopIcon ?? <ArrowUp size={18} />}
         tooltip={props.tooltip ?? locale().backTop}
         aria-label={props["aria-label"] ?? props.ariaLabel ?? locale().backTop}
         onClick={handleClick}

@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
 import { cx, isFunc, isNullish, isObject, mergeStyle, toPx } from "_utils/index";
-import { CaretDownIcon, CaretUpIcon, ChevronDownIcon, MinusIcon, PlusIcon } from "_icon";
+import { CaretDown, CaretUp, ChevronDown, Minus, Plus } from "_icon";
 import { Checkbox } from "../checkbox";
 import { Dropdown } from "../dropdown";
 import { Tooltip } from "../tooltip";
@@ -106,12 +106,12 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                 <span
                   class={cx(`${p.prefix()}-column-sorter-up`, order() === "ascend" && "active")}
                 >
-                  <CaretUpIcon size={9} />
+                  <CaretUp size={9} />
                 </span>
                 <span
                   class={cx(`${p.prefix()}-column-sorter-down`, order() === "descend" && "active")}
                 >
-                  <CaretDownIcon size={9} />
+                  <CaretDown size={9} />
                 </span>
               </span>
             )}
@@ -270,7 +270,7 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                                   class={`${p.prefix()}-selection-extra-trigger`}
                                   aria-label="Selection options"
                                 >
-                                  <ChevronDownIcon size={12} />
+                                  <ChevronDown size={12} />
                                 </button>
                               </Dropdown>
                             </span>
@@ -332,7 +332,7 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                             p.expand.toggleExpandAll(p.expandablePageKeys(), !p.allPageExpanded());
                           }}
                         >
-                          {p.allPageExpanded() ? <MinusIcon size={10} /> : <PlusIcon size={10} />}
+                          {p.allPageExpanded() ? <Minus size={10} /> : <Plus size={10} />}
                         </button>
                       )
                     ) : null;

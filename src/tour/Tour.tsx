@@ -10,16 +10,19 @@ import {
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
+  clamp,
   isBrowser,
   isObject,
   mergeStyle,
+  nextFrame,
   prefersReducedMotion,
   resolveSemantic,
 } from "_utils/index";
-import { CloseIcon } from "_icon";
+import { Close as CloseIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { Button } from "../button";
 import { TourMask } from "./TourMask";
@@ -188,25 +191,19 @@ export function Tour(props: TourProps) {
       side = "right";
     }
 
-    top = Math.max(12, Math.min(top, Math.max(12, vh - ph - 12)));
-    left = Math.max(12, Math.min(left, Math.max(12, vw - pw - 12)));
+    top = clamp(top, 12, Math.max(12, vh - ph - 12));
+    left = clamp(left, 12, Math.max(12, vw - pw - 12));
 
     // Offset by 1px panel border so arrow center aligns directly with target center
     const borderOffset = 1;
     const arrowStyle: JSX.CSSProperties = {};
     if (side === "top" || side === "bottom") {
       const targetCenter = rect.left + rect.width / 2;
-      const arrowLeft = Math.max(
-        16,
-        Math.min(targetCenter - left - 5 - borderOffset, Math.max(16, pw - 26))
-      );
+      const arrowLeft = clamp(targetCenter - left - 5 - borderOffset, 16, Math.max(16, pw - 26));
       arrowStyle.left = `${arrowLeft}px`;
     } else {
       const targetCenter = rect.top + rect.height / 2;
-      const arrowTop = Math.max(
-        16,
-        Math.min(targetCenter - top - 5 - borderOffset, Math.max(16, ph - 26))
-      );
+      const arrowTop = clamp(targetCenter - top - 5 - borderOffset, 16, Math.max(16, ph - 26));
       arrowStyle.top = `${arrowTop}px`;
     }
 
@@ -214,8 +211,9 @@ export function Tour(props: TourProps) {
     if (markReady && hasPanelBox) setPositioned(true);
   };
 
-  const handleWindowResize = () => updateRect(true);
-  const handleTargetResize = () => updateRect(true);
+  const scheduleUpdateRect = useRafFn(() => updateRect(true));
+  const handleWindowResize = () => scheduleUpdateRect();
+  const handleTargetResize = () => scheduleUpdateRect();
 
   createEffect(
     () => ({
@@ -279,25 +277,25 @@ export function Tour(props: TourProps) {
       };
       ensureObserve();
       const alreadyPositioned = untrack(positioned);
-      let raf1 = 0;
-      let raf2 = 0;
+      let cancelFrames: () => void;
       if (alreadyPositioned) {
         untrack(() => updateRect(true));
-        raf1 = requestAnimationFrame(() => {
+        cancelFrames = nextFrame(() => {
           ensureObserve();
           untrack(() => updateRect(true));
-        });
+        }, 1);
       } else {
         untrack(() => updateRect(false));
-        raf1 = requestAnimationFrame(() => {
+        const cancel1 = nextFrame(() => {
           ensureObserve();
           untrack(() => updateRect(false));
-          raf2 = requestAnimationFrame(() => {
+          cancelFrames = nextFrame(() => {
             ensureObserve();
             untrack(() => updateRect(true));
             setEntered(true);
-          });
-        });
+          }, 1);
+        }, 1);
+        cancelFrames = cancel1;
       }
       const onKey = (e: KeyboardEvent) => {
         if (props.keyboard === false) return;
@@ -316,8 +314,8 @@ export function Tour(props: TourProps) {
       window.addEventListener("scroll", handleWindowResize, { capture: true, passive: true });
       document.addEventListener("keydown", onKey);
       return () => {
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
+        cancelFrames();
+        scheduleUpdateRect.cancel();
         unsubTarget?.();
         unsubPanel?.();
         unsubTarget = undefined;

@@ -246,6 +246,91 @@
     }
   }
 
+  // Horizontal end mode (without titles/alternate): content above, dot & rail below
+  &-horizontal&-mode-end:not(&-has-title),
+  &-horizontal:not(&-has-title):not(&-mode-alternate) {
+    .@{prefix}-timeline-item-end {
+      > .@{prefix}-timeline-item-wrapper {
+        flex-direction: column-reverse;
+      }
+
+      > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-rail {
+        top: auto;
+        bottom: 5px;
+      }
+    }
+  }
+
+  // Horizontal 3-row layout when alternate mode or titles/labels exist
+  &-horizontal&-mode-alternate,
+  &-horizontal&-has-title {
+    align-items: stretch;
+
+    .@{prefix}-timeline-item-wrapper {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) 16px minmax(0, 1fr);
+      row-gap: 8px;
+      align-items: center;
+      justify-items: start;
+      height: 100%;
+    }
+
+    .@{prefix}-timeline-item-rail {
+      top: calc(50% - 1px);
+      bottom: auto;
+      inset-inline-start: 14px;
+      inset-inline-end: -16px;
+      width: auto;
+      height: 2px;
+    }
+
+    .@{prefix}-timeline-item-icon {
+      grid-row: 2;
+      grid-column: 1;
+      margin-top: 0;
+      justify-self: start;
+    }
+
+    .@{prefix}-timeline-item-has-icon
+      > .@{prefix}-timeline-item-wrapper
+      > .@{prefix}-timeline-item-icon {
+      margin-top: 0;
+    }
+
+    .@{prefix}-timeline-item-section {
+      display: contents;
+    }
+
+    .@{prefix}-timeline-item-start {
+      .@{prefix}-timeline-item-header {
+        grid-row: 1;
+        grid-column: 1;
+        align-self: end;
+      }
+
+      .@{prefix}-timeline-item-content {
+        grid-row: 3;
+        grid-column: 1;
+        align-self: start;
+      }
+    }
+
+    .@{prefix}-timeline-item-end {
+      .@{prefix}-timeline-item-content {
+        grid-row: 1;
+        grid-column: 1;
+        align-self: end;
+      }
+
+      .@{prefix}-timeline-item-header {
+        grid-row: 3;
+        grid-column: 1;
+        align-self: start;
+      }
+    }
+  }
+
   // Vertical end mode with explicit titles puts titleSpan column on the end side
   &-vertical&-mode-end&-has-title {
     .@{prefix}-timeline-item-wrapper {

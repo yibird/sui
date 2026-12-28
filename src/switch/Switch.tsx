@@ -1,6 +1,6 @@
 import { Show, untrack } from "solid-js";
 import { resolveSemantic, triggerWave } from "_utils/index";
-import { LoaderIcon } from "_icon";
+import { Loader } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -131,7 +131,7 @@ export function Switch<T extends SwitchCheckedValue = boolean>(props: SwitchProp
         style={semantic.sty("handle", semantic.sty("indicator"))}
       >
         <Show when={props.loading}>
-          <LoaderIcon size={isSmall() ? 8 : 12} class={`${prefix()}-loading-icon`} />
+          <Loader size={isSmall() ? 8 : 12} class={`${prefix()}-loading-icon`} />
         </Show>
       </span>
       <span class={semantic.cls("content", `${prefix()}-inner`)} style={semantic.sty("content")}>

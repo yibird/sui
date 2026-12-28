@@ -1,13 +1,14 @@
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
-import { isBrowser, isFiniteNumber, isObject, resolveSemantic, triggerWave } from "_utils/index";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  DoubleLeftIcon,
-  DoubleRightIcon,
-  EllipsisIcon,
-} from "_icon";
+  clamp,
+  isBrowser,
+  isFiniteNumber,
+  isObject,
+  resolveSemantic,
+  triggerWave,
+} from "_utils/index";
+import { ChevronLeft, ChevronRight, DoubleLeft, DoubleRight, Ellipsis } from "_icon";
 import { useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -91,7 +92,7 @@ export function Pagination(props: PaginationProps) {
 
   const total = () => Math.max(0, props.total ?? 0);
   const totalPages = createMemo(() => Math.max(1, Math.ceil(total() / Math.max(1, pageSize()))));
-  const safeCurrent = () => Math.min(Math.max(1, current()), totalPages());
+  const safeCurrent = () => clamp(current(), 1, totalPages());
 
   createEffect(
     () => safeCurrent(),
@@ -112,7 +113,7 @@ export function Pagination(props: PaginationProps) {
 
   const goPage = (p: number) => {
     if (props.disabled) return;
-    const target = Math.min(Math.max(1, p), totalPages());
+    const target = clamp(p, 1, totalPages());
     if (target === safeCurrent()) return;
     setCurrent(target);
     props.onChange?.(target, pageSize());
@@ -222,11 +223,7 @@ export function Pagination(props: PaginationProps) {
                 goPage(safeCurrent() - 1);
               }}
             >
-              {renderItem(
-                safeCurrent() - 1,
-                "prev",
-                props.prevIcon ?? <ChevronLeftIcon size={14} />
-              )}
+              {renderItem(safeCurrent() - 1, "prev", props.prevIcon ?? <ChevronLeft size={14} />)}
             </button>
           </li>
 
@@ -295,9 +292,9 @@ export function Pagination(props: PaginationProps) {
                           Math.max(1, safeCurrent() - 5),
                           "jump-prev",
                           hoverPrev5() ? (
-                            (props.jumpPrevIcon ?? <DoubleLeftIcon size={14} />)
+                            (props.jumpPrevIcon ?? <DoubleLeft size={14} />)
                           ) : (
-                            <EllipsisIcon size={14} />
+                            <Ellipsis size={14} />
                           )
                         )}
                       </button>
@@ -329,9 +326,9 @@ export function Pagination(props: PaginationProps) {
                           Math.min(totalPages(), safeCurrent() + 5),
                           "jump-next",
                           hoverNext5() ? (
-                            (props.jumpNextIcon ?? <DoubleRightIcon size={14} />)
+                            (props.jumpNextIcon ?? <DoubleRight size={14} />)
                           ) : (
-                            <EllipsisIcon size={14} />
+                            <Ellipsis size={14} />
                           )
                         )}
                       </button>
@@ -382,11 +379,7 @@ export function Pagination(props: PaginationProps) {
                 goPage(safeCurrent() + 1);
               }}
             >
-              {renderItem(
-                safeCurrent() + 1,
-                "next",
-                props.nextIcon ?? <ChevronRightIcon size={14} />
-              )}
+              {renderItem(safeCurrent() + 1, "next", props.nextIcon ?? <ChevronRight size={14} />)}
             </button>
           </li>
 

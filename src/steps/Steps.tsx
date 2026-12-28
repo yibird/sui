@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFunc, resolveSemantic, triggerWave } from "_utils/index";
-import { CheckIcon, ChevronRightIcon, CloseIcon } from "_icon";
+import { clamp, isFunc, resolveSemantic, triggerWave } from "_utils/index";
+import { Check, ChevronRight, Close } from "_icon";
 import { useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -65,7 +65,7 @@ export function Steps(props: StepsProps) {
       return raw.map((item, i) => ({ item, originIndex: i }));
     }
     const maxCount = props.maxCount!;
-    const activeRel = Math.max(0, Math.min(raw.length - 1, current() - initial()));
+    const activeRel = clamp(current() - initial(), 0, raw.length - 1);
 
     // Keep first, last, and a window around active step
     const keepSlots = maxCount - 1; // 1 slot reserved for ellipsis (or 2 if both sides collapsed)
@@ -84,7 +84,7 @@ export function Steps(props: StepsProps) {
     }
     const middleCount = Math.max(1, maxCount - 4);
     const half = Math.floor(middleCount / 2);
-    const start = Math.max(1, Math.min(raw.length - 1 - middleCount, activeRel - half));
+    const start = clamp(activeRel - half, 1, raw.length - 1 - middleCount);
     const middle = raw
       .slice(start, start + middleCount)
       .map((item, i) => ({ item, originIndex: start + i }));
@@ -120,9 +120,9 @@ export function Steps(props: StepsProps) {
     } else if (item.icon) {
       node = item.icon;
     } else if (status === "finish") {
-      node = <CheckIcon size={size() === "small" ? 13 : 15} />;
+      node = <Check size={size() === "small" ? 13 : 15} />;
     } else if (status === "error") {
-      node = <CloseIcon size={size() === "small" ? 13 : 15} />;
+      node = <Close size={size() === "small" ? 13 : 15} />;
     } else {
       node = <span>{originIdx + initial() + 1}</span>;
     }
@@ -258,7 +258,7 @@ export function Steps(props: StepsProps) {
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-valuenow={Math.min(100, Math.max(0, props.percent ?? 0))}
+                      aria-valuenow={clamp(props.percent ?? 0, 0, 100)}
                     >
                       <circle class={`${prefix()}-progress-track`} cx="21" cy="21" r="19" />
                       <circle
@@ -268,7 +268,7 @@ export function Steps(props: StepsProps) {
                         r="19"
                         stroke-dasharray="119.38"
                         stroke-dashoffset={
-                          119.38 - (Math.min(100, Math.max(0, props.percent ?? 0)) / 100) * 119.38
+                          119.38 - (clamp(props.percent ?? 0, 0, 100) / 100) * 119.38
                         }
                       />
                     </svg>
@@ -340,7 +340,7 @@ export function Steps(props: StepsProps) {
               </div>
               <Show when={type() === "navigation" && !isLast()}>
                 <span class={`${prefix()}-nav-arrow`} aria-hidden="true">
-                  <ChevronRightIcon size={14} />
+                  <ChevronRight size={14} />
                 </span>
               </Show>
             </div>

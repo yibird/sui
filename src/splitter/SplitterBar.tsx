@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, type resolveSemantic } from "_utils/index";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "_icon";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "_icon";
 import { isNestedDraggerStyle } from "./helpers";
 
 export interface CollapseFlags {
@@ -126,14 +126,14 @@ export function SplitterBar(p: SplitterBarProps) {
             fallback={
               p.horiz() ? (
                 p.startCollapsed() ? (
-                  <ChevronRightIcon size={10} />
+                  <ChevronRight size={10} />
                 ) : (
-                  <ChevronLeftIcon size={10} />
+                  <ChevronLeft size={10} />
                 )
               ) : p.startCollapsed() ? (
-                <ChevronDownIcon size={10} />
+                <ChevronDown size={10} />
               ) : (
-                <ChevronUpIcon size={10} />
+                <ChevronUp size={10} />
               )
             }
           >
@@ -158,14 +158,14 @@ export function SplitterBar(p: SplitterBarProps) {
             fallback={
               p.horiz() ? (
                 p.endCollapsed() ? (
-                  <ChevronLeftIcon size={10} />
+                  <ChevronLeft size={10} />
                 ) : (
-                  <ChevronRightIcon size={10} />
+                  <ChevronRight size={10} />
                 )
               ) : p.endCollapsed() ? (
-                <ChevronUpIcon size={10} />
+                <ChevronUp size={10} />
               ) : (
-                <ChevronDownIcon size={10} />
+                <ChevronDown size={10} />
               )
             }
           >

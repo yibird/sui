@@ -54,8 +54,12 @@
   border-radius: var(--s-radius-lg);
   box-shadow: var(--s-shadow-secondary);
   padding: 4px;
-  max-height: 256px;
+  overflow: hidden;
+}
+
+.@{prefix}-auto-complete-list {
   overflow-y: auto;
+  position: relative;
   .s-scrollbar();
 }
 

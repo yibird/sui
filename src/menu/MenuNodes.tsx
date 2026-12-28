@@ -10,7 +10,8 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isBrowser, isFunc, isObject, isString, mergeStyle } from "_utils/index";
-import { ChevronDownIcon, ChevronRightIcon } from "_icon";
+import { ChevronDown, ChevronRight } from "_icon";
+import { useRafFn } from "_hooks/useRafFn";
 import { Popup } from "../_internal/Popup";
 import { Tooltip } from "../tooltip";
 import { MenuContext, type MenuContextValue } from "./context";
@@ -240,12 +241,12 @@ export function SubMenuNode(props: {
     inSubMenu: true,
   }));
 
-  const handleHorizontalScroll = () => {
+  const handleHorizontalScroll = useRafFn(() => {
     if (!triggerItemRef) return;
     if (isElementOutOfScrollView(triggerItemRef)) {
       ctx().onToggleOpen(subKey(), false);
     }
-  };
+  });
 
   // Close horizontal submenu popups cleanly when their trigger scrolls out of view
   createEffect(
@@ -253,7 +254,10 @@ export function SubMenuNode(props: {
     (active) => {
       if (!isBrowser || !active) return;
       window.addEventListener("scroll", handleHorizontalScroll, { passive: true, capture: true });
-      return () => window.removeEventListener("scroll", handleHorizontalScroll, true);
+      return () => {
+        handleHorizontalScroll.cancel();
+        window.removeEventListener("scroll", handleHorizontalScroll, true);
+      };
     }
   );
 
@@ -273,12 +277,12 @@ export function SubMenuNode(props: {
     if (typeof custom === "function") return custom({ isOpen: isOpen(), isSubMenu: true });
     if (custom !== undefined) return custom;
     if (isInline()) {
-      return <ChevronDownIcon size={13} />;
+      return <ChevronDown size={13} />;
     }
     if (ctx().mode === "horizontal" && props.level === 0 && !props.inPopup) {
-      return <ChevronDownIcon size={12} />;
+      return <ChevronDown size={12} />;
     }
-    return <ChevronRightIcon size={13} />;
+    return <ChevronRight size={13} />;
   };
 
   const titleNode = (onClickHandler?: (e: MouseEvent) => void) => (
@@ -591,7 +595,7 @@ export function MenuSubMenu(
             isOpen() && `${ctx().prefixCls}-submenu-arrow-open`
           )}
         >
-          <ChevronDownIcon size={13} />
+          <ChevronDown size={13} />
         </span>
       </div>
       <div

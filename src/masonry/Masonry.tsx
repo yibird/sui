@@ -1,6 +1,12 @@
 import { createEffect, createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isBrowser, isNumber, prefersReducedMotion, resolveSemantic } from "_utils/index";
+import {
+  isBrowser,
+  isNumber,
+  nextFrame,
+  prefersReducedMotion,
+  resolveSemantic,
+} from "_utils/index";
 import { RESPONSIVE_ARRAY, useBreakpoint, type Breakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { observeResize, useResizeObserver } from "_hooks/useResizeObserver";
@@ -66,8 +72,7 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
   let prevSortSig = "";
   let pendingWidth: number | undefined;
   let rafId: number | undefined;
-  let placeRaf1: number | undefined;
-  let placeRaf2: number | undefined;
+  let cancelPlaceFrames: (() => void) | undefined;
 
   const colCount = createMemo(() => {
     const c = props.columns ?? 3;
@@ -115,14 +120,11 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
       return;
     }
     for (const k of keys) pendingPlaceKeys.add(k);
-    if (placeRaf1 !== undefined || placeRaf2 !== undefined) return;
-    placeRaf1 = window.requestAnimationFrame(() => {
-      placeRaf1 = undefined;
-      placeRaf2 = window.requestAnimationFrame(() => {
-        placeRaf2 = undefined;
-        flushPendingPlaced();
-      });
-    });
+    if (cancelPlaceFrames) return;
+    cancelPlaceFrames = nextFrame(() => {
+      cancelPlaceFrames = undefined;
+      flushPendingPlaced();
+    }, 2);
   };
 
   const computeLayout = (explicitWidth?: number) => {
@@ -253,8 +255,8 @@ export function Masonry<T = unknown>(props: MasonryProps<T>) {
 
   onSettled(() => () => {
     if (rafId !== undefined) window.cancelAnimationFrame(rafId);
-    if (placeRaf1 !== undefined) window.cancelAnimationFrame(placeRaf1);
-    if (placeRaf2 !== undefined) window.cancelAnimationFrame(placeRaf2);
+    cancelPlaceFrames?.();
+    cancelPlaceFrames = undefined;
     for (const timer of exitTimers.values()) window.clearTimeout(timer);
     exitTimers.clear();
     exitingKeys.clear();

@@ -62,6 +62,7 @@ function MentionsBase(props: MentionsProps) {
   const [query, setQuery] = createSignal("");
   const [measureStart, setMeasureStart] = createSignal(-1);
   const [activeIdx, setActiveIdx] = createSignal(0);
+  const [focused, setFocused] = createSignal(false);
 
   let rootRef: HTMLDivElement | undefined;
   let textareaRef: HTMLTextAreaElement | undefined;
@@ -326,6 +327,8 @@ function MentionsBase(props: MentionsProps) {
           prefixCls(),
           `${prefixCls()}-${size()}`,
           `${prefixCls()}-variant-${formItem.variant()}`,
+          focused() && `${prefixCls()}-focused`,
+          (props.rows ?? 1) <= 1 && !props.autoSize && `${prefixCls()}-single-line`,
           formItem.status() && `${prefixCls()}-status-${formItem.status()}`,
           Boolean(resolvedAllowClear()) && `${prefixCls()}-allow-clear`,
           hasSuffix() && `${prefixCls()}-has-suffix`,
@@ -413,9 +416,11 @@ function MentionsBase(props: MentionsProps) {
           }}
           onFocus={(e) => {
             clearBlurTimer();
+            setFocused(true);
             props.onFocus?.(e);
           }}
           onBlur={(e) => {
+            setFocused(false);
             formItem.emitBlur();
             props.onBlur?.(e);
             clearBlurTimer();

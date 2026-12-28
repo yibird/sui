@@ -20,7 +20,7 @@ import {
   resolveSemantic,
   toPx,
 } from "_utils/index";
-import { CloseIcon } from "_icon";
+import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { NoFormStyle } from "../form/context";
@@ -141,7 +141,7 @@ export function Drawer(props: DrawerProps) {
     if (isObject(c) && c.closeIcon !== undefined) {
       return c.closeIcon;
     }
-    return <CloseIcon size={16} />;
+    return <Close size={16} />;
   };
   const shouldDestroy = () => Boolean(props.destroyOnHidden ?? props.destroyOnClose);
   const pushDistance = (): number | string => {

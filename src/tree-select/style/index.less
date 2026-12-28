@@ -7,33 +7,7 @@
   border-radius: var(--s-radius-lg);
   box-shadow: var(--s-shadow-secondary);
   padding: 8px 4px;
-  max-height: 300px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 0;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 9999px;
-  }
-
-  &:hover {
-    scrollbar-color: var(--s-color-fill) transparent;
-
-    &::-webkit-scrollbar-thumb {
-      background: var(--s-color-fill);
-    }
-  }
+  overflow: hidden;
 
   .@{prefix}-tree {
     background: transparent;

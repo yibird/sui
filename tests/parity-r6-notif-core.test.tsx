@@ -175,7 +175,8 @@ describe("r6 Antdv Next parity: Notification, Table, TimePicker, Form, Upload", 
   describe("Table", () => {
     it("excludes expand-icon-cell and colspan from header dividers, hides on sort hover, and uses 264px filter list", () => {
       const less = readLess("src/table/style/index.less");
-      expect(less).toContain(
+      const normalized = less.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
+      expect(normalized).toContain(
         "&:not(:last-child):not(.s-table-selection-column):not(.s-table-row-expand-icon-cell):not([colspan])::before"
       );
       expect(less).toContain("background-color: transparent !important;");

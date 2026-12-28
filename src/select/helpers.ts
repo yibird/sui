@@ -149,20 +149,3 @@ export function formatSelectTagLabel(
   }
   return label;
 }
-
-export function computeSelectVisibleSlice(
-  items: FlatSelectItem[],
-  useVirtual: boolean,
-  scrollTop: number,
-  listHeight: number
-) {
-  if (!useVirtual) return { items, offsetTop: 0, totalHeight: undefined };
-  const start = Math.max(0, Math.floor(scrollTop / SELECT_ITEM_HEIGHT) - 4);
-  const count = Math.ceil(listHeight / SELECT_ITEM_HEIGHT) + 8;
-  const end = Math.min(items.length, start + count);
-  return {
-    items: items.slice(start, end),
-    offsetTop: start * SELECT_ITEM_HEIGHT,
-    totalHeight: items.length * SELECT_ITEM_HEIGHT,
-  };
-}

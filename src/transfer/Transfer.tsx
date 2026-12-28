@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isNode, isObject, isString, mergeStyle, resolveSemantic } from "_utils/index";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from "_icon";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, Trash } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { NoFormStyle } from "../form/context";
@@ -326,9 +326,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                   class={`${prefix()}-list-header-dropdown`}
                   aria-label="Selection options"
                 >
-                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
-                    <ChevronDownIcon size={12} />
-                  )}
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? <ChevronDown size={12} />}
                 </button>
               </Dropdown>
             </Show>
@@ -351,9 +349,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                   class={`${prefix()}-list-header-dropdown`}
                   aria-label="Remove options"
                 >
-                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
-                    <ChevronDownIcon size={12} />
-                  )}
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? <ChevronDown size={12} />}
                 </button>
               </Dropdown>
             </Show>
@@ -375,7 +371,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                   size="small"
                   allowClear
                   disabled={formItem.disabled()}
-                  prefix={<SearchIcon size={13} />}
+                  prefix={<Search size={13} />}
                   placeholder={searchConfig()?.placeholder ?? locale().searchPlaceholder}
                   value={query()}
                   onInput={(e) => setQuery(e.currentTarget.value)}
@@ -457,7 +453,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                                 if (!disabled()) moveKeysToLeft([key()]);
                               }}
                             >
-                              <CloseIcon size={12} />
+                              <Trash size={12} />
                             </button>
                           </Show>
                         </li>
@@ -540,7 +536,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
               type="primary"
               size="small"
               disabled={formItem.disabled() || leftSelected().length === 0}
-              icon={isRTL() ? <ChevronLeftIcon size={14} /> : <ChevronRightIcon size={14} />}
+              icon={isRTL() ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
               onClick={moveToRight}
             >
               {(rightAction() as string | undefined) ?? props.operations?.[0]}
@@ -564,7 +560,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                 type="primary"
                 size="small"
                 disabled={formItem.disabled() || rightSelected().length === 0}
-                icon={isRTL() ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
+                icon={isRTL() ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
                 onClick={moveToLeft}
               >
                 {(leftAction() as string | undefined) ?? props.operations?.[1]}

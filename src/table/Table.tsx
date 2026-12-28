@@ -1,6 +1,15 @@
 import { createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
-import { cx, isArray, isNumber, isObject, mergeStyle, resolveSemantic, toPx } from "_utils/index";
+import {
+  clamp,
+  cx,
+  isArray,
+  isNumber,
+  isObject,
+  mergeStyle,
+  resolveSemantic,
+  toPx,
+} from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
@@ -9,6 +18,7 @@ import { observeResize } from "_hooks/useResizeObserver";
 import { Pagination } from "../pagination";
 import { Spin } from "../spin";
 import { NoFormStyle } from "../form/context";
+import { useVirtualRange } from "../_internal/virtual-list";
 import { buildTableColumns } from "./useColumns";
 import { useTableSorter } from "./useSorter";
 import { useTableFilter } from "./useFilter";
@@ -143,7 +153,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
       return list;
     }
     const maxPage = Math.max(1, Math.ceil(total / Math.max(1, innerPageSize())));
-    const cur = Math.min(Math.max(1, innerPage()), maxPage);
+    const cur = clamp(innerPage(), 1, maxPage);
     return list.slice((cur - 1) * innerPageSize(), cur * innerPageSize());
   });
 
@@ -205,27 +215,29 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     return out;
   });
 
-  const useVirtual = createMemo(() =>
-    Boolean(
-      props.virtual && effectiveScroll()?.y && !hasExpandedRowRender() && flatRows().length > 40
-    )
-  );
   const rowH = () => props.rowHeight ?? 48;
   const scrollYNum = () => {
     const y = effectiveScroll()?.y;
     return isNumber(y) ? y : 400;
   };
 
+  const virtualRange = useVirtualRange<FlatRow<T>>({
+    items: flatRows,
+    scrollTop,
+    viewportHeight: scrollYNum,
+    itemHeight: rowH,
+    enabled: () => Boolean(props.virtual && effectiveScroll()?.y && !hasExpandedRowRender()),
+    threshold: () => 40,
+    overscan: () => 4,
+  });
+  const useVirtual = virtualRange.isVirtual;
+
   const virtualSlice = createMemo(() => {
-    const all = flatRows();
-    if (!useVirtual()) return { rows: all, topPad: 0, bottomPad: 0 };
-    const start = Math.max(0, Math.floor(scrollTop() / rowH()) - 4);
-    const count = Math.ceil(scrollYNum() / rowH()) + 8;
-    const end = Math.min(all.length, start + count);
+    const w = virtualRange.range();
     return {
-      rows: all.slice(start, end),
-      topPad: start * rowH(),
-      bottomPad: Math.max(0, (all.length - end) * rowH()),
+      rows: virtualRange.visibleItems() as FlatRow<T>[],
+      topPad: w.offsetTop,
+      bottomPad: w.bottomPad,
     };
   });
 

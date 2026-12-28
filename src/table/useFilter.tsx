@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { cx, isFunc } from "_utils/index";
-import { FilterFilledIcon, SearchIcon } from "_icon";
+import { FilterFilled, Search } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Popover } from "../popover";
@@ -200,7 +200,7 @@ export function FilterDropdown<T>(props: {
     const ic = props.column.filterIcon;
     if (typeof ic === "function") return ic(isActive());
     if (ic !== undefined) return ic;
-    return <FilterFilledIcon size={12} />;
+    return <FilterFilled size={12} />;
   };
 
   return (
@@ -246,7 +246,7 @@ export function FilterDropdown<T>(props: {
                 <div class={`${tablePrefix()}-filter-search`}>
                   <Input
                     size="small"
-                    prefix={<SearchIcon size={12} />}
+                    prefix={<Search size={12} />}
                     placeholder={locale().filterSearchPlaceholder}
                     value={search()}
                     onInput={(e) => setSearch(e.currentTarget.value)}
