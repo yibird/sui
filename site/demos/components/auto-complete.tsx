@@ -3,12 +3,13 @@ import {
   AutoComplete,
   Badge,
   Flex,
+  Select,
   Space,
   Switch,
   Typography,
   type AutoCompleteOption,
-} from "@sui";
-import { SearchIcon, UserIcon } from "_utils/icons";
+} from "sui";
+import { SearchIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -114,7 +115,7 @@ export function BasicAutoCompleteDemo() {
       },
     },
     {
-      id: "email-dynamic",
+      id: "options",
       title: { zh: "动态邮箱域名建议", en: "Dynamic Email Suggestions" },
       description: {
         zh: "在 onSearch 中检测是否包含 @ 符号，动态拼接常见邮箱后缀供用户一键补全。",
@@ -178,7 +179,7 @@ export function EmailAutoCompleteDemo() {
       },
     },
     {
-      id: "filter-option",
+      id: "non-case-sensitive",
       title: { zh: "忽略大小写过滤", en: "Case-Insensitive filterOption" },
       description: {
         zh: "通过自定义 filterOption 实现忽略大小写的匹配逻辑，也可以切换为仅前缀匹配。",
@@ -252,14 +253,14 @@ export function FilterAutoCompleteDemo() {
       },
     },
     {
-      id: "custom-option",
+      id: "custom",
       title: { zh: "自定义选项渲染", en: "Custom Option Rendering" },
       description: {
         zh: "在选项的 label 属性中传入 JSX 元素，展示图标、描述和统计计数等富文本内容。",
         en: "Pass JSX elements to each option's label to render icons, descriptions, and result counts.",
       },
       code: `import { AutoComplete, Badge, Flex, type AutoCompleteOption } from "sui";
-import { SearchIcon, UserIcon } from "_utils/icons";
+import { SearchIcon, UserIcon } from "@icons";
 
 const OPTIONS: AutoCompleteOption[] = [
   {
@@ -361,7 +362,7 @@ export function CustomOptionAutoCompleteDemo() {
       },
     },
     {
-      id: "variants-sizes-status",
+      id: "variant",
       title: { zh: "变体、尺寸与校验状态", en: "Variants, Sizes & Status" },
       description: {
         zh: "完整支持 outlined / filled / borderless / underlined 变体、三档尺寸以及 error / warning 状态。",
@@ -428,7 +429,7 @@ export function VariantsAutoCompleteDemo() {
       },
     },
     {
-      id: "clear-disabled-backfill",
+      id: "allowClear",
       title: { zh: "清除按钮、禁用项与键盘回填", en: "allowClear, Disabled Options & Backfill" },
       description: {
         zh: "启用 allowClear 显示清除按钮；选项可标记 disabled；开启 backfill 后用上下方向键切换时自动回填到输入框。",
@@ -491,6 +492,257 @@ export function BackfillAutoCompleteDemo() {
             <Typography.Text type="secondary">
               {t("清空次数", "Cleared count")}: {cleared()}
             </Typography.Text>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "certain-category",
+      title: { zh: "查询模式 - 确定类目", en: "Lookup-Patterns - Certain Category" },
+      description: {
+        zh: "结合自定义 label 与 popupRender 构建带分类标题与底栏链接的搜索补全菜单。",
+        en: "Combine custom labels and popupRender to build a categorized lookup dropdown.",
+      },
+      code: `import { AutoComplete, Typography } from "sui";
+
+export default function CertainCategoryDemo() {
+  const options = [
+    { value: "Ant Design", label: <span>Ant Design <Typography.Text type="secondary">10000</Typography.Text></span> },
+    { value: "Ant Design UI", label: <span>Ant Design UI <Typography.Text type="secondary">10600</Typography.Text></span> },
+    { value: "SolidJS", label: <span>SolidJS <Typography.Text type="secondary">60100</Typography.Text></span> },
+  ];
+
+  return (
+    <AutoComplete
+      options={options}
+      placeholder="Search libraries"
+      popupRender={(menu) => (
+        <div>
+          <div style={{ padding: "4px 12px", "font-size": "12px", color: "var(--s-color-text-tertiary)" }}>
+            Libraries
+          </div>
+          {menu}
+        </div>
+      )}
+    />
+  );
+}`,
+      render: () => {
+        const options = [
+          {
+            value: "Ant Design",
+            label: (
+              <span style={{ display: "flex", "justify-content": "space-between", width: "100%" }}>
+                <span>Ant Design</span>
+                <Typography.Text type="secondary">10000</Typography.Text>
+              </span>
+            ),
+          },
+          {
+            value: "Ant Design UI",
+            label: (
+              <span style={{ display: "flex", "justify-content": "space-between", width: "100%" }}>
+                <span>Ant Design UI</span>
+                <Typography.Text type="secondary">10600</Typography.Text>
+              </span>
+            ),
+          },
+          {
+            value: "SolidJS",
+            label: (
+              <span style={{ display: "flex", "justify-content": "space-between", width: "100%" }}>
+                <span>SolidJS</span>
+                <Typography.Text type="secondary">60100</Typography.Text>
+              </span>
+            ),
+          },
+        ];
+        return (
+          <AutoComplete
+            options={options}
+            placeholder={t("搜索框架", "Search libraries")}
+            popupRender={(menu) => (
+              <div>
+                <div
+                  style={{
+                    padding: "4px 12px",
+                    "font-size": "12px",
+                    color: "var(--s-color-text-tertiary)",
+                  }}
+                >
+                  {t("热门库", "Libraries")}
+                </div>
+                {menu}
+              </div>
+            )}
+          />
+        );
+      },
+    },
+    {
+      id: "uncertain-category",
+      title: { zh: "查询模式 - 不确定类目", en: "Lookup-Patterns - Uncertain Category" },
+      description: {
+        zh: "根据用户输入动态生成模糊查询建议项。",
+        en: "Dynamically generate lookup suggestions based on user input.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { AutoComplete, type AutoCompleteOption } from "sui";
+
+export default function UncertainCategoryDemo() {
+  const [options, setOptions] = createSignal<AutoCompleteOption[]>([]);
+  const handleSearch = (value: string) => {
+    setOptions(
+      value
+        ? [
+            { value: \`\${value} guide\`, label: \`\${value} guide\` },
+            { value: \`\${value} api\`, label: \`\${value} api\` },
+          ]
+        : []
+    );
+  };
+  return <AutoComplete options={options()} onSearch={handleSearch} placeholder="input here" />;
+}`,
+      render: () => {
+        const [options, setOptions] = createSignal<AutoCompleteOption[]>([]);
+        const handleSearch = (value: string) => {
+          setOptions(
+            value
+              ? [
+                  { value: `${value} guide`, label: `${value} guide` },
+                  { value: `${value} api`, label: `${value} api` },
+                ]
+              : []
+          );
+        };
+        return (
+          <AutoComplete
+            options={options()}
+            onSearch={handleSearch}
+            placeholder={t("输入关键词查询", "input here")}
+          />
+        );
+      },
+    },
+    {
+      id: "status",
+      title: { zh: "自定义状态", en: "Status" },
+      description: {
+        zh: "使用 status 为 AutoComplete 添加 error 或 warning 校验状态。",
+        en: "Use status to indicate error or warning states.",
+      },
+      code: `import { AutoComplete, Flex } from "sui";
+
+export default function AutoCompleteStatusDemo() {
+  return (
+    <Flex vertical gap="small">
+      <AutoComplete status="error" placeholder="Error status" options={[{ value: "error" }]} />
+      <AutoComplete status="warning" placeholder="Warning status" options={[{ value: "warning" }]} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <AutoComplete
+            status="error"
+            placeholder={t("错误状态", "Error status")}
+            options={[{ value: "error" }]}
+          />
+          <AutoComplete
+            status="warning"
+            placeholder={t("警告状态", "Warning status")}
+            options={[{ value: "warning" }]}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（含嵌套 popup: { root, list, listItem }）定制语义插槽。",
+        en: "Customize root, input, prefix, clear, and nested popup slots via classes / styles.",
+      },
+      code: `import { AutoComplete } from "sui";
+
+export default function AutoCompleteStyleClassDemo() {
+  return (
+    <AutoComplete
+      options={[{ value: "SolidJS" }, { value: "Ant Design" }]}
+      placeholder="Semantic AutoComplete"
+      allowClear
+      classes={{
+        root: "custom-ac-root",
+        popup: { root: "custom-ac-popup", list: "custom-ac-list", listItem: "custom-ac-item" },
+      }}
+      styles={({ props }) => ({
+        input: { "font-weight": props.disabled ? "400" : "500" },
+      })}
+    />
+  );
+}`,
+      render: () => (
+        <AutoComplete
+          options={[{ value: "SolidJS" }, { value: "Ant Design" }]}
+          placeholder={t("语义化自动完成", "Semantic AutoComplete")}
+          allowClear
+          classes={{
+            root: "custom-ac-root",
+            popup: { root: "custom-ac-popup", list: "custom-ac-list", listItem: "custom-ac-item" },
+          }}
+          styles={({ props }) => ({
+            input: { "font-weight": props.disabled ? "400" : "500" },
+          })}
+        />
+      ),
+    },
+    {
+      id: "auto-complete-and-select",
+      title: { zh: "与 Select 对齐尺寸", en: "Aligned with Select Sizes" },
+      description: {
+        zh: "在不同尺寸下与 Select 并排展示，验证两者高度与垂直对齐一致性。",
+        en: "Compare AutoComplete side by side with Select across small, medium, and large sizes.",
+      },
+      code: `import { AutoComplete, Flex, Select } from "sui";
+
+const sizes = ["small", "medium", "large"] as const;
+
+export default function AutoCompleteAndSelectDemo() {
+  return (
+    <Flex vertical gap="medium">
+      {sizes.map((size) => (
+        <Flex gap="small">
+          <Select
+            value="centered"
+            options={[{ value: "centered" }]}
+            size={size}
+            style={{ width: "200px" }}
+          />
+          <AutoComplete
+            value="centered"
+            size={size}
+            style={{ width: "200px" }}
+          />
+        </Flex>
+      ))}
+    </Flex>
+  );
+}`,
+      render: () => {
+        const sizes = ["small", "medium", "large"] as const;
+        return (
+          <Flex vertical gap="medium">
+            {sizes.map((size) => (
+              <Flex gap="small">
+                <Select
+                  value="centered"
+                  options={[{ value: "centered" }]}
+                  size={size}
+                  style={{ width: "200px" }}
+                />
+                <AutoComplete value="centered" size={size} style={{ width: "200px" }} />
+              </Flex>
+            ))}
           </Flex>
         );
       },
@@ -703,13 +955,37 @@ export function BackfillAutoCompleteDemo() {
   ],
   semanticSlots: [
     { slot: "root", description: { zh: "组件外层容器。", en: "Root wrapper element." } },
+    { slot: "prefix", description: { zh: "输入框前缀容器。", en: "Prefix wrapper element." } },
+    {
+      slot: "content",
+      description: {
+        zh: "输入内容与占位符外层容器。",
+        en: "Content wrapper around input and placeholder.",
+      },
+    },
     {
       slot: "input",
       description: { zh: "内部输入框 <input> 元素。", en: "Inner <input> element." },
     },
     {
-      slot: "popup",
-      description: { zh: "下拉建议面板容器。", en: "Dropdown suggestions popup container." },
+      slot: "placeholder",
+      description: { zh: "占位提示文本元素。", en: "Placeholder overlay element." },
+    },
+    { slot: "clear", description: { zh: "清空按钮元素。", en: "Clear button element." } },
+    {
+      slot: "popup.root",
+      description: { zh: "下拉建议面板根容器。", en: "Dropdown suggestions popup root container." },
+    },
+    {
+      slot: "popup.list",
+      description: { zh: "下拉建议列表容器。", en: "Dropdown suggestions list element." },
+    },
+    {
+      slot: "popup.listItem",
+      description: {
+        zh: "单个下拉建议选项元素。",
+        en: "Individual dropdown suggestion option element.",
+      },
     },
   ],
   designTokens: [

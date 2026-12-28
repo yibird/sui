@@ -59,7 +59,7 @@ describe("Data Entry Controls", () => {
       b.textContent?.includes("Go")
     )!;
     goBtn.click();
-    expect(onSearch).toHaveBeenCalledWith("query", expect.any(MouseEvent));
+    expect(onSearch).toHaveBeenCalledWith("query", expect.any(MouseEvent), { source: "input" });
     expect(app.container.querySelectorAll(".s-otp-input").length).toBe(4);
     expect(app.container.textContent).toContain("3 / 20");
     app.dispose();
@@ -376,13 +376,7 @@ describe("Data Entry Controls", () => {
     ) as HTMLInputElement;
     parentCb.click();
     flush();
-    expect(onChange).toHaveBeenLastCalledWith(
-      [
-        ["zj", "hz"],
-        ["zj", "wz"],
-      ],
-      expect.any(Array)
-    );
+    expect(onChange).toHaveBeenLastCalledWith([["zj"]], expect.any(Array));
     const cols = document.body.querySelectorAll(".s-cascader-menu");
     expect(cols.length).toBe(2);
     const childCbs = cols[1].querySelectorAll<HTMLInputElement>('input[type="checkbox"]');

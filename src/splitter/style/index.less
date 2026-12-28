@@ -1,0 +1,290 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Splitter (borderless default, 2px hairline, 20x2 grip pill, blue active bar)
+.@{prefix}-splitter {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  overflow: hidden;
+  background: var(--s-color-bg-container);
+  box-sizing: border-box;
+
+  &-horizontal {
+    flex-direction: row;
+  }
+
+  &-vertical {
+    flex-direction: column;
+  }
+
+  &-collapsing > &-bar {
+    transition:
+      left var(--s-motion-duration-slow, 0.3s)
+        var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1)),
+      right var(--s-motion-duration-slow, 0.3s)
+        var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1)),
+      top var(--s-motion-duration-slow, 0.3s)
+        var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+  }
+
+  &-dragging {
+    user-select: none;
+  }
+
+  &-panel {
+    position: relative;
+    overflow: auto;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    .s-scrollbar();
+
+    &-hidden {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    &:has(.@{prefix}-splitter:only-child) {
+      overflow: hidden;
+    }
+
+    &-transition {
+      transition: flex-basis var(--s-motion-duration-slow, 0.3s)
+        var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+    }
+  }
+
+  &-bar {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    .s-focus-ring();
+
+    &-disabled {
+      cursor: default !important;
+      pointer-events: none;
+    }
+
+    &-dragger {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      pointer-events: auto;
+
+      &::before {
+        content: "";
+        position: absolute;
+        background: var(--s-color-fill-tertiary);
+        transition: background-color var(--s-transition);
+        pointer-events: none;
+      }
+    }
+
+    &-grip {
+      position: absolute;
+      border-radius: 0;
+      background: var(--s-color-fill);
+      opacity: 1;
+      transition:
+        background-color var(--s-transition),
+        opacity var(--s-transition);
+    }
+
+    &:hover &-dragger,
+    &:focus-visible &-dragger {
+      &::before {
+        background: var(--s-primary-bg);
+      }
+
+      .@{prefix}-splitter-bar-grip {
+        background: var(--s-color-fill);
+        opacity: 1;
+      }
+    }
+
+    &-active &-dragger {
+      &::before {
+        background: var(--s-primary-bg-hover);
+      }
+
+      .@{prefix}-splitter-bar-grip {
+        background: var(--s-color-fill);
+        opacity: 1;
+      }
+    }
+
+    &-collapse {
+      .s-focus-ring();
+      position: absolute;
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: var(--s-radius-xs);
+      background: var(--s-color-fill-tertiary);
+      color: var(--s-color-text);
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity var(--s-transition),
+        background-color var(--s-transition),
+        color var(--s-transition);
+
+      &:hover {
+        color: var(--s-color-text);
+        background: var(--s-primary-bg);
+      }
+
+      &:active {
+        background: var(--s-primary-bg-hover);
+      }
+
+      &-visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    &:hover &-collapse,
+    &:focus-within &-collapse,
+    &-active &-collapse {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  &-horizontal > &-bar {
+    top: 0;
+    bottom: 0;
+    width: 0;
+    transform: none;
+    cursor: col-resize;
+
+    .@{prefix}-splitter-bar-dragger {
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 100%;
+      transform: translateX(-50%);
+      cursor: col-resize;
+
+      &::before {
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 2px;
+        transform: translateX(-50%);
+      }
+    }
+
+    .@{prefix}-splitter-bar-grip {
+      width: 2px;
+      height: 20px;
+    }
+
+    .@{prefix}-splitter-bar-collapse {
+      width: 12px;
+      height: 24px;
+    }
+
+    .@{prefix}-splitter-bar-collapse-start {
+      top: 50%;
+      inset-inline-end: 3px;
+      transform: translateY(-50%);
+    }
+
+    .@{prefix}-splitter-bar-collapse-end {
+      top: 50%;
+      inset-inline-start: 3px;
+      transform: translateY(-50%);
+    }
+
+    &.@{prefix}-splitter-bar-at-start .@{prefix}-splitter-bar-collapse {
+      inset-inline-end: auto;
+      inset-inline-start: 3px;
+    }
+
+    &.@{prefix}-splitter-bar-at-end .@{prefix}-splitter-bar-collapse {
+      inset-inline-start: auto;
+      inset-inline-end: 3px;
+    }
+  }
+
+  &-vertical > &-bar {
+    left: 0;
+    right: 0;
+    height: 0;
+    transform: none;
+    cursor: row-resize;
+
+    .@{prefix}-splitter-bar-dragger {
+      top: 0;
+      left: 0;
+      height: 6px;
+      width: 100%;
+      transform: translateY(-50%);
+      cursor: row-resize;
+
+      &::before {
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+      }
+    }
+
+    .@{prefix}-splitter-bar-grip {
+      width: 20px;
+      height: 2px;
+    }
+
+    .@{prefix}-splitter-bar-collapse {
+      width: 24px;
+      height: 12px;
+    }
+
+    .@{prefix}-splitter-bar-collapse-start {
+      left: 50%;
+      bottom: 3px;
+      transform: translateX(-50%);
+    }
+
+    .@{prefix}-splitter-bar-collapse-end {
+      left: 50%;
+      top: 3px;
+      transform: translateX(-50%);
+    }
+
+    &.@{prefix}-splitter-bar-at-start .@{prefix}-splitter-bar-collapse {
+      bottom: auto;
+      top: 3px;
+    }
+
+    &.@{prefix}-splitter-bar-at-end .@{prefix}-splitter-bar-collapse {
+      top: auto;
+      bottom: 3px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-splitter-panel-transition,
+  .@{prefix}-splitter-collapsing > .@{prefix}-splitter-bar,
+  .@{prefix}-splitter-bar-dragger,
+  .@{prefix}-splitter-bar-grip,
+  .@{prefix}-splitter-bar-collapse {
+    transition: none;
+  }
+}

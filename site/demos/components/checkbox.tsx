@@ -11,7 +11,7 @@ import {
   type CheckboxChangeEvent,
   type CheckboxOptionType,
   type CheckboxValueType,
-} from "@sui";
+} from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -138,7 +138,7 @@ export default function DisabledCheckboxDemo() {
       ),
     },
     {
-      id: "controlled",
+      id: "controller",
       title: { zh: "受控的 Checkbox", en: "Controlled Checkbox" },
       description: {
         zh: "通过 checked 与 disabled 信号配合外部按钮联动控制多选框。",
@@ -348,7 +348,7 @@ export default function CheckAllDemo() {
       },
     },
     {
-      id: "grid",
+      id: "layout",
       title: { zh: "布局（栅格）", en: "Use with Grid" },
       description: {
         zh: "在 Checkbox.Group 中内嵌 Row 与 Col，可灵活实现多列网格排版。",
@@ -428,6 +428,61 @@ export default function CheckboxGridDemo() {
         );
       },
     },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 Checkbox 与 Checkbox.Group 语义插槽。",
+        en: "Use object or function classes / styles to customize Checkbox and Checkbox.Group semantic slots.",
+      },
+      code: `import { Checkbox, Flex } from "sui";
+
+export default function CheckboxStyleClassDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Checkbox
+        defaultChecked
+        classes={{ root: "custom-cb-root", icon: "custom-cb-icon", label: "custom-cb-label" }}
+        styles={{ label: { "font-weight": "600", color: "#1677ff" } }}
+      >
+        Semantic Checkbox
+      </Checkbox>
+      <Checkbox.Group
+        options={["Apple", "Pear", "Orange"]}
+        defaultValue={["Apple"]}
+        classes={{ item: "custom-cb-item", itemLabel: "custom-cb-item-label" }}
+        styles={({ props }) => ({
+          root: { padding: "8px", border: "1px dashed #d9d9d9", "border-radius": "6px", opacity: props.disabled ? 0.5 : 1 },
+        })}
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Checkbox
+            defaultChecked
+            classes={{ root: "custom-cb-root", icon: "custom-cb-icon", label: "custom-cb-label" }}
+            styles={{ label: { "font-weight": "600", color: "#1677ff" } }}
+          >
+            {t("语义化多选框", "Semantic Checkbox")}
+          </Checkbox>
+          <Checkbox.Group
+            options={["Apple", "Pear", "Orange"]}
+            defaultValue={["Apple"]}
+            classes={{ item: "custom-cb-item", itemLabel: "custom-cb-item-label" }}
+            styles={({ props }) => ({
+              root: {
+                padding: "8px",
+                border: "1px dashed #d9d9d9",
+                "border-radius": "6px",
+                opacity: props.disabled ? 0.5 : 1,
+              },
+            })}
+          />
+        </Flex>
+      ),
+    },
   ],
   props: [
     {
@@ -441,6 +496,18 @@ export default function CheckboxGridDemo() {
       description: { zh: "指定当前是否选中（受控）", en: "Whether the checkbox is checked" },
       type: "boolean",
       default: "-",
+    },
+    {
+      name: "checkedValue",
+      description: { zh: "选中时的自定义值", en: "Custom value when checked" },
+      type: "CheckboxValueType",
+      default: "true",
+    },
+    {
+      name: "unCheckedValue",
+      description: { zh: "非选中时的自定义值", en: "Custom value when unchecked" },
+      type: "CheckboxValueType",
+      default: "false",
     },
     {
       name: "defaultChecked",
@@ -665,6 +732,27 @@ export default function CheckboxGridDemo() {
       description: {
         zh: "勾选框右侧文本标签节点（.s-checkbox-label）",
         en: "Text label container beside the box (.s-checkbox-label)",
+      },
+    },
+    {
+      slot: "item",
+      description: {
+        zh: "Checkbox.Group 中每个选项的外层元素。",
+        en: "Wrapper element for each option item in Checkbox.Group.",
+      },
+    },
+    {
+      slot: "itemIcon",
+      description: {
+        zh: "Checkbox.Group 中每个选项的勾选框视觉方块容器。",
+        en: "Checkbox indicator box element for each option in Checkbox.Group.",
+      },
+    },
+    {
+      slot: "itemLabel",
+      description: {
+        zh: "Checkbox.Group 中每个选项的文本标签容器。",
+        en: "Text label container for each option in Checkbox.Group.",
       },
     },
   ],

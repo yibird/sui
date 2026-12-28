@@ -4,24 +4,28 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   ConfigProvider,
   Empty,
   enUS,
   Flex,
+  FormItem,
   Input,
   message,
   Pagination,
   Popconfirm,
+  Radio,
   Segmented,
   Select,
   Space,
+  SpaceCompact,
   Switch,
   Tag,
   Typography,
   zhCN,
-} from "@sui";
-import type { DirectionType, SizeType, ThemeAlgorithmPreset, VariantType } from "@sui";
-import { BellIcon, SearchIcon } from "_utils/icons";
+} from "sui";
+import type { DirectionType, SizeType, ThemeAlgorithmPreset, VariantType } from "sui";
+import { BellIcon, SearchIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -30,6 +34,15 @@ const SELECT_OPTIONS = [
   { label: "TypeScript 5", value: "ts" },
   { label: "Vite 8", value: "vite" },
 ];
+
+function ConfigConsumerDemoNode() {
+  const cfg = ConfigProvider.useConfig();
+  return (
+    <Tag color="processing">
+      prefix: {cfg().prefixCls} / dir: {cfg().direction} / size: {cfg().componentSize ?? "middle"}
+    </Tag>
+  );
+}
 
 export const configProviderDoc: ComponentDoc = {
   name: "ConfigProvider",
@@ -305,6 +318,156 @@ export function DynamicPrefixClsDemo() {
       },
     },
     {
+      id: "wave",
+      title: { zh: "自定义水波纹", en: "Custom Wave" },
+      description: {
+        zh: "通过 wave 属性控制或禁用按钮点击水波纹动画。",
+        en: "Control or disable click wave animation via the wave prop.",
+      },
+      code: `import { Button, ConfigProvider, Space } from "sui";
+
+export function ConfigWaveDemo() {
+  return (
+    <Space>
+      <ConfigProvider wave={{ disabled: true }}>
+        <Button type="primary">Disabled Wave</Button>
+      </ConfigProvider>
+      <ConfigProvider>
+        <Button type="primary">Default Wave</Button>
+      </ConfigProvider>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <ConfigProvider wave={{ disabled: true }}>
+            <Button type="primary">{t("禁用水波纹", "Disabled Wave")}</Button>
+          </ConfigProvider>
+          <ConfigProvider>
+            <Button type="primary">{t("默认水波纹", "Default Wave")}</Button>
+          </ConfigProvider>
+        </Space>
+      ),
+    },
+    {
+      id: "holder-render",
+      title: { zh: "静态方法容器", en: "Static holderRender" },
+      description: {
+        zh: "通过 ConfigProvider.config 配置全局 prefixCls 与 holderRender。",
+        en: "Configure global prefixCls and holderRender via ConfigProvider.config.",
+      },
+      code: `import { Button, ConfigProvider, message, Space } from "sui";
+
+export function ConfigHolderRenderDemo() {
+  return (
+    <Space>
+      <Button
+        type="primary"
+        onClick={() => message.info("Global config message")}
+      >
+        Open Message
+      </Button>
+      <Button
+        onClick={() =>
+          ConfigProvider.config({
+            holderRender: (children) => (
+              <ConfigProvider prefixCls="s">{children}</ConfigProvider>
+            ),
+          })
+        }
+      >
+        Apply Config
+      </Button>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Button
+            type="primary"
+            onClick={() => message.info(t("全局配置消息提示", "Global config message"))}
+          >
+            {t("触发消息", "Open Message")}
+          </Button>
+          <Button
+            onClick={() => {
+              ConfigProvider.config({
+                holderRender: (children) => (
+                  <ConfigProvider prefixCls="s">{children}</ConfigProvider>
+                ),
+              });
+              message.success(t("已应用全局配置", "Applied global config"));
+            }}
+          >
+            {t("应用全局配置", "Apply Config")}
+          </Button>
+        </Space>
+      ),
+    },
+    {
+      id: "use-config",
+      title: { zh: "useConfig 读取上下文", en: "Read Config via useConfig" },
+      description: {
+        zh: "通过 ConfigProvider.useConfig 读取当前 prefixCls、direction 与组件尺寸。",
+        en: "Read active prefixCls, direction, and componentSize via ConfigProvider.useConfig.",
+      },
+      code: `import { ConfigProvider, Tag } from "sui";
+
+function ConfigConsumer() {
+  const cfg = ConfigProvider.useConfig();
+  return (
+    <Tag color="processing">
+      prefix: {cfg().prefixCls} / dir: {cfg().direction} / size: {cfg().componentSize ?? "middle"}
+    </Tag>
+  );
+}
+
+export function ConfigUseConfigDemo() {
+  return (
+    <ConfigProvider prefixCls="sui" direction="ltr" componentSize="small">
+      <ConfigConsumer />
+    </ConfigProvider>
+  );
+}`,
+      render: () => {
+        return (
+          <ConfigProvider prefixCls="s" direction="ltr" componentSize="small">
+            <ConfigConsumerDemoNode />
+          </ConfigProvider>
+        );
+      },
+    },
+    {
+      id: "focus-outline",
+      title: { zh: "焦点轮廓", en: "Focus Outline" },
+      description: {
+        zh: "使用 Tab 键导航按钮与输入框，体验统一的焦点轮廓样式。",
+        en: "Navigate with Tab to verify consistent keyboard focus outline styles.",
+      },
+      code: `import { Button, ConfigProvider, Input, Space } from "sui";
+
+export function ConfigFocusOutlineDemo() {
+  return (
+    <ConfigProvider>
+      <Space>
+        <Button type="primary">Primary</Button>
+        <Button>Default</Button>
+        <Input placeholder="Focus me" style={{ width: "160px" }} />
+      </Space>
+    </ConfigProvider>
+  );
+}`,
+      render: () => (
+        <ConfigProvider>
+          <Space>
+            <Button type="primary">{t("主按钮", "Primary")}</Button>
+            <Button>{t("默认按钮", "Default")}</Button>
+            <Input placeholder={t("聚焦查看轮廓", "Focus me")} style={{ width: "160px" }} />
+          </Space>
+        </ConfigProvider>
+      ),
+    },
+    {
       id: "locale",
       title: { zh: "国际化（zhCN / enUS）", en: "Locale Switching (zhCN / enUS)" },
       description: {
@@ -390,7 +553,7 @@ export function LocaleDemo() {
       },
     },
     {
-      id: "size-disabled-variant",
+      id: "size",
       title: {
         zh: "全局尺寸、禁用态与输入变体",
         en: "componentSize, componentDisabled & variant",
@@ -506,7 +669,7 @@ export function GlobalControlsDemo() {
       },
     },
     {
-      id: "direction-rtl",
+      id: "direction",
       title: { zh: "RTL 文本方向", en: "RTL Direction" },
       description: {
         zh: '切换 direction="rtl" 后，ConfigProvider 会自动在作用域容器设置 dir="rtl" 并让子组件应用镜像布局。',
@@ -623,7 +786,7 @@ export function RtlDirectionDemo() {
       },
     },
     {
-      id: "theme-tokens-algorithm",
+      id: "theme",
       title: {
         zh: "主题算法、Design Token 与 CSS 变量覆盖",
         en: "Theme Algorithm, Tokens & --s-* Overrides",
@@ -835,6 +998,161 @@ export function ThemeTokensDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "prefix-cls",
+      title: { zh: "动态切换前缀（prefixCls）", en: "Dynamic prefixCls" },
+      description: {
+        zh: "通过 ConfigProvider 的 prefixCls 与 iconPrefixCls 动态切换组件类名前缀。",
+        en: "Dynamically switch component and icon class prefixes via prefixCls and iconPrefixCls.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Checkbox, ConfigProvider, Flex, Radio, Select, Space } from "sui";
+import { SparklesIcon } from "@icons";
+
+export function PrefixClsDemo() {
+  const [prefix, setPrefix] = createSignal("light");
+
+  return (
+    <Flex vertical gap="middle">
+      <Button
+        type="primary"
+        onClick={() => setPrefix((p) => (p === "light" ? "dark" : "light"))}
+      >
+        toggle prefixCls ({prefix()})
+      </Button>
+      <ConfigProvider prefixCls={prefix()} iconPrefixCls="bamboo">
+        <Space wrap align="center">
+          <SparklesIcon size={18} />
+          <Select style={{ width: "120px" }} options={[{ label: "One", value: "1" }]} />
+          <Radio>test</Radio>
+          <Checkbox>test</Checkbox>
+        </Space>
+      </ConfigProvider>
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [prefix, setPrefix] = createSignal("light");
+        return (
+          <Flex vertical gap="middle">
+            <div>
+              <Button
+                type="primary"
+                onClick={() => setPrefix((p) => (p === "light" ? "dark" : "light"))}
+              >
+                {t(`切换 prefixCls（当前：${prefix()}）`, `toggle prefixCls (${prefix()})`)}
+              </Button>
+            </div>
+            <ConfigProvider prefixCls={prefix()} iconPrefixCls="bamboo">
+              <Space wrap align="center">
+                <SparklesIcon size={18} />
+                <Select
+                  style={{ width: "120px" }}
+                  options={[
+                    { label: "One", value: "1" },
+                    { label: "Two", value: "2" },
+                  ]}
+                />
+                <Radio>test</Radio>
+                <Checkbox>test</Checkbox>
+              </Space>
+            </ConfigProvider>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "use-config-display",
+      title: { zh: "读取全局尺寸与禁用态", en: "Display useConfig Values" },
+      description: {
+        zh: "通过 ConfigProvider.useConfig() 读取当前作用域下的 componentSize 与 componentDisabled。",
+        en: "Read componentSize and componentDisabled from the active ConfigProvider using ConfigProvider.useConfig().",
+      },
+      code: `import { ConfigProvider, Flex, FormItem, Input } from "sui";
+
+export function UseConfigDisplayDemo() {
+  const cfg = ConfigProvider.useConfig();
+
+  return (
+    <Flex vertical gap="small">
+      <FormItem label="componentSize value">
+        <Input value={cfg().componentSize ?? "undefined"} readOnly />
+      </FormItem>
+      <FormItem label="componentDisabled value">
+        <Input
+          value={String(Boolean(cfg().componentDisabled))}
+          disabled={cfg().componentDisabled}
+          readOnly
+        />
+      </FormItem>
+    </Flex>
+  );
+}`,
+      render: () => {
+        const cfg = ConfigProvider.useConfig();
+        return (
+          <Flex vertical gap="small">
+            <FormItem label="componentSize value">
+              <Input value={cfg().componentSize ?? "undefined"} readOnly />
+            </FormItem>
+            <FormItem label="componentDisabled value">
+              <Input
+                value={String(Boolean(cfg().componentDisabled))}
+                disabled={cfg().componentDisabled}
+                readOnly
+              />
+            </FormItem>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "warning",
+      title: { zh: "Warning 策略示例", en: "Warning Strategy" },
+      description: {
+        zh: "配合 Alert 与 SpaceCompact 展示在 ConfigProvider 子树中配置组件提示与紧凑布局。",
+        en: "Demonstrates Alert and SpaceCompact inside a scoped ConfigProvider subtree.",
+      },
+      code: `import { Alert, ConfigProvider, Flex, Input, SpaceCompact, Typography } from "sui";
+
+export function ConfigWarningDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Typography.Title level={4} style={{ margin: 0 }}>
+        Open console to inspect diagnostics
+      </Typography.Title>
+      <ConfigProvider>
+        <Flex vertical gap="small">
+          <Alert closeText="deprecated" title="Warning strategy scope" />
+          <SpaceCompact>
+            <Input placeholder="Before" />
+            <Input placeholder="After" />
+          </SpaceCompact>
+        </Flex>
+      </ConfigProvider>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {t("可打开控制台查看运行时诊断信息", "Open console to inspect diagnostics")}
+          </Typography.Title>
+          <ConfigProvider>
+            <Flex vertical gap="small">
+              <Alert
+                closeText="deprecated"
+                title={t("Warning 策略作用域", "Warning strategy scope")}
+              />
+              <SpaceCompact>
+                <Input placeholder="Before" />
+                <Input placeholder="After" />
+              </SpaceCompact>
+            </Flex>
+          </ConfigProvider>
+        </Flex>
+      ),
     },
   ],
   props: [
@@ -1167,8 +1485,11 @@ export function ThemeTokensDemo() {
         },
         {
           name: "alert",
-          description: { zh: "Alert 全局语义类名与样式", en: "Global semantic config for Alert" },
-          type: "ComponentStyleConfig<AlertSlots>",
+          description: {
+            zh: "Alert 全局配置（支持 variant、closable、closeIcon、successIcon、infoIcon、warningIcon、errorIcon 及语义化 classes/styles）",
+            en: "Global Alert config (supports variant, closable, closeIcon, successIcon, infoIcon, warningIcon, errorIcon, and semantic classes/styles)",
+          },
+          type: "AlertGlobalConfig",
         },
         {
           name: "badge",

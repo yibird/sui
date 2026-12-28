@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, InputNumber, Select, Space, Switch, Typography, message } from "@sui";
-import { ClockIcon, UserIcon } from "_utils/icons";
+import { Button, Flex, InputNumber, Select, Space, Switch, Typography, message } from "sui";
+import { ClockIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -100,7 +100,7 @@ export function BasicInputNumberDemo() {
       },
     },
     {
-      id: "sizes",
+      id: "size",
       title: { zh: "三种尺寸", en: "Three Sizes" },
       description: {
         zh: "提供 large（40px）、middle（32px，默认）和 small（24px）三种高度。",
@@ -144,7 +144,7 @@ export function InputNumberSizesDemo() {
       ),
     },
     {
-      id: "variants",
+      id: "variant",
       title: { zh: "四种形态变体", en: "Four Variants" },
       description: {
         zh: "通过 variant 属性切换 outlined、filled、borderless 与 underlined 四种视觉形态。",
@@ -172,7 +172,7 @@ export function InputNumberVariantsDemo() {
       ),
     },
     {
-      id: "prefix-suffix",
+      id: "presuffix",
       title: { zh: "前缀、后缀与组合标签", en: "Prefix, Suffix & Compact Addons" },
       description: {
         zh: "通过 prefix / suffix 在输入框内部渲染图标或单位。当前 InputNumber 未内置 addonBefore / addonAfter 属性，如需外部前置或后置标签，请使用 Space.Compact 组合实现。",
@@ -180,7 +180,7 @@ export function InputNumberVariantsDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, InputNumber, Select, Space, message } from "sui";
-import { ClockIcon, UserIcon } from "_utils/icons";
+import { ClockIcon, UserIcon } from "@icons";
 
 export function InputNumberAffixDemo() {
   const [currency, setCurrency] = createSignal("USD");
@@ -264,7 +264,7 @@ export function InputNumberAffixDemo() {
       },
     },
     {
-      id: "formatter-parser",
+      id: "formatter",
       title: { zh: "格式化展示", en: "Formatter & Parser" },
       description: {
         zh: "结合 formatter 与 parser 将数值展示为千分位货币或百分比格式，失焦与提交时仍保留纯数值。",
@@ -336,7 +336,7 @@ export function InputNumberFormatterDemo() {
       },
     },
     {
-      id: "precision-wheel",
+      id: "digit",
       title: { zh: "数值精度与滚轮调节", en: "Precision & Wheel Control" },
       description: {
         zh: "通过 precision 锁定小数位数，启用 changeOnWheel 后在输入框聚焦时可使用鼠标滚轮增减数值。",
@@ -404,7 +404,7 @@ export function InputNumberPrecisionDemo() {
                 onChange={setVal}
               />
               <InputNumber
-                defaultValue={3.1415}
+                defaultValue={12.3456}
                 precision={4}
                 step={0.0001}
                 changeOnWheel={wheel()}
@@ -423,7 +423,7 @@ export function InputNumberPrecisionDemo() {
       },
     },
     {
-      id: "states-controls",
+      id: "controls",
       title: { zh: "禁用、只读、按钮与键盘开关", en: "Disabled, ReadOnly, Controls & Keyboard" },
       description: {
         zh: "支持 disabled、readOnly，也可通过 controls={false} 隐藏步进按钮或通过 keyboard={false} 关闭上下键与 Home/End 快捷调节。",
@@ -539,6 +539,179 @@ export function InputNumberStatusDemo() {
           />
         </Flex>
       ),
+    },
+    {
+      id: "disabled",
+      title: { zh: "不可用", en: "Disabled" },
+      description: { zh: "切换 disabled 禁用输入。", en: "Toggle disabled state." },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberDisabledDemo() {
+  return <InputNumber disabled defaultValue={3} />;
+}`,
+      render: () => <InputNumber disabled defaultValue={3} />,
+    },
+    {
+      id: "keyboard",
+      title: { zh: "键盘行为", en: "Keyboard" },
+      description: {
+        zh: "通过 keyboard 属性控制是否启用上下方向键增减。",
+        en: "Control keyboard arrow stepping.",
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberKeyboardDemo() {
+  return <InputNumber keyboard defaultValue={5} min={1} max={10} />;
+}`,
+      render: () => <InputNumber keyboard defaultValue={5} min={1} max={10} />,
+    },
+    {
+      id: "change-on-wheel",
+      title: { zh: "鼠标滚轮", en: "Wheel" },
+      description: {
+        zh: "开启 changeOnWheel 后聚焦时可用滚轮调整数值。",
+        en: "Adjust value using mouse wheel while focused.",
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberWheelDemo() {
+  return <InputNumber changeOnWheel defaultValue={3} />;
+}`,
+      render: () => <InputNumber changeOnWheel defaultValue={3} />,
+    },
+    {
+      id: "spinner",
+      title: { zh: "步进器模式", en: "Spinner Mode" },
+      description: {
+        zh: '设置 mode="spinner" 将加减按钮置于左右两侧。',
+        en: 'Use mode="spinner" to place minus/plus buttons on both sides.',
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberSpinnerDemo() {
+  return <InputNumber mode="spinner" defaultValue={3} min={0} max={10} />;
+}`,
+      render: () => <InputNumber mode="spinner" defaultValue={3} min={0} max={10} />,
+    },
+    {
+      id: "out-of-range",
+      title: { zh: "超出边界", en: "Out of range" },
+      description: {
+        zh: "受控值超出 min/max 时显示错误高亮。",
+        en: "Highlights input when value is outside min/max.",
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberRangeDemo() {
+  return <InputNumber min={1} max={10} value={99} />;
+}`,
+      render: () => <InputNumber min={1} max={10} value={99} />,
+    },
+    {
+      id: "allow-clear",
+      title: { zh: "带移除图标", en: "With clear icon" },
+      description: {
+        zh: "设置 allowClear 可一键清空数值。",
+        en: "Clear value with allowClear button.",
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberAllowClearDemo() {
+  return <InputNumber allowClear defaultValue={42} style={{ width: "160px" }} />;
+}`,
+      render: () => <InputNumber allowClear defaultValue={42} style={{ width: "160px" }} />,
+    },
+    {
+      id: "focus",
+      title: { zh: "聚焦", en: "Focus" },
+      description: {
+        zh: "通过 ref 调用 focus 方法聚焦输入框。",
+        en: "Programmatically focus via ref handle.",
+      },
+      code: `import { Button, Flex, InputNumber, type InputNumberRef } from "sui";
+
+export default function InputNumberFocusDemo() {
+  let numRef: InputNumberRef | undefined;
+  return (
+    <Flex gap="small">
+      <InputNumber ref={(r) => (numRef = r)} defaultValue={10} />
+      <Button onClick={() => numRef?.focus()}>Focus</Button>
+    </Flex>
+  );
+}`,
+      render: () => {
+        let numRef: { focus: () => void } | undefined;
+        return (
+          <Flex gap="small">
+            <InputNumber ref={(r) => (numRef = r)} defaultValue={10} />
+            <Button onClick={() => numRef?.focus()}>{t("聚焦", "Focus")}</Button>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制语义插槽。",
+        en: "Customize root, input, prefix, suffix, clear, actions, and action slots.",
+      },
+      code: `import { InputNumber } from "sui";
+
+export default function InputNumberStyleClassDemo() {
+  return (
+    <InputNumber
+      defaultValue={8}
+      allowClear
+      classes={{ root: "custom-in-root", input: "custom-in-input" }}
+      styles={({ props }) => ({
+        input: { "font-weight": props.disabled ? "400" : "600" },
+      })}
+    />
+  );
+}`,
+      render: () => (
+        <InputNumber
+          defaultValue={8}
+          allowClear
+          classes={{ root: "custom-in-root", input: "custom-in-input" }}
+          styles={({ props }) => ({
+            input: { "font-weight": props.disabled ? "400" : "600" },
+          })}
+        />
+      ),
+    },
+    {
+      id: "addon",
+      title: { zh: "前置 / 后置标签", en: "Pre / Post Tab" },
+      description: {
+        zh: "通过 addonBefore 和 addonAfter 为数字输入框配置固定前置或后置组合标签。",
+        en: "Configure fixed prefix and suffix addons with addonBefore and addonAfter.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { InputNumber, Space } from "sui";
+
+export default function InputNumberAddonDemo() {
+  const [value, setValue] = createSignal<number | string | null>(100);
+  return (
+    <Space vertical>
+      <InputNumber
+        value={value()}
+        onChange={setValue}
+        addonBefore="+"
+        addonAfter="$"
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [value, setValue] = createSignal<number | string | null>(100);
+        return (
+          <Space vertical>
+            <InputNumber value={value()} onChange={setValue} addonBefore="+" addonAfter="$" />
+          </Space>
+        );
+      },
     },
   ],
   props: [
@@ -757,6 +930,10 @@ export function InputNumberStatusDemo() {
     {
       slot: "suffix",
       description: { zh: "内部后置内容容器。", en: "Suffix wrapper inside the field." },
+    },
+    {
+      slot: "clear",
+      description: { zh: "清空按钮元素。", en: "Clear button element." },
     },
     {
       slot: "actions",

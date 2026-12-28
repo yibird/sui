@@ -1,0 +1,366 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Card (56px bordered head, 24px body, white actions w/ 16px hairline, Card.Grid shadow borders)
+.@{prefix}-card {
+  .s-reset();
+  background: var(--s-color-bg-container);
+  border-radius: var(--s-radius-lg);
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+
+  &-outlined {
+    border: 1px solid var(--s-color-border-secondary);
+  }
+
+  &-borderless {
+    border: 0;
+    box-shadow:
+      0 1px 2px 0 rgba(0, 0, 0, 0.05),
+      0 1px 6px -1px rgba(0, 0, 0, 0.03),
+      0 2px 4px 0 rgba(0, 0, 0, 0.03);
+  }
+
+  &-type-inner {
+    border: 1px solid var(--s-color-border-secondary);
+
+    .@{prefix}-card-head {
+      background: var(--s-color-fill-alter);
+      padding-inline: 24px;
+      min-height: 48px;
+    }
+
+    .@{prefix}-card-head-title {
+      font-size: 14px;
+      padding: 12px 0;
+    }
+
+    .@{prefix}-card-body {
+      padding: 16px 24px;
+    }
+  }
+
+  &-hoverable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: transparent;
+      box-shadow:
+        0 1px 2px -2px rgba(0, 0, 0, 0.16),
+        0 3px 6px 0 rgba(0, 0, 0, 0.12),
+        0 5px 12px 4px rgba(0, 0, 0, 0.09);
+    }
+  }
+
+  &-head {
+    min-height: 56px;
+    margin-bottom: -1px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--s-color-border-secondary);
+    border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    &-with-tabs {
+      padding-top: 0;
+
+      .@{prefix}-card-head-title {
+        padding: 16px 0 0;
+      }
+
+      .@{prefix}-card-extra {
+        padding-top: 16px;
+      }
+    }
+
+    &-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    &-title {
+      flex: 1;
+      padding: 15px 0;
+      font-size: var(--s-font-size-lg);
+      font-weight: 600;
+      line-height: var(--s-line-height-lg);
+      color: var(--s-color-text);
+      .s-ellipsis();
+    }
+  }
+
+  &-extra {
+    flex-shrink: 0;
+    font-size: var(--s-font-size);
+    color: var(--s-color-text);
+  }
+
+  &-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: -1px;
+  }
+
+  &-tabs-list {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &-tabs-ink-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--s-primary);
+    pointer-events: none;
+    transition:
+      transform 0.28s var(--s-motion-ease-in-out),
+      width 0.28s var(--s-motion-ease-in-out),
+      opacity 0.2s ease;
+  }
+
+  &-tabs-extra {
+    flex-shrink: 0;
+  }
+
+  &-tab-item {
+    .s-focus-ring();
+    position: relative;
+    border: 0;
+    background: transparent;
+    padding: 16px 0;
+    font-family: inherit;
+    font-size: var(--s-font-size-lg);
+    line-height: var(--s-line-height);
+    font-weight: 400;
+    color: var(--s-color-text);
+    cursor: pointer;
+    transition: color var(--s-transition);
+
+    &:hover:not(:disabled) {
+      color: var(--s-primary-hover);
+    }
+
+    &-active {
+      color: var(--s-primary);
+      font-weight: 400;
+    }
+
+    &:disabled {
+      color: var(--s-color-text-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  &-cover {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+
+    > img {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+    }
+  }
+
+  & > &-cover:first-child {
+    border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+
+    > img {
+      border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
+    }
+  }
+
+  &-body {
+    padding: 24px;
+    font-size: var(--s-font-size);
+    color: var(--s-color-text);
+
+    &:has(> .@{prefix}-card-grid) {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0;
+      margin: -1px 0 0 -1px;
+    }
+
+    &::after {
+      content: "";
+      display: table;
+      clear: both;
+    }
+  }
+
+  &-small {
+    .@{prefix}-card-head {
+      min-height: 38px;
+      padding: 0 12px;
+    }
+
+    .@{prefix}-card-head-title {
+      padding: 8px 0;
+      font-size: var(--s-font-size);
+      line-height: var(--s-line-height);
+    }
+
+    .@{prefix}-card-body {
+      padding: 12px;
+    }
+
+    .@{prefix}-card-tab-item {
+      padding: 8px 0;
+      font-size: var(--s-font-size);
+    }
+  }
+
+  // Authentic Antd 5 white footer actions bar with centered hairline separators & blue hover
+  &-actions {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--s-color-bg-container);
+    border-top: 1px solid var(--s-color-border-secondary);
+    border-radius: 0 0 var(--s-radius-lg) var(--s-radius-lg);
+  }
+
+  &-action-item {
+    position: relative;
+    flex: 1 1 0%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    margin: 12px 0;
+    line-height: var(--s-line-height);
+    color: var(--s-color-text-tertiary);
+    font-size: var(--s-font-size);
+    cursor: pointer;
+    transition: color var(--s-transition);
+
+    &:not(:last-child) {
+      border-inline-end: 1px solid var(--s-color-border-secondary);
+    }
+
+    &:hover {
+      color: var(--s-primary);
+    }
+  }
+
+  &-loading-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-skeleton-line {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--s-color-fill-tertiary) 25%,
+      var(--s-color-fill-secondary) 37%,
+      var(--s-color-fill-tertiary) 63%
+    );
+    background-size: 400% 100%;
+    animation: s-shimmer 1.4s ease infinite;
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
+}
+
+.@{prefix}-card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  &-avatar {
+    flex-shrink: 0;
+  }
+
+  &-detail {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &-title {
+    font-size: var(--s-font-size-lg);
+    font-weight: 600;
+    color: var(--s-color-text);
+    margin-bottom: 8px;
+    .s-ellipsis();
+  }
+
+  &-description {
+    font-size: var(--s-font-size);
+    color: var(--s-color-text-tertiary);
+    line-height: var(--s-line-height);
+  }
+}
+
+// Seamless Antd Card.Grid using inset box-shadow borders
+.@{prefix}-card-grid {
+  float: left;
+  flex: 0 0 auto;
+  width: 33.333333%;
+  padding: 24px;
+  border: 0;
+  box-shadow:
+    1px 0 0 0 var(--s-color-border-secondary),
+    0 1px 0 0 var(--s-color-border-secondary),
+    1px 1px 0 0 var(--s-color-border-secondary),
+    1px 0 0 0 var(--s-color-border-secondary) inset,
+    0 1px 0 0 var(--s-color-border-secondary) inset;
+  box-sizing: border-box;
+  transition: box-shadow 0.2s;
+
+  &-hoverable:hover {
+    position: relative;
+    z-index: 1;
+    box-shadow:
+      0 1px 2px -2px rgba(0, 0, 0, 0.16),
+      0 3px 6px 0 rgba(0, 0, 0, 0.12),
+      0 5px 12px 4px rgba(0, 0, 0, 0.09);
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-card,
+  .@{prefix}-card-tabs-ink-bar,
+  .@{prefix}-card-tab-item,
+  .@{prefix}-card-action-item,
+  .@{prefix}-card-grid,
+  .@{prefix}-card-skeleton-line {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-card,
+  .@{prefix}-card-tabs-ink-bar,
+  .@{prefix}-card-tab-item,
+  .@{prefix}-card-action-item,
+  .@{prefix}-card-grid,
+  .@{prefix}-card-skeleton-line {
+    transition: none;
+    animation: none;
+  }
+}
+
+[data-theme="dark"] .@{prefix}-card-borderless {
+  box-shadow: var(--s-shadow-tertiary-dark);
+}

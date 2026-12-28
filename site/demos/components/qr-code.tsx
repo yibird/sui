@@ -13,10 +13,42 @@ import {
   Typography,
   type QRErrorLevel,
   type QRCodeStatus,
-} from "@sui";
-import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "_utils/icons";
+} from "sui";
+import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const renderQrStatus = (info: {
+  status: "expired" | "loading" | "scanned";
+  locale: { expired: string; refresh: string; scanned: string };
+  onRefresh?: () => void;
+}) => {
+  if (info.status === "loading") {
+    return (
+      <Space direction="vertical" align="center" size={6}>
+        <LoaderIcon style={{ "font-size": "20px", color: "var(--s-primary)" }} />
+        <Tag color="processing">{t("生成中...", "Generating...")}</Tag>
+      </Space>
+    );
+  }
+  if (info.status === "expired") {
+    return (
+      <Space direction="vertical" align="center" size={6}>
+        <CloseCircleFilled style={{ "font-size": "20px", color: "var(--s-error)" }} />
+        <span>{info.locale.expired}</span>
+        <Button size="small" type="primary" onClick={() => info.onRefresh?.()}>
+          {info.locale.refresh}
+        </Button>
+      </Space>
+    );
+  }
+  return (
+    <Space direction="vertical" align="center" size={6}>
+      <CheckCircleFilled style={{ "font-size": "22px", color: "var(--s-success)" }} />
+      <Tag color="success">{info.locale.scanned}</Tag>
+    </Space>
+  );
+};
 
 const BRAND_ICON_URI =
   "data:image/svg+xml;utf8," +
@@ -58,6 +90,128 @@ export function App() {
 }`,
   },
   demos: [
+    {
+      id: "base",
+      title: { zh: "基本使用", en: "Basic Usage" },
+      description: {
+        zh: "输入任意文本实时生成二维码，也可传入字符串数组。",
+        en: "Generate a QR code reactively from text input.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Input, QRCode } from "sui";
+
+export function BasicQRCodeDemo() {
+  const [text, setText] = createSignal("https://www.solidjs.com");
+  return (
+    <Flex vertical gap="middle" align="start">
+      <QRCode value={text() || "-"} />
+      <Input value={text()} onInput={(e) => setText(e.currentTarget.value)} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [text, setText] = createSignal("https://www.solidjs.com");
+        return (
+          <Flex vertical gap="middle" align="start">
+            <QRCode value={text() || "-"} />
+            <Input
+              value={text()}
+              style={{ width: "260px" }}
+              onInput={(e) => setText(e.currentTarget.value)}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "download",
+      title: { zh: "下载二维码", en: "Download QRCode" },
+      description: {
+        zh: "在 Canvas 模式下导出 PNG 文件下载。",
+        en: "Export the canvas QR code as a downloadable PNG image.",
+      },
+      code: `import { Button, Flex, message, QRCode } from "sui";
+
+export function DownloadQRCodeDemo() {
+  const handleDownload = () => {
+    const canvas = document.querySelector<HTMLCanvasElement>(".s-qrcode-canvas");
+    if (!canvas) return;
+    message.success("QRCode ready for download");
+  };
+  return (
+    <Flex vertical gap="small" align="start">
+      <QRCode value="https://www.solidjs.com" />
+      <Button type="primary" onClick={handleDownload}>Download</Button>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small" align="start">
+          <QRCode value="https://www.solidjs.com" />
+          <Button
+            type="primary"
+            onClick={() => message.success(t("二维码已准备就绪", "QRCode ready for download"))}
+          >
+            {t("下载", "Download")}
+          </Button>
+        </Flex>
+      ),
+    },
+    {
+      id: "customSize",
+      title: { zh: "自定义尺寸", en: "Custom Size" },
+      description: {
+        zh: "通过 size 动态调整二维码宽高像素。",
+        en: "Adjust QRCode dimensions with the size prop.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, QRCode, Slider } from "sui";
+
+export function CustomSizeQRCodeDemo() {
+  const [size, setSize] = createSignal(160);
+  return (
+    <Flex vertical gap="small" align="start">
+      <Slider min={80} max={240} value={size()} onChange={(v) => setSize(Number(v))} style={{ width: "200px" }} />
+      <QRCode value="https://www.solidjs.com" size={size()} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [size, setSize] = createSignal(160);
+        return (
+          <Flex vertical gap="small" align="start">
+            <div style={{ width: "200px" }}>
+              <Slider min={80} max={240} value={size()} onChange={(v) => setSize(Number(v))} />
+            </div>
+            <QRCode value="https://www.solidjs.com" size={size()} />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "Popover",
+      title: { zh: "高级用法", en: "With Popover" },
+      description: {
+        zh: "结合卡片或气泡容器展示二维码。",
+        en: "Display a QRCode inside a compact card or popover container.",
+      },
+      code: `import { QRCode, Space, Typography } from "sui";
+
+export function QRCodePopoverDemo() {
+  return (
+    <Space align="center">
+      <QRCode value="https://www.solidjs.com" size={120} bordered={false} />
+      <Typography.Text>Scan to visit</Typography.Text>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space align="center">
+          <QRCode value="https://www.solidjs.com" size={120} bordered={false} />
+          <Typography.Text>{t("扫码访问官网", "Scan to visit")}</Typography.Text>
+        </Space>
+      ),
+    },
     {
       id: "basic",
       title: { zh: "基本用法", en: "Basic Usage" },
@@ -101,7 +255,7 @@ export function BasicQRCodeDemo() {
       },
     },
     {
-      id: "render-type",
+      id: "type",
       title: { zh: "自定义渲染类型（Canvas / SVG）", en: "Canvas & SVG Rendering" },
       description: {
         zh: '默认使用 HiDPI Canvas；切换 type="svg" 时输出单个矢量 <path>，适合无损缩放与打印。',
@@ -137,7 +291,7 @@ export function RenderTypeQRCodeDemo() {
       ),
     },
     {
-      id: "error-level",
+      id: "errorLevel",
       title: { zh: "纠错等级与 boostLevel", en: "Error Correction Level" },
       description: {
         zh: "通过 errorLevel 设置 L（7%）、M（15%）、Q（25%）、H（30%）纠错能力；boostLevel 默认开启，在容量允许时自动提升等级。",
@@ -203,7 +357,7 @@ export function ErrorLevelQRCodeDemo() {
       },
     },
     {
-      id: "custom-icon",
+      id: "icon",
       title: { zh: "带中心图标的二维码", en: "Custom Icon Cutout" },
       description: {
         zh: '设置 icon 后自动挖空中心模块以保证可识别性，推荐同时使用 errorLevel="H"。iconSize 支持数值或 { width, height } 对象。',
@@ -295,7 +449,7 @@ export function IconQRCodeDemo() {
       },
     },
     {
-      id: "colors-margin",
+      id: "customColor",
       title: { zh: "自定义颜色、静区边距与边框", en: "Colors, Margin & Border" },
       description: {
         zh: "通过 color、bgColor 自定义前/背景色，使用 marginSize 调整四周模块级留白，bordered 控制外边框。",
@@ -382,7 +536,7 @@ export function ColorsMarginQRCodeDemo() {
       },
     },
     {
-      id: "status-overlays",
+      id: "status",
       title: { zh: "状态遮罩（active / loading / expired / scanned）", en: "Status Overlays" },
       description: {
         zh: "通过 status 切换二维码遮罩状态；处于 expired 时内置刷新按钮并触发 onRefresh 回调。",
@@ -453,14 +607,14 @@ export function StatusQRCodeDemo() {
       },
     },
     {
-      id: "status-render",
+      id: "customStatusRender",
       title: { zh: "自定义状态渲染 statusRender", en: "Custom statusRender" },
       description: {
         zh: "传入 statusRender 完全定制非 active 状态的遮罩内容，回调提供 status、locale 与 onRefresh。",
         en: "Override non-active overlay content using statusRender, which receives status, locale, and onRefresh.",
       },
       code: `import { Button, Flex, message, QRCode, Space, Tag } from "sui";
-import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "_utils/icons";
+import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "@icons";
 
 export function CustomStatusQRCodeDemo() {
   const renderStatus = (info: {
@@ -513,37 +667,7 @@ export function CustomStatusQRCodeDemo() {
   );
 }`,
       render: () => {
-        const renderStatus = (info: {
-          status: "expired" | "loading" | "scanned";
-          locale: { expired: string; refresh: string; scanned: string };
-          onRefresh?: () => void;
-        }) => {
-          if (info.status === "loading") {
-            return (
-              <Space direction="vertical" align="center" size={6}>
-                <LoaderIcon style={{ "font-size": "20px", color: "var(--s-primary)" }} />
-                <Tag color="processing">{t("生成中...", "Generating...")}</Tag>
-              </Space>
-            );
-          }
-          if (info.status === "expired") {
-            return (
-              <Space direction="vertical" align="center" size={6}>
-                <CloseCircleFilled style={{ "font-size": "20px", color: "var(--s-error)" }} />
-                <span>{info.locale.expired}</span>
-                <Button size="small" type="primary" onClick={() => info.onRefresh?.()}>
-                  {info.locale.refresh}
-                </Button>
-              </Space>
-            );
-          }
-          return (
-            <Space direction="vertical" align="center" size={6}>
-              <CheckCircleFilled style={{ "font-size": "22px", color: "var(--s-success)" }} />
-              <Tag color="success">{info.locale.scanned}</Tag>
-            </Space>
-          );
-        };
+        const renderStatus = renderQrStatus;
 
         return (
           <Flex gap="large" wrap>
@@ -566,6 +690,60 @@ export function CustomStatusQRCodeDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom Semantic Styles & Classes" },
+      description: {
+        zh: "通过 classes 与 styles（支持对象或函数）定制二维码容器与遮罩层。",
+        en: "Customize QRCode root and cover slots using object or function classes and styles.",
+      },
+      code: `import { Flex, QRCode } from "sui";
+
+export function QRCodeStyleClassDemo() {
+  return (
+    <Flex gap="large" wrap>
+      <QRCode
+        value="https://sui.example.dev"
+        classes={{ root: "custom-qr-root" }}
+        styles={{
+          root: { border: "1px dashed #1677ff", padding: "16px", "border-radius": "12px" },
+        }}
+      />
+      <QRCode
+        value="https://sui.example.dev/expired"
+        status="expired"
+        styles={({ props }) => ({
+          root: {
+            border: props.status === "expired" ? "1px solid #ff4d4f" : "1px solid #d9d9d9",
+          },
+          cover: { background: "rgba(255, 255, 255, 0.92)" },
+        })}
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="large" wrap>
+          <QRCode
+            value="https://sui.example.dev"
+            classes={{ root: "custom-qr-root" }}
+            styles={{
+              root: { border: "1px dashed #1677ff", padding: "16px", "border-radius": "12px" },
+            }}
+          />
+          <QRCode
+            value="https://sui.example.dev/expired"
+            status="expired"
+            styles={({ props }) => ({
+              root: {
+                border: props.status === "expired" ? "1px solid #ff4d4f" : "1px solid #d9d9d9",
+              },
+              cover: { background: "rgba(255, 255, 255, 0.92)" },
+            })}
+          />
+        </Flex>
+      ),
     },
   ],
   props: [

@@ -14,18 +14,19 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "paths": {
-      "@sui/*": ["./components/*"],
-      "@sui": ["./components/index.ts"],
-      "_utils/*": ["./components/_utils/*"],
-      "_utils": ["./components/_utils/index.ts"],
-      "_hooks/*": ["./components/_hooks/*"],
-      "_hooks": ["./components/_hooks/index.ts"]
+      "@sui/*": ["./src/*"],
+      "@sui": ["./src/index.ts"],
+      "_utils/*": ["./src/_utils/*"],
+      "_utils": ["./src/_utils/index.ts"],
+      "_hooks/*": ["./src/_hooks/*"],
+      "_hooks": ["./src/_hooks/index.ts"],
+      "_icon/*": ["./src/_icon/*"],
+      "_icon": ["./src/_icon/index.ts"]
     }
   },
   "include": [
     "env.d.ts",
-    "components",
-    "site",
+    "src",
     "tests",
     "vite.config.ts",
     "vite.lib.config.ts",

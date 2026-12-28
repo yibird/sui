@@ -1,0 +1,87 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-result {
+  .s-reset();
+  padding: 48px 32px;
+
+  &-icon {
+    margin-bottom: 24px;
+    text-align: center;
+    line-height: 0;
+
+    > svg {
+      font-size: 72px;
+      line-height: 1;
+    }
+  }
+
+  &-image {
+    max-width: 250px;
+    width: 100%;
+    margin: 0 auto 24px;
+    line-height: 0;
+
+    > svg {
+      display: block;
+      width: 100%;
+      max-width: 250px;
+      height: auto;
+      margin: 0 auto;
+    }
+  }
+
+  &-title {
+    color: var(--s-color-text);
+    font-size: 24px;
+    line-height: 1.3333333333;
+    margin-block: 8px;
+    text-align: center;
+  }
+
+  &-subtitle {
+    color: var(--s-color-text-tertiary);
+    font-size: 14px;
+    line-height: 1.5714285714;
+    text-align: center;
+  }
+
+  &-extra {
+    margin: 24px 0 0 0;
+    text-align: center;
+
+    > * {
+      margin-inline-end: 8px;
+
+      &:last-child {
+        margin-inline-end: 0;
+      }
+    }
+  }
+
+  &-body,
+  &-content {
+    margin-top: 24px;
+    padding: 24px 40px;
+    background-color: var(--s-color-fill-alter);
+  }
+
+  &-success .@{prefix}-result-icon {
+    color: var(--s-success);
+  }
+
+  &-error .@{prefix}-result-icon {
+    color: var(--s-error);
+  }
+
+  &-info .@{prefix}-result-icon {
+    color: var(--s-primary);
+  }
+
+  &-warning .@{prefix}-result-icon {
+    color: var(--s-warning);
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
+}

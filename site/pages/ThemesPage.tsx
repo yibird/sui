@@ -14,8 +14,9 @@ import {
   Steps,
   Switch,
   Tag,
-} from "@sui";
-import { copyToClipboard, CopyIcon, THEME_PRESETS } from "_utils/index";
+} from "sui";
+import { copyToClipboard, THEME_PRESETS } from "../utils";
+import { CopyIcon } from "@icons";
 import { CodeBlock } from "../components/CodeBlock";
 import {
   activePrimaryColor,
@@ -40,14 +41,13 @@ import {
   themePreset,
 } from "../state";
 
-export function ThemesPage() {
-  const generatedCode = () => {
-    const color = activePrimaryColor();
-    const algos = [
-      themeMode() === "dark" ? "'dark'" : "'default'",
-      ...(compactMode() ? ["'compact'"] : []),
-    ];
-    return `<ConfigProvider
+const generatedCode = () => {
+  const color = activePrimaryColor();
+  const algos = [
+    themeMode() === "dark" ? "'dark'" : "'default'",
+    ...(compactMode() ? ["'compact'"] : []),
+  ];
+  return `<ConfigProvider
   global
   locale={${lang() === "zh" ? "zhCN" : "enUS"}}
   componentSize="${componentSize()}"
@@ -62,8 +62,9 @@ export function ThemesPage() {
 >
   <App />
 </ConfigProvider>`;
-  };
+};
 
+export function ThemesPage() {
   return (
     <div>
       <div class="site-page-header">

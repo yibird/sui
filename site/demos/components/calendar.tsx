@@ -11,7 +11,7 @@ import {
   message,
   type BadgeStatus,
   type CalendarMode,
-} from "@sui";
+} from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -499,6 +499,209 @@ export function ValidRangeCalendarDemo() {
         );
       },
     },
+    {
+      id: "notice-calendar",
+      title: { zh: "通知事项日历", en: "Notice Calendar" },
+      description: {
+        zh: "通过 cellRender 自定义日期单元格事件徽章与月份备注。",
+        en: "Customize date cell event badges and month notes using cellRender.",
+      },
+      code: `import { Badge, Calendar } from "sui";
+
+export function CalendarNoticeDemo() {
+  return (
+    <Calendar
+      cellRender={(date, info) => {
+        if (info.type === "date" && date.getDate() === 8) {
+          return <Badge status="success" text="Release review" />;
+        }
+        if (info.type === "month" && date.getMonth() === 8) {
+          return <strong>1394</strong>;
+        }
+        return undefined;
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Calendar
+          cellRender={(date, info) => {
+            if (info.type === "date" && date.getDate() === 8) {
+              return <Badge status="success" text={t("发布评审", "Release review")} />;
+            }
+            if (info.type === "date" && date.getDate() === 15) {
+              return <Badge status="warning" text={t("里程碑检查", "Milestone")} />;
+            }
+            if (info.type === "month" && date.getMonth() === 8) {
+              return <strong>1394</strong>;
+            }
+            return undefined;
+          }}
+        />
+      ),
+    },
+    {
+      id: "select",
+      title: { zh: "选择功能", en: "Selectable Calendar" },
+      description: {
+        zh: "点击日期切换选中项并通过 Alert 显示当前日期。",
+        en: "Select dates and reflect the current selection in an Alert.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Alert, Calendar, Flex } from "sui";
+
+export function CalendarSelectDemo() {
+  const [val, setVal] = createSignal(new Date());
+  return (
+    <Flex vertical gap="small">
+      <Alert type="info" title={\`Selected: \${val().toISOString().slice(0, 10)}\`} />
+      <Calendar value={val()} onSelect={(d) => setVal(d)} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [val, setVal] = createSignal(new Date());
+        return (
+          <Flex vertical gap="small">
+            <Alert type="info" title={`Selected: ${val().toISOString().slice(0, 10)}`} />
+            <Calendar value={val()} onSelect={(d) => setVal(d)} />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "lunar",
+      title: { zh: "自定义单元格内容（农历/节气示例）", en: "Custom Cell Content (Lunar Example)" },
+      description: {
+        zh: "使用 fullCellRender 完全自定义日期与月份单元格渲染。",
+        en: "Completely override date and month cells using fullCellRender.",
+      },
+      code: `import { Calendar } from "sui";
+
+export function CalendarLunarDemo() {
+  return (
+    <Calendar
+      fullscreen={false}
+      fullCellRender={(date, info) => (
+        <div style={{ "text-align": "center", "line-height": 1.2, padding: "2px" }}>
+          <div>{info.type === "date" ? date.getDate() : \`\${date.getMonth() + 1}M\`}</div>
+          {info.type === "date" && date.getDate() === 1 ? (
+            <small style={{ color: "#1677ff" }}>初一</small>
+          ) : null}
+        </div>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Calendar
+          fullscreen={false}
+          fullCellRender={(date, info) => (
+            <div style={{ "text-align": "center", "line-height": 1.2, padding: "2px" }}>
+              <div>{info.type === "date" ? date.getDate() : `${date.getMonth() + 1}M`}</div>
+              {info.type === "date" && date.getDate() === 1 ? (
+                <small style={{ color: "#1677ff" }}>{t("初一", "1st")}</small>
+              ) : null}
+            </div>
+          )}
+        />
+      ),
+    },
+    {
+      id: "week",
+      title: { zh: "显示周次", en: "Show Week Numbers" },
+      description: {
+        zh: "设置 showWeek 在左侧显示 ISO 周序号列。",
+        en: "Enable showWeek to display ISO week numbers alongside each row.",
+      },
+      code: `import { Calendar } from "sui";
+
+export function CalendarWeekDemo() {
+  return <Calendar fullscreen={false} showWeek />;
+}`,
+      render: () => <Calendar fullscreen={false} showWeek />,
+    },
+    {
+      id: "customize-header",
+      title: { zh: "自定义头部", en: "Customize Header" },
+      description: {
+        zh: "使用 headerRender 自定义日历顶部年月与视图切换控件。",
+        en: "Customize the calendar header controls using headerRender.",
+      },
+      code: `import { Calendar, RadioGroup, Space } from "sui";
+
+export function CalendarCustomizeHeaderDemo() {
+  return (
+    <Calendar
+      fullscreen={false}
+      headerRender={({ value, type, onTypeChange }) => (
+        <Space justify="space-between" style={{ width: "100%" }}>
+          <strong>{value.getFullYear()}-{String(value.getMonth() + 1).padStart(2, "0")}</strong>
+          <RadioGroup
+            size="small"
+            optionType="button"
+            value={type}
+            options={[{ label: "M", value: "month" }, { label: "Y", value: "year" }]}
+            onChange={(e) => onTypeChange(e.target.value as "month" | "year")}
+          />
+        </Space>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Calendar
+          fullscreen={false}
+          headerRender={({ value, type, onTypeChange }) => (
+            <Flex justify="space-between" align="center" style={{ width: "100%" }}>
+              <strong>
+                {value.getFullYear()}-{String(value.getMonth() + 1).padStart(2, "0")}
+              </strong>
+              <RadioGroup
+                size="small"
+                optionType="button"
+                value={type}
+                options={[
+                  { label: "M", value: "month" },
+                  { label: "Y", value: "year" },
+                ]}
+                onChange={(e) => onTypeChange(e.target.value as "month" | "year")}
+              />
+            </Flex>
+          )}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）定制 root、header、body、content、item 与 itemContent。",
+        en: "Customize Calendar semantic slots using object or function classes and styles.",
+      },
+      code: `import { Calendar } from "sui";
+
+export function CalendarStyleClassDemo() {
+  return (
+    <Calendar
+      fullscreen={false}
+      styles={{
+        root: { border: "1px solid #1677ff", "border-radius": "10px" },
+        header: { "background-color": "#f0f5ff", "border-radius": "6px", padding: "6px" },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Calendar
+          fullscreen={false}
+          styles={{
+            root: { border: "1px solid #1677ff", "border-radius": "10px" },
+            header: { "background-color": "#f0f5ff", "border-radius": "6px", padding: "6px" },
+          }}
+        />
+      ),
+    },
   ],
   props: [
     {
@@ -616,10 +819,31 @@ export function ValidRangeCalendarDemo() {
       },
     },
     {
+      slot: "content",
+      description: {
+        zh: "日期/月份表格内容元素 (.s-calendar-content)",
+        en: "Calendar table content element (.s-calendar-content)",
+      },
+    },
+    {
+      slot: "item",
+      description: {
+        zh: "日期或月份单元格元素 (.s-calendar-cell)",
+        en: "Date or month cell element (.s-calendar-cell)",
+      },
+    },
+    {
+      slot: "itemContent",
+      description: {
+        zh: "单元格内部日期内容容器 (.s-calendar-date)",
+        en: "Inner date content wrapper inside each cell (.s-calendar-date)",
+      },
+    },
+    {
       slot: "cell",
       description: {
-        zh: "日期单元格或月份单元格 (.s-calendar-cell / .s-calendar-month-cell)",
-        en: "Date or month cell element",
+        zh: "日期单元格或月份单元格（item 别名）",
+        en: "Date or month cell element (alias for item)",
       },
     },
   ],

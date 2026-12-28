@@ -392,7 +392,7 @@ describe("Feedback components", () => {
     app.dispose();
   });
 
-  it("Drawer opens native dialog and fires onClose on close button click", () => {
+  it("Drawer opens via Portal and fires onClose on close button click", () => {
     const [open, setOpen] = createSignal(true);
     const onClose = vi.fn(() => setOpen(false));
     const app = mount(() => (
@@ -400,8 +400,8 @@ describe("Feedback components", () => {
         Drawer Body
       </Drawer>
     ));
-    expect(app.container.querySelector(".dr-title")?.textContent).toBe("Menu");
-    (app.container.querySelector(".s-drawer-close") as HTMLButtonElement).click();
+    expect(document.body.querySelector(".dr-title")?.textContent).toBe("Menu");
+    (document.body.querySelector(".s-drawer-close") as HTMLButtonElement).click();
     expect(onClose).toHaveBeenCalledTimes(1);
     app.dispose();
   });
@@ -441,7 +441,7 @@ describe("Feedback components", () => {
     expect(app.container.querySelectorAll(".s-spin-dot-item").length).toBe(4);
 
     // Drawer default start-aligned close button inside title wrapper
-    expect(app.container.querySelector(".s-drawer-header-title .s-drawer-close")).toBeTruthy();
+    expect(document.body.querySelector(".s-drawer-header-title .s-drawer-close")).toBeTruthy();
 
     // Breadcrumb default "/" separator and menu dropdown trigger
     expect(app.container.querySelector(".s-breadcrumb-separator")?.textContent).toBe("/");

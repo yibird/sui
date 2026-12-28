@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { Modal } from "@sui";
-import { CloseIcon, SearchIcon } from "_utils/icons";
+import { Modal } from "sui";
+import { CloseIcon, SearchIcon } from "@icons";
 import { lang, navigate, searchOpen, setSearchOpen, t } from "../state";
 import {
   buildSnippet,
@@ -112,6 +112,7 @@ export function CommandSearch(props: { docs: ComponentDoc[] }) {
       width="min(620px, 92vw)"
       footer={null}
       closable={false}
+      mask={{ blur: true }}
       rootClass="site-search-dialog"
       styles={{ container: { padding: 0, overflow: "hidden" } }}
       aria-label={t("搜索文档和组件", "Search docs and components")}

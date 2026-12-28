@@ -8,9 +8,10 @@ export default defineConfig({
   plugins: [solid()],
   resolve: {
     alias: {
-      "@sui": path.resolve(root, "components"),
-      _utils: path.resolve(root, "components/_utils"),
-      _hooks: path.resolve(root, "components/_hooks"),
+      "@sui": path.resolve(root, "src"),
+      _utils: path.resolve(root, "src/_utils"),
+      _hooks: path.resolve(root, "src/_hooks"),
+      _icon: path.resolve(root, "src/_icon"),
     },
   },
   css: {
@@ -36,10 +37,10 @@ export default defineConfig({
     singleQuote: false,
     trailingComma: "es5",
     endOfLine: "lf",
-    ignorePatterns: ["dist/**", "es/**", "node_modules/**", "pnpm-lock.yaml"],
+    ignorePatterns: ["dist/**", "es/**", "site/**", "node_modules/**", "pnpm-lock.yaml"],
   },
   lint: {
-    ignorePatterns: ["dist/**", "es/**", "node_modules/**"],
+    ignorePatterns: ["dist/**", "es/**", "site/**", "node_modules/**"],
     categories: {
       correctness: "error",
       suspicious: "warn",

@@ -1,7 +1,25 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Popover, Space } from "@sui";
+import { Button, Flex, Popover, Space } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const renderTriggerDemoContent = () => (
+  <div>
+    <p style={{ margin: 0 }}>
+      {t("用于展示上下文说明信息。", "Additional contextual information.")}
+    </p>
+    <p style={{ margin: 0 }}>{t("支持传入任意 JSX 内容。", "Supports rich JSX content.")}</p>
+  </div>
+);
+
+const renderPlacementTitle = () => <span>{t("标题", "Title")}</span>;
+
+const renderPlacementContent = () => (
+  <div>
+    <p style={{ margin: 0 }}>{t("内容第一行", "Content line 1")}</p>
+    <p style={{ margin: 0 }}>{t("内容第二行", "Content line 2")}</p>
+  </div>
+);
 
 export const popoverDoc: ComponentDoc = {
   name: "Popover",
@@ -59,7 +77,7 @@ export function App() {
 export function BasicPopoverDemo() {
   const content = (
     <div>
-      <p style={{ margin: "0 0 4px" }}>Card content line 1</p>
+      <p style={{ margin: 0 }}>Card content line 1</p>
       <p style={{ margin: 0 }}>Card content line 2</p>
     </div>
   );
@@ -73,7 +91,7 @@ export function BasicPopoverDemo() {
       render: () => {
         const content = (
           <div>
-            <p style={{ margin: "0 0 4px" }}>{t("卡片内容第一行", "Card content line 1")}</p>
+            <p style={{ margin: 0 }}>{t("卡片内容第一行", "Card content line 1")}</p>
             <p style={{ margin: 0 }}>{t("卡片内容第二行", "Card content line 2")}</p>
           </div>
         );
@@ -96,7 +114,7 @@ export function BasicPopoverDemo() {
 export function PopoverTriggerDemo() {
   const content = (
     <div>
-      <p style={{ margin: "0 0 4px" }}>Additional contextual information.</p>
+      <p style={{ margin: 0 }}>Additional contextual information.</p>
       <p style={{ margin: 0 }}>Supports rich JSX content.</p>
     </div>
   );
@@ -115,31 +133,31 @@ export function PopoverTriggerDemo() {
     </Space>
   );
 }`,
-      render: () => {
-        const content = (
-          <div>
-            <p style={{ margin: "0 0 4px" }}>
-              {t("用于展示上下文说明信息。", "Additional contextual information.")}
-            </p>
-            <p style={{ margin: 0 }}>
-              {t("支持传入任意 JSX 内容。", "Supports rich JSX content.")}
-            </p>
-          </div>
-        );
-        return (
-          <Space size="middle" wrap>
-            <Popover content={content} title={t("移入触发", "Hover Title")} trigger="hover">
-              <Button>{t("移入 (hover)", "Hover me")}</Button>
-            </Popover>
-            <Popover content={content} title={t("聚焦触发", "Focus Title")} trigger="focus">
-              <Button>{t("聚焦 (focus)", "Focus me")}</Button>
-            </Popover>
-            <Popover content={content} title={t("点击触发", "Click Title")} trigger="click">
-              <Button>{t("点击 (click)", "Click me")}</Button>
-            </Popover>
-          </Space>
-        );
-      },
+      render: () => (
+        <Space size="middle" wrap>
+          <Popover
+            content={renderTriggerDemoContent}
+            title={t("移入触发", "Hover Title")}
+            trigger="hover"
+          >
+            <Button>{t("移入 (hover)", "Hover me")}</Button>
+          </Popover>
+          <Popover
+            content={renderTriggerDemoContent}
+            title={t("聚焦触发", "Focus Title")}
+            trigger="focus"
+          >
+            <Button>{t("聚焦 (focus)", "Focus me")}</Button>
+          </Popover>
+          <Popover
+            content={renderTriggerDemoContent}
+            title={t("点击触发", "Click Title")}
+            trigger="click"
+          >
+            <Button>{t("点击 (click)", "Click me")}</Button>
+          </Popover>
+        </Space>
+      ),
     },
     {
       id: "placement",
@@ -151,10 +169,10 @@ export function PopoverTriggerDemo() {
       code: `import { Button, Flex, Popover } from "sui";
 
 export function PopoverPlacementDemo() {
-  const title = <span>Title</span>;
-  const content = (
+  const title = () => <span>Title</span>;
+  const content = () => (
     <div>
-      <p style={{ margin: "0 0 4px" }}>Content line 1</p>
+      <p style={{ margin: 0 }}>Content line 1</p>
       <p style={{ margin: 0 }}>Content line 2</p>
     </div>
   );
@@ -212,59 +230,100 @@ export function PopoverPlacementDemo() {
   );
 }`,
       render: () => {
-        const title = <span>{t("标题", "Title")}</span>;
-        const content = (
-          <div>
-            <p style={{ margin: "0 0 4px" }}>{t("内容第一行", "Content line 1")}</p>
-            <p style={{ margin: 0 }}>{t("内容第二行", "Content line 2")}</p>
-          </div>
-        );
         const btnStyle = { width: "78px" };
         return (
           <Flex vertical gap="small" align="center">
             <Flex gap="small" justify="center" wrap>
-              <Popover placement="topLeft" title={title} content={content}>
+              <Popover
+                placement="topLeft"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>TL</Button>
               </Popover>
-              <Popover placement="top" title={title} content={content}>
+              <Popover
+                placement="top"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>Top</Button>
               </Popover>
-              <Popover placement="topRight" title={title} content={content}>
+              <Popover
+                placement="topRight"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>TR</Button>
               </Popover>
             </Flex>
             <Flex justify="space-between" style={{ width: "360px", "max-width": "100%" }}>
               <Flex vertical gap="small">
-                <Popover placement="leftTop" title={title} content={content}>
+                <Popover
+                  placement="leftTop"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>LT</Button>
                 </Popover>
-                <Popover placement="left" title={title} content={content}>
+                <Popover
+                  placement="left"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>Left</Button>
                 </Popover>
-                <Popover placement="leftBottom" title={title} content={content}>
+                <Popover
+                  placement="leftBottom"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>LB</Button>
                 </Popover>
               </Flex>
               <Flex vertical gap="small">
-                <Popover placement="rightTop" title={title} content={content}>
+                <Popover
+                  placement="rightTop"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>RT</Button>
                 </Popover>
-                <Popover placement="right" title={title} content={content}>
+                <Popover
+                  placement="right"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>Right</Button>
                 </Popover>
-                <Popover placement="rightBottom" title={title} content={content}>
+                <Popover
+                  placement="rightBottom"
+                  title={renderPlacementTitle}
+                  content={renderPlacementContent}
+                >
                   <Button style={btnStyle}>RB</Button>
                 </Popover>
               </Flex>
             </Flex>
             <Flex gap="small" justify="center" wrap>
-              <Popover placement="bottomLeft" title={title} content={content}>
+              <Popover
+                placement="bottomLeft"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>BL</Button>
               </Popover>
-              <Popover placement="bottom" title={title} content={content}>
+              <Popover
+                placement="bottom"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>Bottom</Button>
               </Popover>
-              <Popover placement="bottomRight" title={title} content={content}>
+              <Popover
+                placement="bottomRight"
+                title={renderPlacementTitle}
+                content={renderPlacementContent}
+              >
                 <Button style={btnStyle}>BR</Button>
               </Popover>
             </Flex>
@@ -412,6 +471,255 @@ export function PopoverSemanticDemo() {
             }}
           >
             <Button type="primary">{t("语义化样式", "Semantic Style")}</Button>
+          </Popover>
+        </Space>
+      ),
+    },
+    {
+      id: "trigger-type",
+      title: { zh: "三种触发方式", en: "Three Ways to Trigger" },
+      description: {
+        zh: "鼠标移入、聚集、点击。",
+        en: "Mouse hover, focus, and click triggers.",
+      },
+      code: `import { Button, Popover, Space } from "sui";
+
+export function PopoverTriggerTypeDemo() {
+  return (
+    <Space>
+      <Popover title="Hover" content="Hovered content" trigger="hover">
+        <Button>Hover me</Button>
+      </Popover>
+      <Popover title="Focus" content="Focused content" trigger="focus">
+        <Button>Focus me</Button>
+      </Popover>
+      <Popover title="Click" content="Clicked content" trigger="click">
+        <Button>Click me</Button>
+      </Popover>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Popover title="Hover" content="Hovered content" trigger="hover">
+            <Button>Hover me</Button>
+          </Popover>
+          <Popover title="Focus" content="Focused content" trigger="focus">
+            <Button>Focus me</Button>
+          </Popover>
+          <Popover title="Click" content="Clicked content" trigger="click">
+            <Button>Click me</Button>
+          </Popover>
+        </Space>
+      ),
+    },
+    {
+      id: "arrow",
+      title: { zh: "箭头展示与居中", en: "Arrow Display & Center" },
+      description: {
+        zh: "支持隐藏箭头或让箭头始终指向目标元素中心。",
+        en: "Hide the arrow or point it toward the center of the trigger.",
+      },
+      code: `import { Button, Popover, Space } from "sui";
+
+export function PopoverArrowDemo() {
+  return (
+    <Space>
+      <Popover title="Show Arrow" content="Default arrow" arrow>
+        <Button>Show</Button>
+      </Popover>
+      <Popover title="Hide Arrow" content="No arrow" arrow={false}>
+        <Button>Hide</Button>
+      </Popover>
+      <Popover title="Center Arrow" content="Point at center" arrow={{ pointAtCenter: true }}>
+        <Button>Center</Button>
+      </Popover>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Popover title="Show Arrow" content="Default arrow" arrow>
+            <Button>Show</Button>
+          </Popover>
+          <Popover title="Hide Arrow" content="No arrow" arrow={false}>
+            <Button>Hide</Button>
+          </Popover>
+          <Popover title="Center Arrow" content="Point at center" arrow={{ pointAtCenter: true }}>
+            <Button>Center</Button>
+          </Popover>
+        </Space>
+      ),
+    },
+    {
+      id: "shift",
+      title: { zh: "自动偏移", en: "Shift on Overflow" },
+      description: {
+        zh: "气泡卡片靠近视口边缘时自动调整位置以保持可见。",
+        en: "Popover automatically shifts position near viewport edges to remain visible.",
+      },
+      code: `import { Button, Flex, Popover } from "sui";
+
+export function PopoverShiftDemo() {
+  return (
+    <Flex justify="space-between">
+      <Popover title="Edge Left" content="Auto adjusted within viewport" placement="bottomLeft">
+        <Button>Left Edge</Button>
+      </Popover>
+      <Popover title="Edge Right" content="Auto adjusted within viewport" placement="bottomRight">
+        <Button>Right Edge</Button>
+      </Popover>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex justify="space-between">
+          <Popover title="Edge Left" content="Auto adjusted within viewport" placement="bottomLeft">
+            <Button>Left Edge</Button>
+          </Popover>
+          <Popover
+            title="Edge Right"
+            content="Auto adjusted within viewport"
+            placement="bottomRight"
+          >
+            <Button>Right Edge</Button>
+          </Popover>
+        </Flex>
+      ),
+    },
+    {
+      id: "control",
+      title: { zh: "从浮层内关闭", en: "Controlling the Close" },
+      description: {
+        zh: "使用 open 属性控制浮层显隐。",
+        en: "Control visibility via the open prop.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Popover } from "sui";
+
+export function PopoverControlDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Popover
+      open={open()}
+      onOpenChange={setOpen}
+      trigger="click"
+      title="Controlled"
+      content={<Button size="small" onClick={() => setOpen(false)}>Close</Button>}
+    >
+      <Button type="primary">Open Popover</Button>
+    </Popover>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <Popover
+            open={open()}
+            onOpenChange={setOpen}
+            trigger="click"
+            title={t("受控卡片", "Controlled")}
+            content={
+              <Button size="small" onClick={() => setOpen(false)}>
+                {t("关闭", "Close")}
+              </Button>
+            }
+          >
+            <Button type="primary">{t("打开浮层", "Open Popover")}</Button>
+          </Popover>
+        );
+      },
+    },
+    {
+      id: "hover-with-click",
+      title: { zh: "悬停点击弹出窗口", en: "Hover with Click Popover" },
+      description: {
+        zh: "组合 trigger={['hover', 'click']}，移入预览、点击固定并展示更多操作。",
+        en: "Combine hover and click triggers so users can preview on hover and pin on click.",
+      },
+      code: `import { Button, Popover } from "sui";
+
+export function PopoverHoverWithClickDemo() {
+  return (
+    <Popover
+      trigger={["hover", "click"]}
+      title="Hover & Click"
+      content="Hover to preview, click to pin open."
+    >
+      <Button>Hover and click</Button>
+    </Popover>
+  );
+}`,
+      render: () => (
+        <Popover
+          trigger={["hover", "click"]}
+          title={t("悬停与点击", "Hover & Click")}
+          content={t("移入预览，点击固定打开。", "Hover to preview, click to pin open.")}
+        >
+          <Button>{t("移入并点击", "Hover and click")}</Button>
+        </Popover>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 Popover 各语义插槽。",
+        en: "Customize Popover semantic slots via object or function classes and styles.",
+      },
+      code: `import { Button, Popover, Space } from "sui";
+
+export function PopoverStyleClassDemo() {
+  return (
+    <Space>
+      <Popover
+        title="Object Styles"
+        content="Styled container and title"
+        styles={{
+          container: { border: "1px solid #1677ff", "border-radius": "10px" },
+          title: { color: "#1677ff" },
+        }}
+      >
+        <Button>Object Style</Button>
+      </Popover>
+      <Popover
+        title="Function Styles"
+        content="Derived from props"
+        styles={({ props }) => ({
+          container: {
+            background: props.placement === "bottom" ? "#f0f5ff" : undefined,
+          },
+        })}
+        placement="bottom"
+      >
+        <Button type="primary">Function Style</Button>
+      </Popover>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Popover
+            title="Object Styles"
+            content="Styled container and title"
+            styles={{
+              container: { border: "1px solid #1677ff", "border-radius": "10px" },
+              title: { color: "#1677ff" },
+            }}
+          >
+            <Button>Object Style</Button>
+          </Popover>
+          <Popover
+            title="Function Styles"
+            content="Derived from props"
+            styles={({ props }) => ({
+              container: {
+                background: props.placement === "bottom" ? "#f0f5ff" : undefined,
+              },
+            })}
+            placement="bottom"
+          >
+            <Button type="primary">Function Style</Button>
           </Popover>
         </Space>
       ),

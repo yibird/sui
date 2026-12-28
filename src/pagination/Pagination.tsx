@@ -1,0 +1,482 @@
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { Dynamic, type JSX } from "@solidjs/web";
+import { isBrowser, isFiniteNumber, isObject, resolveSemantic, triggerWave } from "_utils/index";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DoubleLeftIcon,
+  DoubleRightIcon,
+  EllipsisIcon,
+} from "_icon";
+import { useBreakpoint } from "_hooks/useBreakpoint";
+import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useControlledState } from "_hooks/useControlledState";
+import { useLocale } from "_hooks/useLocale";
+import { NoFormStyle } from "../form/context";
+import { Select } from "../select";
+import type { PaginationProps } from "./types";
+import "./style/index.less";
+
+export function Pagination(props: PaginationProps) {
+  const config = useConfig();
+  const cfgPart = useComponentConfig("pagination");
+  const baseLocale = useLocale("Pagination");
+  const locale = createMemo(() =>
+    props.locale ? { ...baseLocale(), ...props.locale } : baseLocale()
+  );
+  const screens = useBreakpoint();
+  const semantic = resolveSemantic(cfgPart, () => props);
+  const prefix = () => config().getPrefixCls("pagination", props.prefixCls);
+
+  const [pageSize, setPageSize] = useControlledState<number>({
+    value: () => props.pageSize,
+    defaultValue: untrack(() => props.defaultPageSize ?? 10),
+  });
+
+  const [current, setCurrent] = useControlledState<number>({
+    value: () => props.current,
+    defaultValue: untrack(() => props.defaultCurrent ?? 1),
+  });
+
+  const [jumpInput, setJumpInput] = createSignal("");
+  const [simpleDraft, setSimpleDraft] = createSignal(
+    String(
+      Math.min(
+        Math.max(1, untrack(current)),
+        Math.max(
+          1,
+          Math.ceil(
+            Math.max(
+              0,
+              untrack(() => props.total ?? 0)
+            ) / Math.max(1, untrack(pageSize))
+          )
+        )
+      )
+    )
+  );
+  let simpleInputRef: HTMLInputElement | undefined;
+  const [hoverPrev5, setHoverPrev5] = createSignal(false);
+  const [hoverNext5, setHoverNext5] = createSignal(false);
+  const [sizeOpen, setSizeOpen] = createSignal(false);
+
+  const normalizedSize = () => {
+    if (props.size) {
+      return props.size === "small" ? "small" : props.size === "large" ? "large" : "default";
+    }
+    if (props.responsive && screens().xs) return "small";
+    return "default";
+  };
+  const isSimple = () => Boolean(props.simple);
+  const simpleReadOnly = () => isObject(props.simple) && Boolean(props.simple.readOnly);
+  const hasQuickJumper = () => Boolean(props.showQuickJumper);
+  const quickJumperGoButton = () =>
+    isObject(props.showQuickJumper) ? props.showQuickJumper.goButton : undefined;
+
+  const handleSizeEscape = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setSizeOpen(false);
+    }
+  };
+
+  // Ensure showSizeChanger Select always closes cleanly on Escape
+  createEffect(
+    () => sizeOpen() && !props.disabled,
+    (isOpen) => {
+      if (!isBrowser || !isOpen) return;
+      document.addEventListener("keydown", handleSizeEscape, true);
+      return () => document.removeEventListener("keydown", handleSizeEscape, true);
+    }
+  );
+
+  const total = () => Math.max(0, props.total ?? 0);
+  const totalPages = createMemo(() => Math.max(1, Math.ceil(total() / Math.max(1, pageSize()))));
+  const safeCurrent = () => Math.min(Math.max(1, current()), totalPages());
+
+  createEffect(
+    () => safeCurrent(),
+    (cur) => {
+      const next = String(cur);
+      setSimpleDraft(next);
+      if (simpleInputRef && simpleInputRef.value !== next) {
+        simpleInputRef.value = next;
+      }
+    }
+  );
+  const range = createMemo<[number, number]>(() => {
+    if (total() === 0) return [0, 0];
+    const start = (safeCurrent() - 1) * pageSize() + 1;
+    const end = Math.min(total(), safeCurrent() * pageSize());
+    return [start, end];
+  });
+
+  const goPage = (p: number) => {
+    if (props.disabled) return;
+    const target = Math.min(Math.max(1, p), totalPages());
+    if (target === safeCurrent()) return;
+    setCurrent(target);
+    props.onChange?.(target, pageSize());
+  };
+
+  const changeSize = (nextSize: number) => {
+    if (props.disabled) return;
+    const prevSize = pageSize();
+    const prevPage = safeCurrent();
+    const newTotalPages = Math.max(1, Math.ceil(total() / nextSize));
+    const nextPage = Math.min(prevPage, newTotalPages);
+    const recommendPage = Math.max(
+      1,
+      Math.min(newTotalPages, Math.floor(((prevPage - 1) * prevSize) / nextSize) + 1)
+    );
+    setPageSize(nextSize);
+    setCurrent(nextPage);
+    setSizeOpen(false);
+    props.onShowSizeChange?.(nextPage, nextSize);
+    props.onChange?.(nextPage, nextSize, { recommendPage });
+  };
+
+  const pageTokens = createMemo<Array<number | "jump-prev" | "jump-next">>(() => {
+    const tp = totalPages();
+    const cur = safeCurrent();
+    const buffer = props.showLessItems ? 1 : 2;
+    if (tp <= 7) {
+      return Array.from({ length: tp }, (_, i) => i + 1);
+    }
+    const items: Array<number | "jump-prev" | "jump-next"> = [1];
+    const left = Math.max(2, cur - buffer);
+    const right = Math.min(tp - 1, cur + buffer);
+    if (left > 2) items.push("jump-prev");
+    for (let i = left; i <= right; i++) items.push(i);
+    if (right < tp - 1) items.push("jump-next");
+    items.push(tp);
+    return items;
+  });
+
+  const showSizeChanger = () =>
+    props.showSizeChanger !== undefined
+      ? props.showSizeChanger
+      : cfgPart()?.showSizeChanger !== undefined
+        ? Boolean(cfgPart()!.showSizeChanger)
+        : total() > (props.totalBoundaryShowSizeChanger ?? 50);
+
+  const sizeOptions = createMemo(() =>
+    (props.pageSizeOptions ?? [10, 20, 50, 100]).map((sz) => ({
+      value: Number(sz),
+      label: `${sz} ${locale().itemsPerPage}`,
+    }))
+  );
+
+  const renderItem = (
+    page: number,
+    type: "page" | "prev" | "next" | "jump-prev" | "jump-next",
+    el: JSX.Element
+  ) => (props.itemRender ? props.itemRender(page, type, el) : el);
+
+  const commitJump = (raw: string) => {
+    const num = parseInt(raw, 10);
+    if (isFiniteNumber(num)) goPage(num);
+    setJumpInput("");
+  };
+
+  const commitSimple = (raw: string) => {
+    if (simpleReadOnly()) return;
+    const num = parseInt(raw, 10);
+    if (isFiniteNumber(num)) goPage(num);
+    const synced = String(safeCurrent());
+    setSimpleDraft(synced);
+    if (simpleInputRef) simpleInputRef.value = synced;
+  };
+
+  return (
+    <Show when={!(props.hideOnSinglePage && totalPages() <= 1)}>
+      <NoFormStyle override status>
+        <ul
+          class={semantic.cls(
+            "root",
+            prefix(),
+            `${prefix()}-${props.align ?? "start"}`,
+            normalizedSize() === "small" && `${prefix()}-small`,
+            normalizedSize() === "large" && `${prefix()}-large`,
+            isSimple() && `${prefix()}-simple`,
+            props.disabled && `${prefix()}-disabled`,
+            config().direction === "rtl" && `${prefix()}-rtl`
+          )}
+          style={semantic.sty("root")}
+        >
+          <Show when={props.showTotal}>
+            <li class={`${prefix()}-total-text`}>{props.showTotal!(total(), range())}</li>
+          </Show>
+
+          <li>
+            <button
+              type="button"
+              class={semantic.cls("item", `${prefix()}-prev`)}
+              style={semantic.sty("item")}
+              disabled={props.disabled || safeCurrent() <= 1}
+              aria-label={locale().prevPage}
+              title={props.showTitle !== false ? locale().prevPage : undefined}
+              onClick={(e) => {
+                if (!props.disabled && safeCurrent() > 1) {
+                  triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
+                }
+                goPage(safeCurrent() - 1);
+              }}
+            >
+              {renderItem(
+                safeCurrent() - 1,
+                "prev",
+                props.prevIcon ?? <ChevronLeftIcon size={14} />
+              )}
+            </button>
+          </li>
+
+          <Show
+            when={!isSimple()}
+            fallback={
+              <li class={`${prefix()}-simple-pager`}>
+                <input
+                  ref={(el) => {
+                    simpleInputRef = el;
+                  }}
+                  type="text"
+                  inputmode="numeric"
+                  value={simpleDraft()}
+                  readonly={simpleReadOnly()}
+                  disabled={props.disabled}
+                  aria-label={locale().page}
+                  onInput={(e) => {
+                    if (!simpleReadOnly()) setSimpleDraft(e.currentTarget.value);
+                  }}
+                  onBlur={(e) => {
+                    if (!simpleReadOnly()) commitSimple(e.currentTarget.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (simpleReadOnly() || e.isComposing) return;
+                    if (e.key === "Enter") {
+                      commitSimple(e.currentTarget.value);
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      goPage(safeCurrent() + 1);
+                    } else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      goPage(safeCurrent() - 1);
+                    }
+                  }}
+                />
+                <span>/</span>
+                <span>{totalPages()}</span>
+              </li>
+            }
+          >
+            <For each={pageTokens()} keyed>
+              {(tok) => {
+                if (tok === "jump-prev") {
+                  return (
+                    <li>
+                      <button
+                        type="button"
+                        disabled={props.disabled}
+                        class={semantic.cls("item", `${prefix()}-jump-prev`)}
+                        style={semantic.sty("item")}
+                        aria-label={locale().prev5}
+                        title={props.showTitle !== false ? locale().prev5 : undefined}
+                        onMouseEnter={() => setHoverPrev5(true)}
+                        onMouseLeave={() => setHoverPrev5(false)}
+                        onFocus={() => setHoverPrev5(true)}
+                        onBlur={() => setHoverPrev5(false)}
+                        onClick={(e) => {
+                          if (!props.disabled) {
+                            triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
+                          }
+                          goPage(safeCurrent() - 5);
+                        }}
+                      >
+                        {renderItem(
+                          Math.max(1, safeCurrent() - 5),
+                          "jump-prev",
+                          hoverPrev5() ? (
+                            (props.jumpPrevIcon ?? <DoubleLeftIcon size={14} />)
+                          ) : (
+                            <EllipsisIcon size={14} />
+                          )
+                        )}
+                      </button>
+                    </li>
+                  );
+                }
+                if (tok === "jump-next") {
+                  return (
+                    <li>
+                      <button
+                        type="button"
+                        disabled={props.disabled}
+                        class={semantic.cls("item", `${prefix()}-jump-next`)}
+                        style={semantic.sty("item")}
+                        aria-label={locale().next5}
+                        title={props.showTitle !== false ? locale().next5 : undefined}
+                        onMouseEnter={() => setHoverNext5(true)}
+                        onMouseLeave={() => setHoverNext5(false)}
+                        onFocus={() => setHoverNext5(true)}
+                        onBlur={() => setHoverNext5(false)}
+                        onClick={(e) => {
+                          if (!props.disabled) {
+                            triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
+                          }
+                          goPage(safeCurrent() + 5);
+                        }}
+                      >
+                        {renderItem(
+                          Math.min(totalPages(), safeCurrent() + 5),
+                          "jump-next",
+                          hoverNext5() ? (
+                            (props.jumpNextIcon ?? <DoubleRightIcon size={14} />)
+                          ) : (
+                            <EllipsisIcon size={14} />
+                          )
+                        )}
+                      </button>
+                    </li>
+                  );
+                }
+                const active = () => tok === safeCurrent();
+                return (
+                  <li>
+                    <button
+                      type="button"
+                      disabled={props.disabled}
+                      class={semantic.cls(
+                        "item",
+                        `${prefix()}-item`,
+                        active() && `${prefix()}-item-active`
+                      )}
+                      style={semantic.sty("item")}
+                      title={props.showTitle !== false ? String(tok) : undefined}
+                      aria-current={active() ? "page" : undefined}
+                      onClick={(e) => {
+                        if (!props.disabled) {
+                          triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
+                        }
+                        goPage(tok);
+                      }}
+                    >
+                      {renderItem(tok, "page", tok)}
+                    </button>
+                  </li>
+                );
+              }}
+            </For>
+          </Show>
+
+          <li>
+            <button
+              type="button"
+              class={semantic.cls("item", `${prefix()}-next`)}
+              style={semantic.sty("item")}
+              disabled={props.disabled || safeCurrent() >= totalPages()}
+              aria-label={locale().nextPage}
+              title={props.showTitle !== false ? locale().nextPage : undefined}
+              onClick={(e) => {
+                if (!props.disabled && safeCurrent() < totalPages()) {
+                  triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
+                }
+                goPage(safeCurrent() + 1);
+              }}
+            >
+              {renderItem(
+                safeCurrent() + 1,
+                "next",
+                props.nextIcon ?? <ChevronRightIcon size={14} />
+              )}
+            </button>
+          </li>
+
+          <Show when={!isSimple() && (showSizeChanger() || hasQuickJumper())}>
+            <li class={`${prefix()}-options`}>
+              <Show when={showSizeChanger()}>
+                <div class={`${prefix()}-options-size-changer`}>
+                  <Show
+                    when={props.components?.sizeChanger}
+                    fallback={
+                      <Select
+                        {...(isObject(showSizeChanger())
+                          ? (showSizeChanger() as Record<string, any>)
+                          : {})}
+                        size={
+                          normalizedSize() === "small"
+                            ? "small"
+                            : normalizedSize() === "large"
+                              ? "large"
+                              : "middle"
+                        }
+                        disabled={props.disabled}
+                        open={sizeOpen() && !props.disabled}
+                        onOpenChange={setSizeOpen}
+                        value={pageSize()}
+                        options={sizeOptions()}
+                        classes={{ popup: { root: `${prefix()}-size-changer-popup` } }}
+                        onChange={(val) => changeSize(Number(val))}
+                      />
+                    }
+                  >
+                    {(CustomSizeChanger) => (
+                      <Dynamic
+                        component={CustomSizeChanger()}
+                        value={pageSize()}
+                        disabled={props.disabled}
+                        size={
+                          normalizedSize() === "small"
+                            ? "small"
+                            : normalizedSize() === "large"
+                              ? "large"
+                              : "middle"
+                        }
+                        options={sizeOptions()}
+                        onChange={(val: number) => changeSize(Number(val))}
+                      />
+                    )}
+                  </Show>
+                </div>
+              </Show>
+              <Show when={hasQuickJumper()}>
+                <span class={`${prefix()}-options-quick-jumper`}>
+                  <span>{locale().jumpTo}</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    aria-label={locale().page}
+                    value={jumpInput()}
+                    disabled={props.disabled}
+                    onInput={(e) => setJumpInput(e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.isComposing) commitJump(e.currentTarget.value);
+                    }}
+                    onBlur={(e) => {
+                      if (!quickJumperGoButton() && e.currentTarget.value) {
+                        commitJump(e.currentTarget.value);
+                      }
+                    }}
+                  />
+                  <span>{locale().page}</span>
+                  <Show when={quickJumperGoButton()}>
+                    {(btn) => (
+                      <span
+                        class={`${prefix()}-options-quick-jumper-go`}
+                        onClick={() => {
+                          if (!props.disabled) commitJump(jumpInput());
+                        }}
+                      >
+                        {btn()}
+                      </span>
+                    )}
+                  </Show>
+                </span>
+              </Show>
+            </li>
+          </Show>
+        </ul>
+      </NoFormStyle>
+    </Show>
+  );
+}
+
+export default Pagination;

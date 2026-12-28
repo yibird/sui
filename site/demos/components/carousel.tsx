@@ -10,8 +10,8 @@ import {
   Typography,
   type CarouselRef,
   type DotPlacement,
-} from "@sui";
-import { ArrowLeftIcon, ArrowRightIcon } from "_utils/icons";
+} from "sui";
+import { ArrowLeftIcon, ArrowRightIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -141,7 +141,7 @@ export function BasicCarouselDemo() {
       },
     },
     {
-      id: "dot-placement",
+      id: "placement",
       title: { zh: "指示点位置与显隐", en: "Dot Placement & Visibility" },
       description: {
         zh: "dotPlacement 支持 top / bottom / start / end（优先于 dotPosition 别名）；start 与 end 将指示点改为竖向排布，幻灯片仍为横向切换。",
@@ -207,7 +207,7 @@ export function DotPlacementCarouselDemo() {
       },
     },
     {
-      id: "autoplay-progress",
+      id: "dot-duration",
       title: { zh: "自动播放与进度指示条", en: "Autoplay & Progress Dot" },
       description: {
         zh: "传入 autoplay={{ dotDuration: true }} 可在当前指示点内渲染线性倒计时进度条，鼠标悬停或拖拽时自动暂停。",
@@ -274,7 +274,35 @@ export function AutoplayProgressDemo() {
       },
     },
     {
-      id: "arrows-and-infinite",
+      id: "autoplay",
+      title: { zh: "自动切换", en: "Scroll automatically" },
+      description: {
+        zh: "定时切换下一张。",
+        en: "Timing of scrolling to the next card/picture.",
+      },
+      code: `import { Carousel } from "sui";
+
+export function AutoplayCarouselDemo() {
+  return (
+    <Carousel autoplay>
+      <div style={{ height: "160px", background: "#364d79", color: "#fff", "line-height": "160px", "text-align": "center", "border-radius": "8px" }}>1</div>
+      <div style={{ height: "160px", background: "#2f54eb", color: "#fff", "line-height": "160px", "text-align": "center", "border-radius": "8px" }}>2</div>
+      <div style={{ height: "160px", background: "#0958d9", color: "#fff", "line-height": "160px", "text-align": "center", "border-radius": "8px" }}>3</div>
+      <div style={{ height: "160px", background: "#1d39c4", color: "#fff", "line-height": "160px", "text-align": "center", "border-radius": "8px" }}>4</div>
+    </Carousel>
+  );
+}`,
+      render: () => (
+        <Carousel autoplay>
+          <div style={SLIDE_STYLE("#364d79")}>1</div>
+          <div style={SLIDE_STYLE("#2f54eb")}>2</div>
+          <div style={SLIDE_STYLE("#0958d9")}>3</div>
+          <div style={SLIDE_STYLE("#1d39c4")}>4</div>
+        </Carousel>
+      ),
+    },
+    {
+      id: "arrows",
       title: { zh: "箭头控制与非循环边界", en: "Arrows & Non-infinite Bounds" },
       description: {
         zh: "开启 arrows 显示左右切换按钮，支持 prevArrow / nextArrow 自定义图标；关闭 infinite 后到达首尾页时按钮自动禁用。",
@@ -326,7 +354,7 @@ export function ArrowsCarouselDemo() {
       },
     },
     {
-      id: "fade-effect",
+      id: "fade",
       title: { zh: "渐显切换效果", en: "Fade Transition" },
       description: {
         zh: '设置 effect="fade" 切换为交叉淡入淡出过渡，通过 speed 调整过渡耗时（ms）。',

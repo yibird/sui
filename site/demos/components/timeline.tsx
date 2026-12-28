@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Switch, Tag, Timeline, Typography } from "@sui";
-import { CheckCircleFilled, ClockIcon, ExclamationCircleFilled, SparklesIcon } from "_utils/icons";
+import { ConfigProvider, Flex, Segmented, Space, Switch, Tag, Timeline, Typography } from "sui";
+import { CheckCircleFilled, ClockIcon, ExclamationCircleFilled, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -463,8 +463,8 @@ export function RendererTimelineDemo() {
   return (
     <Timeline
       items={releases}
-      labelRender={(item) => <Tag color={item.color}>{item.title}</Tag>}
-      contentRender={(item, index) => (
+      labelRender={({ item }) => <Tag color={item.color}>{item.title}</Tag>}
+      contentRender={({ item, index }) => (
         <Typography.Text>
           #{index + 1} — {item.content}
         </Typography.Text>
@@ -496,7 +496,7 @@ export function RendererTimelineDemo() {
         return (
           <Timeline
             items={releases}
-            dotRender={(item) => (
+            dotRender={({ item }) => (
               <span
                 style={{
                   width: "12px",
@@ -512,8 +512,8 @@ export function RendererTimelineDemo() {
                 }}
               />
             )}
-            labelRender={(item) => <Tag color={item.color}>{item.title}</Tag>}
-            contentRender={(item, index) => (
+            labelRender={({ item }) => <Tag color={item.color}>{item.title}</Tag>}
+            contentRender={({ item, index }) => (
               <Typography.Text>
                 {`#${index + 1} — `}
                 {item.content}
@@ -560,6 +560,477 @@ export function DeclarativeTimelineDemo() {
             {t("计划进行 QA 回归验证", "Scheduled QA verification")}
           </Timeline.Item>
         </Timeline>
+      ),
+    },
+    {
+      id: "variant",
+      title: { zh: "形态变体", en: "Variant" },
+      description: {
+        zh: "支持 outlined 与 filled 两种节点形态。",
+        en: "Switch between outlined and filled dot variants.",
+      },
+      code: `import { Space, Timeline } from "sui";
+
+export function TimelineVariantDemo() {
+  const items = [
+    { content: "Create a services site 2015-09-01" },
+    { content: "Solve initial network problems 2015-09-01", color: "green" },
+  ];
+  return (
+    <Space size="large">
+      <Timeline variant="outlined" items={items} />
+      <Timeline variant="filled" items={items} />
+    </Space>
+  );
+}`,
+      render: () => {
+        const items = [
+          { content: "Create a services site 2015-09-01" },
+          { content: "Solve initial network problems 2015-09-01", color: "green" },
+        ];
+        return (
+          <Space size="large">
+            <Timeline variant="outlined" items={items} />
+            <Timeline variant="filled" items={items} />
+          </Space>
+        );
+      },
+    },
+    {
+      id: "filled-icon",
+      title: { zh: "实心图标时间轴", en: "Filled Icon" },
+      description: {
+        zh: "在 filled 模式下展示自定义实心图标。",
+        en: "Display custom filled icons in filled variant mode.",
+      },
+      code: `import { Timeline } from "sui";
+import { CheckCircleFilled, ExclamationCircleFilled } from "@icons";
+
+export function TimelineFilledIconDemo() {
+  return (
+    <Timeline
+      variant="filled"
+      items={[
+        { content: "Build passed", icon: <CheckCircleFilled size={14} />, color: "green" },
+        { content: "Warning detected", icon: <ExclamationCircleFilled size={14} />, color: "orange" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          variant="filled"
+          items={[
+            { content: "Build passed", icon: <CheckCircleFilled size={14} />, color: "green" },
+            {
+              content: "Warning detected",
+              icon: <ExclamationCircleFilled size={14} />,
+              color: "orange",
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "pending",
+      title: { zh: "最后一个及排序", en: "Last Node and Reversing" },
+      description: {
+        zh: "通过 pending 展示进行中节点，配合 reverse 倒序排列。",
+        en: "Use pending for an in-progress node and reverse to toggle ordering.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelinePendingDemo() {
+  return (
+    <Timeline
+      pending="Recording..."
+      reverse
+      items={[
+        { content: "Create a services site" },
+        { content: "Solve initial network problems" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          pending="Recording..."
+          reverse
+          items={[
+            { content: "Create a services site" },
+            { content: "Solve initial network problems" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "alternate",
+      title: { zh: "交替展现", en: "Alternate" },
+      description: {
+        zh: "内容在时间轴两侧交替出现。",
+        en: "Alternate timeline entries on both sides of the axis.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineAlternateDemo() {
+  return (
+    <Timeline
+      mode="alternate"
+      items={[
+        { content: "Create a services site" },
+        { content: "Solve initial network problems", color: "green" },
+        { content: "Technical testing", color: "red" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          mode="alternate"
+          items={[
+            { content: "Create a services site" },
+            { content: "Solve initial network problems", color: "green" },
+            { content: "Technical testing", color: "red" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "horizontal",
+      title: { zh: "水平时间轴", en: "Horizontal" },
+      description: {
+        zh: "设置 orientation='horizontal' 实现水平时间轴布局。",
+        en: "Set orientation='horizontal' for horizontal timeline layout.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineHorizontalDemo() {
+  return (
+    <Timeline
+      orientation="horizontal"
+      items={[
+        { title: "Step 1", content: "Plan" },
+        { title: "Step 2", content: "Build" },
+        { title: "Step 3", content: "Ship" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          orientation="horizontal"
+          items={[
+            { title: "Step 1", content: "Plan" },
+            { title: "Step 2", content: "Build" },
+            { title: "Step 3", content: "Ship" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "custom",
+      title: { zh: "自定义时间轴点", en: "Custom Dot" },
+      description: {
+        zh: "可以设置为图标或其他自定义元素。",
+        en: "Set a node's icon to a custom icon or element.",
+      },
+      code: `import { Timeline } from "sui";
+import { ClockIcon } from "@icons";
+
+export function TimelineCustomDemo() {
+  return (
+    <Timeline
+      items={[
+        { content: "Create a services site" },
+        { content: "Technical testing", icon: <ClockIcon size={14} />, color: "red" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          items={[
+            { content: "Create a services site" },
+            { content: "Technical testing", icon: <ClockIcon size={14} />, color: "red" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "dot-render",
+      title: { zh: "统一渲染节点点位", en: "dotRender Callback" },
+      description: {
+        zh: "通过 dotRender({ item, index }) 统一渲染点位图标，返回空值时回退到 item.icon。",
+        en: "Use dotRender({ item, index }) to customize dots globally with fallback to item.icon.",
+      },
+      code: `import { Timeline } from "sui";
+import { CheckCircleFilled, ExclamationCircleFilled } from "@icons";
+
+export function TimelineDotRenderDemo() {
+  const items = [
+    { content: "Done step", state: "done" },
+    { content: "Warning step", state: "warn" },
+    { content: "Default dot" },
+  ];
+  return (
+    <Timeline
+      items={items}
+      dotRender={({ index }) => {
+        if (items[index]?.state === "done") return <CheckCircleFilled size={14} />;
+        if (items[index]?.state === "warn") return <ExclamationCircleFilled size={14} />;
+        return undefined;
+      }}
+    />
+  );
+}`,
+      render: () => {
+        const items = [
+          { content: "Done step", state: "done" },
+          { content: "Warning step", state: "warn" },
+          { content: "Default dot" },
+        ];
+        return (
+          <Timeline
+            items={items}
+            dotRender={({ index }) => {
+              if (items[index]?.state === "done") return <CheckCircleFilled size={14} />;
+              if (items[index]?.state === "warn") return <ExclamationCircleFilled size={14} />;
+              return undefined;
+            }}
+          />
+        );
+      },
+    },
+    {
+      id: "sfc",
+      title: { zh: "声明式子节点", en: "Declarative Items" },
+      description: {
+        zh: "使用 Timeline.Item 子组件声明时间轴节点。",
+        en: "Declare timeline entries with Timeline.Item children.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineSfcDemo() {
+  return (
+    <Timeline>
+      <Timeline.Item>Step A</Timeline.Item>
+      <Timeline.Item color="green">Step B</Timeline.Item>
+    </Timeline>
+  );
+}`,
+      render: () => (
+        <Timeline>
+          <Timeline.Item>Step A</Timeline.Item>
+          <Timeline.Item color="green">Step B</Timeline.Item>
+        </Timeline>
+      ),
+    },
+    {
+      id: "end",
+      title: { zh: "右侧对齐", en: "End Aligned" },
+      description: {
+        zh: "设置 mode='end' 将内容展示在右侧（时间轴居右）。",
+        en: "Use mode='end' to align timeline content on the end side.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineEndDemo() {
+  return (
+    <Timeline
+      mode="end"
+      items={[
+        { content: "Create a services site" },
+        { content: "Solve initial network problems" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          mode="end"
+          items={[
+            { content: "Create a services site" },
+            { content: "Solve initial network problems" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "title",
+      title: { zh: "带标签时间轴", en: "With Title / Label" },
+      description: {
+        zh: "使用 title 在时间轴另一侧展示时间标签。",
+        en: "Display date or stage labels on the opposite side via title.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineTitleDemo() {
+  return (
+    <Timeline
+      items={[
+        { title: "2026-01-01", content: "Create a services site" },
+        { title: "2026-02-01", content: "Solve initial network problems" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          items={[
+            { title: "2026-01-01", content: "Create a services site" },
+            { title: "2026-02-01", content: "Solve initial network problems" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "title-span",
+      title: { zh: "自定义标题列宽", en: "Custom Title Span" },
+      description: {
+        zh: "使用 titleSpan 指定时间标签列的宽度。",
+        en: "Control the width of the title column using titleSpan.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineTitleSpanDemo() {
+  return (
+    <Timeline
+      titleSpan={120}
+      items={[
+        { title: "09:00 AM", content: "Kickoff meeting" },
+        { title: "11:30 AM", content: "Design review" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          titleSpan={120}
+          items={[
+            { title: "09:00 AM", content: "Kickoff meeting" },
+            { title: "11:30 AM", content: "Design review" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）定制 Timeline 各语义插槽。",
+        en: "Customize Timeline semantic slots via object or function classes and styles.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineStyleClassDemo() {
+  return (
+    <Timeline
+      items={[
+        { title: "T1", content: "Alpha" },
+        { title: "T2", content: "Beta" },
+      ]}
+      styles={{
+        itemTitle: { color: "#1677ff", "font-weight": "600" },
+        itemContent: { "font-style": "italic" },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          items={[
+            { title: "T1", content: "Alpha" },
+            { title: "T2", content: "Beta" },
+          ]}
+          styles={{
+            itemTitle: { color: "#1677ff", "font-weight": "600" },
+            itemContent: { "font-style": "italic" },
+          }}
+        />
+      ),
+    },
+    {
+      id: "semantic",
+      title: { zh: "语义化插槽结构", en: "Semantic Slots" },
+      description: {
+        zh: "展示 item、itemIcon、itemRail、itemHeader、itemTitle、itemContent 语义插槽的函数式样式。",
+        en: "Demonstrates function-based semantic styles across Timeline item slots.",
+      },
+      code: `import { Timeline } from "sui";
+
+export function TimelineSemanticDemo() {
+  return (
+    <Timeline
+      variant="filled"
+      items={[
+        { title: "Start", content: "Initialized" },
+        { title: "Finish", content: "Deployed" },
+      ]}
+      styles={({ props }) => ({
+        itemRail: { opacity: props.variant === "filled" ? "0.6" : "1" },
+        itemIcon: { transform: "scale(1.15)" },
+      })}
+    />
+  );
+}`,
+      render: () => (
+        <Timeline
+          variant="filled"
+          items={[
+            { title: "Start", content: "Initialized" },
+            { title: "Finish", content: "Deployed" },
+          ]}
+          styles={({ props }) => ({
+            itemRail: { opacity: props.variant === "filled" ? "0.6" : "1" },
+            itemIcon: { transform: "scale(1.15)" },
+          })}
+        />
+      ),
+    },
+    {
+      id: "component-token",
+      title: { zh: "自定义组件 Token", en: "Component Token" },
+      description: {
+        zh: "通过 ConfigProvider 主题变量与语义样式定制时间轴线条与节点样式。",
+        en: "Customize Timeline rail and icon appearance using ConfigProvider theme tokens and semantic styles.",
+      },
+      code: `import { ConfigProvider, Timeline } from "sui";
+
+const items = [
+  { content: "Create a services site 2015-09-01" },
+  { content: "Solve initial network problems 2015-09-01" },
+  { content: "Technical testing 2015-09-01" },
+  { content: "Network problems being solved 2015-09-01" },
+];
+
+export function TimelineComponentTokenDemo() {
+  return (
+    <ConfigProvider theme={{ token: { colorPrimary: "#ff4d4f" } }}>
+      <Timeline
+        items={items}
+        styles={{
+          itemRail: { "border-color": "red", "border-inline-start-width": "4px" },
+          itemIcon: { width: "16px", height: "16px", background: "yellow" },
+        }}
+      />
+    </ConfigProvider>
+  );
+}`,
+      render: () => (
+        <ConfigProvider theme={{ token: { colorPrimary: "#ff4d4f" } }}>
+          <Timeline
+            items={[
+              { content: "Create a services site 2015-09-01" },
+              { content: "Solve initial network problems 2015-09-01" },
+              { content: "Technical testing 2015-09-01" },
+              { content: "Network problems being solved 2015-09-01" },
+            ]}
+            styles={{
+              itemRail: { "border-color": "red", "border-inline-start-width": "4px" },
+              itemIcon: { width: "16px", height: "16px", background: "yellow" },
+            }}
+          />
+        </ConfigProvider>
       ),
     },
   ],

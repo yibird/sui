@@ -1,8 +1,26 @@
-import { createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space, Switch, Tooltip, message } from "@sui";
-import { InfoCircleIcon, QuestionCircleIcon } from "_utils/icons";
+import { onSettled, createSignal } from "solid-js";
+import { Button, Flex, Segmented, Space, Switch, Tooltip, Typography, message } from "sui";
+import { InfoCircleIcon, QuestionCircleIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const getParentPopupContainer = (trigger?: HTMLElement) =>
+  (trigger?.parentElement as HTMLElement) ?? document.body;
+
+const renderPlacementText = () => <span>{t("提示文本", "prompt text")}</span>;
+
+const CustomBadge = (p: { label: string }) => (
+  <span
+    style={{
+      padding: "4px 10px",
+      border: "1px dashed #1677ff",
+      "border-radius": "6px",
+      cursor: "pointer",
+    }}
+  >
+    {p.label}
+  </span>
+);
 
 const PRESET_COLORS = [
   "blue",
@@ -67,7 +85,7 @@ export function App() {
         en: "The simplest usage. Hover over the text or icon button to reveal the tooltip.",
       },
       code: `import { Flex, Tooltip } from "sui";
-import { InfoCircleIcon, QuestionCircleIcon } from "_utils/icons";
+import { InfoCircleIcon, QuestionCircleIcon } from "@icons";
 
 export function BasicTooltipDemo() {
   return (
@@ -139,7 +157,7 @@ export function BasicTooltipDemo() {
       code: `import { Button, Flex, Tooltip } from "sui";
 
 export function TooltipPlacementDemo() {
-  const text = <span>prompt text</span>;
+  const text = () => <span>prompt text</span>;
   const btnStyle = { width: "78px" };
 
   return (
@@ -194,7 +212,7 @@ export function TooltipPlacementDemo() {
   );
 }`,
       render: () => {
-        const text = <span>{t("提示文本", "prompt text")}</span>;
+        const text = renderPlacementText;
         const btnStyle = { width: "78px" };
         return (
           <Flex vertical gap="small" align="center">
@@ -549,6 +567,429 @@ export function ControlledTooltipDemo() {
         );
       },
     },
+    {
+      id: "smooth-transition",
+      title: { zh: "平滑过渡", en: "Smooth Transition" },
+      description: {
+        zh: "包裹在 Tooltip.UniqueProvider 中，在相邻触发器之间切换时共享平滑过渡。",
+        en: "Wrap sibling triggers in Tooltip.UniqueProvider for coordinated transitions.",
+      },
+      code: `import { Button, Space, Tooltip } from "sui";
+
+export function TooltipSmoothTransitionDemo() {
+  return (
+    <Tooltip.UniqueProvider>
+      <Space>
+        <Tooltip title="First tooltip"><Button>First</Button></Tooltip>
+        <Tooltip title="Second tooltip"><Button>Second</Button></Tooltip>
+        <Tooltip title="Third tooltip"><Button>Third</Button></Tooltip>
+      </Space>
+    </Tooltip.UniqueProvider>
+  );
+}`,
+      render: () => (
+        <Tooltip.UniqueProvider>
+          <Space>
+            <Tooltip title="First tooltip">
+              <Button>First</Button>
+            </Tooltip>
+            <Tooltip title="Second tooltip">
+              <Button>Second</Button>
+            </Tooltip>
+            <Tooltip title="Third tooltip">
+              <Button>Third</Button>
+            </Tooltip>
+          </Space>
+        </Tooltip.UniqueProvider>
+      ),
+    },
+    {
+      id: "shift",
+      title: { zh: "自动偏移", en: "Shift" },
+      description: {
+        zh: "靠近边缘时自动调整位置以保持文字提示完整可见。",
+        en: "Automatically shifts position near viewport edges to stay fully visible.",
+      },
+      code: `import { Button, Flex, Tooltip } from "sui";
+
+export function TooltipShiftDemo() {
+  return (
+    <Flex justify="space-between">
+      <Tooltip title="Shifted inside viewport on the left edge" placement="bottomLeft">
+        <Button>Left</Button>
+      </Tooltip>
+      <Tooltip title="Shifted inside viewport on the right edge" placement="bottomRight">
+        <Button>Right</Button>
+      </Tooltip>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex justify="space-between">
+          <Tooltip title="Shifted inside viewport on the left edge" placement="bottomLeft">
+            <Button>Left</Button>
+          </Tooltip>
+          <Tooltip title="Shifted inside viewport on the right edge" placement="bottomRight">
+            <Button>Right</Button>
+          </Tooltip>
+        </Flex>
+      ),
+    },
+    {
+      id: "force-align",
+      title: { zh: "强制重新对齐", en: "Force Align" },
+      description: {
+        zh: "目标元素位置或尺寸动态变化时自动保持对齐。",
+        en: "Keeps tooltip aligned as the trigger moves or resizes.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tooltip } from "sui";
+
+export function TooltipForceAlignDemo() {
+  const [pad, setPad] = createSignal(8);
+  return (
+    <Space>
+      <Tooltip title="Aligned dynamically" placement="top">
+        <Button style={{ "padding-inline": \`\${pad()}px\` }} onClick={() => setPad((p) => (p === 8 ? 32 : 8))}>
+          Resize Trigger
+        </Button>
+      </Tooltip>
+    </Space>
+  );
+}`,
+      render: () => {
+        const [pad, setPad] = createSignal(8);
+        return (
+          <Space>
+            <Tooltip title="Aligned dynamically" placement="top">
+              <Button
+                style={{ "padding-inline": `${pad()}px` }}
+                onClick={() => setPad((p) => (p === 8 ? 32 : 8))}
+              >
+                {t("调整按钮宽度", "Resize Trigger")}
+              </Button>
+            </Tooltip>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "disabled",
+      title: { zh: "禁用", en: "Disabled" },
+      description: {
+        zh: "通过传入空 title 或条件控制提示是否弹出。",
+        en: "Control whether the tooltip is enabled via title or open props.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Switch, Tooltip } from "sui";
+
+export function TooltipDisabledDemo() {
+  const [enabled, setEnabled] = createSignal(true);
+  return (
+    <Space>
+      <Switch checked={enabled()} onChange={setEnabled} />
+      <Tooltip title={enabled() ? "Tooltip enabled" : undefined}>
+        <Button>Hover me</Button>
+      </Tooltip>
+    </Space>
+  );
+}`,
+      render: () => {
+        const [enabled, setEnabled] = createSignal(true);
+        return (
+          <Space>
+            <Switch checked={enabled()} onChange={setEnabled} />
+            <Tooltip title={enabled() ? "Tooltip enabled" : undefined}>
+              <Button>{t("悬停查看", "Hover me")}</Button>
+            </Tooltip>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "disabled-children",
+      title: { zh: "禁用子元素", en: "Disabled Children" },
+      description: {
+        zh: "包裹禁用状态的按钮时依然能够触发文字提示。",
+        en: "Tooltips still trigger cleanly when wrapping disabled buttons.",
+      },
+      code: `import { Button, Space, Tooltip } from "sui";
+
+export function TooltipDisabledChildrenDemo() {
+  return (
+    <Space>
+      <Tooltip title="Disabled button tooltip">
+        <Button disabled>Disabled Button</Button>
+      </Tooltip>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Tooltip title="Disabled button tooltip">
+            <Button disabled>{t("禁用按钮", "Disabled Button")}</Button>
+          </Tooltip>
+        </Space>
+      ),
+    },
+    {
+      id: "wrap-custom-component",
+      title: { zh: "包裹自定义组件", en: "Wrap Custom Component" },
+      description: {
+        zh: "包裹任意自定义组件以提供无障碍文字提示。",
+        en: "Wrap arbitrary custom components to attach accessible tooltips.",
+      },
+      code: `import { Tooltip } from "sui";
+
+const CustomBadge = (props: { label: string }) => (
+  <span style={{ padding: "4px 10px", border: "1px dashed #1677ff", "border-radius": "6px" }}>
+    {props.label}
+  </span>
+);
+
+export function TooltipWrapCustomDemo() {
+  return (
+    <Tooltip title="Custom component tip">
+      <CustomBadge label="Custom Element" />
+    </Tooltip>
+  );
+}`,
+      render: () => {
+        return (
+          <Tooltip title="Custom component tip">
+            <CustomBadge label="Custom Element" />
+          </Tooltip>
+        );
+      },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 Tooltip 的 root、body/container 与 arrow。",
+        en: "Customize Tooltip semantic slots via object or function classes and styles.",
+      },
+      code: `import { Button, Space, Tooltip } from "sui";
+
+export function TooltipStyleClassDemo() {
+  return (
+    <Space>
+      <Tooltip
+        title="Custom Styled"
+        styles={{
+          container: {
+            background: "linear-gradient(135deg, #1677ff, #722ed1)",
+            "border-radius": "8px",
+          },
+          arrow: { background: "#4154e9" },
+        }}
+      >
+        <Button>Object Styles</Button>
+      </Tooltip>
+      <Tooltip
+        title="Function Style"
+        placement="bottom"
+        styles={({ props }) => ({
+          container: {
+            "font-weight": props.placement === "bottom" ? "600" : "400",
+          },
+        })}
+      >
+        <Button type="primary">Fn Styles</Button>
+      </Tooltip>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Tooltip
+            title="Custom Styled"
+            styles={{
+              container: {
+                background: "linear-gradient(135deg, #1677ff, #722ed1)",
+                "border-radius": "8px",
+              },
+              arrow: { background: "#4154e9" },
+            }}
+          >
+            <Button>Object Styles</Button>
+          </Tooltip>
+          <Tooltip
+            title="Function Style"
+            placement="bottom"
+            styles={({ props }) => ({
+              container: {
+                "font-weight": props.placement === "bottom" ? "600" : "400",
+              },
+            })}
+          >
+            <Button type="primary">Fn Styles</Button>
+          </Tooltip>
+        </Space>
+      ),
+    },
+    {
+      id: "auto-adjust-overflow",
+      title: { zh: "自动调整位置", en: "Adjust placement automatically" },
+      description: {
+        zh: "气泡框不可见时自动调整位置，配合 getPopupContainer 使用。",
+        en: "Automatically adjusts tooltip placement when clipped by viewport or container.",
+      },
+      code: `import { onSettled } from "solid-js";
+import { Button, Flex, Tooltip, Typography } from "sui";
+
+const getPopupContainer = (trigger?: HTMLElement) =>
+  (trigger?.parentElement as HTMLElement) ?? document.body;
+
+export function TooltipAutoAdjustOverflowDemo() {
+  let c1: HTMLDivElement | undefined;
+  let c2: HTMLDivElement | undefined;
+
+  onSettled(() => {
+    if (c1) c1.scrollLeft = c1.clientWidth * 0.5;
+    if (c2) c2.scrollLeft = c2.clientWidth * 0.5;
+  });
+
+  const boxStyle = {
+    overflow: "auto",
+    position: "relative" as const,
+    padding: "24px",
+    border: "1px solid var(--s-color-border-secondary)",
+  };
+  const innerStyle = {
+    width: "200%",
+    display: "flex",
+    "flex-direction": "column" as const,
+    "align-items": "center",
+    "row-gap": "16px",
+  };
+
+  return (
+    <Flex vertical gap="small">
+      <Typography.Title level={5} style={{ margin: 0 }}>
+        With getPopupContainer
+      </Typography.Title>
+      <div ref={c1} style={boxStyle}>
+        <div style={innerStyle}>
+          <Tooltip placement="left" title="Prompt Text" getPopupContainer={getPopupContainer}>
+            <Button>Adjust automatically</Button>
+          </Tooltip>
+          <Tooltip
+            placement="left"
+            title="Prompt Text"
+            getPopupContainer={getPopupContainer}
+            autoAdjustOverflow={false}
+          >
+            <Button>Ignore</Button>
+          </Tooltip>
+        </div>
+      </div>
+      <Typography.Title level={5} style={{ margin: 0 }}>
+        Without getPopupContainer
+      </Typography.Title>
+      <div ref={c2} style={boxStyle}>
+        <div style={innerStyle}>
+          <Tooltip placement="left" title="Prompt Text">
+            <Button>Adjust automatically</Button>
+          </Tooltip>
+          <Tooltip placement="left" title="Prompt Text" autoAdjustOverflow={false}>
+            <Button>Ignore</Button>
+          </Tooltip>
+        </div>
+      </div>
+    </Flex>
+  );
+}`,
+      render: () => {
+        let c1: HTMLDivElement | undefined;
+        let c2: HTMLDivElement | undefined;
+        const getPopupContainer = getParentPopupContainer;
+        onSettled(() => {
+          if (c1) c1.scrollLeft = c1.clientWidth * 0.5;
+          if (c2) c2.scrollLeft = c2.clientWidth * 0.5;
+        });
+        const boxStyle = {
+          overflow: "auto",
+          position: "relative" as const,
+          padding: "24px",
+          border: "1px solid var(--s-color-border-secondary)",
+        };
+        const innerStyle = {
+          width: "200%",
+          display: "flex",
+          "flex-direction": "column" as const,
+          "align-items": "center",
+          "row-gap": "16px",
+        };
+        return (
+          <Flex vertical gap="small">
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              With <code>getPopupContainer</code>
+            </Typography.Title>
+            <div
+              ref={(el) => {
+                c1 = el;
+              }}
+              style={boxStyle}
+            >
+              <div style={innerStyle}>
+                <Tooltip placement="left" title="Prompt Text" getPopupContainer={getPopupContainer}>
+                  <Button>Adjust automatically</Button>
+                </Tooltip>
+                <Tooltip
+                  placement="left"
+                  title="Prompt Text"
+                  getPopupContainer={getPopupContainer}
+                  autoAdjustOverflow={false}
+                >
+                  <Button>Ignore</Button>
+                </Tooltip>
+              </div>
+            </div>
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              Without <code>getPopupContainer</code>
+            </Typography.Title>
+            <div
+              ref={(el) => {
+                c2 = el;
+              }}
+              style={boxStyle}
+            >
+              <div style={innerStyle}>
+                <Tooltip placement="left" title="Prompt Text">
+                  <Button>Adjust automatically</Button>
+                </Tooltip>
+                <Tooltip placement="left" title="Prompt Text" autoAdjustOverflow={false}>
+                  <Button>Ignore</Button>
+                </Tooltip>
+              </div>
+            </div>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "destroy-on-close",
+      title: { zh: "关闭后销毁节点", en: "Destroy on Hidden" },
+      description: {
+        zh: "通过 destroyOnHidden 控制提示关闭时是否销毁 DOM 节点。",
+        en: "Set destroyOnHidden to destroy tooltip DOM nodes when hidden.",
+      },
+      code: `import { Tooltip } from "sui";
+
+export function TooltipDestroyOnCloseDemo() {
+  return (
+    <Tooltip destroyOnHidden title="prompt text">
+      <span>Dom will destroyed when Tooltip close</span>
+    </Tooltip>
+  );
+}`,
+      render: () => (
+        <Tooltip destroyOnHidden title="prompt text">
+          <span>Dom will destroyed when Tooltip close</span>
+        </Tooltip>
+      ),
+    },
   ],
   props: [
     {
@@ -668,6 +1109,14 @@ export function ControlledTooltipDemo() {
       type: "JSX.CSSProperties",
     },
     {
+      name: "ref",
+      description: {
+        zh: "命令式句柄回调，暴露 forceAlign、forcePopupAlign、nativeElement 与 popupElement",
+        en: "Imperative ref callback exposing forceAlign, forcePopupAlign, nativeElement, and popupElement",
+      },
+      type: "(api: TooltipRef) => void",
+    },
+    {
       name: "classes",
       description: { zh: "语义化插槽类名映射", en: "Semantic class name map for slots" },
       type: "SemanticClassNames<TooltipSlots>",
@@ -688,6 +1137,13 @@ export function ControlledTooltipDemo() {
       description: {
         zh: "提示内容容器 (.s-tooltip-inner)",
         en: "Inner text container (.s-tooltip-inner)",
+      },
+    },
+    {
+      slot: "container",
+      description: {
+        zh: "提示内容容器（body 语义别名）",
+        en: "Inner content container (semantic alias for body)",
       },
     },
     {

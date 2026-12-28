@@ -13,10 +13,18 @@ import {
   Switch,
   Tag,
   Typography,
-} from "@sui";
-import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "_utils/icons";
+} from "sui";
+import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const formatCompact = (val: string | number) => {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return String(val);
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
+  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+  return String(num);
+};
 
 export const statisticDoc: ComponentDoc = {
   name: "Statistic",
@@ -209,7 +217,7 @@ export function FormattingStatisticDemo() {
         en: "Pair icons, units, and semantic value colors inside cards using prefix, suffix, and valueStyle.",
       },
       code: `import { Card, Col, Row, Statistic } from "sui";
-import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "_utils/icons";
+import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "@icons";
 
 export function CardStatisticDemo() {
   return (
@@ -388,13 +396,6 @@ export function FormatterStatisticDemo() {
   );
 }`,
       render: () => {
-        const formatCompact = (val: string | number) => {
-          const num = Number(val);
-          if (!Number.isFinite(num)) return String(val);
-          if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`;
-          if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
-          return String(num);
-        };
         return (
           <Row gutter={[24, 16]}>
             <Col xs={24} sm={12}>
@@ -517,6 +518,168 @@ export function TimerStatisticDemo() {
           </Row>
         );
       },
+    },
+    {
+      id: "unit",
+      title: { zh: "单位", en: "Unit" },
+      description: {
+        zh: "通过 prefix 和 suffix 添加前缀图标和后缀单位。",
+        en: "Add prefix icons and suffix units with prefix and suffix props.",
+      },
+      code: `import { Col, Row, Statistic } from "sui";
+import { CheckCircleIcon } from "@icons";
+
+export function StatisticUnitDemo() {
+  return (
+    <Row gutter={16}>
+      <Col span={12}>
+        <Statistic title="Feedback" value={1128} prefix={<CheckCircleIcon size={16} />} />
+      </Col>
+      <Col span={12}>
+        <Statistic title="Unmerged" value={93} suffix="/ 100" />
+      </Col>
+    </Row>
+  );
+}`,
+      render: () => (
+        <Row gutter={16}>
+          <Col span={12}>
+            <Statistic
+              title={t("好评反馈", "Feedback")}
+              value={1128}
+              prefix={<CheckCircleIcon size={16} />}
+            />
+          </Col>
+          <Col span={12}>
+            <Statistic title={t("待合并", "Unmerged")} value={93} suffix="/ 100" />
+          </Col>
+        </Row>
+      ),
+    },
+    {
+      id: "card",
+      title: { zh: "在卡片中使用", en: "In Card" },
+      description: {
+        zh: "在卡片中展示统计数值与涨跌趋势。",
+        en: "Display statistic metrics inside cards with trend styling.",
+      },
+      code: `import { Card, Col, Row, Statistic } from "sui";
+import { ArrowUpIcon } from "@icons";
+
+export function StatisticCardDemo() {
+  return (
+    <Row gutter={16}>
+      <Col span={12}>
+        <Card>
+          <Statistic
+            title="Active"
+            value={11.28}
+            precision={2}
+            valueStyle={{ color: "#3f8600" }}
+            prefix={<ArrowUpIcon size={14} />}
+            suffix="%"
+          />
+        </Card>
+      </Col>
+      <Col span={12}>
+        <Card>
+          <Statistic
+            title="Idle"
+            value={9.3}
+            precision={2}
+            valueStyle={{ color: "#cf1322" }}
+            prefix={<ArrowUpIcon size={14} style={{ transform: "rotate(180deg)" }} />}
+            suffix="%"
+          />
+        </Card>
+      </Col>
+    </Row>
+  );
+}`,
+      render: () => (
+        <Row gutter={16}>
+          <Col span={12}>
+            <Card>
+              <Statistic
+                title={t("活跃", "Active")}
+                value={11.28}
+                precision={2}
+                valueStyle={{ color: "#3f8600" }}
+                prefix={<ArrowUpIcon size={14} />}
+                suffix="%"
+              />
+            </Card>
+          </Col>
+          <Col span={12}>
+            <Card>
+              <Statistic
+                title={t("闲置", "Idle")}
+                value={9.3}
+                precision={2}
+                valueStyle={{ color: "#cf1322" }}
+                prefix={<ArrowUpIcon size={14} style={{ transform: "rotate(180deg)" }} />}
+                suffix="%"
+              />
+            </Card>
+          </Col>
+        </Row>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 Statistic 标题、内容与数值样式。",
+        en: "Customize Statistic semantic slots using object or function classes and styles.",
+      },
+      code: `import { Space, Statistic } from "sui";
+
+export function StatisticStyleClassDemo() {
+  return (
+    <Space size="large">
+      <Statistic
+        title="Revenue"
+        value={128930}
+        prefix="$"
+        styles={{
+          root: { padding: "12px 16px", border: "1px solid #d9d9d9", "border-radius": "8px" },
+          title: { color: "#1677ff", "font-weight": "600" },
+          value: { "letter-spacing": "0.5px" },
+        }}
+      />
+      <Statistic
+        title="Growth"
+        value={18.6}
+        suffix="%"
+        styles={({ props }) => ({
+          content: { color: Number(props.value) > 10 ? "#3f8600" : "#cf1322" },
+        })}
+      />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space size="large">
+          <Statistic
+            title={t("营收", "Revenue")}
+            value={128930}
+            prefix="$"
+            styles={{
+              root: { padding: "12px 16px", border: "1px solid #d9d9d9", "border-radius": "8px" },
+              title: { color: "#1677ff", "font-weight": "600" },
+              value: { "letter-spacing": "0.5px" },
+            }}
+          />
+          <Statistic
+            title={t("增长率", "Growth")}
+            value={18.6}
+            suffix="%"
+            styles={({ props }) => ({
+              content: { color: Number(props.value) > 10 ? "#3f8600" : "#cf1322" },
+            })}
+          />
+        </Space>
+      ),
     },
   ],
   props: [

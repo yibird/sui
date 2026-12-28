@@ -1,0 +1,355 @@
+import { createEffect, createMemo, untrack, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import {
+  cx,
+  ensureRuntimePrefixStyles,
+  generateThemeCssVars,
+  isBrowser,
+  isFunc,
+  mergeSemanticObjects,
+  mergeStyle,
+  type ComponentStyleConfig,
+  type ThemeAlgorithm,
+  type ThemeConfig,
+} from "_utils/index";
+import { useConfig } from "_hooks/useConfig";
+import { useResolvedDark } from "_hooks/useTheme";
+import { ConfigContext, createGetPrefixCls, defaultPrefixCls } from "./context";
+import type {
+  ComponentConfigMap,
+  ConfigContextValue,
+  ConfigProviderProps,
+  GlobalConfigOptions,
+} from "./types";
+import "../style/index.less";
+
+const globalConfigState: GlobalConfigOptions = {};
+
+const COMPONENT_CONFIG_KEYS: Array<keyof ComponentConfigMap> = [
+  "avatar",
+  "button",
+  "card",
+  "cardMeta",
+  "empty",
+  "divider",
+  "floatButton",
+  "floatButtonGroup",
+  "flex",
+  "grid",
+  "layout",
+  "space",
+  "splitter",
+  "breadcrumb",
+  "steps",
+  "badge",
+  "ribbon",
+  "collapse",
+  "descriptions",
+  "segmented",
+  "tag",
+  "alert",
+  "drawer",
+  "message",
+  "spin",
+  "watermark",
+  "tooltip",
+  "popover",
+  "popconfirm",
+  "typography",
+  "skeleton",
+  "image",
+  "tour",
+  "masonry",
+  "anchor",
+  "menu",
+  "dropdown",
+  "pagination",
+  "form",
+  "input",
+  "textArea",
+  "inputSearch",
+  "inputPassword",
+  "otp",
+  "inputNumber",
+  "checkbox",
+  "radio",
+  "switch",
+  "slider",
+  "rate",
+  "mentions",
+  "select",
+  "autoComplete",
+  "tree",
+  "treeSelect",
+  "cascader",
+  "timePicker",
+  "datePicker",
+  "rangePicker",
+  "calendar",
+  "colorPicker",
+  "transfer",
+  "upload",
+  "table",
+  "tabs",
+  "carousel",
+  "timeline",
+  "listy",
+  "qrCode",
+  "qrcode",
+  "statistic",
+  "borderBeam",
+  "modal",
+  "notification",
+  "progress",
+  "result",
+  "affix",
+  "app",
+];
+
+function mergeResolvableSemantic(parentVal: unknown, childVal: unknown): unknown {
+  if (!parentVal) return childVal;
+  if (!childVal) return parentVal;
+  if (isFunc(parentVal) || isFunc(childVal)) {
+    return (info: { props: Record<string, any> }) => {
+      const pRes = isFunc(parentVal) ? parentVal(info) : parentVal;
+      const cRes = isFunc(childVal) ? childVal(info) : childVal;
+      return mergeSemanticObjects(
+        pRes as Record<string, any> | undefined,
+        cRes as Record<string, any> | undefined
+      );
+    };
+  }
+  return mergeSemanticObjects(parentVal as Record<string, any>, childVal as Record<string, any>);
+}
+
+function mergeComponentConfigs(
+  parent: ComponentConfigMap,
+  props: ConfigProviderProps
+): ComponentConfigMap {
+  const merged: Record<string, unknown> = { ...parent };
+  const propsRec = props as Record<string, unknown>;
+  const parentRec = parent as Record<string, unknown>;
+
+  for (const key of COMPONENT_CONFIG_KEYS) {
+    const pCfg = parentRec[key] as (ComponentStyleConfig & Record<string, unknown>) | undefined;
+    const cCfg = propsRec[key] as (ComponentStyleConfig & Record<string, unknown>) | undefined;
+    if (pCfg && cCfg) {
+      merged[key] = {
+        ...pCfg,
+        ...cCfg,
+        class: cx(pCfg.class, cCfg.class) || undefined,
+        style: mergeStyle(pCfg.style, cCfg.style),
+        classes: mergeResolvableSemantic(pCfg.classes, cCfg.classes),
+        styles: mergeResolvableSemantic(pCfg.styles, cCfg.styles),
+      };
+    } else if (cCfg) {
+      merged[key] = cCfg;
+    }
+  }
+  // Keep `qrcode` (antdv-next) and `qrCode` (sui) aliases synced
+  if (merged.qrcode && !merged.qrCode) merged.qrCode = merged.qrcode;
+  if (merged.qrCode && !merged.qrcode) merged.qrcode = merged.qrCode;
+  return merged as ComponentConfigMap;
+}
+
+function resolveAlgorithms(theme: ThemeConfig | undefined): {
+  mode: ThemeAlgorithm | undefined;
+  isCompact: boolean;
+} {
+  if (!theme) return { mode: undefined, isCompact: false };
+  const list = Array.isArray(theme.algorithm)
+    ? theme.algorithm
+    : theme.algorithm
+      ? [theme.algorithm]
+      : [];
+  const isCompact = list.includes("compact");
+  let mode = theme.mode;
+  if (!mode) {
+    if (list.includes("dark")) mode = "dark";
+    else if (list.includes("default")) mode = "light";
+  }
+  return { mode, isCompact };
+}
+
+function ConfigProviderInner(props: ConfigProviderProps) {
+  const parent = useContext(ConfigContext);
+
+  const mergedTheme = createMemo<ThemeConfig | undefined>(() => {
+    const p = parent().theme;
+    const c = props.theme;
+    if (!p && !c) return undefined;
+    return {
+      mode: c?.mode ?? p?.mode,
+      algorithm: c?.algorithm ?? p?.algorithm,
+      token: { ...p?.token, ...c?.token },
+    };
+  });
+
+  const algos = createMemo(() => resolveAlgorithms(mergedTheme()));
+  const isDark = useResolvedDark(() => algos().mode);
+
+  const config = createMemo<ConfigContextValue>(() => {
+    const p = parent();
+    const prefixCls = props.prefixCls ?? p.prefixCls ?? defaultPrefixCls;
+    return {
+      prefixCls,
+      iconPrefixCls: props.iconPrefixCls ?? p.iconPrefixCls,
+      getPrefixCls: createGetPrefixCls(prefixCls),
+      componentSize: props.componentSize ?? p.componentSize,
+      componentDisabled: props.componentDisabled ?? p.componentDisabled,
+      variant: props.variant ?? p.variant,
+      wave: props.wave ? { ...p.wave, ...props.wave } : p.wave,
+      direction: props.direction ?? p.direction,
+      locale: props.locale ?? p.locale,
+      theme: mergedTheme(),
+      csp: props.csp ?? p.csp,
+      virtual: props.virtual ?? p.virtual,
+      popupMatchSelectWidth: props.popupMatchSelectWidth ?? p.popupMatchSelectWidth,
+      popupOverflow: props.popupOverflow ?? p.popupOverflow,
+      renderEmpty: props.renderEmpty ?? p.renderEmpty,
+      getTargetContainer: props.getTargetContainer ?? p.getTargetContainer,
+      getPopupContainer: props.getPopupContainer ?? p.getPopupContainer,
+      transformCellText: props.transformCellText ?? p.transformCellText,
+      components: mergeComponentConfigs(p.components, props),
+    };
+  });
+
+  const cssVars = createMemo(() => generateThemeCssVars(mergedTheme()?.token, isDark()));
+  const motionAttr = createMemo(() => (mergedTheme()?.token?.motion === false ? "off" : undefined));
+
+  createEffect(
+    () => config().prefixCls,
+    (prefix) => {
+      ensureRuntimePrefixStyles(prefix, defaultPrefixCls);
+    }
+  );
+  const explicitThemeAttr = createMemo(() => {
+    const mode = algos().mode;
+    if (mode === "light" || mode === "dark") return mode;
+    return undefined;
+  });
+  const compactAttr = createMemo(() => (algos().isCompact ? "true" : undefined));
+
+  // Apply to documentElement when global={true}
+  createEffect(
+    () => ({
+      global: Boolean(props.global),
+      mode: algos().mode,
+      compact: algos().isCompact,
+      motion: motionAttr(),
+      vars: cssVars(),
+      direction: props.direction,
+    }),
+    ({ global, mode, compact, motion, vars, direction }) => {
+      if (!isBrowser || !global) return;
+      const root = document.documentElement;
+      const prevTheme = root.getAttribute("data-theme");
+      const prevCompact = root.getAttribute("data-compact");
+      const prevMotion = root.getAttribute("data-motion");
+      const prevDir = root.getAttribute("dir");
+      const appliedKeys: string[] = [];
+
+      if (mode === "light" || mode === "dark") {
+        root.setAttribute("data-theme", mode);
+      } else {
+        root.removeAttribute("data-theme");
+      }
+
+      if (compact) {
+        root.setAttribute("data-compact", "true");
+      } else {
+        root.removeAttribute("data-compact");
+      }
+
+      if (motion === "off") {
+        root.setAttribute("data-motion", "off");
+      } else {
+        root.removeAttribute("data-motion");
+      }
+
+      if (direction) {
+        root.setAttribute("dir", direction);
+      }
+
+      for (const [k, v] of Object.entries(vars)) {
+        root.style.setProperty(k, v);
+        appliedKeys.push(k);
+      }
+
+      return () => {
+        for (const k of appliedKeys) {
+          root.style.removeProperty(k);
+        }
+        if (prevTheme !== null) root.setAttribute("data-theme", prevTheme);
+        else root.removeAttribute("data-theme");
+        if (prevCompact !== null) root.setAttribute("data-compact", prevCompact);
+        else root.removeAttribute("data-compact");
+        if (prevMotion !== null) root.setAttribute("data-motion", prevMotion);
+        else root.removeAttribute("data-motion");
+        if (prevDir !== null) root.setAttribute("dir", prevDir);
+        else root.removeAttribute("dir");
+      };
+    }
+  );
+
+  const hasCssVars = createMemo(() => {
+    const vars = cssVars();
+    for (const _ in vars) return true;
+    return false;
+  });
+
+  const shouldWrap = createMemo(
+    () =>
+      !props.global &&
+      Boolean(
+        props.class ||
+        props.style ||
+        props.direction ||
+        explicitThemeAttr() ||
+        compactAttr() ||
+        motionAttr() ||
+        hasCssVars()
+      )
+  );
+
+  const wrapperStyle = createMemo(() => mergeStyle(cssVars() as JSX.CSSProperties, props.style));
+
+  if (isBrowser) {
+    const initialPrefix = untrack(() => props.prefixCls ?? parent().prefixCls ?? defaultPrefixCls);
+    if (initialPrefix && initialPrefix !== defaultPrefixCls) {
+      ensureRuntimePrefixStyles(initialPrefix, defaultPrefixCls);
+    }
+  }
+
+  return (
+    <ConfigContext value={config}>
+      {shouldWrap() ? (
+        <div
+          class={cx(`${config().prefixCls}-config-provider`, props.class)}
+          style={wrapperStyle()}
+          data-theme={explicitThemeAttr()}
+          data-compact={compactAttr()}
+          data-motion={motionAttr()}
+          dir={props.direction}
+        >
+          {props.children}
+        </div>
+      ) : (
+        props.children
+      )}
+    </ConfigContext>
+  );
+}
+
+export const ConfigProvider = Object.assign(ConfigProviderInner, {
+  config(options: GlobalConfigOptions) {
+    Object.assign(globalConfigState, options);
+  },
+  getGlobalConfig(): GlobalConfigOptions {
+    return globalConfigState;
+  },
+  useConfig,
+});
+
+export type { ConfigProviderProps, GlobalConfigOptions };
+export default ConfigProvider;

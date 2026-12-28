@@ -1,5 +1,5 @@
 import { createMemo, For, onSettled, Show } from "solid-js";
-import { ConfigProvider, Drawer } from "@sui";
+import { ConfigProvider, Drawer } from "sui";
 import { SiteHeader } from "./components/SiteHeader";
 import { SiteSidebar } from "./components/SiteSidebar";
 import { CommandSearch } from "./components/CommandSearch";
@@ -26,17 +26,24 @@ import {
   themeMode,
 } from "./state";
 
+const onHash = () => {
+  setRouteSignal(parseHash(window.location.hash));
+  scrollToPendingAnchorOrTop();
+};
+
+const onResize = () => {
+  if (window.innerWidth > 820 && mobileNavOpen()) {
+    setMobileNavOpen(false);
+  }
+};
+
+const scrollToSection = (id: string) => {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
 export function App() {
   onSettled(() => {
-    const onHash = () => {
-      setRouteSignal(parseHash(window.location.hash));
-      scrollToPendingAnchorOrTop();
-    };
-    const onResize = () => {
-      if (window.innerWidth > 820 && mobileNavOpen()) {
-        setMobileNavOpen(false);
-      }
-    };
     window.addEventListener("hashchange", onHash);
     window.addEventListener("resize", onResize);
     return () => {
@@ -84,11 +91,6 @@ export function App() {
     }
     return items;
   });
-
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   return (
     <ConfigProvider

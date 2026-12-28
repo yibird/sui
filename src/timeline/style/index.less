@@ -1,0 +1,278 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-timeline {
+  .s-reset();
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  &-item {
+    position: relative;
+    margin: 0;
+    padding-bottom: 20px;
+    font-size: var(--s-font-size);
+    list-style: none;
+
+    &-last {
+      padding-bottom: 0;
+    }
+
+    &-wrapper {
+      position: relative;
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr);
+      column-gap: 16px;
+      align-items: start;
+    }
+
+    &-rail {
+      position: absolute;
+      top: 14px;
+      bottom: -20px;
+      inset-inline-start: 7px;
+      width: 2px;
+      background-color: var(--s-color-split);
+      pointer-events: none;
+    }
+
+    &-icon {
+      grid-column: 1;
+      grid-row: 1;
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      justify-self: center;
+      width: 10px;
+      height: 10px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background-color: var(--s-color-bg-container);
+      border: 2px solid var(--s-timeline-dot-color, var(--s-primary));
+      color: var(--s-timeline-dot-color, var(--s-primary));
+      box-sizing: border-box;
+      line-height: 1;
+    }
+
+    &-has-icon > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-icon {
+      width: auto;
+      height: auto;
+      min-width: 16px;
+      min-height: 16px;
+      margin-top: 2px;
+      border: 0;
+      border-radius: 0;
+      background-color: var(--s-color-bg-container);
+      font-size: 14px;
+    }
+
+    &-loading-icon {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: s-spin 1s infinite linear;
+      }
+    }
+
+    &-section {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    &-header {
+      min-width: 0;
+    }
+
+    &-title {
+      color: var(--s-color-text-secondary);
+      font-size: var(--s-font-size);
+      line-height: var(--s-line-height);
+      word-break: break-word;
+    }
+
+    &-content {
+      color: var(--s-color-text);
+      font-size: var(--s-font-size);
+      line-height: var(--s-line-height);
+      word-break: break-word;
+    }
+
+    &-pending-prev > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-rail,
+    &-pending > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-rail {
+      background-color: transparent;
+      border-inline-start: 2px dotted var(--s-color-split);
+    }
+  }
+
+  // Filled variant: solid dots instead of hollow 2px ring
+  &-filled {
+    .@{prefix}-timeline-item:not(.@{prefix}-timeline-item-has-icon)
+      > .@{prefix}-timeline-item-wrapper
+      > .@{prefix}-timeline-item-icon {
+      background-color: var(--s-timeline-dot-color, var(--s-primary));
+      border-color: var(--s-timeline-dot-color, var(--s-primary));
+    }
+  }
+
+  // Vertical end (right) mode without titles
+  &-vertical&-mode-end:not(&-has-title) {
+    .@{prefix}-timeline-item-wrapper {
+      grid-template-columns: minmax(0, 1fr) 16px;
+    }
+
+    .@{prefix}-timeline-item-rail {
+      inset-inline-start: auto;
+      inset-inline-end: 7px;
+    }
+
+    .@{prefix}-timeline-item-icon {
+      grid-column: 2;
+    }
+
+    .@{prefix}-timeline-item-section {
+      grid-column: 1;
+      text-align: end;
+    }
+  }
+
+  // Vertical 3-column layout when titles/labels exist or in alternate mode
+  &-vertical&-has-title,
+  &-vertical&-mode-alternate {
+    .@{prefix}-timeline-item-wrapper {
+      grid-template-columns: var(--s-timeline-title-span, minmax(0, 1fr)) 16px minmax(0, 1fr);
+    }
+
+    .@{prefix}-timeline-item-rail {
+      inset-inline-start: calc(50% - 1px);
+    }
+
+    .@{prefix}-timeline-item-icon {
+      grid-column: 2;
+    }
+
+    .@{prefix}-timeline-item-section {
+      display: contents;
+    }
+
+    .@{prefix}-timeline-item-start {
+      .@{prefix}-timeline-item-header {
+        grid-column: 1;
+        grid-row: 1;
+        text-align: end;
+      }
+
+      .@{prefix}-timeline-item-content {
+        grid-column: 3;
+        grid-row: 1;
+        text-align: start;
+      }
+    }
+
+    .@{prefix}-timeline-item-end {
+      .@{prefix}-timeline-item-header {
+        grid-column: 3;
+        grid-row: 1;
+        text-align: start;
+      }
+
+      .@{prefix}-timeline-item-content {
+        grid-column: 1;
+        grid-row: 1;
+        text-align: end;
+      }
+    }
+  }
+
+  // Horizontal layout when orientation="horizontal"
+  &-horizontal {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: 100%;
+
+    .@{prefix}-timeline-item {
+      flex: 1 1 0%;
+      min-width: 0;
+      padding-bottom: 0;
+      padding-inline-end: 16px;
+
+      &-last {
+        padding-inline-end: 0;
+      }
+
+      &-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      &-rail {
+        top: 5px;
+        bottom: auto;
+        inset-inline-start: 14px;
+        inset-inline-end: -16px;
+        width: auto;
+        height: 2px;
+      }
+
+      &-icon {
+        margin-top: 0;
+      }
+
+      &-has-icon > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-icon {
+        margin-top: -3px;
+      }
+
+      &-section {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 100%;
+      }
+
+      &-pending-prev > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-rail,
+      &-pending > .@{prefix}-timeline-item-wrapper > .@{prefix}-timeline-item-rail {
+        border-inline-start: 0;
+        border-top: 2px dotted var(--s-color-split);
+      }
+    }
+  }
+
+  // Vertical end mode with explicit titles puts titleSpan column on the end side
+  &-vertical&-mode-end&-has-title {
+    .@{prefix}-timeline-item-wrapper {
+      grid-template-columns: minmax(0, 1fr) 16px var(--s-timeline-title-span, minmax(0, 1fr));
+    }
+  }
+
+  // When custom --s-timeline-title-span is specified, align rail inside the 16px dot column
+  &-vertical&-has-title[style*="--s-timeline-title-span"],
+  &-vertical&-mode-alternate[style*="--s-timeline-title-span"] {
+    .@{prefix}-timeline-item-rail {
+      inset-inline-start: calc(var(--s-timeline-title-span, 0px) + 16px + 7px);
+    }
+
+    &.@{prefix}-timeline-mode-end .@{prefix}-timeline-item-rail {
+      inset-inline-start: auto;
+      inset-inline-end: calc(var(--s-timeline-title-span, 0px) + 16px + 7px);
+    }
+  }
+}
+
+[data-motion="off"] .@{prefix}-timeline-item-loading-icon {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-timeline-item-loading-icon {
+    animation: none;
+  }
+}

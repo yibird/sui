@@ -1,4 +1,4 @@
-import { Card, Tag } from "@sui";
+import { Card, Tag } from "sui";
 import { CodeBlock } from "../components/CodeBlock";
 import { t } from "../state";
 

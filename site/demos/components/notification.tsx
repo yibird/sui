@@ -2,14 +2,15 @@ import { createSignal } from "solid-js";
 import {
   Button,
   Flex,
+  InputNumber,
   message,
   notification,
   Space,
   Switch,
   Typography,
   useNotification,
-} from "@sui";
-import { BellIcon, SparklesIcon, XCircleIcon } from "_utils/icons";
+} from "sui";
+import { SparklesIcon, XCircleIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -70,6 +71,392 @@ export function App() {
   },
   demos: [
     {
+      id: "basic",
+      title: { zh: "基本用法", en: "Basic" },
+      description: {
+        zh: "最简单的用法，4.5 秒后自动关闭。",
+        en: "The simplest usage that closes the notification box after 4.5s.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationBasicDemo() {
+  return (
+    <Button
+      type="primary"
+      onClick={() =>
+        notification.open({
+          title: "Notification Title",
+          description: "This is the content of the notification.",
+        })
+      }
+    >
+      Open the notification box
+    </Button>
+  );
+}`,
+      render: () => (
+        <Button
+          type="primary"
+          onClick={() =>
+            notification.open({
+              title: t("通知标题", "Notification Title"),
+              description: t(
+                "这是通知提醒框的默认内容。",
+                "This is the content of the notification."
+              ),
+            })
+          }
+        >
+          {t("打开通知提醒框", "Open the notification box")}
+        </Button>
+      ),
+    },
+    {
+      id: "with-icon",
+      title: { zh: "带有图标的通知提醒框", en: "Notification with Icon" },
+      description: {
+        zh: "通知提醒框左侧有图标。",
+        en: "A notification box with an icon at the left side.",
+      },
+      code: `import { Button, notification, Space } from "sui";
+
+export function NotificationWithIconDemo() {
+  return (
+    <Space>
+      <Button onClick={() => notification.success({ title: "Success", description: "Saved!" })}>Success</Button>
+      <Button onClick={() => notification.info({ title: "Info", description: "FYI" })}>Info</Button>
+      <Button onClick={() => notification.warning({ title: "Warning", description: "Check settings" })}>Warning</Button>
+      <Button onClick={() => notification.error({ title: "Error", description: "Failed to save" })}>Error</Button>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Button
+            onClick={() =>
+              notification.success({
+                title: t("成功", "Success"),
+                description: t("操作已保存。", "Saved!"),
+              })
+            }
+          >
+            Success
+          </Button>
+          <Button
+            onClick={() =>
+              notification.info({
+                title: t("信息", "Info"),
+                description: t("这是一条通知信息。", "FYI"),
+              })
+            }
+          >
+            Info
+          </Button>
+          <Button
+            onClick={() =>
+              notification.warning({
+                title: t("警告", "Warning"),
+                description: t("请检查当前配置。", "Check settings"),
+              })
+            }
+          >
+            Warning
+          </Button>
+          <Button
+            onClick={() =>
+              notification.error({
+                title: t("错误", "Error"),
+                description: t("保存失败，请重试。", "Failed to save"),
+              })
+            }
+          >
+            Error
+          </Button>
+        </Space>
+      ),
+    },
+    {
+      id: "custom-icon",
+      title: { zh: "自定义图标", en: "Customized Icon" },
+      description: {
+        zh: "图标可以被设置为任意自定义内容。",
+        en: "The icon can be customized to any node.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationCustomIconDemo() {
+  return (
+    <Button
+      type="primary"
+      onClick={() =>
+        notification.open({
+          title: "Custom Icon",
+          description: "Rendered with a custom icon node.",
+          icon: <span style={{ color: "#108ee9" }}>★</span>,
+        })
+      }
+    >
+      Open Custom Icon
+    </Button>
+  );
+}`,
+      render: () => (
+        <Button
+          type="primary"
+          onClick={() =>
+            notification.open({
+              title: t("自定义图标", "Custom Icon"),
+              description: t("使用自定义图标组件渲染。", "Rendered with a custom icon node."),
+              icon: <SparklesIcon size={20} style={{ color: "var(--s-primary)" }} />,
+            })
+          }
+        >
+          {t("自定义图标通知", "Open Custom Icon")}
+        </Button>
+      ),
+    },
+    {
+      id: "custom-style",
+      title: { zh: "自定义样式", en: "Customized Style" },
+      description: {
+        zh: "使用 style 与 class 自定义通知框样式。",
+        en: "Use style and class to customize the notification box.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationCustomStyleDemo() {
+  return (
+    <Button
+      type="primary"
+      onClick={() =>
+        notification.open({
+          title: "Custom Style",
+          description: "With custom width and border color.",
+          style: { width: "420px", "border-color": "var(--s-primary)" },
+        })
+      }
+    >
+      Open Custom Style
+    </Button>
+  );
+}`,
+      render: () => (
+        <Button
+          type="primary"
+          onClick={() =>
+            notification.open({
+              title: t("自定义样式", "Custom Style"),
+              description: t("自定义宽度与边框颜色。", "With custom width and border color."),
+              style: { width: "420px", "border-color": "var(--s-primary)" },
+            })
+          }
+        >
+          {t("自定义样式通知", "Open Custom Style")}
+        </Button>
+      ),
+    },
+    {
+      id: "update",
+      title: { zh: "更新消息内容", en: "Update Message Content" },
+      description: {
+        zh: "通过唯一的 key 来更新已展示的通知内容。",
+        en: "Update content with a unique key.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationUpdateDemo() {
+  const key = "updatable";
+  const open = () => {
+    notification.open({ key, title: "Loading...", description: "Fetching data." });
+    setTimeout(() => {
+      notification.success({ key, title: "Loaded!", description: "New description." });
+    }, 1000);
+  };
+  return <Button type="primary" onClick={open}>Open Notification</Button>;
+}`,
+      render: () => {
+        const key = "notif-updatable";
+        return (
+          <Button
+            type="primary"
+            onClick={() => {
+              notification.open({
+                key,
+                title: t("加载中...", "Loading..."),
+                description: t("正在获取数据。", "Fetching data."),
+              });
+              window.setTimeout(() => {
+                notification.success({
+                  key,
+                  title: t("已更新！", "Loaded!"),
+                  description: t("通知内容已通过 key 原地更新。", "New description."),
+                });
+              }, 1000);
+            }}
+          >
+            {t("触发可更新通知", "Open Notification")}
+          </Button>
+        );
+      },
+    },
+    {
+      id: "show-with-progress",
+      title: { zh: "显示倒计时进度条", en: "Show Progress" },
+      description: {
+        zh: "设置 showProgress 展示自动关闭倒计时进度条。",
+        en: "Show an auto-dismiss countdown progress bar via showProgress.",
+      },
+      code: `import { Button, notification, Space } from "sui";
+
+export function NotificationProgressDemo() {
+  return (
+    <Space>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification Title",
+            description: "Hover to pause the countdown.",
+            showProgress: true,
+            pauseOnHover: true,
+          })
+        }
+      >
+        Pause on hover
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification Title",
+            description: "Countdown continues while hovering.",
+            showProgress: true,
+            pauseOnHover: false,
+          })
+        }
+      >
+        Don't pause on hover
+      </Button>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Button
+            type="primary"
+            onClick={() =>
+              notification.info({
+                title: t("自动关闭通知", "Notification Title"),
+                description: t("悬停可暂停倒计时进度条。", "Hover to pause the countdown."),
+                showProgress: true,
+                pauseOnHover: true,
+              })
+            }
+          >
+            {t("悬停暂停", "Pause on hover")}
+          </Button>
+          <Button
+            type="primary"
+            onClick={() =>
+              notification.info({
+                title: t("持续倒计时", "Notification Title"),
+                description: t(
+                  "悬停时倒计时进度条继续推进。",
+                  "Countdown continues while hovering."
+                ),
+                showProgress: true,
+                pauseOnHover: false,
+              })
+            }
+          >
+            {t("悬停不暂停", "Don't pause on hover")}
+          </Button>
+        </Space>
+      ),
+    },
+    {
+      id: "progress-color",
+      title: { zh: "自定义进度条颜色", en: "Custom Progress Color" },
+      description: {
+        zh: "通过 styles.progress 自定义倒计时进度条颜色。",
+        en: "Customize the countdown progress bar via styles.progress.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationProgressColorDemo() {
+  return (
+    <Button
+      type="primary"
+      onClick={() =>
+        notification.open({
+          title: "Custom Progress Color",
+          description: "Styled via styles.progress.",
+          showProgress: true,
+          styles: { progress: { background: "linear-gradient(90deg, #1677ff, #722ed1)" } },
+        })
+      }
+    >
+      Custom Progress Color
+    </Button>
+  );
+}`,
+      render: () => (
+        <Button
+          type="primary"
+          onClick={() =>
+            notification.open({
+              title: t("自定义进度条颜色", "Custom Progress Color"),
+              description: t("通过 styles.progress 设置渐变色。", "Styled via styles.progress."),
+              showProgress: true,
+              styles: { progress: { background: "linear-gradient(90deg, #1677ff, #722ed1)" } },
+            })
+          }
+        >
+          {t("渐变进度条", "Custom Progress Color")}
+        </Button>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom Semantic Styles & Classes" },
+      description: {
+        zh: "通过 classes 与 styles 对象或函数定制各语义节点。",
+        en: "Customize Notification semantic DOM slots with classes and styles.",
+      },
+      code: `import { Button, notification } from "sui";
+
+export function NotificationStyleClassDemo() {
+  return (
+    <Button
+      onClick={() =>
+        notification.info({
+          title: "Semantic Notice",
+          description: "Styled via classes and styles.",
+          classes: { root: "demo-notif-root", title: "demo-notif-title" },
+          styles: { title: { color: "var(--s-primary)" } },
+        })
+      }
+    >
+      Semantic Styles
+    </Button>
+  );
+}`,
+      render: () => (
+        <Button
+          onClick={() =>
+            notification.info({
+              title: t("语义化通知", "Semantic Notice"),
+              description: t("通过 classes 与 styles 定制。", "Styled via classes and styles."),
+              classes: { root: "demo-notif-root", title: "demo-notif-title" },
+              styles: { title: { color: "var(--s-primary)" } },
+            })
+          }
+        >
+          {t("语义化样式", "Semantic Styles")}
+        </Button>
+      ),
+    },
+    {
       id: "basic-types",
       title: { zh: "基础用法与语义类型", en: "Basic & Semantic Types" },
       description: {
@@ -77,7 +464,7 @@ export function App() {
         en: "Use notification.open for neutral notices, or info, success, warning, and error to display semantic status icons.",
       },
       code: `import { Button, notification, Space } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function NotificationTypesDemo() {
   return (
@@ -233,7 +620,7 @@ export function NotificationTypesDemo() {
       ),
     },
     {
-      id: "placements",
+      id: "placement",
       title: { zh: "六个弹出位置", en: "Six Placements" },
       description: {
         zh: "通过 placement 指定通知从 top / topLeft / topRight / bottom / bottomLeft / bottomRight 任意位置弹出。",
@@ -299,7 +686,7 @@ export function NotificationPlacementsDemo() {
       },
     },
     {
-      id: "duration-progress",
+      id: "duration",
       title: { zh: "自动关闭时长与倒计时进度条", en: "Duration, Progress Bar & Pause on Hover" },
       description: {
         zh: "设置 showProgress 显示底部倒计时进度条；配合 duration 控制秒数（0 / false / null 表示不自动关闭），并通过 pauseOnHover 控制悬停时是否暂停计时。",
@@ -429,14 +816,14 @@ export function ProgressNotificationDemo() {
       },
     },
     {
-      id: "custom-actions",
+      id: "with-btn",
       title: { zh: "自定义操作按钮与关闭图标", en: "Custom Actions & Close Button" },
       description: {
         zh: "通过 actions（或别名 btn）注入操作按钮，并通过 closeIcon / closable 控制关闭交互，同时支持监听 onClick 与 onClose。",
         en: "Render custom buttons via actions (alias btn), customize or disable the close icon with closeIcon and closable, and listen to onClick and onClose callbacks.",
       },
       code: `import { Button, message, Space, useNotification } from "sui";
-import { XCircleIcon } from "_utils/icons";
+import { XCircleIcon } from "@icons";
 
 export function CustomActionNotificationDemo() {
   const [api, ContextHolder] = useNotification();
@@ -568,7 +955,7 @@ export function CustomActionNotificationDemo() {
       },
     },
     {
-      id: "stacked-mode",
+      id: "stack",
       title: { zh: "堆叠折叠模式（stack）", en: "Stacked Deck Mode" },
       description: {
         zh: "同一位置的通知数量超过 stack.threshold（默认 3）时自动折叠成堆叠卡片；鼠标悬停或键盘聚焦列表区域时平滑展开。",
@@ -576,7 +963,7 @@ export function CustomActionNotificationDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Space, useNotification } from "sui";
-import { BellIcon } from "_utils/icons";
+import { BellIcon } from "@icons";
 
 export function StackedNotificationDemo() {
   const [api, ContextHolder] = useNotification({
@@ -615,24 +1002,25 @@ export function StackedNotificationDemo() {
   );
 }`,
       render: () => {
-        const [api, ContextHolder] = useNotification({
-          placement: "bottomRight",
-          stack: { threshold: 2 },
-          maxCount: 6,
-        });
+        const [enabled, setEnabled] = createSignal(true);
+        const [threshold, setThreshold] = createSignal(3);
+        const [api, ContextHolder] = useNotification(() => ({
+          placement: "topRight",
+          stack: enabled() ? { threshold: threshold() } : false,
+          maxCount: 10,
+        }));
         const [seq, setSeq] = createSignal(1);
 
         const pushOne = () => {
           const n = seq();
           setSeq(n + 1);
-          api.info({
-            title: `${t("事件通知 #", "Event #")}${n}`,
+          api.open({
+            title: `${t("通知标题 #", "Notification Title #")}${n}`,
             description: t(
-              "将鼠标移至右下角通知叠层上即可平滑展开全部卡片（threshold: 2）。",
-              "Hover the stacked deck in the bottom-right corner to expand (threshold: 2)."
+              "将鼠标移至右上角通知叠层上即可平滑展开全部卡片，移出自动折叠。",
+              "Hover the stacked deck in the top-right corner to expand smoothly."
             ),
-            duration: 12,
-            icon: <BellIcon size={20} />,
+            duration: 0,
           });
         };
 
@@ -640,22 +1028,40 @@ export function StackedNotificationDemo() {
           pushOne();
           pushOne();
           pushOne();
+          pushOne();
         };
 
         return (
-          <Space wrap>
+          <Flex vertical gap="small" align="flex-start">
             <ContextHolder />
-            <Button type="primary" onClick={pushBurst}>
-              {t("连续推送 3 条（触发堆叠）", "Push 3 Notices (Stack)")}
-            </Button>
-            <Button onClick={pushOne}>{t("推送 1 条", "Push 1 Notice")}</Button>
-            <Button onClick={() => api.destroy()}>{t("清空通知", "Clear All")}</Button>
-          </Space>
+            <Space wrap align="center">
+              <span>{t("启用堆叠 (Enabled)", "Enabled")}</span>
+              <Switch checked={enabled()} onChange={setEnabled} />
+              <span>{t("阈值 (Threshold)", "Threshold")}</span>
+              <InputNumber
+                min={1}
+                max={10}
+                value={threshold()}
+                disabled={!enabled()}
+                style={{ width: "80px" }}
+                onChange={(v) => setThreshold(typeof v === "number" ? v : 3)}
+              />
+            </Space>
+            <Space wrap>
+              <Button type="primary" onClick={pushOne}>
+                {t("打开通知提醒框", "Open the notification box")}
+              </Button>
+              <Button onClick={pushBurst}>
+                {t("连续推送 4 条（触发堆叠）", "Push 4 Notices (Stack)")}
+              </Button>
+              <Button onClick={() => api.destroy()}>{t("清空通知", "Clear All")}</Button>
+            </Space>
+          </Flex>
         );
       },
     },
     {
-      id: "use-notification-hook",
+      id: "hooks",
       title: { zh: "useNotification 与动态更新", en: "useNotification Hook & Live Update" },
       description: {
         zh: "通过相同的 key 再次调用 api.open / api.success 可原地更新已有通知内容并重置进度条。",

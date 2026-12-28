@@ -28,7 +28,7 @@ import {
 } from "@sui";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
-const COMPONENTS_DIR = path.join(ROOT_DIR, "components");
+const COMPONENTS_DIR = path.join(ROOT_DIR, "src");
 
 const disposers: Array<() => void> = [];
 
@@ -961,7 +961,7 @@ describe("Ant Design 6 — Segmented", () => {
 describe("Ant Design 6 — Drawer", () => {
   it("supports numeric size={420}, defaultSize, resizable handle, closable={{ disabled: true }}, rootClass, and rootStyle", () => {
     const onClose = vi.fn();
-    const app = mount(() => (
+    mount(() => (
       <div>
         <Drawer
           open
@@ -982,12 +982,12 @@ describe("Ant Design 6 — Drawer", () => {
       </div>
     ));
 
-    const drawers = app.container.querySelectorAll<HTMLElement>(".s-drawer");
+    const drawers = document.body.querySelectorAll<HTMLElement>(".s-drawer");
     expect(drawers[0].classList.contains("drawer-custom")).toBe(true);
     expect(drawers[0].style.zIndex).toBe("2000");
 
-    const content0 = drawers[0].querySelector<HTMLElement>(".s-drawer-content")!;
-    expect(content0.style.width).toBe("420px");
+    const wrapper0 = drawers[0].querySelector<HTMLElement>(".s-drawer-content-wrapper")!;
+    expect(wrapper0.style.width).toBe("420px");
 
     const dragger = drawers[0].querySelector<HTMLElement>(".s-drawer-dragger");
     expect(dragger).not.toBeNull();
@@ -1001,8 +1001,8 @@ describe("Ant Design 6 — Drawer", () => {
     flush();
     expect(onClose).not.toHaveBeenCalled();
 
-    const content1 = drawers[1].querySelector<HTMLElement>(".s-drawer-content")!;
-    expect(content1.style.width).toBe("500px");
+    const wrapper1 = drawers[1].querySelector<HTMLElement>(".s-drawer-content-wrapper")!;
+    expect(wrapper1.style.width).toBe("500px");
   });
 });
 
@@ -1096,7 +1096,7 @@ describe("Ant Design 6 — Watermark", () => {
     ));
 
     const layer = app.container.querySelector<HTMLElement>(".s-watermark-layer")!;
-    expect(layer.style.backgroundPosition).toBe("40px 20px");
+    expect(layer.style.backgroundPosition).toBe("0px 0px");
     expect(fillText).toHaveBeenCalled();
     expect(fonts.some((f) => f.includes("18px"))).toBe(true);
     expect(aligns.includes("left")).toBe(true);

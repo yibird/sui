@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Image, Skeleton, Space, message } from "@sui";
-import { EyeIcon, UndoIcon } from "_utils/icons";
+import { Button, Flex, Image, Skeleton, Space, message } from "sui";
+import { EyeIcon, UndoIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -261,7 +261,7 @@ export function PlaceholderImageDemo() {
         en: "Wrap multiple Images in Image.PreviewGroup for gallery navigation, and extend the lightbox toolbar via toolbarRender.",
       },
       code: `import { Button, Image, Space, message } from "sui";
-import { UndoIcon } from "_utils/icons";
+import { UndoIcon } from "@icons";
 
 const GALLERY = [
   {
@@ -334,21 +334,15 @@ export function PreviewGroupDemo() {
       ),
     },
     {
-      id: "controlled-mask",
-      title: { zh: "受控预览与自定义遮罩", en: "Controlled Preview & Custom Mask" },
+      id: "controlled-preview",
+      title: { zh: "受控的预览", en: "Controlled Preview" },
       description: {
-        zh: "通过 preview.open / onOpenChange 从外部按钮控制灯箱，并通过 preview.mask 自定义悬停遮罩内容。",
-        en: "Drive the lightbox from an external button with preview.open / onOpenChange and customize the hover overlay via preview.mask.",
+        zh: "通过 preview.open / onOpenChange 从外部按钮控制灯箱。",
+        en: "Drive the lightbox from an external button with preview.open / onOpenChange.",
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, Image } from "sui";
-import { EyeIcon } from "_utils/icons";
-
-const FOREST_SRC =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400" fill="#065f46"/><circle cx="490" cy="108" r="46" fill="#ecfccb"/></svg>'
-  );
+import { EyeIcon } from "@icons";
 
 export function ControlledImageDemo() {
   const [open, setOpen] = createSignal(false);
@@ -368,12 +362,6 @@ export function ControlledImageDemo() {
           minScale: 0.5,
           maxScale: 6,
           scaleStep: 0.5,
-          mask: (
-            <span style={{ display: "inline-flex", "align-items": "center", gap: "6px", "font-weight": 500 }}>
-              <EyeIcon size={16} />
-              <span>Inspect Artwork</span>
-            </span>
-          ),
         }}
       />
     </Flex>
@@ -396,24 +384,250 @@ export function ControlledImageDemo() {
                 minScale: 0.5,
                 maxScale: 6,
                 scaleStep: 0.5,
-                mask: (
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      "align-items": "center",
-                      gap: "6px",
-                      "font-weight": 500,
-                    }}
-                  >
-                    <EyeIcon size={16} />
-                    <span>{t("查看高清大图", "Inspect Artwork")}</span>
-                  </span>
-                ),
               }}
             />
           </Flex>
         );
       },
+    },
+    {
+      id: "preview-group-visible",
+      title: { zh: "相册模式", en: "Album Mode (PreviewGroup Visible)" },
+      description: {
+        zh: "从单张封面图点击打开多图预览组。",
+        en: "Open a multi-image gallery preview from a single trigger.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Image } from "sui";
+
+export function AlbumPreviewDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Image.PreviewGroup
+      items={[IMG_ALPINE, IMG_FOREST]}
+      preview={{ open: open(), onOpenChange: (v) => setOpen(v) }}
+    >
+      <Button type="primary" onClick={() => setOpen(true)}>Open Gallery</Button>
+    </Image.PreviewGroup>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <Image.PreviewGroup
+            items={[
+              { src: IMG_ALPINE, alt: "Alpine" },
+              { src: IMG_FOREST, alt: "Forest" },
+            ]}
+            preview={{ open: open(), onOpenChange: (v) => setOpen(v) }}
+          >
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("打开相册", "Open Gallery")}
+            </Button>
+          </Image.PreviewGroup>
+        );
+      },
+    },
+    {
+      id: "previewSrc",
+      title: { zh: "自定义预览图片", en: "Custom preview image" },
+      description: {
+        zh: "通过 preview.src 指定与缩略图不同的高清预览地址。",
+        en: "Specify a separate high-resolution image via preview.src.",
+      },
+      code: `import { Image } from "sui";
+
+export function PreviewSrcDemo() {
+  return <Image width={200} src={IMG_FOREST} preview={{ src: IMG_ALPINE }} alt="Thumbnail" />;
+}`,
+      render: () => (
+        <Image width={200} src={IMG_FOREST} preview={{ src: IMG_ALPINE }} alt="Thumbnail" />
+      ),
+    },
+    {
+      id: "toolbarRender",
+      title: { zh: "自定义工具栏", en: "Custom Toolbar" },
+      description: {
+        zh: "通过 preview.actionsRender（或 toolbarRender）自定义操作栏与按钮。",
+        en: "Customize lightbox actions via preview.actionsRender or toolbarRender.",
+      },
+      code: `import { Button, Image, Space } from "sui";
+
+export function ToolbarRenderDemo() {
+  return (
+    <Image
+      width={200}
+      src={IMG_ALPINE}
+      preview={{
+        actionsRender: (original, { actions }) => (
+          <Space>
+            {original}
+            <Button size="small" onClick={() => actions.onReset()}>Reset</Button>
+          </Space>
+        ),
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Image
+          width={200}
+          src={IMG_ALPINE}
+          alt="Alpine"
+          preview={{
+            actionsRender: (original, { actions }) => (
+              <Space>
+                {original}
+                <Button size="small" onClick={() => actions.onReset()}>
+                  {t("重置", "Reset")}
+                </Button>
+              </Space>
+            ),
+          }}
+        />
+      ),
+    },
+    {
+      id: "imageRender",
+      title: { zh: "自定义预览内容", en: "Custom Preview Content" },
+      description: {
+        zh: "通过 preview.imageRender 包装或替换预览节点。",
+        en: "Wrap or replace the preview media element via preview.imageRender.",
+      },
+      code: `import { Image } from "sui";
+
+export function ImageRenderDemo() {
+  return (
+    <Image
+      width={200}
+      src={IMG_ALPINE}
+      preview={{
+        imageRender: (node, { transform }) => (
+          <div style={{ border: "2px solid #1677ff", padding: "4px" }} data-scale={transform.scale}>
+            {node}
+          </div>
+        ),
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Image
+          width={200}
+          src={IMG_ALPINE}
+          alt="Alpine"
+          preview={{
+            imageRender: (node, { transform }) => (
+              <div
+                style={{ border: "2px solid #1677ff", padding: "4px" }}
+                data-scale={transform.scale}
+              >
+                {node}
+              </div>
+            ),
+          }}
+        />
+      ),
+    },
+    {
+      id: "mask",
+      title: { zh: "预览遮罩", en: "Preview Mask" },
+      description: {
+        zh: "通过 preview.cover 自定义悬停遮罩内容，或通过 preview.mask 控制预览背景遮罩。",
+        en: "Customize hover cover via preview.cover and lightbox backdrop via preview.mask.",
+      },
+      code: `import { Image } from "sui";
+import { EyeIcon } from "@icons";
+
+export function ImageMaskDemo() {
+  return (
+    <Image
+      width={200}
+      src={IMG_FOREST}
+      preview={{
+        mask: { blur: true },
+        cover: <span><EyeIcon size={14} /> Inspect</span>,
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Image
+          width={200}
+          src={IMG_FOREST}
+          alt="Forest"
+          preview={{
+            mask: { blur: true },
+            cover: (
+              <span style={{ display: "inline-flex", "align-items": "center", gap: "6px" }}>
+                <EyeIcon size={14} />
+                <span>{t("查看高清大图", "Inspect")}</span>
+              </span>
+            ),
+          }}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic styles & classes" },
+      description: {
+        zh: "支持 root、image、cover 及嵌套 popup.{root,mask,body,footer,actions,close}。",
+        en: "Supports root, image, cover, and nested popup.{root,mask,body,footer,actions,close}.",
+      },
+      code: `import { Image } from "sui";
+
+export function ImageStyleClassDemo() {
+  return (
+    <Image
+      width={200}
+      src={IMG_ALPINE}
+      styles={{
+        root: { "border-radius": "12px", border: "2px solid var(--s-primary)" },
+        popup: { actions: { background: "rgba(22, 119, 255, 0.85)" } },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Image
+          width={200}
+          src={IMG_ALPINE}
+          alt="Styled"
+          styles={{
+            root: { "border-radius": "12px", border: "2px solid var(--s-primary)" },
+            popup: { actions: { background: "rgba(22, 119, 255, 0.85)" } },
+          }}
+        />
+      ),
+    },
+    {
+      id: "nested",
+      title: { zh: "嵌套", en: "Nested" },
+      description: {
+        zh: "在容器或预览组内嵌套多张图片。",
+        en: "Nested images inside a PreviewGroup container.",
+      },
+      code: `import { Image, Space } from "sui";
+
+export function ImageNestedDemo() {
+  return (
+    <Image.PreviewGroup>
+      <Space>
+        <Image width={120} src={IMG_ALPINE} alt="Nested 1" />
+        <Image width={120} src={IMG_FOREST} alt="Nested 2" />
+      </Space>
+    </Image.PreviewGroup>
+  );
+}`,
+      render: () => (
+        <Image.PreviewGroup>
+          <Space>
+            <Image width={120} src={IMG_ALPINE} alt="Nested 1" />
+            <Image width={120} src={IMG_FOREST} alt="Nested 2" />
+          </Space>
+        </Image.PreviewGroup>
+      ),
     },
   ],
   props: [
@@ -635,6 +849,48 @@ export function ControlledImageDemo() {
       description: {
         zh: "原生 dialog 预览灯箱 (.s-image-preview-dialog)",
         en: "Native dialog lightbox overlay (.s-image-preview-dialog)",
+      },
+    },
+    {
+      slot: "popup.root",
+      description: {
+        zh: "预览灯箱根 dialog 元素",
+        en: "Preview lightbox root dialog element",
+      },
+    },
+    {
+      slot: "popup.mask",
+      description: {
+        zh: "预览灯箱遮罩层",
+        en: "Preview lightbox mask layer",
+      },
+    },
+    {
+      slot: "popup.body",
+      description: {
+        zh: "预览灯箱图片舞台区域",
+        en: "Preview lightbox image stage body",
+      },
+    },
+    {
+      slot: "popup.footer",
+      description: {
+        zh: "预览灯箱底部栏（计数与工具栏）",
+        en: "Preview lightbox footer area (counter & toolbar)",
+      },
+    },
+    {
+      slot: "popup.actions",
+      description: {
+        zh: "预览灯箱操作按钮工具栏",
+        en: "Preview lightbox actions toolbar",
+      },
+    },
+    {
+      slot: "popup.close",
+      description: {
+        zh: "预览灯箱关闭按钮",
+        en: "Preview lightbox close button",
       },
     },
     {

@@ -33,7 +33,7 @@ import {
   Tree,
   Upload,
 } from "@sui";
-import { NoFormStyle } from "../components/form/context";
+import { NoFormStyle } from "../src/form/context";
 
 function mount(fn: () => unknown) {
   const container = document.createElement("div");
@@ -50,7 +50,7 @@ function mount(fn: () => unknown) {
 }
 
 function readLess(rel: string): string {
-  return fs.readFileSync(path.resolve(process.cwd(), "components", rel), "utf8");
+  return fs.readFileSync(path.resolve(process.cwd(), "src", rel), "utf8");
 }
 
 describe("Behavioral, visual & animation parity regressions", () => {
@@ -346,8 +346,8 @@ describe("Behavioral, visual & animation parity regressions", () => {
 
       setCount(7);
       flush();
-      expect(sup.querySelector(".s-badge-scroll-number-only-unit")).not.toBeNull();
-      expect(sup.querySelector(".s-badge-scroll-number-only-unit")?.textContent).toBe("0123456789");
+      expect(sup.querySelector(".s-scroll-number-only-unit")).not.toBeNull();
+      expect(sup.querySelector(".s-scroll-number-only-unit")?.textContent).toBe("0123456789");
       await vi.advanceTimersByTimeAsync(350);
       flush();
       expect(sup.textContent).toBe("7");
@@ -454,8 +454,9 @@ describe("Behavioral, visual & animation parity regressions", () => {
   it("Notification, Modal, InputNumber, Switch, Mentions, Steps, and Alert CSS avoid known bugs", () => {
     const notifLess = readLess("notification/style/index.less");
     expect(notifLess).not.toMatch(/grid-area\s*:\s*1\s*\/\s*1/);
-    expect(notifLess).toContain("grid-row: 1;");
-    expect(notifLess).toContain("grid-column: 1;");
+    expect(notifLess).toContain("position: absolute;");
+    expect(notifLess).toContain("--s-notif-y");
+    expect(notifLess).toContain("--s-notif-scale");
 
     const modalLess = readLess("modal/style/index.less");
     expect(modalLess).not.toContain("blur(0px)");
@@ -470,7 +471,7 @@ describe("Behavioral, visual & animation parity regressions", () => {
     expect(stepsLess).toContain("-next-error");
 
     const borderBeamSrc = fs.readFileSync(
-      path.resolve(process.cwd(), "components/border-beam/BorderBeam.tsx"),
+      path.resolve(process.cwd(), "src/border-beam/BorderBeam.tsx"),
       "utf8"
     );
     expect(borderBeamSrc).toContain('DEFAULT_OUTSET = "0px"');

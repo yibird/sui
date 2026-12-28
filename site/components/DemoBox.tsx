@@ -1,6 +1,7 @@
 import { createEffect, createSignal, Show } from "solid-js";
-import { Button, message } from "@sui";
-import { CheckIcon, CopyIcon, copyToClipboard } from "_utils/index";
+import { Button, message } from "sui";
+import { copyToClipboard } from "../utils";
+import { CheckIcon, CopyIcon } from "@icons";
 import { t } from "../state";
 import type { DemoItem } from "../demos/types";
 import { HighlightedCode } from "./CodeBlock";
@@ -16,10 +17,10 @@ export function DemoBox(props: DemoBoxProps) {
   const [copied, setCopied] = createSignal(false);
 
   createEffect(
-    () => props.expandSignalVersion,
-    (ver) => {
-      if (ver && props.forceShowCode !== undefined) {
-        setShowCode(props.forceShowCode);
+    () => ({ ver: props.expandSignalVersion, force: props.forceShowCode }),
+    ({ ver, force }) => {
+      if (ver && force !== undefined) {
+        setShowCode(force);
       }
     }
   );

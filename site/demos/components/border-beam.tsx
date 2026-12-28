@@ -2,14 +2,16 @@ import { createSignal } from "solid-js";
 import {
   BorderBeam,
   Button,
+  Card,
+  ConfigProvider,
   Flex,
   Segmented,
   Slider,
   Tag,
   Typography,
   type BorderBeamColorStop,
-} from "@sui";
-import { SparklesIcon } from "_utils/icons";
+} from "sui";
+import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -139,7 +141,7 @@ export function BasicBorderBeamDemo() {
       ),
     },
     {
-      id: "custom-gradient",
+      id: "customized-color",
       title: { zh: "自定义渐变色阶", en: "Custom Color Stops" },
       description: {
         zh: "color 支持单个颜色字符串，或传入 BorderBeamColorStop[] 数组定义多段渐变色标。",
@@ -240,7 +242,7 @@ export function GradientBorderBeamDemo() {
         en: "Layer multiple beams via items. When any entry overrides lineWidth or outset, BorderBeam automatically enables multi-layer mask mode (.s-border-beam-multi).",
       },
       code: `import { BorderBeam, Flex, Typography } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function MultiBeamDemo() {
   return (
@@ -498,14 +500,14 @@ export function PlaygroundBorderBeamDemo() {
       },
     },
     {
-      id: "count-symmetry",
+      id: "count",
       title: { zh: "对称光束与胶囊按钮", en: "Staggered Count & Pill Surface" },
       description: {
         zh: "count 控制等距分布在轨迹上的光束数量（自动计算负 animation-delay）；同样适用于全圆角胶囊按钮外层。",
         en: "count evenly staggers multiple beams via negative animation-delay. Works seamlessly on pill-shaped button wrappers.",
       },
       code: `import { BorderBeam, Button, Flex } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function PillBorderBeamDemo() {
   return (
@@ -553,6 +555,221 @@ export function PillBorderBeamDemo() {
             <BorderBeam count={3} size={72} duration={6} color="#13c2c2" />
             {t("3 条等距对称光束", "3 symmetrical beams")}
           </div>
+        </Flex>
+      ),
+    },
+    {
+      id: "hover",
+      title: { zh: "悬停触发", en: "Hover Trigger" },
+      description: {
+        zh: "悬停容器时展示流光边框。",
+        en: "Show the border beam when hovering the container.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { BorderBeam, Button } from "sui";
+
+export function BorderBeamHoverDemo() {
+  const [hovered, setHovered] = createSignal(false);
+  return (
+    <div
+      style={{ position: "relative", display: "inline-block", "border-radius": "8px" }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <Button>Hover me</Button>
+      {hovered() && <BorderBeam size={48} duration={3} />}
+    </div>
+  );
+}`,
+      render: () => {
+        const [hovered, setHovered] = createSignal(false);
+        return (
+          <div
+            style={{ position: "relative", display: "inline-block", "border-radius": "8px" }}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+          >
+            <Button>{t("悬停查看流光", "Hover me")}</Button>
+            {hovered() && <BorderBeam size={48} duration={3} />}
+          </div>
+        );
+      },
+    },
+    {
+      id: "custom-container",
+      title: { zh: "自定义容器", en: "Custom Container" },
+      description: {
+        zh: "将 BorderBeam 直接包裹或置于任意圆角容器中。",
+        en: "Wrap any rounded container directly with BorderBeam.",
+      },
+      code: `import { BorderBeam } from "sui";
+
+export function BorderBeamCustomContainerDemo() {
+  return (
+    <BorderBeam duration={5} size={90}>
+      <div
+        style={{
+          padding: "20px 28px",
+          "border-radius": "12px",
+          border: "1px solid var(--s-color-border)",
+          background: "var(--s-color-bg-container)",
+        }}
+      >
+        Custom Container
+      </div>
+    </BorderBeam>
+  );
+}`,
+      render: () => (
+        <BorderBeam duration={5} size={90}>
+          <div
+            style={{
+              padding: "20px 28px",
+              "border-radius": "12px",
+              border: "1px solid var(--s-color-border)",
+              background: "var(--s-color-bg-container)",
+            }}
+          >
+            {t("自定义容器", "Custom Container")}
+          </div>
+        </BorderBeam>
+      ),
+    },
+    {
+      id: "duration",
+      title: { zh: "流光速度", en: "Duration" },
+      description: {
+        zh: "通过 duration 设置流光环绕一圈的秒数。",
+        en: "Configure beam speed with duration in seconds.",
+      },
+      code: `import { BorderBeam, Flex } from "sui";
+
+export function BorderBeamDurationDemo() {
+  return (
+    <Flex gap="middle" wrap="wrap">
+      {[2, 6, 12].map((d) => (
+        <div
+          style={{
+            position: "relative",
+            padding: "16px 24px",
+            "border-radius": "8px",
+            border: "1px solid var(--s-color-border)",
+          }}
+        >
+          {d}s
+          <BorderBeam duration={d} />
+        </div>
+      ))}
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="middle" wrap="wrap">
+          {[2, 6, 12].map((d) => (
+            <div
+              style={{
+                position: "relative",
+                padding: "16px 24px",
+                "border-radius": "8px",
+                border: "1px solid var(--s-color-border)",
+              }}
+            >
+              {d}s
+              <BorderBeam duration={d} />
+            </div>
+          ))}
+        </Flex>
+      ),
+    },
+    {
+      id: "size",
+      title: { zh: "流光尺寸", en: "Size" },
+      description: {
+        zh: "通过 size 控制光斑大小。",
+        en: "Control beam length with size.",
+      },
+      code: `import { BorderBeam, Flex } from "sui";
+
+export function BorderBeamSizeDemo() {
+  return (
+    <Flex gap="middle" wrap="wrap">
+      {[40, 100, 180].map((s) => (
+        <div
+          style={{
+            position: "relative",
+            padding: "16px 24px",
+            "border-radius": "8px",
+            border: "1px solid var(--s-color-border)",
+          }}
+        >
+          {s}px
+          <BorderBeam size={s} />
+        </div>
+      ))}
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="middle" wrap="wrap">
+          {[40, 100, 180].map((s) => (
+            <div
+              style={{
+                position: "relative",
+                padding: "16px 24px",
+                "border-radius": "8px",
+                border: "1px solid var(--s-color-border)",
+              }}
+            >
+              {s}px
+              <BorderBeam size={s} />
+            </div>
+          ))}
+        </Flex>
+      ),
+    },
+    {
+      id: "line-width",
+      title: { zh: "线宽", en: "Line Width" },
+      description: {
+        zh: "通过 lineWidth 调整流光线条粗细。",
+        en: "Adjust beam stroke width with lineWidth.",
+      },
+      code: `import { BorderBeam, Flex } from "sui";
+
+export function BorderBeamLineWidthDemo() {
+  return (
+    <Flex gap="middle" wrap="wrap">
+      {[1, 2, 4].map((w) => (
+        <div
+          style={{
+            position: "relative",
+            padding: "16px 24px",
+            "border-radius": "8px",
+            border: "1px solid var(--s-color-border)",
+          }}
+        >
+          {w}px
+          <BorderBeam lineWidth={w} outset={-w} />
+        </div>
+      ))}
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="middle" wrap="wrap">
+          {[1, 2, 4].map((w) => (
+            <div
+              style={{
+                position: "relative",
+                padding: "16px 24px",
+                "border-radius": "8px",
+                border: "1px solid var(--s-color-border)",
+              }}
+            >
+              {w}px
+              <BorderBeam lineWidth={w} outset={-w} />
+            </div>
+          ))}
         </Flex>
       ),
     },
@@ -610,6 +827,140 @@ export function SemanticBorderBeamDemo() {
           />
           <Typography.Text strong>{t("柔化光晕轨迹", "Softened glow track")}</Typography.Text>
         </div>
+      ),
+    },
+    {
+      id: "non-uniform-radius",
+      title: { zh: "非规则圆角", en: "Non-uniform radius" },
+      description: {
+        zh: "对于裁剪容器或非规则圆角，可以通过 outset 控制流光层的外扩距离。设为 0 时，流光层完全贴合容器边界。",
+        en: "For clipped containers or non-uniform radii, set outset={0} to align the beam exactly with the container border.",
+      },
+      code: `import { BorderBeam, Button, Card, Flex, Typography } from "sui";
+
+export function BorderBeamNonUniformRadiusDemo() {
+  return (
+    <div style={{ width: "360px" }}>
+      <BorderBeam outset={0}>
+        <Card
+          title="Activity stream"
+          style={{ "border-radius": "20px 20px 0 0", overflow: "hidden" }}
+          styles={{ body: { display: "flex", "flex-direction": "column", gap: "16px" } }}
+        >
+          <Typography.Text type="secondary">
+            Use a multi-value <code>border-radius</code> like <code>20px 20px 0 0</code> to keep
+            the beam aligned with non-uniform corners.
+          </Typography.Text>
+          <Flex align="center" justify="space-between">
+            <Typography.Text strong>12 running jobs</Typography.Text>
+            <Button type="primary">View queue</Button>
+          </Flex>
+        </Card>
+      </BorderBeam>
+    </div>
+  );
+}`,
+      render: () => (
+        <div style={{ width: "360px", "max-width": "100%" }}>
+          <BorderBeam outset={0}>
+            <Card
+              title="Activity stream"
+              styles={{
+                root: { "border-radius": "20px 20px 0 0", overflow: "hidden" },
+                body: { display: "flex", "flex-direction": "column", gap: "16px" },
+              }}
+            >
+              <Typography.Text type="secondary">
+                {t(
+                  "使用如 20px 20px 0 0 的多值圆角，配合 outset={0} 让流光贴合非规则圆角边缘。",
+                  "Use a multi-value border-radius like 20px 20px 0 0 to keep the beam aligned with non-uniform corners."
+                )}
+              </Typography.Text>
+              <Flex align="center" justify="space-between">
+                <Typography.Text strong>12 running jobs</Typography.Text>
+                <Button type="primary">View queue</Button>
+              </Flex>
+            </Card>
+          </BorderBeam>
+        </div>
+      ),
+    },
+    {
+      id: "component-token",
+      title: { zh: "组件 Token", en: "Component Token" },
+      description: {
+        zh: "通过 ConfigProvider 的组件级配置覆盖 BorderBeam 样式，或通过 lineWidth 属性调整流光线宽。",
+        en: "Override BorderBeam thickness via ConfigProvider component config or the lineWidth prop.",
+      },
+      code: `import { BorderBeam, Card, ConfigProvider, Flex, Typography } from "sui";
+
+export function BorderBeamComponentTokenDemo() {
+  return (
+    <Flex gap={24} wrap>
+      <div style={{ width: "320px" }}>
+        <BorderBeam>
+          <Card title="Default line width">
+            <Typography.Text type="secondary">
+              Uses the default global lineWidth token from the current theme.
+            </Typography.Text>
+          </Card>
+        </BorderBeam>
+      </div>
+      <ConfigProvider
+        borderBeam={{
+          styles: {
+            root: { "--s-border-beam-line-width": "3px" },
+          },
+        }}
+      >
+        <div style={{ width: "320px" }}>
+          <BorderBeam lineWidth={3}>
+            <Card title="Custom line width">
+              <Typography.Text type="secondary">
+                Override lineWidth for a thicker glowing border.
+              </Typography.Text>
+            </Card>
+          </BorderBeam>
+        </div>
+      </ConfigProvider>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap={24} wrap>
+          <div style={{ width: "320px", "max-width": "100%" }}>
+            <BorderBeam>
+              <Card title="Default line width">
+                <Typography.Text type="secondary">
+                  {t(
+                    "使用当前主题默认的流光线宽（1px）。",
+                    "Uses the default global lineWidth token from the current theme."
+                  )}
+                </Typography.Text>
+              </Card>
+            </BorderBeam>
+          </div>
+          <ConfigProvider
+            borderBeam={{
+              styles: {
+                root: { "--s-border-beam-line-width": "3px" } as any,
+              },
+            }}
+          >
+            <div style={{ width: "320px", "max-width": "100%" }}>
+              <BorderBeam lineWidth={3}>
+                <Card title="Custom line width">
+                  <Typography.Text type="secondary">
+                    {t(
+                      "覆盖 lineWidth 为 3px，获得更醒目的流光边框。",
+                      "Override lineWidth for a thicker glowing border."
+                    )}
+                  </Typography.Text>
+                </Card>
+              </BorderBeam>
+            </div>
+          </ConfigProvider>
+        </Flex>
       ),
     },
   ],

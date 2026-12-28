@@ -203,11 +203,13 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
         Content
       </Drawer>
     ));
-    const dlg = app.container.querySelector<HTMLElement>(".s-drawer");
-    expect(dlg?.classList.contains("s-drawer-mask-blur")).toBe(true);
-    const labelId = dlg?.getAttribute("aria-labelledby");
+    const root = document.body.querySelector<HTMLElement>(".s-drawer");
+    expect(root?.classList.contains("s-drawer-mask-blur")).toBe(true);
+    expect(root?.querySelector(".s-drawer-mask.s-drawer-mask-blur")).not.toBeNull();
+    const dialog = root?.querySelector<HTMLElement>('[role="dialog"]');
+    const labelId = dialog?.getAttribute("aria-labelledby");
     expect(labelId).toBeTruthy();
-    expect(app.container.querySelector(`#${labelId}`)?.textContent).toBe("Frosted");
+    expect(root?.querySelector(`#${labelId}`)?.textContent).toBe("Frosted");
     app.dispose();
   });
 
@@ -314,7 +316,7 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
     app.dispose();
   });
 
-  it("Drawer sets data-entering on open and clears it after double rAF, with 0.3s ease CSS", async () => {
+  it("Drawer sets data-entering on open, clears it after double rAF, and finishes close after 300ms", async () => {
     vi.useFakeTimers();
     const [open, setOpen] = createSignal(false);
     const app = mount(() => (
@@ -325,20 +327,21 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
 
     setOpen(true);
     flush();
-    const dlg = app.container.querySelector<HTMLDialogElement>(".s-drawer-dialog")!;
-    expect(dlg.hasAttribute("data-entering")).toBe(true);
-    expect(dlg.open).toBe(true);
+    const root = document.body.querySelector<HTMLElement>(".s-drawer")!;
+    expect(root.hasAttribute("data-entering")).toBe(true);
+    expect(root.classList.contains("s-drawer-open")).toBe(true);
 
     await vi.advanceTimersByTimeAsync(40);
     flush();
-    expect(dlg.hasAttribute("data-entering")).toBe(false);
+    expect(root.hasAttribute("data-entering")).toBe(false);
 
     setOpen(false);
     flush();
-    await Promise.resolve();
+    expect(root.hasAttribute("data-closing")).toBe(true);
+    await vi.advanceTimersByTimeAsync(320);
     flush();
-    // In happy-dom animations resolve immediately (no active Web Animations), so verify close completed
-    expect(dlg.open).toBe(false);
+    expect(root.hasAttribute("data-closing")).toBe(false);
+    expect(root.classList.contains("s-drawer-open")).toBe(false);
     app.dispose();
     vi.useRealTimers();
   });
@@ -429,18 +432,18 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
     vi.useRealTimers();
   });
 
-  it("moves _utils and _hooks under components/, isolates useFormItem in components/form/, and removes built-in icon", () => {
+  it("moves _utils and _hooks under src/, isolates useFormItem in src/form/, and removes built-in icon", () => {
     const root = path.resolve(import.meta.dirname, "..");
     expect(fs.existsSync(path.join(root, "_utils"))).toBe(false);
     expect(fs.existsSync(path.join(root, "_hooks"))).toBe(false);
-    expect(fs.existsSync(path.join(root, "components/_utils/index.ts"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "components/_hooks/index.ts"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "components/_hooks/useFormItem.ts"))).toBe(false);
-    expect(fs.existsSync(path.join(root, "components/form/useFormItem.ts"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "components/icon"))).toBe(false);
+    expect(fs.existsSync(path.join(root, "src/_utils/index.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/_hooks/index.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/_hooks/useFormItem.ts"))).toBe(false);
+    expect(fs.existsSync(path.join(root, "src/form/useFormItem.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/icon"))).toBe(false);
   });
 
-  it("Drawer avoids body overflow mutation (zero page shift), defaults mask blur off, layers nested dialogs natively, and guards drag-clicks", () => {
+  it("Drawer avoids body.style.overflow mutation (uses ref-counted style tag), defaults mask blur off, layers nested drawers with +200 z-index, and guards drag-clicks", () => {
     const onClose = vi.fn();
     document.body.style.overflow = "";
     const app = mount(() => (
@@ -452,28 +455,32 @@ describe("Ant Design v6 & QA Regression Fixes", () => {
       </Drawer>
     ));
 
-    // Must not mutate document.body.style.overflow (prevents horizontal scrollbar shift)
+    // Must not mutate document.body.style.overflow (uses ref-counted <style> tag matching Antdv Next)
     expect(document.body.style.overflow).toBe("");
+    expect(document.head.querySelector('style[data-s-drawer-scroll-lock="true"]')).not.toBeNull();
 
-    const dialogs = app.container.querySelectorAll<HTMLDialogElement>("dialog.s-drawer-dialog");
-    expect(dialogs.length).toBe(2);
-    expect(dialogs[0].classList.contains("s-drawer-mask-blur")).toBe(false);
-    expect(dialogs[1].classList.contains("s-drawer-nested")).toBe(true);
+    const drawers = document.body.querySelectorAll<HTMLElement>(".s-drawer");
+    expect(drawers.length).toBe(2);
+    expect(drawers[0].classList.contains("s-drawer-mask-blur")).toBe(false);
+    expect(drawers[1].classList.contains("s-drawer-nested")).toBe(true);
+    expect(drawers[1].style.zIndex).toBe("1200");
 
-    // Drag starting inside panel and ending on backdrop must NOT close
-    const inner = dialogs[0].querySelector<HTMLElement>(".drawer-inner")!;
+    // Drag starting inside panel and ending on mask must NOT close
+    const inner = drawers[0].querySelector<HTMLElement>(".drawer-inner")!;
+    const mask = drawers[0].querySelector<HTMLElement>(".s-drawer-mask")!;
     inner.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    dialogs[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    mask.click();
     flush();
     expect(onClose).not.toHaveBeenCalled();
 
-    // Direct click on backdrop closes normally
-    dialogs[0].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    dialogs[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // Direct click on mask closes normally
+    mask.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    mask.click();
     flush();
     expect(onClose).toHaveBeenCalledTimes(1);
 
     app.dispose();
+    expect(document.head.querySelector('style[data-s-drawer-scroll-lock="true"]')).toBeNull();
   });
 
   it("Select toggles on click when non-searchable, stays open when searchable, syncs active option on hover, and resets active to selected on reopen", () => {

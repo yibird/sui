@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, message, Result, Segmented, Space, Typography } from "@sui";
-import { CloseCircleFilled, SparklesIcon } from "_utils/icons";
+import { Button, Flex, message, Result, Segmented, Space, Typography } from "sui";
+import { CloseCircleFilled, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -298,14 +298,14 @@ export function Result500Demo() {
       ),
     },
     {
-      id: "error-detail-list",
+      id: "error",
       title: { zh: "错误详情列表", en: "Error Detail List" },
       description: {
         zh: '在 status="error" 下通过 children 展示具体错误原因与修复入口，渲染在浅灰底色内容区（.s-result-content）。',
         en: 'Combine status="error" with children to render structured error reasons inside the .s-result-content panel.',
       },
       code: `import { Button, Flex, message, Result, Typography } from "sui";
-import { CloseCircleFilled } from "_utils/icons";
+import { CloseCircleFilled } from "@icons";
 
 export function ResultErrorDetailDemo() {
   return (
@@ -400,7 +400,7 @@ export function ResultErrorDetailDemo() {
       ),
     },
     {
-      id: "custom-icon",
+      id: "customIcon",
       title: { zh: "自定义图标与隐藏图标", en: "Custom Icon & Hidden Icon" },
       description: {
         zh: "通过 icon 属性传入自定义图标节点；显式传入 icon={null} 时完全隐藏图标区域。",
@@ -408,7 +408,7 @@ export function ResultErrorDetailDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, message, Result, Segmented } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function ResultCustomIconDemo() {
   const [mode, setMode] = createSignal<"custom" | "default" | "hidden">("custom");
@@ -485,7 +485,7 @@ export function ResultCustomIconDemo() {
       },
     },
     {
-      id: "semantic-slots",
+      id: "style-class",
       title: { zh: "语义化插槽样式", en: "Semantic Classes & Styles" },
       description: {
         zh: "通过 styles 精准控制 root、icon、title、subTitle、extra 与 body 六个插槽。",

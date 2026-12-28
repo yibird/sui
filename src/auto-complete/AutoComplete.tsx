@@ -1,0 +1,351 @@
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  untrack,
+} from "solid-js";
+import { cx, isNumber, isObject, isString, mergeStyle, resolveSemantic } from "_utils/index";
+import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useControlledState } from "_hooks/useControlledState";
+import { useFormItemControl } from "../form/useFormItem";
+import { normalizeSize } from "../config-provider/context";
+import { Popup } from "../_internal/Popup";
+import { Input } from "../input";
+import type { AutoCompleteOption as AutoCompleteOptionType, AutoCompleteProps } from "./types";
+import "./style/index.less";
+
+export type AutoCompleteOption = AutoCompleteOptionType;
+export function AutoCompleteOption(_props: AutoCompleteOptionType) {
+  return null;
+}
+export const AutoCompleteOptionComponent = AutoCompleteOption;
+
+function AutoCompleteBase(props: AutoCompleteProps) {
+  const config = useConfig();
+  const cfgPart = useComponentConfig("autoComplete");
+  const formItem = useFormItemControl({
+    size: () => props.size,
+    disabled: () => props.disabled,
+    variant: () => props.variant,
+    status: () => props.status,
+    id: () => props.id,
+  });
+  const semantic = resolveSemantic(cfgPart, () => props);
+  const prefix = () => config().getPrefixCls("auto-complete", props.prefixCls);
+
+  const [value, setValue] = useControlledState<string>({
+    value: () => formItem.getValue<string>(props.value),
+    isControlled: () => formItem.isControlled(props.value),
+    defaultValue: untrack(() => props.defaultValue ?? ""),
+    onChange: (next) => props.onChange?.(next),
+  });
+
+  const [open, setOpen] = useControlledState<boolean>({
+    value: () => props.open,
+    defaultValue: untrack(() => Boolean(props.defaultOpen)),
+    onChange: (next) => props.onOpenChange?.(next),
+  });
+
+  const [activeIdx, setActiveIdx] = createSignal(
+    untrack(() => (props.defaultActiveFirstOption === false ? -1 : 0))
+  );
+  const [prefixOffset, setPrefixOffset] = createSignal(0);
+  const baseId = createUniqueId();
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (i: number) => `${baseId}-opt-${i}`;
+  let inputEl: HTMLInputElement | undefined;
+  let contentEl: HTMLDivElement | undefined;
+
+  const inputPrefix = () => config().getPrefixCls("input");
+  const hasPlaceholderOverlay = () => props.placeholder !== undefined && !(value() ?? "");
+
+  createEffect(
+    () => ({ hasPrefix: props.prefix !== undefined, showPh: hasPlaceholderOverlay() }),
+    ({ hasPrefix, showPh }) => {
+      if (!hasPrefix || !showPh || !contentEl) {
+        setPrefixOffset(0);
+        return;
+      }
+      const pEl = contentEl.querySelector<HTMLElement>(`.${inputPrefix()}-prefix`);
+      if (pEl) {
+        const cs = typeof getComputedStyle === "function" ? getComputedStyle(pEl) : null;
+        const marginEnd = cs ? parseFloat(cs.marginInlineEnd || cs.marginRight) || 0 : 4;
+        setPrefixOffset(pEl.offsetWidth + marginEnd + 11);
+      } else {
+        setPrefixOffset(0);
+      }
+    }
+  );
+
+  const resolvedAllowClear = () => {
+    const raw = props.allowClear ?? cfgPart()?.allowClear;
+    if (!raw) return false;
+    if (isObject(raw)) {
+      return props.clearIcon ? { ...raw, clearIcon: props.clearIcon } : raw;
+    }
+    return props.clearIcon ? { clearIcon: props.clearIcon } : true;
+  };
+
+  const resolvedFilterOption = () => {
+    if (isObject(props.showSearch) && props.showSearch.filterOption !== undefined) {
+      return props.showSearch.filterOption;
+    }
+    return props.filterOption;
+  };
+
+  const resolvedOnSearch = (next: string) => {
+    props.onSearch?.(next);
+    if (isObject(props.showSearch)) {
+      props.showSearch.onSearch?.(next);
+    }
+  };
+
+  const filtered = createMemo<AutoCompleteOption[]>(() => {
+    const list = props.options ?? [];
+    const rawQ = value() ?? "";
+    const fo = resolvedFilterOption();
+    if (!rawQ.trim() || fo === false) return list;
+    const ql = rawQ.toLowerCase();
+    return list.filter((opt) => {
+      if (typeof fo === "function") return fo(rawQ, opt);
+      return (
+        opt.value.toLowerCase().includes(ql) ||
+        (isString(opt.label) && opt.label.toLowerCase().includes(ql))
+      );
+    });
+  });
+
+  const findEnabled = (start: number, step: 1 | -1) => {
+    const list = filtered();
+    if (list.length === 0) return -1;
+    for (let i = 0; i < list.length; i++) {
+      const idx = (start + i * step + list.length) % list.length;
+      if (!list[idx].disabled) return idx;
+    }
+    return -1;
+  };
+
+  const selectOption = (opt: AutoCompleteOption) => {
+    if (opt.disabled) return;
+    setValue(opt.value);
+    formItem.emitChange(opt.value);
+    props.onSelect?.(opt.value, opt);
+    setOpen(false);
+  };
+
+  const matchWidth = () => {
+    const mw = props.popupMatchSelectWidth ?? props.dropdownMatchSelectWidth;
+    if (mw === false) return false;
+    if (isNumber(mw)) return mw;
+    return true;
+  };
+
+  const isPopupOpen = () =>
+    open() &&
+    !formItem.disabled() &&
+    (filtered().length > 0 || props.notFoundContent !== undefined);
+
+  const renderPopupMenu = () => {
+    const listNode = (
+      <Show when={filtered().length > 0} fallback={props.notFoundContent}>
+        <div
+          id={listboxId}
+          role="listbox"
+          class={semantic.cls("popup.list", `${prefix()}-list`)}
+          style={semantic.sty("popup.list")}
+          onScroll={(e) => props.onPopupScroll?.(e)}
+        >
+          <For each={filtered()} keyed={(opt) => opt.value}>
+            {(opt, idx) => (
+              <div
+                id={optionId(idx())}
+                role="option"
+                aria-selected={idx() === activeIdx() ? "true" : "false"}
+                aria-disabled={opt().disabled ? "true" : undefined}
+                class={semantic.cls(
+                  "popup.listItem",
+                  `${prefix()}-item`,
+                  idx() === activeIdx() && `${prefix()}-item-active`,
+                  Boolean(opt().disabled) && `${prefix()}-item-disabled`
+                )}
+                style={semantic.sty("popup.listItem")}
+                onMouseEnter={() => {
+                  if (!opt().disabled) setActiveIdx(idx());
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  selectOption(opt());
+                }}
+              >
+                {props.optionRender
+                  ? props.optionRender(opt(), { index: idx() })
+                  : props.labelRender
+                    ? props.labelRender({ label: opt().label, value: opt().value })
+                    : (opt().label ?? opt().value)}
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
+    );
+    const pr = props.popupRender ?? props.dropdownRender;
+    return pr ? pr(listNode) : listNode;
+  };
+
+  const mergedSuffix = () => props.suffix ?? props.suffixIcon;
+
+  return (
+    <Popup
+      open={isPopupOpen()}
+      onOpenChange={(next) => setOpen(next)}
+      placement={props.placement ?? "bottomLeft"}
+      trigger="focus"
+      motion="slide"
+      getPopupContainer={props.getPopupContainer}
+      matchTriggerWidth={matchWidth()}
+      block
+      overlayClass={cx(
+        semantic.cls("popup.root", `${prefix()}-dropdown`),
+        props.popupClassName,
+        props.dropdownClassName,
+        config().direction === "rtl" && `${prefix()}-dropdown-rtl`
+      )}
+      overlayStyle={semantic.sty("popup.root", props.dropdownStyle)}
+      overlay={renderPopupMenu}
+    >
+      <div
+        class={semantic.cls(
+          "root",
+          prefix(),
+          hasPlaceholderOverlay() && `${prefix()}-has-placeholder`,
+          config().direction === "rtl" && `${prefix()}-rtl`
+        )}
+        style={semantic.sty("root")}
+      >
+        <div
+          ref={(el) => {
+            contentEl = el;
+          }}
+          class={semantic.cls("content", `${prefix()}-content`)}
+          style={semantic.sty("content")}
+        >
+          <Input
+            ref={(el) => {
+              inputEl = el;
+              props.ref?.({
+                focus: () => el.focus(),
+                blur: () => el.blur(),
+              });
+            }}
+            id={formItem.id()}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-controls={isPopupOpen() ? listboxId : undefined}
+            aria-activedescendant={
+              isPopupOpen() && activeIdx() >= 0 && filtered()[activeIdx()]
+                ? optionId(activeIdx())
+                : undefined
+            }
+            aria-expanded={open() && !formItem.disabled() ? "true" : "false"}
+            value={value() ?? ""}
+            placeholder={props.placeholder}
+            size={normalizeSize(formItem.size())}
+            variant={formItem.variant()}
+            status={formItem.status()}
+            disabled={formItem.disabled()}
+            allowClear={resolvedAllowClear()}
+            prefix={props.prefix}
+            suffix={mergedSuffix()}
+            tabindex={props.tabIndex}
+            autoFocus={props.autoFocus}
+            classes={{
+              input: semantic.cls("input"),
+              prefix: semantic.cls("prefix"),
+              clear: semantic.cls("clear"),
+            }}
+            styles={{
+              input: semantic.sty("input"),
+              prefix: semantic.sty("prefix"),
+              clear: semantic.sty("clear"),
+            }}
+            onFocus={(e) => props.onFocus?.(e)}
+            onBlur={(e) => {
+              formItem.emitBlur();
+              props.onBlur?.(e);
+            }}
+            onInput={(e) => {
+              const next = e.currentTarget.value;
+              setValue(next);
+              resolvedOnSearch(next);
+              setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
+              if (!open()) setOpen(true);
+            }}
+            onClear={() => {
+              setValue("");
+              resolvedOnSearch("");
+              props.onClear?.();
+            }}
+            onKeyUp={(e) => props.onKeyUp?.(e)}
+            onKeyDown={(e) => {
+              props.onInputKeyDown?.(e);
+              props.onKeyDown?.(e);
+              const list = filtered();
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setOpen(true);
+                const next = findEnabled(activeIdx() + 1, 1);
+                if (next !== -1) {
+                  setActiveIdx(next);
+                  if (props.backfill && list[next]) {
+                    setValue(list[next].value);
+                    formItem.emitChange(list[next].value);
+                  }
+                }
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                const next = findEnabled(activeIdx() - 1, -1);
+                if (next !== -1) {
+                  setActiveIdx(next);
+                  if (props.backfill && list[next]) {
+                    setValue(list[next].value);
+                    formItem.emitChange(list[next].value);
+                  }
+                }
+              } else if (e.key === "Enter" && !e.isComposing && open()) {
+                const idx = Math.min(activeIdx(), list.length - 1);
+                if (idx >= 0 && list[idx] && !list[idx].disabled) {
+                  e.preventDefault();
+                  selectOption(list[idx]);
+                }
+              } else if (e.key === "Escape") {
+                setOpen(false);
+                inputEl?.blur();
+              }
+            }}
+          />
+          <Show when={hasPlaceholderOverlay()}>
+            <span
+              aria-hidden="true"
+              class={semantic.cls("placeholder", `${prefix()}-placeholder`)}
+              style={mergeStyle(
+                prefixOffset() > 0 ? { "inset-inline-start": `${prefixOffset()}px` } : undefined,
+                semantic.sty("placeholder")
+              )}
+            >
+              {props.placeholder}
+            </span>
+          </Show>
+        </div>
+      </div>
+    </Popup>
+  );
+}
+
+export const AutoComplete = Object.assign(AutoCompleteBase, {
+  Option: AutoCompleteOptionComponent,
+});
+export default AutoComplete;

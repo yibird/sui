@@ -1,0 +1,137 @@
+import type { ThemeAlgorithm, ThemeAlgorithmPreset, ThemeConfig, ThemeToken } from "_utils/theme";
+
+export type MappingAlgorithm = ThemeAlgorithmPreset | ((token: ThemeToken) => ThemeToken);
+
+export type GlobalToken = ThemeToken & {
+  // Preset colors
+  blue: string;
+  purple: string;
+  cyan: string;
+  green: string;
+  magenta: string;
+  pink: string;
+  red: string;
+  orange: string;
+  yellow: string;
+  volcano: string;
+  geekblue: string;
+  lime: string;
+  gold: string;
+  // Breakpoints (exact antdv-next v1.8.7 values)
+  screenXS: number;
+  screenXSMax: number;
+  screenSM: number;
+  screenSMMin: number;
+  screenSMMax: number;
+  screenMD: number;
+  screenMDMin: number;
+  screenMDMax: number;
+  screenLG: number;
+  screenLGMin: number;
+  screenLGMax: number;
+  screenXL: number;
+  screenXLMin: number;
+  screenXLMax: number;
+  screenXXL: number;
+  screenXXLMin: number;
+  screenXXLMax: number;
+  screenXXXL: number;
+  screenXXXLMin: number;
+  // Geometry & spacing
+  lineWidth: number;
+  lineType: string;
+  sizeUnit: number;
+  sizeStep: number;
+  sizePopupArrow: number;
+  zIndexBase: number;
+  zIndexPopupBase: number;
+  opacityImage: number;
+  wireframe: boolean;
+  focusOutline: boolean;
+  // Motion
+  motionEaseOutCirc: string;
+  motionEaseInOutCirc: string;
+  motionEaseOut: string;
+  motionEaseInOut: string;
+  motionEaseOutBack: string;
+  motionEaseInBack: string;
+  motionEaseInQuint: string;
+  motionEaseOutQuint: string;
+  // Resolved colors & sizing
+  colorPrimary: string;
+  colorSuccess: string;
+  colorWarning: string;
+  colorError: string;
+  colorInfo: string;
+  colorLink: string;
+  colorTextBase: string;
+  colorBgBase: string;
+  colorBgContainer: string;
+  colorBgElevated: string;
+  colorBgLayout: string;
+  colorText: string;
+  colorTextSecondary: string;
+  colorBorder: string;
+  borderRadius: number;
+  controlHeight: number;
+  controlHeightSM: number;
+  controlHeightLG: number;
+  fontSize: number;
+  fontFamily: string;
+  fontFamilyCode: string;
+  motion: boolean;
+  maskBlur: number;
+};
+
+export interface ThemeSeedToken extends ThemeToken {
+  blue: string;
+  purple: string;
+  cyan: string;
+  green: string;
+  magenta: string;
+  pink: string;
+  red: string;
+  orange: string;
+  yellow: string;
+  volcano: string;
+  geekblue: string;
+  lime: string;
+  gold: string;
+  colorPrimary: string;
+  colorSuccess: string;
+  colorWarning: string;
+  colorError: string;
+  colorInfo: string;
+  colorLink: string;
+  colorTextBase: string;
+  colorBgBase: string;
+  fontFamily: string;
+  fontFamilyCode: string;
+  fontSize: number;
+  lineWidth: number;
+  lineType: string;
+  motionUnit: number;
+  motionBase: number;
+  motionEaseOutCirc: string;
+  motionEaseInOutCirc: string;
+  motionEaseOut: string;
+  motionEaseInOut: string;
+  motionEaseOutBack: string;
+  motionEaseInBack: string;
+  motionEaseInQuint: string;
+  motionEaseOutQuint: string;
+  borderRadius: number;
+  sizeUnit: number;
+  sizeStep: number;
+  sizePopupArrow: number;
+  controlHeight: number;
+  zIndexBase: number;
+  zIndexPopupBase: number;
+  opacityImage: number;
+  wireframe: boolean;
+  focusOutline: boolean;
+  motion: boolean;
+  maskBlur: number;
+}
+
+export type { ThemeAlgorithm, ThemeAlgorithmPreset, ThemeConfig, ThemeToken };

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Anchor, Flex, message, Segmented, Space, Tag, Typography } from "@sui";
+import { Anchor, Flex, message, Space, Tag, Typography } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -8,9 +8,9 @@ function SectionBlock(props: { id: string; title: string; color: string; height?
     <div
       id={props.id}
       style={{
-        height: `${props.height ?? 140}px`,
-        padding: "16px",
-        "margin-bottom": "12px",
+        height: `${props.height ?? 130}px`,
+        padding: "14px",
+        "margin-bottom": "10px",
         background: props.color,
         "border-radius": "8px",
         border: "1px solid var(--s-color-border-secondary)",
@@ -18,11 +18,7 @@ function SectionBlock(props: { id: string; title: string; color: string; height?
     >
       <Typography.Text strong>{props.title}</Typography.Text>
       <div
-        style={{
-          "margin-top": "6px",
-          "font-size": "12px",
-          color: "var(--s-color-text-secondary)",
-        }}
+        style={{ "margin-top": "4px", "font-size": "12px", color: "var(--s-color-text-secondary)" }}
       >
         #{props.id}
       </div>
@@ -38,25 +34,17 @@ export const anchorDoc: ComponentDoc = {
   subComponents: ["Anchor.Link"],
   title: { zh: "锚点", en: "Anchor" },
   description: {
-    zh: "用于跳转到页面指定位置并实时高亮当前可视区域的导航组件，支持纵向、横向与嵌套层级。",
-    en: "Navigation links that jump to page sections and highlight the active scroll position in vertical, horizontal, or nested layouts.",
+    zh: "用于跳转到页面指定位置。",
+    en: "Hyperlinks to scroll on one page.",
   },
   whenToUse: {
-    zh: [
-      "需要在长文档或详情页中快速定位多个章节并显示阅读进度时。",
-      "需要在局部滚动容器内或页面顶部展示横向章节导航栏时。",
-      "需要展示多级嵌套标题目录（如 API 文档大纲）时。",
-    ],
-    en: [
-      "When long documents or detail views need quick jumps across sections with scroll-spy feedback.",
-      "When a local scroll container or sticky top bar needs horizontal section navigation.",
-      "When displaying multi-level nested tables of contents for guides or API references.",
-    ],
+    zh: ["需要展现当前页面上可供跳转的锚点链接，以及快速在锚点之间跳转。"],
+    en: ["For displaying anchor hyperlinks on page and jumping between them."],
   },
   howToUse: {
     description: {
-      zh: "推荐通过 items 配置锚点链接；也可使用 Anchor.Link 声明式组合。",
-      en: "Pass link definitions via items (recommended) or compose declaratively with Anchor.Link.",
+      zh: "推荐使用 items 配置锚点数据（支持 children 嵌套）；也支持 Anchor.Link 声明式子组件。",
+      en: "Use items for structured anchor links (supports nested children), or compose Anchor.Link children.",
     },
     code: `import { Anchor } from "sui";
 
@@ -64,9 +52,9 @@ export function App() {
   return (
     <Anchor
       items={[
-        { key: "part-1", href: "#part-1", title: "Overview" },
-        { key: "part-2", href: "#part-2", title: "Usage" },
-        { key: "part-3", href: "#part-3", title: "API Reference" },
+        { key: "part-1", href: "#part-1", title: "Part 1" },
+        { key: "part-2", href: "#part-2", title: "Part 2" },
+        { key: "part-3", href: "#part-3", title: "Part 3" },
       ]}
     />
   );
@@ -74,100 +62,136 @@ export function App() {
   },
   demos: [
     {
-      id: "basic-container",
-      title: { zh: "基础用法（指定滚动容器）", en: "Basic Scroll Container" },
+      id: "basic",
+      title: { zh: "基本", en: "Basic" },
       description: {
-        zh: "通过 getContainer 绑定局部滚动容器，滚动右侧内容区即可实时驱动左侧指示条移动。",
-        en: "Bind a local scrollable element via getContainer so scrolling drives the active ink indicator.",
+        zh: "最简单的用法，配合 getContainer 监听局部滚动容器。",
+        en: "The simplest usage listening to a scrollable container.",
       },
-      code: `import { Anchor, Flex } from "sui";
+      code: `import { createSignal } from "solid-js";
+import { Anchor, Flex } from "sui";
 
-export function BasicAnchorDemo() {
-  let containerRef: HTMLDivElement | undefined;
-
+export function Demo() {
+  const [box, setBox] = createSignal<HTMLDivElement | null>(null);
   return (
-    <Flex gap="large" align="flex-start">
-      <div style={{ width: "140px", "flex-shrink": 0 }}>
+    <Flex gap="large" align="start">
+      <div ref={setBox} style={{ flex: 1, height: "200px", overflow: "auto" }}>
+        <div id="anchor-basic-1" style={{ height: "140px" }}>Part 1</div>
+        <div id="anchor-basic-2" style={{ height: "140px" }}>Part 2</div>
+        <div id="anchor-basic-3" style={{ height: "140px" }}>Part 3</div>
+      </div>
+      <div style={{ width: "140px" }}>
         <Anchor
-          getContainer={() => containerRef ?? window}
+          affix={false}
+          showInkInFixed
+          getContainer={() => box() ?? window}
           items={[
-            { key: "overview", href: "#anchor-basic-overview", title: "Overview" },
-            { key: "tokens", href: "#anchor-basic-tokens", title: "Design Tokens" },
-            { key: "usage", href: "#anchor-basic-usage", title: "Usage Guide" },
-            { key: "faq", href: "#anchor-basic-faq", title: "FAQ" },
+            { key: "1", href: "#anchor-basic-1", title: "Part 1" },
+            { key: "2", href: "#anchor-basic-2", title: "Part 2" },
+            { key: "3", href: "#anchor-basic-3", title: "Part 3" },
           ]}
         />
-      </div>
-      <div
-        ref={(el) => {
-          containerRef = el;
-        }}
-        style={{ flex: 1, height: "220px", overflow: "auto", "padding-right": "8px" }}
-      >
-        <div id="anchor-basic-overview" style={{ height: "140px", padding: "16px" }}>Overview</div>
-        <div id="anchor-basic-tokens" style={{ height: "140px", padding: "16px" }}>Design Tokens</div>
-        <div id="anchor-basic-usage" style={{ height: "140px", padding: "16px" }}>Usage Guide</div>
-        <div id="anchor-basic-faq" style={{ height: "140px", padding: "16px" }}>FAQ</div>
       </div>
     </Flex>
   );
 }`,
       render: () => {
-        const [scrollEl, setScrollEl] = createSignal<HTMLDivElement | null>(null);
+        const [box, setBox] = createSignal<HTMLDivElement | null>(null);
         return (
-          <Flex gap="large" align="flex-start">
-            <div style={{ width: "140px", "flex-shrink": 0 }}>
+          <Flex gap="large" align="start">
+            <div
+              ref={setBox}
+              style={{
+                flex: 1,
+                height: "200px",
+                overflow: "auto",
+                padding: "8px",
+                border: "1px solid var(--s-color-border-secondary)",
+                "border-radius": "8px",
+              }}
+            >
+              <SectionBlock id="anchor-basic-1" title="Part 1" color="rgba(22, 119, 255, 0.08)" />
+              <SectionBlock id="anchor-basic-2" title="Part 2" color="rgba(82, 196, 26, 0.08)" />
+              <SectionBlock id="anchor-basic-3" title="Part 3" color="rgba(250, 173, 20, 0.08)" />
+            </div>
+            <div style={{ width: "150px", "flex-shrink": 0 }}>
               <Anchor
-                getContainer={() => scrollEl() ?? window}
+                affix={false}
+                showInkInFixed
+                getContainer={() => box() ?? window}
                 items={[
-                  {
-                    key: "overview",
-                    href: "#anchor-basic-overview",
-                    title: t("组件概述", "Overview"),
-                  },
-                  {
-                    key: "tokens",
-                    href: "#anchor-basic-tokens",
-                    title: t("设计令牌", "Design Tokens"),
-                  },
-                  {
-                    key: "usage",
-                    href: "#anchor-basic-usage",
-                    title: t("使用指南", "Usage Guide"),
-                  },
-                  { key: "faq", href: "#anchor-basic-faq", title: t("常见问题", "FAQ") },
+                  { key: "1", href: "#anchor-basic-1", title: "Part 1" },
+                  { key: "2", href: "#anchor-basic-2", title: "Part 2" },
+                  { key: "3", href: "#anchor-basic-3", title: "Part 3" },
                 ]}
               />
             </div>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "horizontal",
+      title: { zh: "横向 Anchor", en: "Horizontal Anchor" },
+      description: {
+        zh: "横向排列的锚点导航，指示条平滑横向滑动。",
+        en: "Horizontal anchor navigation with sliding underline indicator.",
+      },
+      code: `import { Anchor } from "sui";
+
+export function Demo() {
+  return (
+    <Anchor
+      direction="horizontal"
+      items={[
+        { key: "h1", href: "#anchor-h-1", title: "Part 1" },
+        { key: "h2", href: "#anchor-h-2", title: "Part 2" },
+        { key: "h3", href: "#anchor-h-3", title: "Part 3" },
+      ]}
+    />
+  );
+}`,
+      render: () => {
+        const [box, setBox] = createSignal<HTMLDivElement | null>(null);
+        return (
+          <Flex vertical gap="small">
+            <Anchor
+              direction="horizontal"
+              affix={false}
+              getContainer={() => box() ?? window}
+              items={[
+                { key: "h1", href: "#anchor-h-1", title: "Part 1" },
+                { key: "h2", href: "#anchor-h-2", title: "Part 2" },
+                { key: "h3", href: "#anchor-h-3", title: "Part 3" },
+              ]}
+            />
             <div
-              ref={setScrollEl}
+              ref={setBox}
               style={{
-                flex: 1,
-                height: "220px",
+                height: "150px",
                 overflow: "auto",
-                "padding-right": "8px",
-                position: "relative",
+                padding: "8px",
+                border: "1px solid var(--s-color-border-secondary)",
+                "border-radius": "8px",
               }}
             >
               <SectionBlock
-                id="anchor-basic-overview"
-                title={t("组件概述", "Overview")}
-                color="var(--s-color-fill-quaternary)"
+                id="anchor-h-1"
+                title="Part 1"
+                color="rgba(22, 119, 255, 0.08)"
+                height={110}
               />
               <SectionBlock
-                id="anchor-basic-tokens"
-                title={t("设计令牌", "Design Tokens")}
-                color="var(--s-primary-bg)"
+                id="anchor-h-2"
+                title="Part 2"
+                color="rgba(82, 196, 26, 0.08)"
+                height={110}
               />
               <SectionBlock
-                id="anchor-basic-usage"
-                title={t("使用指南", "Usage Guide")}
-                color="var(--s-success-bg)"
-              />
-              <SectionBlock
-                id="anchor-basic-faq"
-                title={t("常见问题", "FAQ")}
-                color="var(--s-warning-bg)"
+                id="anchor-h-3"
+                title="Part 3"
+                color="rgba(250, 173, 20, 0.08)"
+                height={110}
               />
             </div>
           </Flex>
@@ -176,561 +200,427 @@ export function BasicAnchorDemo() {
     },
     {
       id: "static",
-      title: { zh: "静态位置", en: "Static Position" },
+      title: { zh: "静态位置", en: "Static Anchor" },
       description: {
-        zh: "设置 affix={false} 后取消粘性定位（position: sticky），适合嵌入普通文档流或侧栏卡片。",
-        en: "Set affix={false} to disable sticky positioning when placing Anchor inside regular flow.",
+        zh: "不浮动，状态不随页面滚动变化。",
+        en: "Do not change state when page is scrolling.",
       },
       code: `import { Anchor } from "sui";
 
-export function StaticAnchorDemo() {
+export function Demo() {
   return (
     <Anchor
       affix={false}
       items={[
-        { key: "s1", href: "#static-intro", title: "Introduction" },
-        { key: "s2", href: "#static-install", title: "Installation" },
-        { key: "s3", href: "#static-theme", title: "Theming" },
+        { key: "s1", href: "#static-1", title: "Basic demo" },
+        { key: "s2", href: "#static-2", title: "Static demo" },
+        {
+          key: "s3",
+          href: "#static-3",
+          title: "API",
+          children: [
+            { key: "s4", href: "#static-4", title: "Anchor Props" },
+            { key: "s5", href: "#static-5", title: "Link Props" },
+          ],
+        },
       ]}
     />
   );
 }`,
       render: () => (
-        <div
-          style={{
-            padding: "16px",
-            background: "var(--s-color-fill-quaternary)",
-            "border-radius": "8px",
-            "max-width": "240px",
-          }}
-        >
-          <Anchor
-            affix={false}
-            items={[
-              { key: "s1", href: "#anchor-basic-overview", title: t("简介", "Introduction") },
-              { key: "s2", href: "#anchor-basic-tokens", title: t("安装", "Installation") },
-              { key: "s3", href: "#anchor-basic-usage", title: t("主题定制", "Theming") },
-            ]}
-          />
-        </div>
+        <Anchor
+          affix={false}
+          showInkInFixed
+          items={[
+            { key: "s1", href: "#static-1", title: "Basic demo" },
+            { key: "s2", href: "#static-2", title: "Static demo" },
+            {
+              key: "s3",
+              href: "#static-3",
+              title: "API",
+              children: [
+                { key: "s4", href: "#static-4", title: "Anchor Props" },
+                { key: "s5", href: "#static-5", title: "Link Props" },
+              ],
+            },
+          ]}
+        />
       ),
     },
     {
-      id: "horizontal",
-      title: { zh: "横向锚点", en: "Horizontal Direction" },
+      id: "onClick",
+      title: { zh: "自定义 onClick 事件", en: "Customize the onClick event" },
       description: {
-        zh: '设置 direction="horizontal" 后切换为水平标签式锚点，底栏指示条平滑跟随当前章节。',
-        en: 'Use direction="horizontal" for tab-like horizontal navigation with an animated bottom ink bar.',
+        zh: "点击锚点不记录历史。",
+        en: "Clicking on an anchor does not record history.",
       },
-      code: `import { Anchor, Flex } from "sui";
+      code: `import { Anchor, message } from "sui";
 
-export function HorizontalAnchorDemo() {
-  let boxRef: HTMLDivElement | undefined;
-
-  return (
-    <Flex vertical gap="small">
-      <Anchor
-        direction="horizontal"
-        affix={false}
-        getContainer={() => boxRef ?? window}
-        items={[
-          { key: "h1", href: "#anchor-horiz-1", title: "Summary" },
-          { key: "h2", href: "#anchor-horiz-2", title: "Metrics" },
-          { key: "h3", href: "#anchor-horiz-3", title: "Logs" },
-        ]}
-      />
-      <div
-        ref={(el) => {
-          boxRef = el;
-        }}
-        style={{ height: "160px", overflow: "auto" }}
-      >
-        <div id="anchor-horiz-1" style={{ height: "130px", padding: "12px" }}>Summary</div>
-        <div id="anchor-horiz-2" style={{ height: "130px", padding: "12px" }}>Metrics</div>
-        <div id="anchor-horiz-3" style={{ height: "130px", padding: "12px" }}>Logs</div>
-      </div>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [boxEl, setBoxEl] = createSignal<HTMLDivElement | null>(null);
-        return (
-          <Flex vertical gap="small">
-            <Anchor
-              direction="horizontal"
-              affix={false}
-              getContainer={() => boxEl() ?? window}
-              items={[
-                { key: "h1", href: "#anchor-horiz-1", title: t("概览", "Summary") },
-                { key: "h2", href: "#anchor-horiz-2", title: t("指标监控", "Metrics") },
-                { key: "h3", href: "#anchor-horiz-3", title: t("运行日志", "Logs") },
-              ]}
-            />
-            <div
-              ref={setBoxEl}
-              style={{ height: "160px", overflow: "auto", "padding-right": "6px" }}
-            >
-              <SectionBlock
-                id="anchor-horiz-1"
-                title={t("概览", "Summary")}
-                color="var(--s-color-fill-quaternary)"
-                height={120}
-              />
-              <SectionBlock
-                id="anchor-horiz-2"
-                title={t("指标监控", "Metrics")}
-                color="var(--s-primary-bg)"
-                height={120}
-              />
-              <SectionBlock
-                id="anchor-horiz-3"
-                title={t("运行日志", "Logs")}
-                color="var(--s-success-bg)"
-                height={120}
-              />
-            </div>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "offset-bounds",
-      title: { zh: "自定义偏移与边界", en: "Custom targetOffset & bounds" },
-      description: {
-        zh: "通过 targetOffset 控制点击滚动后预留的顶部偏移量，通过 bounds 调整触发高亮的阈值距离。",
-        en: "Adjust scroll landing offset via targetOffset and active highlight threshold via bounds.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Anchor, Flex, Segmented } from "sui";
-
-export function OffsetAnchorDemo() {
-  const [offset, setOffset] = createSignal(0);
-  let containerRef: HTMLDivElement | undefined;
-
-  return (
-    <Flex vertical gap="small">
-      <Segmented
-        options={[
-          { label: "offset 0px", value: 0 },
-          { label: "offset 40px", value: 40 },
-          { label: "offset 80px", value: 80 },
-        ]}
-        value={offset()}
-        onChange={(v) => setOffset(Number(v))}
-      />
-      <Flex gap="large" align="flex-start">
-        <Anchor
-          affix={false}
-          targetOffset={offset()}
-          bounds={16}
-          getContainer={() => containerRef ?? window}
-          items={[
-            { key: "o1", href: "#anchor-offset-1", title: "Chapter 1" },
-            { key: "o2", href: "#anchor-offset-2", title: "Chapter 2" },
-            { key: "o3", href: "#anchor-offset-3", title: "Chapter 3" },
-          ]}
-        />
-        <div
-          ref={(el) => {
-            containerRef = el;
-          }}
-          style={{ flex: 1, height: "180px", overflow: "auto" }}
-        >
-          <div id="anchor-offset-1" style={{ height: "120px", padding: "12px" }}>Chapter 1</div>
-          <div id="anchor-offset-2" style={{ height: "120px", padding: "12px" }}>Chapter 2</div>
-          <div id="anchor-offset-3" style={{ height: "120px", padding: "12px" }}>Chapter 3</div>
-        </div>
-      </Flex>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [offset, setOffset] = createSignal(0);
-        const [scrollEl, setScrollEl] = createSignal<HTMLDivElement | null>(null);
-        return (
-          <Flex vertical gap="small">
-            <Segmented
-              options={[
-                { label: "targetOffset: 0px", value: 0 },
-                { label: "targetOffset: 36px", value: 36 },
-                { label: "targetOffset: 72px", value: 72 },
-              ]}
-              value={offset()}
-              onChange={(v) => setOffset(Number(v))}
-            />
-            <Flex gap="large" align="flex-start">
-              <div style={{ width: "132px", "flex-shrink": 0 }}>
-                <Anchor
-                  affix={false}
-                  targetOffset={offset()}
-                  bounds={16}
-                  getContainer={() => scrollEl() ?? window}
-                  items={[
-                    { key: "o1", href: "#anchor-offset-1", title: t("第一章", "Chapter 1") },
-                    { key: "o2", href: "#anchor-offset-2", title: t("第二章", "Chapter 2") },
-                    { key: "o3", href: "#anchor-offset-3", title: t("第三章", "Chapter 3") },
-                  ]}
-                />
-              </div>
-              <div
-                ref={setScrollEl}
-                style={{ flex: 1, height: "180px", overflow: "auto", "padding-right": "6px" }}
-              >
-                <SectionBlock
-                  id="anchor-offset-1"
-                  title={t("第一章", "Chapter 1")}
-                  color="var(--s-color-fill-quaternary)"
-                  height={120}
-                />
-                <SectionBlock
-                  id="anchor-offset-2"
-                  title={t("第二章", "Chapter 2")}
-                  color="var(--s-primary-bg)"
-                  height={120}
-                />
-                <SectionBlock
-                  id="anchor-offset-3"
-                  title={t("第三章", "Chapter 3")}
-                  color="var(--s-warning-bg)"
-                  height={120}
-                />
-              </div>
-            </Flex>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "events",
-      title: { zh: "监听点击与切换", en: "onClick & onChange Tracking" },
-      description: {
-        zh: "结合 onClick 与 onChange 记录点击历史与当前激活的锚点链接。",
-        en: "Track clicked links and active scroll targets using onClick and onChange callbacks.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Anchor, Flex, message, Tag } from "sui";
-
-export function AnchorEventsDemo() {
-  const [active, setActive] = createSignal("#anchor-ev-a");
-
-  return (
-    <Flex vertical gap="small">
-      <div>
-        Active link: <Tag color="blue">{active()}</Tag>
-      </div>
-      <Anchor
-        affix={false}
-        onChange={(link) => setActive(link)}
-        onClick={(e, link) => {
-          e.preventDefault();
-          message.info("Clicked " + link.href);
-        }}
-        items={[
-          { key: "a", href: "#anchor-ev-a", title: "Architecture" },
-          { key: "b", href: "#anchor-ev-b", title: "Performance" },
-          { key: "c", href: "#anchor-ev-c", title: "Security" },
-        ]}
-      />
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [active, setActive] = createSignal("#anchor-ev-a");
-        const [lastClick, setLastClick] = createSignal(t("尚未点击", "None yet"));
-        return (
-          <Flex vertical gap="small">
-            <Space wrap>
-              <span>{t("当前激活：", "Active:")}</span>
-              <Tag color="blue">{active()}</Tag>
-              <span>{t("最近点击：", "Last clicked:")}</span>
-              <Tag>{lastClick()}</Tag>
-            </Space>
-            <Anchor
-              affix={false}
-              onChange={(link) => setActive(link)}
-              onClick={(e, link) => {
-                e.preventDefault();
-                setLastClick(link.href);
-                message.info(`${t("点击锚点：", "Clicked ")}${link.href}`);
-              }}
-              items={[
-                { key: "a", href: "#anchor-ev-a", title: t("架构设计", "Architecture") },
-                { key: "b", href: "#anchor-ev-b", title: t("性能优化", "Performance") },
-                { key: "c", href: "#anchor-ev-c", title: t("安全策略", "Security") },
-              ]}
-            />
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "nested-links",
-      title: { zh: "嵌套锚点", en: "Nested Links" },
-      description: {
-        zh: "在 items 中通过 children 嵌套子章节链接；横向模式自动隐藏子节点仅展示顶级目录。",
-        en: "Nest sub-section links through children inside items; horizontal mode displays top-level links only.",
-      },
-      code: `import { Anchor } from "sui";
-
-export function NestedAnchorDemo() {
+export function Demo() {
   return (
     <Anchor
       affix={false}
+      onClick={(e, link) => {
+        e.preventDefault();
+        message.info(\`Clicked \${link.href}\`);
+      }}
       items={[
-        {
-          key: "guide",
-          href: "#nested-guide",
-          title: "Guide",
-          children: [
-            { key: "install", href: "#nested-install", title: "Installation" },
-            { key: "quick", href: "#nested-quick", title: "Quick Start" },
-          ],
-        },
-        {
-          key: "api",
-          href: "#nested-api",
-          title: "API",
-          children: [
-            { key: "props", href: "#nested-props", title: "Props" },
-            { key: "slots", href: "#nested-slots", title: "Semantic Slots" },
-          ],
-        },
+        { key: "c1", href: "#click-1", title: "Basic demo" },
+        { key: "c2", href: "#click-2", title: "Static demo" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Anchor
+          affix={false}
+          onClick={(e, link) => {
+            e.preventDefault();
+            message.info(`${t("点击锚点：", "Clicked: ")}${link.href}`);
+          }}
+          items={[
+            { key: "c1", href: "#click-1", title: "Basic demo" },
+            { key: "c2", href: "#click-2", title: "Static demo" },
+            {
+              key: "c3",
+              href: "#click-3",
+              title: "API",
+              children: [
+                { key: "c4", href: "#click-4", title: "Anchor Props" },
+                { key: "c5", href: "#click-5", title: "Link Props" },
+              ],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "customizeHighlight",
+      title: { zh: "自定义锚点高亮", en: "Customize the anchor highlight" },
+      description: {
+        zh: "通过 getCurrentAnchor 强制指定高亮链接。",
+        en: "Force highlight target using getCurrentAnchor.",
+      },
+      code: `import { Anchor } from "sui";
+
+export function Demo() {
+  return (
+    <Anchor
+      affix={false}
+      getCurrentAnchor={() => "#components-anchor-demo-static"}
+      items={[
+        { key: "1", href: "#components-anchor-demo-basic", title: "Basic demo" },
+        { key: "2", href: "#components-anchor-demo-static", title: "Static demo" },
+        { key: "3", href: "#api", title: "API" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Anchor
+          affix={false}
+          showInkInFixed
+          getCurrentAnchor={() => "#components-anchor-demo-static"}
+          items={[
+            { key: "1", href: "#components-anchor-demo-basic", title: "Basic demo" },
+            { key: "2", href: "#components-anchor-demo-static", title: "Static demo" },
+            { key: "3", href: "#api", title: "API" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "targetOffset",
+      title: { zh: "设置锚点滚动偏移量", en: "Set Anchor scroll offset" },
+      description: {
+        zh: "通过 targetOffset 与 bounds 精确控制滚动触发位置。",
+        en: "Control active scroll threshold with targetOffset and bounds.",
+      },
+      code: `import { Anchor } from "sui";
+
+export function Demo() {
+  return (
+    <Anchor
+      targetOffset={40}
+      bounds={10}
+      items={[
+        { key: "t1", href: "#anchor-off-1", title: "Section 1" },
+        { key: "t2", href: "#anchor-off-2", title: "Section 2" },
       ]}
     />
   );
 }`,
       render: () => {
-        const [scrollEl, setScrollEl] = createSignal<HTMLDivElement | null>(null);
+        const [box, setBox] = createSignal<HTMLDivElement | null>(null);
         return (
-          <Flex gap="large" align="flex-start">
-            <div style={{ width: "160px", "flex-shrink": 0 }}>
+          <Flex gap="large" align="start">
+            <div
+              ref={setBox}
+              style={{
+                flex: 1,
+                height: "180px",
+                overflow: "auto",
+                padding: "8px",
+                border: "1px solid var(--s-color-border-secondary)",
+                "border-radius": "8px",
+              }}
+            >
+              <SectionBlock id="anchor-off-1" title="Section 1" color="rgba(22, 119, 255, 0.08)" />
+              <SectionBlock id="anchor-off-2" title="Section 2" color="rgba(114, 46, 209, 0.08)" />
+              <SectionBlock id="anchor-off-3" title="Section 3" color="rgba(235, 47, 150, 0.08)" />
+            </div>
+            <div style={{ width: "140px", "flex-shrink": 0 }}>
               <Anchor
                 affix={false}
-                getContainer={() => scrollEl() ?? window}
+                showInkInFixed
+                getContainer={() => box() ?? window}
+                targetOffset={40}
+                bounds={10}
                 items={[
-                  {
-                    key: "guide",
-                    href: "#nested-guide",
-                    title: t("使用指南", "Guide"),
-                    children: [
-                      { key: "install", href: "#nested-install", title: t("安装", "Installation") },
-                      { key: "quick", href: "#nested-quick", title: t("快速上手", "Quick Start") },
-                    ],
-                  },
-                  {
-                    key: "api",
-                    href: "#nested-api",
-                    title: "API",
-                    children: [
-                      { key: "props", href: "#nested-props", title: t("属性说明", "Props") },
-                      {
-                        key: "slots",
-                        href: "#nested-slots",
-                        title: t("语义化插槽", "Semantic Slots"),
-                      },
-                    ],
-                  },
+                  { key: "t1", href: "#anchor-off-1", title: "Section 1" },
+                  { key: "t2", href: "#anchor-off-2", title: "Section 2" },
+                  { key: "t3", href: "#anchor-off-3", title: "Section 3" },
                 ]}
-              />
-            </div>
-            <div
-              ref={setScrollEl}
-              style={{ flex: 1, height: "220px", overflow: "auto", "padding-right": "6px" }}
-            >
-              <SectionBlock
-                id="nested-guide"
-                title={t("使用指南", "Guide")}
-                color="var(--s-color-fill-quaternary)"
-                height={90}
-              />
-              <SectionBlock
-                id="nested-install"
-                title={t("安装", "Installation")}
-                color="var(--s-primary-bg)"
-                height={90}
-              />
-              <SectionBlock
-                id="nested-quick"
-                title={t("快速上手", "Quick Start")}
-                color="var(--s-primary-bg)"
-                height={90}
-              />
-              <SectionBlock id="nested-api" title="API" color="var(--s-success-bg)" height={90} />
-              <SectionBlock
-                id="nested-props"
-                title={t("属性说明", "Props")}
-                color="var(--s-warning-bg)"
-                height={90}
-              />
-              <SectionBlock
-                id="nested-slots"
-                title={t("语义化插槽", "Semantic Slots")}
-                color="var(--s-warning-bg)"
-                height={90}
               />
             </div>
           </Flex>
         );
       },
     },
+    {
+      id: "onChange",
+      title: { zh: "监听锚点链接改变", en: "Listening for anchor link change" },
+      description: {
+        zh: "监听当前高亮锚点变化。",
+        en: "Listen for active anchor changes via onChange.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Anchor, Space, Tag } from "sui";
+
+export function Demo() {
+  const [active, setActive] = createSignal("#chg-1");
+  return (
+    <Space align="start" size="large">
+      <Anchor
+        affix={false}
+        onChange={(link) => setActive(link)}
+        items={[
+          { key: "1", href: "#chg-1", title: "Basic demo" },
+          { key: "2", href: "#chg-2", title: "Static demo" },
+          { key: "3", href: "#chg-3", title: "API" },
+        ]}
+      />
+      <Tag color="blue">{active()}</Tag>
+    </Space>
+  );
+}`,
+      render: () => {
+        const [active, setActive] = createSignal("#chg-1");
+        return (
+          <Space align="start" size="large">
+            <Anchor
+              affix={false}
+              onChange={(link) => setActive(link)}
+              items={[
+                { key: "1", href: "#chg-1", title: "Basic demo" },
+                { key: "2", href: "#chg-2", title: "Static demo" },
+                { key: "3", href: "#chg-3", title: "API" },
+              ]}
+            />
+            <Tag color="blue">{t(`当前：${active()}`, `Active: ${active()}`)}</Tag>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "replace",
+      title: { zh: "替换历史中的 href", en: "Replace href in history" },
+      description: {
+        zh: "设置 replace 后点击锚点会替换浏览器历史记录而非推入新记录。",
+        en: "Replace browser history entry instead of pushing a new one.",
+      },
+      code: `import { Anchor } from "sui";
+
+export function Demo() {
+  return (
+    <Anchor
+      affix={false}
+      replace
+      items={[
+        { key: "r1", href: "#replace-1", title: "Part 1" },
+        { key: "r2", href: "#replace-2", title: "Part 2" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Anchor
+          affix={false}
+          replace
+          items={[
+            { key: "r1", href: "#replace-1", title: "Part 1" },
+            { key: "r2", href: "#replace-2", title: "Part 2" },
+            { key: "r3", href: "#replace-3", title: "Part 3" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic dom styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 root、item、itemTitle、indicator 等语义节点。",
+        en: "Customize root, item, itemTitle, and indicator using classes/styles.",
+      },
+      code: `import { Anchor } from "sui";
+
+export function Demo() {
+  return (
+    <Anchor
+      affix={false}
+      showInkInFixed
+      styles={{
+        root: { padding: "8px 12px", background: "var(--s-color-fill-quaternary)", "border-radius": "8px" },
+        itemTitle: { "font-weight": "500" },
+        indicator: { background: "var(--s-success)" },
+      }}
+      items={[
+        { key: "sc1", href: "#sc-1", title: "Overview" },
+        { key: "sc2", href: "#sc-2", title: "API" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Anchor
+          affix={false}
+          showInkInFixed
+          styles={({ props }) => ({
+            root: {
+              padding: "8px 12px",
+              background:
+                props.direction === "horizontal" ? "transparent" : "var(--s-color-fill-quaternary)",
+              "border-radius": "8px",
+            },
+            itemTitle: { "font-weight": "500" },
+            indicator: { background: "var(--s-success)" },
+          })}
+          items={[
+            { key: "sc1", href: "#sc-1", title: "Overview" },
+            { key: "sc2", href: "#sc-2", title: "Tokens" },
+            { key: "sc3", href: "#sc-3", title: "API" },
+          ]}
+        />
+      ),
+    },
   ],
   props: [
     {
-      name: "items",
-      description: {
-        zh: "数据化配置选项内容，支持通过 children 嵌套",
-        en: "Anchor link items array; supports nested children",
-      },
-      type: "AnchorLinkItemProps[]",
-    },
-    {
-      name: "direction",
-      description: { zh: "设置锚点方向", en: "Orientation of anchor navigation" },
-      type: '"vertical" | "horizontal"',
-      default: '"vertical"',
-    },
-    {
       name: "affix",
-      description: {
-        zh: "是否开启粘性固定（sticky）定位",
-        en: "Whether to enable sticky positioning",
-      },
-      type: "boolean",
+      description: { zh: "固定模式", en: "Fixed mode of Anchor" },
+      type: "boolean | Omit<AffixProps, 'offsetTop' | 'target' | 'children'>",
       default: "true",
     },
     {
       name: "bounds",
-      description: {
-        zh: "锚点区域边界阈值（px）",
-        en: "Bounding distance of anchor area (px)",
-      },
+      description: { zh: "锚点区域边界", en: "Bounding distance of anchor area" },
       type: "number",
       default: "5",
     },
     {
-      name: "offsetTop",
-      description: {
-        zh: "距离窗口顶部触发固定及默认滚动偏移的像素值",
-        en: "Top sticky offset and fallback scroll target offset (px)",
-      },
-      type: "number",
-    },
-    {
-      name: "targetOffset",
-      description: {
-        zh: "点击跳转后目标距离容器顶部的偏移量（优先于 offsetTop）",
-        en: "Scroll landing offset from container top (overrides offsetTop)",
-      },
-      type: "number",
-    },
-    {
-      name: "showInkInFixed",
-      description: {
-        zh: "类型定义保留字段（当前源码指示条始终展示）",
-        en: "Declared prop (the ink indicator is always rendered in current implementation)",
-      },
-      type: "boolean",
+      name: "direction",
+      description: { zh: "设置导航方向", en: "Set Anchor direction" },
+      type: '"vertical" | "horizontal"',
+      default: '"vertical"',
     },
     {
       name: "getContainer",
-      description: {
-        zh: "指定滚动容器，默认为 window",
-        en: "Returns the scrolling container element or window",
-      },
+      description: { zh: "指定滚动的容器", en: "Scrolling container" },
       type: "() => HTMLElement | Window",
       default: "() => window",
     },
     {
       name: "getCurrentAnchor",
-      description: {
-        zh: "自定义高亮的锚点链接",
-        en: "Customize the highlighted anchor link",
-      },
+      description: { zh: "自定义高亮的锚点", en: "Customize the anchor highlight" },
       type: "(activeLink: string) => string",
+    },
+    {
+      name: "items",
+      description: { zh: "数据化配置选项内容", en: "Data-driven anchor items" },
+      type: "AnchorLinkItemProps[]",
+    },
+    {
+      name: "itemRender",
+      description: { zh: "自定义锚点项内容渲染", en: "Custom renderer for anchor item content" },
+      type: "(item: AnchorLinkItemProps) => JSX.Element",
+    },
+    {
+      name: "offsetTop",
+      description: { zh: "距离窗口顶部达到指定偏移量后触发", en: "Pixels to offset from top" },
+      type: "number",
+      default: "0",
     },
     {
       name: "replace",
       description: {
-        zh: "点击锚点时使用 history.replaceState 替换 URL hash",
-        en: "Use history.replaceState when updating URL hash on click",
+        zh: "替换浏览器历史记录中的 href",
+        en: "Replace href in history instead of pushing",
       },
       type: "boolean",
       default: "false",
     },
     {
+      name: "showInkInFixed",
+      description: { zh: "affix={false} 时是否显示指示条", en: "Show ink when affix is false" },
+      type: "boolean",
+      default: "false",
+    },
+    {
+      name: "targetOffset",
+      description: { zh: "锚点滚动偏移量", en: "Anchor scroll offset" },
+      type: "number",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化结构类名（对象或函数）", en: "Semantic class names" },
+      type: "Resolvable<Record<AnchorSlots, string>>",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化结构样式（对象或函数）", en: "Semantic inline styles" },
+      type: "Resolvable<Record<AnchorSlots, JSX.CSSProperties>>",
+    },
+    {
       name: "onChange",
-      description: {
-        zh: "监听高亮锚点变化",
-        en: "Callback invoked when active anchor link changes",
-      },
+      description: { zh: "监听锚点链接改变", en: "Callback on active link change" },
       type: "(currentActiveLink: string) => void",
     },
     {
       name: "onClick",
-      description: {
-        zh: "点击锚点链接时的回调",
-        en: "Callback invoked when clicking an anchor link",
-      },
+      description: { zh: "click 事件回调", en: "Callback on link click" },
       type: "(e: MouseEvent, link: { title: JSX.Element; href: string }) => void",
-    },
-    {
-      name: "class",
-      description: { zh: "根节点类名", en: "Root element class name" },
-      type: "string",
-    },
-    {
-      name: "style",
-      description: { zh: "根节点行内样式", en: "Root element inline style" },
-      type: "JSX.CSSProperties | string",
-    },
-    {
-      name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
-      type: "SemanticClassNames<AnchorSlots>",
-    },
-    {
-      name: "styles",
-      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
-      type: "SemanticStyles<AnchorSlots>",
     },
   ],
   extraTables: [
     {
-      id: "anchor-link-item-props",
-      title: { zh: "AnchorLinkItemProps", en: "AnchorLinkItemProps" },
-      description: {
-        zh: "items 数组中每个锚点项的配置结构；使用声明式 Anchor.Link 时可传入 href、title、target 与 children。",
-        en: "Item schema for the items array; declarative Anchor.Link accepts href, title, target, and children.",
-      },
+      id: "anchor-item",
+      title: { zh: "AnchorItem", en: "AnchorItem" },
       props: [
+        { name: "key", description: { zh: "唯一标志", en: "Unique key" }, type: "string | number" },
+        { name: "href", description: { zh: "锚点链接", en: "Target anchor href" }, type: "string" },
+        { name: "title", description: { zh: "文字内容", en: "Link content" }, type: "JSX.Element" },
+        { name: "target", description: { zh: "打开方式", en: "Anchor target" }, type: "string" },
         {
-          name: "key",
-          description: { zh: "唯一标识键", en: "Unique key" },
-          type: "string | number",
-        },
-        {
-          name: "href",
-          description: {
-            zh: "锚点目标地址（如 #section-id）",
-            en: "Target fragment identifier (e.g. #section-id)",
-          },
-          type: "string",
-        },
-        {
-          name: "title",
-          description: { zh: "锚点标题内容", en: "Anchor link label" },
-          type: "JSX.Element",
-        },
-        {
-          name: "target",
-          description: { zh: "链接打开目标（同 <a> target）", en: "Anchor target attribute" },
-          type: "string",
+          name: "replace",
+          description: { zh: "替换浏览器历史记录中的 href", en: "Replace history entry" },
+          type: "boolean",
+          default: "false",
         },
         {
           name: "children",
           description: {
-            zh: "嵌套子锚点项（仅 vertical 模式渲染）",
-            en: "Nested child anchor items (vertical mode only)",
+            zh: "嵌套的 AnchorItem（仅垂直方向）",
+            en: "Nested items (vertical only)",
           },
           type: "AnchorLinkItemProps[]",
         },
@@ -738,76 +628,48 @@ export function NestedAnchorDemo() {
     },
   ],
   semanticSlots: [
-    {
-      slot: "root",
-      description: { zh: "最外层 <nav> 容器元素", en: "Outer <nav> wrapper element" },
-    },
+    { slot: "root", description: { zh: "外层 nav 容器", en: "Outer nav wrapper" } },
+    { slot: "item", description: { zh: "单个锚点项容器", en: "Anchor item wrapper" } },
     {
       slot: "link",
       description: {
-        zh: "每个锚点项容器（通过 items 渲染时应用）",
-        en: "Each link item wrapper (applied when rendering via items)",
+        zh: "单个锚点项容器（item 兼容别名）",
+        en: "Anchor item wrapper (alias of item)",
       },
     },
+    { slot: "itemTitle", description: { zh: "锚点标题链接", en: "Anchor link title" } },
     {
       slot: "title",
       description: {
-        zh: "每个锚点 <a> 标题元素（通过 items 渲染时应用）",
-        en: "Each <a> link title element (applied when rendering via items)",
+        zh: "锚点标题链接（itemTitle 兼容别名）",
+        en: "Anchor link title (alias of itemTitle)",
       },
     },
-    {
-      slot: "indicator",
-      description: { zh: "高亮滑块指示条", en: "Active ink indicator bar" },
-    },
+    { slot: "indicator", description: { zh: "高亮滑块指示条", en: "Active ink indicator" } },
   ],
   designTokens: [
     {
       name: "--s-primary",
-      description: {
-        zh: "指示条及当前激活链接文字颜色",
-        en: "Ink bar and active link text color",
-      },
+      description: { zh: "高亮锚点文字与指示条颜色", en: "Active link and ink color" },
       type: "color",
       default: "#1677ff",
     },
     {
-      name: "--s-primary-hover",
-      description: { zh: "锚点标题悬停颜色", en: "Link title hover color" },
-      type: "color",
-      default: "#4096ff",
-    },
-    {
       name: "--s-color-split",
-      description: {
-        zh: "纵向轨道线及横向底部分割线颜色",
-        en: "Vertical rail and horizontal bottom rule color",
-      },
+      description: { zh: "垂直轨道与横向底边分割线", en: "Track and divider color" },
       type: "color",
       default: "rgba(5, 5, 5, 0.06)",
-    },
-    {
-      name: "--s-color-bg-container",
-      description: { zh: "粘性固定态背景色", en: "Background color when affixed" },
-      type: "color",
-      default: "#ffffff",
-    },
-    {
-      name: "--s-z-sticky",
-      description: { zh: "粘性固定层级", en: "Sticky wrapper z-index" },
-      type: "number",
-      default: "1020",
     },
   ],
   faq: [
     {
       question: {
-        zh: "为什么使用 Anchor.Link 时 classes.link 和 classes.title 不生效？",
-        en: "Why are classes.link and classes.title ignored when using Anchor.Link?",
+        zh: "横向方向支持 children 嵌套吗？",
+        en: "Are nested children supported in horizontal direction?",
       },
       answer: {
-        zh: "当前实现仅在通过 items 数组渲染链接时注入语义化插槽类名与样式；如需精准样式定制，推荐使用 items 属性。",
-        en: "Semantic slot classes and styles for link and title are only wired in the items renderer. Prefer the items prop when using semantic slots.",
+        zh: "不支持，与 antdv-next 保持一致，嵌套子锚点仅在 vertical 模式下渲染。",
+        en: "No. Matching antdv-next, nested items only render in vertical mode.",
       },
     },
   ],

@@ -1,8 +1,24 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Segmented, Space, Switch, Tag, Typography } from "@sui";
-import { QuestionCircleIcon, TrashIcon } from "_utils/icons";
+import { Button, Flex, message, Popconfirm, Segmented, Space, Switch, Tag, Typography } from "sui";
+import { QuestionCircleIcon, TrashIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const renderPopconfirmPlacementBtn = (
+  placement: Parameters<typeof Popconfirm>[0]["placement"],
+  label: string
+) => (
+  <Popconfirm
+    placement={placement}
+    title={t("确认执行此操作？", "Confirm action?")}
+    description={`${t("当前位置：", "Placement: ")}${placement}`}
+    onConfirm={() => {
+      message.success(`${t("已确认：", "Confirmed: ")}${placement}`);
+    }}
+  >
+    <Button style={{ width: "76px" }}>{label}</Button>
+  </Popconfirm>
+);
 
 export const popconfirmDoc: ComponentDoc = {
   name: "Popconfirm",
@@ -93,7 +109,7 @@ export function BasicPopconfirmDemo() {
       ),
     },
     {
-      id: "async-confirm",
+      id: "async",
       title: { zh: "异步关闭（Promise）", en: "Async Close with Promise" },
       description: {
         zh: "当 onConfirm 返回 Promise 时，确认按钮会自动显示 loading 且阻止提前关闭；若 Promise 被 reject，气泡将保持打开以便重试。",
@@ -177,7 +193,7 @@ export function AsyncPopconfirmDemo() {
       },
     },
     {
-      id: "placements",
+      id: "placement",
       title: { zh: "十二种弹出位置", en: "Twelve Placements" },
       description: {
         zh: "基于 Popover 引擎，支持上、下、左、右四个方向各三个对齐方位（共 12 种常用位置）。",
@@ -228,21 +244,7 @@ export function PlacementsPopconfirmDemo() {
   );
 }`,
       render: () => {
-        const renderBtn = (
-          placement: Parameters<typeof Popconfirm>[0]["placement"],
-          label: string
-        ) => (
-          <Popconfirm
-            placement={placement}
-            title={t("确认执行此操作？", "Confirm action?")}
-            description={`${t("当前位置：", "Placement: ")}${placement}`}
-            onConfirm={() => {
-              message.success(`${t("已确认：", "Confirmed: ")}${placement}`);
-            }}
-          >
-            <Button style={{ width: "76px" }}>{label}</Button>
-          </Popconfirm>
-        );
+        const renderBtn = renderPopconfirmPlacementBtn;
 
         return (
           <Flex vertical gap="small" align="center">
@@ -273,14 +275,14 @@ export function PlacementsPopconfirmDemo() {
       },
     },
     {
-      id: "custom-icon-oktype",
+      id: "icon",
       title: { zh: "自定义图标、按钮样式与描述", en: "Custom Icon, Button Style & Description" },
       description: {
         zh: "通过 icon 替换或传入 null 隐藏左侧图标；使用 okButtonProps={{ danger: true }} 或 okType 设置确认按钮风格；showCancel={false} 可隐藏取消按钮。",
         en: "Replace or hide the icon via icon={null}. Style the confirm button with okType and okButtonProps={{ danger: true }}, and hide Cancel with showCancel={false}.",
       },
       code: `import { Button, message, Popconfirm, Space } from "sui";
-import { QuestionCircleIcon, TrashIcon } from "_utils/icons";
+import { QuestionCircleIcon, TrashIcon } from "@icons";
 
 export function CustomPopconfirmDemo() {
   return (
@@ -490,6 +492,204 @@ export function ControlledPopconfirmDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "locale",
+      title: { zh: "国际化", en: "Locale Text" },
+      description: {
+        zh: "使用 okText 和 cancelText 自定义按钮文字。",
+        en: "Use okText and cancelText props to customize the button labels.",
+      },
+      code: `import { Popconfirm } from "sui";
+
+export function PopconfirmLocaleDemo() {
+  return (
+    <Popconfirm
+      title="Delete the task"
+      description="Are you sure to delete this task?"
+      okText="Yes"
+      cancelText="No"
+    >
+      <a href="#delete" onClick={(e) => e.preventDefault()}>Delete</a>
+    </Popconfirm>
+  );
+}`,
+      render: () => (
+        <Popconfirm
+          title={t("删除任务", "Delete the task")}
+          description={t("确认要删除这个任务吗？", "Are you sure to delete this task?")}
+          okText={t("确定", "Yes")}
+          cancelText={t("取消", "No")}
+        >
+          <Button type="link" danger>
+            {t("删除", "Delete")}
+          </Button>
+        </Popconfirm>
+      ),
+    },
+    {
+      id: "shift",
+      title: { zh: "自动调整位置", en: "Auto Adjust Overflow" },
+      description: {
+        zh: "当气泡靠近视口边缘时自动调整位置以保持可见。",
+        en: "Automatically shifts the popup to remain visible near viewport edges.",
+      },
+      code: `import { Button, Popconfirm } from "sui";
+
+export function PopconfirmShiftDemo() {
+  return (
+    <Popconfirm title="Auto-adjusted popup position" placement="topLeft">
+      <Button>Shift Check</Button>
+    </Popconfirm>
+  );
+}`,
+      render: () => (
+        <Popconfirm
+          title={t("自动调整气泡位置", "Auto-adjusted popup position")}
+          placement="topLeft"
+        >
+          <Button>{t("边缘位置测试", "Shift Check")}</Button>
+        </Popconfirm>
+      ),
+    },
+    {
+      id: "dynamic-trigger",
+      title: { zh: "条件触发", en: "Conditional Trigger" },
+      description: {
+        zh: "可以判断是否需要弹出确认框。",
+        en: "Make it pop up under specific conditions.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Flex, message, Popconfirm, Switch } from "sui";
+
+export function PopconfirmDynamicTriggerDemo() {
+  const [open, setOpen] = createSignal(false);
+  const [condition, setCondition] = createSignal(true);
+  const confirm = () => {
+    setOpen(false);
+    message.success("Next step.");
+  };
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      setOpen(false);
+      return;
+    }
+    if (condition()) {
+      confirm();
+    } else {
+      setOpen(true);
+    }
+  };
+  return (
+    <Flex gap="middle" align="center">
+      <Popconfirm
+        title="Delete the task"
+        description="Are you sure to delete this task?"
+        open={open()}
+        onOpenChange={handleOpenChange}
+        onConfirm={confirm}
+        onCancel={() => setOpen(false)}
+      >
+        <Button danger>Delete a task</Button>
+      </Popconfirm>
+      <span>Whether directly execute:</span>
+      <Switch checked={condition()} onChange={setCondition} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        const [condition, setCondition] = createSignal(true);
+        const confirm = () => {
+          setOpen(false);
+          message.success(t("已直接执行", "Next step."));
+        };
+        const handleOpenChange = (newOpen: boolean) => {
+          if (!newOpen) {
+            setOpen(false);
+            return;
+          }
+          if (condition()) confirm();
+          else setOpen(true);
+        };
+        return (
+          <Flex gap="middle" align="center" wrap="wrap">
+            <Popconfirm
+              title={t("删除任务", "Delete the task")}
+              description={t("确认要删除这个任务吗？", "Are you sure to delete this task?")}
+              open={open()}
+              onOpenChange={handleOpenChange}
+              onConfirm={confirm}
+              onCancel={() => setOpen(false)}
+            >
+              <Button danger>{t("删除任务", "Delete a task")}</Button>
+            </Popconfirm>
+            <span style={{ "font-size": "13px" }}>
+              {t("是否直接执行：", "Whether directly execute:")}
+            </span>
+            <Switch checked={condition()} onChange={setCondition} />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "promise",
+      title: { zh: "基于 Promise 的异步关闭", en: "Asynchronously Close on Promise" },
+      description: {
+        zh: "onConfirm 返回 Promise 时，自动展示按钮 loading 并在 resolve 后关闭。",
+        en: "When onConfirm returns a Promise, the OK button shows loading until resolved.",
+      },
+      code: `import { Button, Popconfirm } from "sui";
+
+export function PopconfirmPromiseDemo() {
+  const confirm = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
+  return (
+    <Popconfirm title="Title" description="Open Popconfirm with Promise" onConfirm={confirm}>
+      <Button type="primary">Open Popconfirm with Promise</Button>
+    </Popconfirm>
+  );
+}`,
+      render: () => (
+        <Popconfirm
+          title={t("异步确认", "Title")}
+          description={t("点击确定后等待 1.5s 自动关闭", "Open Popconfirm with Promise")}
+          onConfirm={() => new Promise<void>((resolve) => window.setTimeout(resolve, 1500))}
+        >
+          <Button type="primary">{t("Promise 异步关闭", "Open Popconfirm with Promise")}</Button>
+        </Popconfirm>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom Semantic Styles & Classes" },
+      description: {
+        zh: "通过 classes 与 styles 定制气泡各语义节点。",
+        en: "Customize Popconfirm semantic DOM slots with classes and styles.",
+      },
+      code: `import { Button, Popconfirm } from "sui";
+
+export function PopconfirmStyleClassDemo() {
+  return (
+    <Popconfirm
+      title="Semantic Popconfirm"
+      description="Styled via classes and styles."
+      classes={{ root: "demo-popconfirm-root", title: "demo-popconfirm-title" }}
+      styles={{ title: { color: "var(--s-primary)" } }}
+    >
+      <Button>Styled Popconfirm</Button>
+    </Popconfirm>
+  );
+}`,
+      render: () => (
+        <Popconfirm
+          title={t("语义化气泡确认框", "Semantic Popconfirm")}
+          description={t("通过 classes 与 styles 定制样式。", "Styled via classes and styles.")}
+          classes={{ root: "demo-popconfirm-root", title: "demo-popconfirm-title" }}
+          styles={{ title: { color: "var(--s-primary)" } }}
+        >
+          <Button>{t("语义化样式", "Styled Popconfirm")}</Button>
+        </Popconfirm>
+      ),
     },
     {
       id: "triggers-arrow",

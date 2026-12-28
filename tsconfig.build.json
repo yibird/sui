@@ -8,6 +8,6 @@
     "rootDir": ".",
     "declarationMap": false
   },
-  "include": ["env.d.ts", "components"],
+  "include": ["env.d.ts", "src"],
   "exclude": ["site", "tests", "**/*.test.ts", "**/*.test.tsx"]
 }

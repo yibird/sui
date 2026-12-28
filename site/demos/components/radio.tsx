@@ -8,7 +8,7 @@ import {
   Typography,
   type RadioOptionType,
   type RadioValueType,
-} from "@sui";
+} from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -125,7 +125,7 @@ export default function DisabledRadioDemo() {
       },
     },
     {
-      id: "group-layout",
+      id: "radiogroup",
       title: { zh: "水平与垂直单选组", en: "Horizontal & Vertical Group" },
       description: {
         zh: "Radio.Group 默认水平排列；如需垂直布局，可在组内使用 Flex vertical 包裹 Radio，并支持选中“其他”时展开输入框。",
@@ -228,7 +228,7 @@ export default function RadioGroupLayoutDemo() {
       },
     },
     {
-      id: "button-style",
+      id: "radiobutton",
       title: { zh: "按钮样式（描边与填充）", en: "Radio.Button Styles" },
       description: {
         zh: "通过 buttonStyle 属性切换 outline（默认描边）和 solid（实心填色）两种按钮风格。",
@@ -370,7 +370,7 @@ export default function RadioSizeDemo() {
       ),
     },
     {
-      id: "options",
+      id: "radiogroup-options",
       title: { zh: "options 配置方式", en: "Options Config" },
       description: {
         zh: "通过 options 参数配合 optionType 渲染默认单选框或按钮单选框，并可为单项设置 disabled。",
@@ -443,7 +443,7 @@ export default function RadioOptionsDemo() {
       },
     },
     {
-      id: "block",
+      id: "radiogroup-block",
       title: { zh: "等宽 Block 按钮组", en: "Block Group" },
       description: {
         zh: "设置 block 属性后，按钮单选组将铺满父容器宽度并均分每一项。",
@@ -490,6 +490,106 @@ export default function RadioBlockDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "radiogroup-more",
+      title: { zh: "垂直 Radio.Group", en: "Vertical Radio.Group" },
+      description: {
+        zh: '通过 vertical 或 orientation="vertical" 设置单选框组垂直排列。',
+        en: 'Stack radio options vertically with vertical or orientation="vertical".',
+      },
+      code: `import { Radio } from "sui";
+
+export default function RadioVerticalDemo() {
+  return (
+    <Radio.Group
+      vertical
+      defaultValue={1}
+      options={[
+        { value: 1, label: "Option A" },
+        { value: 2, label: "Option B" },
+        { value: 3, label: "Option C" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Radio.Group
+          vertical
+          defaultValue={1}
+          options={[
+            { value: 1, label: t("选项 A", "Option A") },
+            { value: 2, label: t("选项 B", "Option B") },
+            { value: 3, label: t("选项 C", "Option C") },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "radiogroup-with-name",
+      title: { zh: "单选组合 - 配合 name 使用", en: "Radio.Group with name" },
+      description: {
+        zh: "可以为 Radio.Group 配置 name 参数，为组合内的 input 元素赋予相同的 name 属性。",
+        en: "Set name on Radio.Group so every inner radio input shares the same native name attribute.",
+      },
+      code: `import { Radio } from "sui";
+
+export default function RadioNameDemo() {
+  return (
+    <Radio.Group
+      name="radiogroup"
+      defaultValue={1}
+      options={[
+        { value: 1, label: "A" },
+        { value: 2, label: "B" },
+        { value: 3, label: "C" },
+        { value: 4, label: "D" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Radio.Group
+          name="radiogroup"
+          defaultValue={1}
+          options={[
+            { value: 1, label: "A" },
+            { value: 2, label: "B" },
+            { value: 3, label: "C" },
+            { value: 4, label: "D" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "radiobutton-solid",
+      title: { zh: "填底的按钮样式", en: "Solid Radio Button" },
+      description: {
+        zh: "实色填底的单选按钮样式。",
+        en: "Solid filled style for Radio.Button.",
+      },
+      code: `import { Flex, Radio } from "sui";
+
+export default function RadioSolidDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Radio.Group defaultValue="a" buttonStyle="solid" optionType="button">
+        <Radio.Button value="a">Hangzhou</Radio.Button>
+        <Radio.Button value="b">Shanghai</Radio.Button>
+        <Radio.Button value="c">Beijing</Radio.Button>
+      </Radio.Group>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Radio.Group defaultValue="a" buttonStyle="solid" optionType="button">
+            <Radio.Button value="a">{t("杭州", "Hangzhou")}</Radio.Button>
+            <Radio.Button value="b">{t("上海", "Shanghai")}</Radio.Button>
+            <Radio.Button value="c">{t("北京", "Beijing")}</Radio.Button>
+          </Radio.Group>
+        </Flex>
+      ),
     },
   ],
   props: [
@@ -749,6 +849,27 @@ export default function RadioBlockDemo() {
       description: {
         zh: "右侧文本标签节点（.s-radio-label，仅 Radio 生效）",
         en: "Label text wrapper (.s-radio-label; Radio only)",
+      },
+    },
+    {
+      slot: "item",
+      description: {
+        zh: "Radio.Group 中每个选项的外层元素。",
+        en: "Wrapper element for each option item in Radio.Group.",
+      },
+    },
+    {
+      slot: "itemIcon",
+      description: {
+        zh: "Radio.Group 中每个选项的圆形指示器节点。",
+        en: "Circular indicator element for each option in Radio.Group.",
+      },
+    },
+    {
+      slot: "itemLabel",
+      description: {
+        zh: "Radio.Group 中每个选项的文本标签容器。",
+        en: "Label text container for each option in Radio.Group.",
       },
     },
   ],

@@ -4,26 +4,27 @@ import path from "node:path";
 import fs from "node:fs";
 
 const root = import.meta.dirname;
-const componentsDir = path.resolve(root, "components");
+const srcDir = path.resolve(root, "src");
 const componentDirs = fs
-  .readdirSync(componentsDir, { withFileTypes: true })
+  .readdirSync(srcDir, { withFileTypes: true })
   .filter(
     (d) => d.isDirectory() && d.name !== "style" && d.name !== "locale" && !d.name.startsWith("_")
   )
-  .filter((d) => fs.existsSync(path.join(componentsDir, d.name, "index.ts")))
+  .filter((d) => fs.existsSync(path.join(srcDir, d.name, "index.ts")))
   .map((d) => d.name);
 
 const entries: Record<string, string> = {
-  "components/index": path.resolve(componentsDir, "index.ts"),
-  "components/locale/index": path.resolve(componentsDir, "locale/index.ts"),
-  "components/locale/zh_CN": path.resolve(componentsDir, "locale/zh_CN.ts"),
-  "components/locale/en_US": path.resolve(componentsDir, "locale/en_US.ts"),
-  "components/_utils/index": path.resolve(componentsDir, "_utils/index.ts"),
-  "components/_hooks/index": path.resolve(componentsDir, "_hooks/index.ts"),
+  "src/index": path.resolve(srcDir, "index.ts"),
+  "src/locale/index": path.resolve(srcDir, "locale/index.ts"),
+  "src/locale/zh_CN": path.resolve(srcDir, "locale/zh_CN.ts"),
+  "src/locale/en_US": path.resolve(srcDir, "locale/en_US.ts"),
+  "src/_utils/index": path.resolve(srcDir, "_utils/index.ts"),
+  "src/_hooks/index": path.resolve(srcDir, "_hooks/index.ts"),
+  "src/_icon/index": path.resolve(srcDir, "_icon/index.ts"),
 };
 
 for (const name of componentDirs) {
-  entries[`components/${name}/index`] = path.resolve(componentsDir, name, "index.ts");
+  entries[`src/${name}/index`] = path.resolve(srcDir, name, "index.ts");
 }
 
 function injectOnDemandCss(): Plugin {
@@ -41,7 +42,7 @@ function injectOnDemandCss(): Plugin {
       // Inject per-component CSS import into each entry so `import { Button } from "sui/button"` pulls its CSS automatically
       for (const name of componentDirs) {
         if (!cssNames.has(name)) continue;
-        const entryPath = path.join(outDir, "components", name, "index.js");
+        const entryPath = path.join(outDir, "src", name, "index.js");
         if (fs.existsSync(entryPath)) {
           const content = fs.readFileSync(entryPath, "utf8");
           const importStmt = `import "../../assets/${name}.css";\n`;
@@ -57,7 +58,7 @@ function injectOnDemandCss(): Plugin {
       if (fs.existsSync(baseCssPath)) {
         chunks.push(fs.readFileSync(baseCssPath, "utf8"));
       }
-      for (const name of [...cssNames].sort()) {
+      for (const name of [...cssNames].toSorted()) {
         if (name === "config-provider") continue;
         const p = path.join(outDir, "assets", `${name}.css`);
         if (fs.existsSync(p)) {
@@ -73,9 +74,10 @@ export default defineConfig({
   plugins: [solid(), injectOnDemandCss()],
   resolve: {
     alias: {
-      "@sui": componentsDir,
-      _utils: path.resolve(componentsDir, "_utils"),
-      _hooks: path.resolve(componentsDir, "_hooks"),
+      "@sui": srcDir,
+      _utils: path.resolve(srcDir, "_utils"),
+      _hooks: path.resolve(srcDir, "_hooks"),
+      _icon: path.resolve(srcDir, "_icon"),
     },
   },
   css: {

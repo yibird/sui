@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Space, Tag, Tour, message, type TourStepProps } from "@sui";
-import { CloseCircleFilled, EllipsisIcon, SparklesIcon } from "_utils/icons";
+import { Button, Divider, Flex, Space, Tag, Tour, message, type TourStepProps } from "sui";
+import { CloseCircleFilled, EllipsisIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -79,7 +79,7 @@ export function App() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Divider, Flex, Space, Tour, message, type TourStepProps } from "sui";
-import { EllipsisIcon } from "_utils/icons";
+import { EllipsisIcon } from "@icons";
 
 export function BasicTourDemo() {
   const [open, setOpen] = createSignal(false);
@@ -461,7 +461,7 @@ export function PrimaryTourDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, Tour, message, type TourStepProps } from "sui";
-import { CloseCircleFilled } from "_utils/icons";
+import { CloseCircleFilled } from "@icons";
 
 const COVER_SRC =
   "data:image/svg+xml;utf8," +
@@ -559,7 +559,7 @@ export function CustomCoverTourDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, Space, Tag, Tour, message, type TourStepProps } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function TourIndicatorDemo() {
   const [open, setOpen] = createSignal(false);
@@ -654,6 +654,289 @@ export function TourIndicatorDemo() {
               onClose={() => setOpen(false)}
             />
           </Flex>
+        );
+      },
+    },
+    {
+      id: "mask",
+      title: { zh: "自定义遮罩样式", en: "Custom Mask Style" },
+      description: {
+        zh: "通过 mask={{ color }} 自定义引导遮罩颜色。",
+        en: "Customize tour backdrop mask color with mask={{ color }}.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tour } from "sui";
+
+export function TourMaskDemo() {
+  const [open, setOpen] = createSignal(false);
+  let target: HTMLElement | undefined;
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Begin Tour</Button>
+      <Button ref={(el) => (target = el)}>Target</Button>
+      <Tour
+        open={open()}
+        mask={{ color: "rgba(22, 119, 255, 0.25)" }}
+        steps={[{ title: "Custom Mask", description: "Blue tinted backdrop.", target: () => target }]}
+        onClose={() => setOpen(false)}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        let target: HTMLElement | undefined;
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("开始引导", "Begin Tour")}
+            </Button>
+            <Button ref={(el) => (target = el)}>{t("目标元素", "Target")}</Button>
+            <Tour
+              open={open()}
+              mask={{ color: "rgba(22, 119, 255, 0.25)" }}
+              steps={[
+                {
+                  title: t("自定义遮罩", "Custom Mask"),
+                  description: t("半透明蓝色遮罩效果。", "Blue tinted backdrop."),
+                  target: () => target,
+                },
+              ]}
+              onClose={() => setOpen(false)}
+            />
+          </Space>
+        );
+      },
+    },
+    {
+      id: "indicator",
+      title: { zh: "自定义指示器", en: "Custom Indicator" },
+      description: {
+        zh: "使用 indicatorsRender 自定义底部步骤指示器。",
+        en: "Customize step indicators with indicatorsRender.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tag, Tour } from "sui";
+
+export function TourIndicatorDemo() {
+  const [open, setOpen] = createSignal(false);
+  let r1: HTMLElement | undefined;
+  let r2: HTMLElement | undefined;
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Start</Button>
+      <Button ref={(el) => (r1 = el)}>Step 1</Button>
+      <Button ref={(el) => (r2 = el)}>Step 2</Button>
+      <Tour
+        open={open()}
+        indicatorsRender={(current, total) => <Tag color="blue">{current + 1} / {total}</Tag>}
+        steps={[
+          { title: "One", description: "First step", target: () => r1 },
+          { title: "Two", description: "Second step", target: () => r2 },
+        ]}
+        onClose={() => setOpen(false)}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        let r1: HTMLElement | undefined;
+        let r2: HTMLElement | undefined;
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("开始", "Start")}
+            </Button>
+            <Button ref={(el) => (r1 = el)}>Step 1</Button>
+            <Button ref={(el) => (r2 = el)}>Step 2</Button>
+            <Tour
+              open={open()}
+              indicatorsRender={(current, total) => (
+                <Tag color="blue">
+                  {current + 1} / {total}
+                </Tag>
+              )}
+              steps={[
+                { title: "One", description: "First step", target: () => r1 },
+                { title: "Two", description: "Second step", target: () => r2 },
+              ]}
+              onClose={() => setOpen(false)}
+            />
+          </Space>
+        );
+      },
+    },
+    {
+      id: "actions-render",
+      title: { zh: "自定义操作按钮", en: "Custom Actions Render" },
+      description: {
+        zh: "使用 actionsRender 在默认操作区旁插入跳过按钮或替换按钮。",
+        en: "Use actionsRender to wrap or augment the default prev/next buttons.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tour } from "sui";
+
+export function TourActionsRenderDemo() {
+  const [open, setOpen] = createSignal(false);
+  let r1: HTMLElement | undefined;
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Launch</Button>
+      <Button ref={(el) => (r1 = el)}>Target</Button>
+      <Tour
+        open={open()}
+        actionsRender={(originNode) => (
+          <>
+            <Button size="small" onClick={() => setOpen(false)}>Skip</Button>
+            {originNode}
+          </>
+        )}
+        steps={[{ title: "Custom Actions", description: "Includes Skip button.", target: () => r1 }]}
+        onClose={() => setOpen(false)}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        let r1: HTMLElement | undefined;
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("启动", "Launch")}
+            </Button>
+            <Button ref={(el) => (r1 = el)}>{t("目标", "Target")}</Button>
+            <Tour
+              open={open()}
+              actionsRender={(originNode) => (
+                <>
+                  <Button size="small" onClick={() => setOpen(false)}>
+                    {t("跳过", "Skip")}
+                  </Button>
+                  {originNode}
+                </>
+              )}
+              steps={[
+                {
+                  title: t("自定义操作区", "Custom Actions"),
+                  description: t("已附加跳过按钮。", "Includes Skip button."),
+                  target: () => r1,
+                },
+              ]}
+              onClose={() => setOpen(false)}
+            />
+          </Space>
+        );
+      },
+    },
+    {
+      id: "gap",
+      title: { zh: "高亮区域边距与圆角", en: "Custom Highlight Gap" },
+      description: {
+        zh: "通过 gap={{ offset, radius }} 调整镂空区域的水平/垂直边距与圆角。",
+        en: "Configure spotlight offset and border radius with gap.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tour } from "sui";
+
+export function TourGapDemo() {
+  const [open, setOpen] = createSignal(false);
+  let r1: HTMLElement | undefined;
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Open</Button>
+      <Button ref={(el) => (r1 = el)}>Padded Target</Button>
+      <Tour
+        open={open()}
+        gap={{ offset: [16, 10], radius: 12 }}
+        steps={[{ title: "Custom Gap", description: "Offset [16, 10], radius 12.", target: () => r1 }]}
+        onClose={() => setOpen(false)}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        let r1: HTMLElement | undefined;
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("打开", "Open")}
+            </Button>
+            <Button ref={(el) => (r1 = el)}>{t("带边距目标", "Padded Target")}</Button>
+            <Tour
+              open={open()}
+              gap={{ offset: [16, 10], radius: 12 }}
+              steps={[
+                {
+                  title: t("自定义边距", "Custom Gap"),
+                  description: "Offset [16, 10], radius 12.",
+                  target: () => r1,
+                },
+              ]}
+              onClose={() => setOpen(false)}
+            />
+          </Space>
+        );
+      },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 Tour 面板、标题、关闭按钮与指示器。",
+        en: "Customize Tour semantic slots via object or function classes and styles.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Tour } from "sui";
+
+export function TourStyleClassDemo() {
+  const [open, setOpen] = createSignal(false);
+  let r1: HTMLElement | undefined;
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Preview Style</Button>
+      <Button ref={(el) => (r1 = el)}>Target</Button>
+      <Tour
+        open={open()}
+        styles={{
+          section: { "border-radius": "14px", border: "1px solid #1677ff" },
+          title: { color: "#1677ff" },
+          indicator: { width: "12px", "border-radius": "4px" },
+        }}
+        steps={[{ title: "Styled Tour", description: "Semantic slot styling.", target: () => r1 }]}
+        onClose={() => setOpen(false)}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        let r1: HTMLElement | undefined;
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("预览样式", "Preview Style")}
+            </Button>
+            <Button ref={(el) => (r1 = el)}>{t("目标", "Target")}</Button>
+            <Tour
+              open={open()}
+              styles={{
+                section: { "border-radius": "14px", border: "1px solid #1677ff" },
+                title: { color: "#1677ff" },
+                indicator: { width: "12px", "border-radius": "4px" },
+              }}
+              steps={[
+                {
+                  title: "Styled Tour",
+                  description: "Semantic slot styling.",
+                  target: () => r1,
+                },
+              ]}
+              onClose={() => setOpen(false)}
+            />
+          </Space>
         );
       },
     },
@@ -882,6 +1165,17 @@ export function TourIndicatorDemo() {
     {
       slot: "header",
       description: { zh: "卡片头部 (.s-tour-header)", en: "Panel header (.s-tour-header)" },
+    },
+    {
+      slot: "close",
+      description: { zh: "关闭按钮 (.s-tour-close)", en: "Close button (.s-tour-close)" },
+    },
+    {
+      slot: "indicator",
+      description: {
+        zh: "单个步骤指示圆点 (.s-tour-indicator)",
+        en: "Individual step indicator dot (.s-tour-indicator)",
+      },
     },
     {
       slot: "title",

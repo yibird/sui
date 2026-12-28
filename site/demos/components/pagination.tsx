@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Pagination, Segmented, Space, Switch, Tag } from "@sui";
+import { Button, ConfigProvider, Flex, message, Pagination, Select, Space, Tag } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -10,311 +10,536 @@ export const paginationDoc: ComponentDoc = {
   importName: "Pagination",
   title: { zh: "分页", en: "Pagination" },
   description: {
-    zh: "采用分页的形式分隔长列表，每次只加载一个页面，内置页码跳转、条数切换、简洁模式与自定义 itemRender。",
-    en: "Splits long lists into pages with built-in quick jumper, page-size selector, simple mode, alignment, and custom itemRender.",
+    zh: "采用分页的形式分隔长列表，每次只加载一个页面。",
+    en: "A long list can be divided into several pages using Pagination, and only one page will be loaded at a time.",
   },
   whenToUse: {
-    zh: [
-      "当加载/渲染所有数据开销较大时，将数据拆分为多个分页逐页展示。",
-      "可浏览并切换至特定页码或调整每页显示条目数（如表格或列表底部）。",
-      '在空间受限区域使用简洁模式（simple）或小尺寸（size="small"）。',
-    ],
+    zh: ["当加载/渲染所有数据将花费很多时间时；", "可切换页码浏览数据。"],
     en: [
-      "When loading or rendering all records at once is too costly.",
-      "When users need to jump directly to a page or adjust page size in tables and feeds.",
-      "When compact areas call for simple mode or small sizing.",
+      "When it will take a long time to load/render all items.",
+      "If you want to browse the data by navigating through pages.",
     ],
   },
   howToUse: {
     description: {
-      zh: "传入 total 指定数据总量；当 total > 50 且未显式设置 showSizeChanger 时，自动显示每页条数选择器。",
-      en: "Provide total to paginate records; showSizeChanger turns on automatically when total > 50 unless explicitly set.",
+      zh: "传入 total 与默认/受控 current、pageSize，并监听 onChange(page, pageSize, info)。",
+      en: "Pass total with controlled or uncontrolled current/pageSize and handle onChange.",
     },
     code: `import { Pagination } from "sui";
 
 export function App() {
-  return <Pagination defaultCurrent={1} total={85} />;
+  return <Pagination defaultCurrent={1} total={50} />;
 }`,
   },
   demos: [
     {
       id: "basic",
-      title: { zh: "基础用法", en: "Basic" },
-      description: {
-        zh: "最简洁的基础分页组件。",
-        en: "Simple pagination bar for small datasets.",
-      },
+      title: { zh: "基本", en: "Basic" },
+      description: { zh: "基础分页。", en: "Basic pagination." },
       code: `import { Pagination } from "sui";
 
-export function BasicPaginationDemo() {
+export function Demo() {
   return <Pagination defaultCurrent={1} total={50} />;
 }`,
       render: () => <Pagination defaultCurrent={1} total={50} />,
     },
     {
-      id: "more-quick-jumper",
-      title: { zh: "更多页码与快速跳转", en: "More Pages & Quick Jumper" },
+      id: "align",
+      title: { zh: "对齐", en: "Align" },
       description: {
-        zh: "超过 7 页时自动折叠显示前后快进按钮（±5 页），开启 showQuickJumper 支持输入页码回车或失焦跳转。",
-        en: "Shows ±5 jump buttons beyond 7 pages; enable showQuickJumper to jump by typing a page number.",
-      },
-      code: `import { Pagination } from "sui";
-
-export function QuickJumperDemo() {
-  return <Pagination defaultCurrent={6} total={500} showQuickJumper />;
-}`,
-      render: () => <Pagination defaultCurrent={6} total={500} showQuickJumper />,
-    },
-    {
-      id: "size-changer",
-      title: { zh: "改变每页显示条目数", en: "Page Size Changer" },
-      description: {
-        zh: "开启 showSizeChanger 并通过 pageSizeOptions 自定义可选条数；切换条数时自动将页码收敛到合法范围。",
-        en: "Customize page size choices with showSizeChanger and pageSizeOptions; current clamps cleanly when shrinking.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Pagination, Tag } from "sui";
-
-export function SizeChangerDemo() {
-  const [info, setInfo] = createSignal("page 1 · 20 / page");
-
-  return (
-    <Flex vertical gap="small">
-      <Pagination
-        showSizeChanger
-        defaultCurrent={1}
-        defaultPageSize={20}
-        pageSizeOptions={[10, 20, 50, 100]}
-        total={320}
-        onShowSizeChange={(current, size) => setInfo("page " + current + " · " + size + " / page")}
-        onChange={(page, pageSize) => setInfo("page " + page + " · " + pageSize + " / page")}
-      />
-      <div>
-        <Tag color="blue">{info()}</Tag>
-      </div>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [info, setInfo] = createSignal(t("第 1 页 · 每页 20 条", "page 1 · 20 / page"));
-        return (
-          <Flex vertical gap="small">
-            <Pagination
-              showSizeChanger
-              defaultCurrent={1}
-              defaultPageSize={20}
-              pageSizeOptions={[10, 20, 50, 100]}
-              total={320}
-              onShowSizeChange={(cur, sz) =>
-                setInfo(t(`第 ${cur} 页 · 每页 ${sz} 条`, `page ${cur} · ${sz} / page`))
-              }
-              onChange={(page, sz) =>
-                setInfo(t(`第 ${page} 页 · 每页 ${sz} 条`, `page ${page} · ${sz} / page`))
-              }
-            />
-            <div>
-              <Tag color="blue">{info()}</Tag>
-            </div>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "small",
-      title: { zh: "迷你尺寸", en: "Small Size" },
-      description: {
-        zh: '设置 size="small" 可用于卡片底部或紧凑工具栏中。',
-        en: 'Use size="small" inside dense toolbars or card footers.',
+        zh: "通过 align 设置 start / center / end 对齐方式。",
+        en: "Change alignment with align prop.",
       },
       code: `import { Flex, Pagination } from "sui";
 
-export function SmallPaginationDemo() {
+export function Demo() {
   return (
-    <Flex vertical gap="small">
-      <Pagination size="small" total={50} />
-      <Pagination size="small" total={180} showSizeChanger showQuickJumper />
-      <Pagination size="small" total={50} showTotal={(total) => "Total " + total + " items"} />
+    <Flex vertical gap="middle">
+      <Pagination align="start" defaultCurrent={1} total={50} />
+      <Pagination align="center" defaultCurrent={1} total={50} />
+      <Pagination align="end" defaultCurrent={1} total={50} />
     </Flex>
   );
 }`,
       render: () => (
-        <Flex vertical gap="small">
+        <Flex vertical gap="middle">
+          <Pagination align="start" defaultCurrent={1} total={50} />
+          <Pagination align="center" defaultCurrent={1} total={50} />
+          <Pagination align="end" defaultCurrent={1} total={50} />
+        </Flex>
+      ),
+    },
+    {
+      id: "more",
+      title: { zh: "更多", en: "More" },
+      description: {
+        zh: "更多分页，悬停省略号可向前/向后跳转 5 页。",
+        en: "More pages with jump-prev / jump-next.",
+      },
+      code: `import { Pagination } from "sui";
+
+export function Demo() {
+  return <Pagination defaultCurrent={6} total={500} />;
+}`,
+      render: () => <Pagination defaultCurrent={6} total={500} />,
+    },
+    {
+      id: "changer",
+      title: { zh: "改变", en: "Changer" },
+      description: {
+        zh: "改变每页显示条目数，并在 onChange 第三参数接收 info.recommendPage。",
+        en: "Change pageSize with info.recommendPage callback.",
+      },
+      code: `import { Pagination, message } from "sui";
+
+export function Demo() {
+  return (
+    <Pagination
+      showSizeChanger
+      defaultCurrent={3}
+      total={500}
+      onShowSizeChange={(cur, size) => message.info(\`Page \${cur}, size \${size}\`)}
+      onChange={(page, pageSize, info) => {
+        if (info?.recommendPage) message.success(\`recommendPage: \${info.recommendPage}\`);
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="middle">
+          <Pagination
+            showSizeChanger
+            defaultCurrent={3}
+            total={500}
+            onShowSizeChange={(cur, size) => message.info(`onShowSizeChange: ${cur}, ${size}`)}
+            onChange={(_p, _s, info) => {
+              if (info?.recommendPage) {
+                message.success(`recommendPage: ${info.recommendPage}`);
+              }
+            }}
+          />
+          <Pagination showSizeChanger defaultCurrent={3} total={500} disabled />
+        </Flex>
+      ),
+    },
+    {
+      id: "jump",
+      title: { zh: "跳转", en: "Jumper" },
+      description: { zh: "快速跳转到某一页。", en: "Jump to a page directly." },
+      code: `import { Pagination } from "sui";
+
+export function Demo() {
+  return <Pagination showQuickJumper defaultCurrent={2} total={500} />;
+}`,
+      render: () => (
+        <Flex vertical gap="middle">
+          <Pagination showQuickJumper defaultCurrent={2} total={500} />
+          <Pagination showQuickJumper defaultCurrent={2} total={500} disabled />
+        </Flex>
+      ),
+    },
+    {
+      id: "mini",
+      title: { zh: "迷你", en: "Mini size" },
+      description: { zh: "迷你版本。", en: "Mini size pagination." },
+      code: `import { Flex, Pagination } from "sui";
+
+export function Demo() {
+  return (
+    <Flex vertical gap="middle">
+      <Pagination size="small" total={50} />
+      <Pagination size="small" total={50} showSizeChanger showQuickJumper />
+      <Pagination size="small" total={50} showTotal={(total) => \`Total \${total} items\`} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="middle">
           <Pagination size="small" total={50} />
-          <Pagination size="small" total={180} showSizeChanger showQuickJumper />
+          <Pagination size="small" total={50} showSizeChanger showQuickJumper />
+          <Pagination size="small" total={50} showTotal={(total) => `Total ${total} items`} />
           <Pagination
             size="small"
             total={50}
-            showTotal={(total) => t(`共 ${total} 条`, `Total ${total} items`)}
+            disabled
+            showTotal={(total) => `Total ${total} items`}
+            showSizeChanger
+            showQuickJumper
           />
         </Flex>
       ),
     },
     {
       id: "simple",
-      title: { zh: "简洁模式", en: "Simple Mode" },
+      title: { zh: "简洁", en: "Simple mode" },
       description: {
-        zh: "设置 simple 切换为紧凑页码输入框，按 Enter 跳转；简洁模式下自动隐藏条数切换与快速跳转框。",
-        en: "Compact input-based pager; press Enter to jump. Size changer and quick jumper are hidden in simple mode.",
+        zh: "简单的翻页，支持 readOnly 配置。",
+        en: "Simple mode with optional readOnly input.",
       },
       code: `import { Flex, Pagination } from "sui";
 
-export function SimplePaginationDemo() {
+export function Demo() {
   return (
-    <Flex vertical gap="small">
+    <Flex vertical gap="middle">
       <Pagination simple defaultCurrent={2} total={50} />
-      <Pagination simple disabled defaultCurrent={2} total={50} />
+      <Pagination simple={{ readOnly: true }} defaultCurrent={2} total={50} />
     </Flex>
   );
 }`,
       render: () => (
-        <Flex vertical gap="small">
+        <Flex vertical gap="middle">
           <Pagination simple defaultCurrent={2} total={50} />
-          <Pagination simple disabled defaultCurrent={2} total={50} />
+          <Pagination simple={{ readOnly: true }} defaultCurrent={2} total={50} />
+          <Pagination simple defaultCurrent={2} total={50} disabled />
         </Flex>
       ),
     },
     {
-      id: "controlled-total",
-      title: { zh: "受控页码与总数展示", en: "Controlled & showTotal" },
-      description: {
-        zh: "使用 current 与 onChange 受控管理页码，配合 showTotal 显示当前区间与总记录数。",
-        en: "Control current page externally with onChange and show visible ranges via showTotal.",
-      },
+      id: "controlled",
+      title: { zh: "受控", en: "Controlled" },
+      description: { zh: "受控制的页码。", en: "Controlled page number." },
       code: `import { createSignal } from "solid-js";
-import { Flex, Pagination, Tag } from "sui";
+import { Pagination } from "sui";
 
-export function ControlledPaginationDemo() {
-  const [page, setPage] = createSignal(3);
-
-  return (
-    <Flex vertical gap="small">
-      <Tag color="green">Controlled page: {page()}</Tag>
-      <Pagination
-        current={page()}
-        onChange={(nextPage) => setPage(nextPage)}
-        total={95}
-        showTotal={(total, range) => range[0] + "-" + range[1] + " of " + total + " items"}
-      />
-    </Flex>
-  );
+export function Demo() {
+  const [current, setCurrent] = createSignal(3);
+  return <Pagination current={current()} onChange={(page) => setCurrent(page)} total={50} />;
 }`,
       render: () => {
-        const [page, setPage] = createSignal(3);
+        const [current, setCurrent] = createSignal(3);
         return (
-          <Flex vertical gap="small">
-            <div>
-              <Tag color="green">{`${t("受控当前页：", "Controlled page: ")}${page()}`}</Tag>
-            </div>
-            <Pagination
-              current={page()}
-              onChange={(nextPage) => setPage(nextPage)}
-              total={95}
-              showTotal={(total, range) =>
-                t(
-                  `第 ${range[0]}-${range[1]} 条 / 共 ${total} 条`,
-                  `${range[0]}-${range[1]} of ${total} items`
-                )
-              }
-            />
-          </Flex>
+          <Space align="center" wrap>
+            <Pagination current={current()} onChange={(page) => setCurrent(page)} total={50} />
+            <Tag color="blue">{t(`当前第 ${current()} 页`, `Current: ${current()}`)}</Tag>
+          </Space>
         );
       },
     },
     {
-      id: "item-render",
-      title: { zh: "自定义页码内容", en: "Custom itemRender" },
+      id: "total",
+      title: { zh: "总数", en: "Total number" },
       description: {
-        zh: "通过 itemRender 替换上一页/下一页文字按钮或自定义页码显示。",
-        en: "Customize previous, next, jump, or page elements through itemRender.",
+        zh: "通过设置 showTotal 展示总共有多少数据。",
+        en: "Show total items and current range via showTotal.",
       },
-      code: `import type { JSX } from "@solidjs/web";
-import { Pagination } from "sui";
+      code: `import { Flex, Pagination } from "sui";
 
-export function ItemRenderDemo() {
-  const itemRender = (
-    _page: number,
-    type: "page" | "prev" | "next" | "jump-prev" | "jump-next",
-    originalElement: JSX.Element
-  ) => {
-    if (type === "prev") return <span>Previous</span>;
-    if (type === "next") return <span>Next</span>;
-    return originalElement;
-  };
+export function Demo() {
+  return (
+    <Flex vertical gap="middle">
+      <Pagination total={85} showTotal={(total) => \`Total \${total} items\`} defaultPageSize={20} defaultCurrent={1} />
+      <Pagination total={85} showTotal={(total, range) => \`\${range[0]}-\${range[1]} of \${total} items\`} defaultPageSize={20} defaultCurrent={1} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="middle">
+          <Pagination
+            total={85}
+            showTotal={(total) => `Total ${total} items`}
+            defaultPageSize={20}
+            defaultCurrent={1}
+          />
+          <Pagination
+            total={85}
+            showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} items`}
+            defaultPageSize={20}
+            defaultCurrent={1}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "all",
+      title: { zh: "全部展示", en: "Show All" },
+      description: { zh: "展示所有配置项。", en: "Show all configured options." },
+      code: `import { Pagination } from "sui";
 
-  return <Pagination total={240} itemRender={itemRender} />;
+export function Demo() {
+  return (
+    <Pagination
+      total={85}
+      showSizeChanger
+      showQuickJumper
+      showTotal={(total) => \`Total \${total} items\`}
+    />
+  );
 }`,
       render: () => (
         <Pagination
-          total={240}
-          itemRender={(_page, type, originalElement) => {
-            if (type === "prev") return <span>{t("上一页", "Previous")}</span>;
-            if (type === "next") return <span>{t("下一页", "Next")}</span>;
-            return originalElement;
+          total={85}
+          showSizeChanger
+          showQuickJumper
+          showTotal={(total) => `Total ${total} items`}
+        />
+      ),
+    },
+    {
+      id: "itemRender",
+      title: { zh: "上一步和下一步", en: "Prev and next" },
+      description: {
+        zh: "修改上一步和下一步为文字链接。",
+        en: "Use text link for prev and next buttons.",
+      },
+      code: `import { Pagination } from "sui";
+
+export function Demo() {
+  return (
+    <Pagination
+      total={500}
+      itemRender={(_, type, original) => {
+        if (type === "prev") return <span>Previous</span>;
+        if (type === "next") return <span>Next</span>;
+        return original;
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Pagination
+          total={500}
+          itemRender={(_, type, original) => {
+            if (type === "prev") return <span>Previous</span>;
+            if (type === "next") return <span>Next</span>;
+            return original;
           }}
         />
       ),
     },
     {
-      id: "disabled-align",
-      title: { zh: "禁用状态与对齐方式", en: "Disabled & Align" },
+      id: "components",
+      title: { zh: "定制组件", en: "Custom components" },
       description: {
-        zh: "支持 start、center、end 三种对齐方式，以及全局 disabled 状态切换。",
-        en: "Align the pagination bar to start, center, or end and toggle disabled state.",
+        zh: "通过 components.sizeChanger 替换分页条数选择器。",
+        en: "Replace the page size selector via components.sizeChanger.",
       },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Pagination, Segmented, Space, Switch } from "sui";
+      code: `import { Pagination, Select } from "sui";
 
-export function AlignPaginationDemo() {
-  const [align, setAlign] = createSignal<"start" | "center" | "end">("center");
-  const [disabled, setDisabled] = createSignal(false);
-
+export function Demo() {
   return (
-    <Flex vertical gap="middle">
-      <Space wrap>
-        <Segmented
-          options={["start", "center", "end"]}
-          value={align()}
-          onChange={(v) => setAlign(v as "start" | "center" | "end")}
+    <Pagination
+      total={120}
+      showSizeChanger
+      components={{
+        sizeChanger: (p) => (
+          <Select
+            size="small"
+            value={p.value}
+            options={p.options}
+            disabled={p.disabled}
+            onChange={(v) => p.onChange(Number(v))}
+          />
+        ),
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Pagination
+          total={120}
+          showSizeChanger
+          components={{
+            sizeChanger: (p) => (
+              <Select
+                size="small"
+                style={{ "min-width": "104px" }}
+                value={p.value}
+                options={p.options}
+                disabled={p.disabled}
+                onChange={(v) => p.onChange(Number(v))}
+              />
+            ),
+          }}
         />
-        <Switch checked={disabled()} onChange={setDisabled} />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "语义化样式", en: "Custom semantic dom styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 root 和 item 节点。",
+        en: "Customize root and item slots with classes/styles.",
+      },
+      code: `import { Pagination } from "sui";
+
+export function Demo() {
+  return (
+    <Pagination
+      total={100}
+      styles={{
+        root: { padding: "8px 12px", background: "var(--s-color-fill-quaternary)", "border-radius": "10px" },
+        item: { "border-radius": "999px" },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Pagination
+            total={100}
+            styles={({ props }) => ({
+              root: {
+                padding: "8px 12px",
+                background: props.disabled ? "transparent" : "var(--s-color-fill-quaternary)",
+                "border-radius": "10px",
+              },
+              item: { "border-radius": "999px" },
+            })}
+          />
+          <Button size="small" style={{ display: "none" }}>
+            noop
+          </Button>
+        </Flex>
+      ),
+    },
+    {
+      id: "wireframe",
+      title: { zh: "线框化", en: "Wireframe" },
+      description: {
+        zh: "线框化样式展示，可通过 ConfigProvider 配合边框化的项样式实现经典线框分页效果。",
+        en: "Wireframe style pagination with bordered page items.",
+      },
+      code: `import { ConfigProvider, Pagination, Space } from "sui";
+
+export function PaginationWireframeDemo() {
+  const wireframeStyles = {
+    item: { border: "1px solid var(--s-color-border)", background: "var(--s-color-bg-container)" },
+  };
+  return (
+    <ConfigProvider>
+      <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+        <Pagination showSizeChanger defaultCurrent={3} total={500} styles={wireframeStyles} />
+        <Pagination showSizeChanger defaultCurrent={3} total={500} disabled styles={wireframeStyles} />
+        <Pagination size="small" defaultCurrent={50} total={500} styles={wireframeStyles} />
+        <Pagination size="small" defaultCurrent={50} total={500} disabled styles={wireframeStyles} />
       </Space>
-      <Pagination align={align()} disabled={disabled()} total={120} showQuickJumper />
-    </Flex>
+    </ConfigProvider>
   );
 }`,
       render: () => {
-        const [align, setAlign] = createSignal<"start" | "center" | "end">("center");
-        const [disabled, setDisabled] = createSignal(false);
+        const wireframeStyles = {
+          item: {
+            border: "1px solid var(--s-color-border)",
+            background: "var(--s-color-bg-container)",
+          },
+        };
         return (
-          <Flex vertical gap="middle">
-            <Space wrap>
-              <Segmented
-                options={["start", "center", "end"]}
-                value={align()}
-                onChange={(v) => setAlign(v as "start" | "center" | "end")}
+          <ConfigProvider>
+            <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+              <Pagination showSizeChanger defaultCurrent={3} total={500} styles={wireframeStyles} />
+              <Pagination
+                showSizeChanger
+                defaultCurrent={3}
+                total={500}
+                disabled
+                styles={wireframeStyles}
               />
-              <Space size="small">
-                <span>{t("禁用：", "Disabled:")}</span>
-                <Switch checked={disabled()} onChange={setDisabled} />
-              </Space>
+              <Pagination size="small" defaultCurrent={50} total={500} styles={wireframeStyles} />
+              <Pagination
+                size="small"
+                defaultCurrent={50}
+                total={500}
+                disabled
+                styles={wireframeStyles}
+              />
             </Space>
-            <Pagination align={align()} disabled={disabled()} total={120} showQuickJumper />
-          </Flex>
+          </ConfigProvider>
         );
       },
     },
   ],
   props: [
     {
-      name: "current",
-      description: { zh: "当前页数（受控）", en: "Current page number (controlled)" },
-      type: "number",
+      name: "align",
+      description: { zh: "对齐方式", en: "Alignment of pagination" },
+      type: '"start" | "center" | "end"',
+      default: '"start"',
     },
+    { name: "current", description: { zh: "当前页数", en: "Current page number" }, type: "number" },
     {
       name: "defaultCurrent",
-      description: { zh: "默认的当前页数", en: "Default initial page number" },
+      description: { zh: "默认当前页数", en: "Default initial page number" },
       type: "number",
       default: "1",
+    },
+    {
+      name: "defaultPageSize",
+      description: { zh: "默认每页条数", en: "Default number of items per page" },
+      type: "number",
+      default: "10",
+    },
+    {
+      name: "disabled",
+      description: { zh: "禁用分页", en: "Disable pagination" },
+      type: "boolean",
+      default: "false",
+    },
+    {
+      name: "hideOnSinglePage",
+      description: { zh: "只有一页时隐藏分页器", en: "Hide on single page" },
+      type: "boolean",
+      default: "false",
+    },
+    { name: "pageSize", description: { zh: "每页条数", en: "Items per page" }, type: "number" },
+    {
+      name: "pageSizeOptions",
+      description: { zh: "每页可选条数", en: "Size changer options" },
+      type: "(string | number)[]",
+      default: "[10, 20, 50, 100]",
+    },
+    {
+      name: "responsive",
+      description: { zh: "小屏自动切换为 small 尺寸", en: "Auto switch to small on xs viewport" },
+      type: "boolean",
+      default: "false",
+    },
+    {
+      name: "showLessItems",
+      description: { zh: "显示较少页码", en: "Show fewer page buttons" },
+      type: "boolean",
+      default: "false",
+    },
+    {
+      name: "showQuickJumper",
+      description: { zh: "快速跳转至某页", en: "Show quick jumper" },
+      type: "boolean | { goButton?: JSX.Element }",
+      default: "false",
+    },
+    {
+      name: "showSizeChanger",
+      description: { zh: "显示 pageSize 切换器", en: "Show pageSize changer" },
+      type: "boolean | SelectProps",
+    },
+    {
+      name: "totalBoundaryShowSizeChanger",
+      description: {
+        zh: "total 大于该值时默认显示切换器",
+        en: "Threshold to auto-show size changer",
+      },
+      type: "number",
+      default: "50",
+    },
+    {
+      name: "showTitle",
+      description: { zh: "显示原生 title 提示", en: "Show native title tooltip" },
+      type: "boolean",
+      default: "true",
+    },
+    {
+      name: "showTotal",
+      description: { zh: "展示总量与范围", en: "Display total and range" },
+      type: "(total: number, range: [number, number]) => JSX.Element",
+    },
+    {
+      name: "simple",
+      description: { zh: "简洁分页模式", en: "Simple mode" },
+      type: "boolean | { readOnly?: boolean }",
+    },
+    {
+      name: "size",
+      description: { zh: "组件大小", en: "Size of pagination" },
+      type: '"small" | "default" | "medium" | "large"',
+      default: '"default"',
     },
     {
       name: "total",
@@ -323,203 +548,68 @@ export function AlignPaginationDemo() {
       default: "0",
     },
     {
-      name: "pageSize",
-      description: { zh: "每页条数（受控）", en: "Number of data items per page (controlled)" },
-      type: "number",
+      name: "locale",
+      description: { zh: "分页文案覆盖", en: "Override locale text" },
+      type: "PaginationLocale",
     },
     {
-      name: "defaultPageSize",
-      description: { zh: "默认的每页条数", en: "Default number of data items per page" },
-      type: "number",
-      default: "10",
-    },
-    {
-      name: "pageSizeOptions",
-      description: {
-        zh: "指定每页可以显示多少条",
-        en: "Specify selectable page size options",
-      },
-      type: "Array<string | number>",
-      default: "[10, 20, 50, 100]",
-    },
-    {
-      name: "showSizeChanger",
-      description: {
-        zh: "是否展示 pageSize 切换器（未指定且 total > 50 时自动为 true）",
-        en: "Determine whether to show pageSize select (auto-true when total > 50)",
-      },
-      type: "boolean",
-      default: "total > 50",
-    },
-    {
-      name: "showQuickJumper",
-      description: {
-        zh: "是否可以快速跳转至某页",
-        en: "Determine whether you can jump to pages directly",
-      },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "showTotal",
-      description: {
-        zh: "用于显示数据总量和当前数据顺序",
-        en: "Display total count and current range",
-      },
-      type: "(total: number, range: [number, number]) => JSX.Element",
-    },
-    {
-      name: "showLessItems",
-      description: {
-        zh: "是否显示较少页面内容（buffer 由 2 缩小为 1）",
-        en: "Show fewer surrounding page buttons (buffer 1 instead of 2)",
-      },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "simple",
-      description: {
-        zh: "当添加该属性时，显示为简单分页",
-        en: "Render as simple input-based pagination",
-      },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "size",
-      description: { zh: "分页尺寸", en: "Size variant" },
-      type: '"default" | "small"',
-      default: '"default"',
-    },
-    {
-      name: "align",
-      description: { zh: "分页条水平对齐方式", en: "Horizontal alignment" },
-      type: '"start" | "center" | "end"',
-      default: '"start"',
-    },
-    {
-      name: "disabled",
-      description: { zh: "禁用分页", en: "Disable all pagination controls" },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "hideOnSinglePage",
-      description: {
-        zh: "只有一页时是否隐藏分页器",
-        en: "Hide pagination when there is only one page",
-      },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "showTitle",
-      description: {
-        zh: "是否显示上一页/下一页原生 title 提示",
-        en: "Show native title tooltip on prev/next",
-      },
-      type: "boolean",
-      default: "true",
+      name: "components",
+      description: { zh: "自定义内部组件", en: "Custom internal components" },
+      type: "{ sizeChanger?: Component<PaginationSizeChangerProps> }",
     },
     {
       name: "itemRender",
-      description: { zh: "用于自定义页码结构", en: "Customize pagination item elements" },
-      type: '(page: number, type: "page" | "prev" | "next" | "jump-prev" | "jump-next", originalElement: JSX.Element) => JSX.Element',
-    },
-    {
-      name: "onChange",
-      description: {
-        zh: "页码或 pageSize 改变的回调",
-        en: "Called when page number or pageSize changes",
-      },
-      type: "(page: number, pageSize: number) => void",
-    },
-    {
-      name: "onShowSizeChange",
-      description: { zh: "pageSize 变化的回调", en: "Called when pageSize changes" },
-      type: "(current: number, size: number) => void",
+      description: { zh: "自定义页码内容", en: "Customize item render" },
+      type: "(page, type, element) => JSX.Element",
     },
     {
       name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
-      type: "SemanticClassNames<PaginationSlots>",
+      description: { zh: "语义化类名（对象或函数）", en: "Semantic class names" },
+      type: "Resolvable<Record<PaginationSlots, string>>",
     },
     {
       name: "styles",
-      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
-      type: "SemanticStyles<PaginationSlots>",
+      description: { zh: "语义化样式（对象或函数）", en: "Semantic inline styles" },
+      type: "Resolvable<Record<PaginationSlots, JSX.CSSProperties>>",
+    },
+    {
+      name: "onChange",
+      description: { zh: "页码或 pageSize 改变回调", en: "Callback on page or size change" },
+      type: "(page: number, pageSize: number, info?: { recommendPage?: number }) => void",
+    },
+    {
+      name: "onShowSizeChange",
+      description: { zh: "pageSize 改变回调", en: "Callback on pageSize change" },
+      type: "(current: number, size: number) => void",
     },
   ],
   semanticSlots: [
-    {
-      slot: "root",
-      description: { zh: "分页列表 <ul> 根元素", en: "Pagination <ul> root element" },
-    },
-    {
-      slot: "item",
-      description: {
-        zh: "页码、上下页与快进按钮元素",
-        en: "Page, prev, next, and jump button elements",
-      },
-    },
+    { slot: "root", description: { zh: "外层 ul 列表容器", en: "Outer ul wrapper" } },
+    { slot: "item", description: { zh: "页码及前后翻页按钮", en: "Page item and arrow buttons" } },
   ],
   designTokens: [
     {
-      name: "--s-control-height",
-      description: { zh: "默认分页按钮高度与最小宽度", en: "Default button height and min-width" },
-      type: "string",
-      default: "32px",
-    },
-    {
-      name: "--s-control-height-sm",
-      description: {
-        zh: "small 尺寸分页按钮高度与最小宽度",
-        en: "Small size button height and min-width",
-      },
-      type: "string",
-      default: "24px",
-    },
-    {
       name: "--s-primary",
-      description: { zh: "激活页码边框与文字颜色", en: "Active page border and text color" },
+      description: { zh: "激活页码边框与文字颜色", en: "Active item border and text color" },
       type: "color",
       default: "#1677ff",
     },
     {
-      name: "--s-color-bg-container",
-      description: { zh: "激活页码与输入框背景色", en: "Active item and input background" },
-      type: "color",
-      default: "#ffffff",
-    },
-    {
-      name: "--s-color-bg-text-hover",
-      description: { zh: "普通按钮悬停背景色", en: "Button hover background" },
-      type: "color",
-      default: "rgba(0, 0, 0, 0.06)",
-    },
-    {
-      name: "--s-color-border",
-      description: { zh: "跳转输入框边框色", en: "Jumper input border color" },
-      type: "color",
-      default: "#d9d9d9",
-    },
-    {
-      name: "--s-radius",
-      description: { zh: "默认按钮圆角", en: "Default button border radius" },
-      type: "string",
-      default: "6px",
+      name: "--s-control-height",
+      description: { zh: "标准页码高度与最小宽度", en: "Default item size" },
+      type: "size",
+      default: "32px",
     },
   ],
   faq: [
     {
       question: {
-        zh: "为什么未传 showSizeChanger 时有时也会出现条数下拉框？",
-        en: "Why does the page-size dropdown appear even without passing showSizeChanger?",
+        zh: "为什么 total={50} 时默认不显示 pageSize 切换器？",
+        en: "Why is size changer hidden when total is 50?",
       },
       answer: {
-        zh: "与 Ant Design 一致，当 showSizeChanger 为 undefined 且 total > 50 时默认开启；显式传入 showSizeChanger={false} 即可关闭。",
-        en: "Following Ant Design, showSizeChanger defaults to true whenever total > 50. Pass showSizeChanger={false} to hide it explicitly.",
+        zh: "totalBoundaryShowSizeChanger 默认为 50，仅在 total > 50 时自动显示切换器，也可显式传入 showSizeChanger。",
+        en: "totalBoundaryShowSizeChanger defaults to 50, so it auto-shows when total > 50.",
       },
     },
   ],

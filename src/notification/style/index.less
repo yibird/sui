@@ -1,0 +1,382 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 6 / Antdv Next Notification (384px elevated card, 6 directional placements, inset gradient progress bar, smooth absolute-positioned deck stacking, popover="manual" top-layer)
+.@{prefix}-notification-list {
+  --s-notif-top: 24px;
+  --s-notif-bottom: 24px;
+  --s-notif-enter-x: 64px;
+  --s-notif-enter-y: 0px;
+  --s-notif-stack-clip: inset(50% -48px -48px -48px);
+  position: fixed;
+  z-index: var(--s-z-notification, 2050);
+  width: 384px;
+  max-width: calc(100vw - 48px);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+
+  &[popover] {
+    transition-property: display, overlay;
+    transition-duration: var(--s-motion-duration-mid, 0.2s);
+    transition-behavior: allow-discrete;
+  }
+
+  &[popover]:not(:is(:popover-open, .\:popover-open)) {
+    display: none;
+  }
+
+  &-top {
+    --s-notif-enter-x: 0px;
+    --s-notif-enter-y: -64px;
+    inset: var(--s-notif-top, 24px) auto auto 50%;
+    transform: translateX(-50%);
+  }
+
+  &-topLeft {
+    --s-notif-enter-x: -64px;
+    --s-notif-enter-y: 0px;
+    inset: var(--s-notif-top, 24px) auto auto 24px;
+    transform: none;
+  }
+
+  &-topRight {
+    --s-notif-enter-x: 64px;
+    --s-notif-enter-y: 0px;
+    inset: var(--s-notif-top, 24px) 24px auto auto;
+    transform: none;
+  }
+
+  &-bottom {
+    --s-notif-enter-x: 0px;
+    --s-notif-enter-y: 64px;
+    --s-notif-stack-clip: inset(-48px -48px 50% -48px);
+    inset: auto auto var(--s-notif-bottom, 24px) 50%;
+    transform: translateX(-50%);
+  }
+
+  &-bottomLeft {
+    --s-notif-enter-x: -64px;
+    --s-notif-enter-y: 0px;
+    --s-notif-stack-clip: inset(-48px -48px 50% -48px);
+    inset: auto auto var(--s-notif-bottom, 24px) 24px;
+    transform: none;
+  }
+
+  &-bottomRight {
+    --s-notif-enter-x: 64px;
+    --s-notif-enter-y: 0px;
+    --s-notif-stack-clip: inset(-48px -48px 50% -48px);
+    inset: auto 24px var(--s-notif-bottom, 24px) auto;
+    transform: none;
+  }
+}
+
+.@{prefix}-notification-list-content {
+  position: relative;
+  width: 100%;
+  pointer-events: none;
+  will-change: height;
+  transition: height 0.24s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+}
+
+.@{prefix}-notification-notice-wrapper {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  pointer-events: none;
+  transform-origin: bottom center;
+  clip-path: inset(-48px -48px -48px -48px);
+  transform: translate3d(0, var(--s-notif-y, 0px), 0) scale(var(--s-notif-scale, 1));
+  transition:
+    transform 0.24s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1)),
+    opacity 0.2s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1)),
+    clip-path 0.24s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+
+  .@{prefix}-notification-list-bottom &,
+  .@{prefix}-notification-list-bottomLeft &,
+  .@{prefix}-notification-list-bottomRight & {
+    top: auto;
+    bottom: 0;
+    transform-origin: top center;
+  }
+
+  .@{prefix}-notification-list-content[data-stacked="true"] &[data-depth="0"] {
+    opacity: 1;
+    clip-path: inset(-48px -48px -48px -48px);
+  }
+
+  .@{prefix}-notification-list-content[data-stacked="true"] &[data-depth="1"],
+  .@{prefix}-notification-list-content[data-stacked="true"] &[data-depth="2"] {
+    opacity: 1;
+    clip-path: var(--s-notif-stack-clip);
+    pointer-events: none;
+  }
+
+  .@{prefix}-notification-list-content[data-stacked="true"] &[data-depth-hidden="true"] {
+    opacity: 0;
+    clip-path: var(--s-notif-stack-clip);
+    pointer-events: none;
+  }
+
+  &[data-closing="true"] {
+    pointer-events: none;
+  }
+}
+
+.@{prefix}-notification-notice-motion {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.2s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1)),
+    transform 0.2s var(--s-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+
+  &[data-entering] {
+    opacity: 0;
+    transform: translate3d(var(--s-notif-enter-x, 64px), var(--s-notif-enter-y, 0px), 0);
+  }
+
+  .@{prefix}-notification-notice-wrapper[data-closing="true"] > & {
+    opacity: 0;
+    transform: translate3d(var(--s-notif-enter-x, 64px), var(--s-notif-enter-y, 0px), 0);
+    pointer-events: none;
+  }
+}
+
+.@{prefix}-notification-notice {
+  .s-reset();
+  position: relative;
+  width: 100%;
+  max-width: calc(100vw - 48px);
+  padding: 20px 24px;
+  border: 0;
+  border-radius: var(--s-radius-lg);
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
+  box-shadow: var(--s-shadow-secondary);
+  overflow: visible;
+  pointer-events: auto;
+
+  // Hover bridge across the 16px gap between cards so expanded stacks never flicker/collapse
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -16px;
+    height: 16px;
+    pointer-events: auto;
+  }
+
+  .@{prefix}-notification-list-bottom &::after,
+  .@{prefix}-notification-list-bottomLeft &::after,
+  .@{prefix}-notification-list-bottomRight &::after {
+    top: auto;
+    bottom: -16px;
+  }
+
+  .@{prefix}-notification-list-content[data-stacked="true"] &::after {
+    pointer-events: none;
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  &-closing {
+    pointer-events: none;
+  }
+
+  &-with-icon {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  &-closable .@{prefix}-notification-title {
+    padding-inline-end: 24px;
+  }
+
+  &-info .@{prefix}-notification-icon {
+    color: var(--s-info);
+  }
+
+  &-success .@{prefix}-notification-icon {
+    color: var(--s-success);
+  }
+
+  &-warning .@{prefix}-notification-icon {
+    color: var(--s-warning);
+  }
+
+  &-error .@{prefix}-notification-icon {
+    color: var(--s-error);
+  }
+}
+
+[data-theme="dark"] .@{prefix}-notification-notice {
+  border: 1px solid var(--s-color-bg-elevated-border);
+}
+
+.@{prefix}-notification-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.@{prefix}-notification-section {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.@{prefix}-notification-title {
+  font-size: var(--s-font-size-lg);
+  font-weight: 400;
+  line-height: var(--s-line-height-lg);
+  color: var(--s-color-text);
+  word-wrap: break-word;
+}
+
+.@{prefix}-notification-description {
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text);
+  word-wrap: break-word;
+}
+
+.@{prefix}-notification-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.@{prefix}-notification-close {
+  .s-focus-ring();
+  position: absolute;
+  top: 20px;
+  inset-inline-end: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--s-radius-sm, 4px);
+  background: transparent;
+  color: var(--s-color-icon);
+  cursor: pointer;
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition);
+
+  &:hover {
+    color: var(--s-color-icon-hover);
+    background: var(--s-color-bg-text-hover);
+  }
+
+  &:active {
+    background: var(--s-color-bg-text-active);
+  }
+}
+
+.@{prefix}-notification-progress-track {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 8px;
+  height: 2px;
+  border-radius: 8px;
+  background: var(--s-color-fill-tertiary);
+  pointer-events: none;
+}
+
+.@{prefix}-notification-progress {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 8px;
+  height: 2px;
+  border-radius: 8px;
+  background: var(
+    --s-notification-progress-bg,
+    linear-gradient(90deg, var(--s-primary-border-hover), var(--s-primary))
+  );
+  transform-origin: left center;
+  animation-name: s-notif-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  pointer-events: none;
+
+  .@{prefix}-notification-notice-rtl & {
+    transform-origin: right center;
+  }
+
+  .@{prefix}-notification-notice-info & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(90deg, var(--s-primary-border-hover), var(--s-info))
+    );
+  }
+
+  .@{prefix}-notification-notice-success & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(90deg, var(--s-success-hover), var(--s-success))
+    );
+  }
+
+  .@{prefix}-notification-notice-warning & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(90deg, var(--s-warning-hover), var(--s-warning))
+    );
+  }
+
+  .@{prefix}-notification-notice-error & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(90deg, var(--s-error-hover), var(--s-error))
+    );
+  }
+}
+
+@keyframes s-notif-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-notification-list[popover],
+  .@{prefix}-notification-list-content,
+  .@{prefix}-notification-notice-wrapper,
+  .@{prefix}-notification-notice-motion,
+  .@{prefix}-notification-progress {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-notification-list[popover],
+  .@{prefix}-notification-list-content,
+  .@{prefix}-notification-notice-wrapper,
+  .@{prefix}-notification-notice-motion,
+  .@{prefix}-notification-progress {
+    animation: none;
+    transition: none;
+  }
+}

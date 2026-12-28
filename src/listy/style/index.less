@@ -1,0 +1,103 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-listy {
+  .s-reset();
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--s-color-bg-container);
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  &-holder {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow-x: hidden;
+    .s-scrollbar();
+  }
+
+  &-holder-spacer {
+    position: relative;
+    width: 100%;
+  }
+
+  &-holder-inner {
+    width: 100%;
+
+    &-virtual {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      will-change: transform;
+    }
+  }
+
+  &-item {
+    box-sizing: border-box;
+    padding: var(--s-listy-item-padding-block, 12px) var(--s-listy-item-padding-inline, 16px);
+    border-bottom: 1px solid var(--s-color-split);
+    color: var(--s-color-text);
+    transition: background-color var(--s-motion-duration-fast) var(--s-motion-ease-in-out);
+  }
+
+  &-hoverable {
+    .@{prefix}-listy-item:hover {
+      background-color: var(--s-color-fill-tertiary);
+    }
+  }
+
+  &-group-header {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
+    background:
+      linear-gradient(var(--s-color-fill-alter), var(--s-color-fill-alter)),
+      var(--s-color-bg-container);
+    border-bottom: 1px solid var(--s-color-split);
+    font-weight: 600;
+    font-size: var(--s-font-size);
+    line-height: var(--s-line-height);
+    color: var(--s-color-text);
+
+    &-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+  }
+
+  &-group-header-overlay {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 38px;
+    margin-bottom: -38px;
+    overflow: hidden;
+    pointer-events: none;
+
+    > .@{prefix}-listy-group-header {
+      pointer-events: auto;
+      will-change: transform;
+    }
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-listy-item {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-listy-item {
+    transition: none;
+  }
+}

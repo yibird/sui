@@ -2,22 +2,23 @@
   "name": "sui",
   "version": "0.1.0",
   "description": "A shadcn-styled component library built with SolidJS 2.x, Less, and CSS variables, featuring Ant Design-like APIs and semantic classes/styles props.",
+  "license": "MIT",
   "files": [
     "es",
-    "components"
+    "src"
   ],
   "type": "module",
   "sideEffects": [
     "*.css",
     "*.less"
   ],
-  "main": "./es/components/index.js",
-  "module": "./es/components/index.js",
-  "types": "./es/components/index.d.ts",
+  "main": "./es/src/index.js",
+  "module": "./es/src/index.js",
+  "types": "./es/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./es/components/index.d.ts",
-      "import": "./es/components/index.js"
+      "types": "./es/src/index.d.ts",
+      "import": "./es/src/index.js"
     },
     "./style.css": "./es/style.css",
     "./es/*": {
@@ -25,27 +26,29 @@
       "import": "./es/*.js"
     },
     "./locale/zh_CN": {
-      "types": "./es/components/locale/zh_CN.d.ts",
-      "import": "./es/components/locale/zh_CN.js"
+      "types": "./es/src/locale/zh_CN.d.ts",
+      "import": "./es/src/locale/zh_CN.js"
     },
     "./locale/en_US": {
-      "types": "./es/components/locale/en_US.d.ts",
-      "import": "./es/components/locale/en_US.js"
+      "types": "./es/src/locale/en_US.d.ts",
+      "import": "./es/src/locale/en_US.js"
     },
-    "./components/*": {
-      "types": "./es/components/*/index.d.ts",
-      "import": "./es/components/*/index.js"
+    "./qrcode": {
+      "types": "./es/src/qr-code/index.d.ts",
+      "import": "./es/src/qr-code/index.js"
+    },
+    "./src/*": {
+      "types": "./es/src/*/index.d.ts",
+      "import": "./es/src/*/index.js"
     },
     "./*": {
-      "types": "./es/components/*/index.d.ts",
-      "import": "./es/components/*/index.js"
+      "types": "./es/src/*/index.d.ts",
+      "import": "./es/src/*/index.js"
     }
   },
   "scripts": {
-    "dev": "vp dev",
-    "build": "vp build",
-    "build:lib": "vp build -c vite.lib.config.ts && tsc -p tsconfig.build.json",
-    "preview": "vp preview",
+    "build": "vp build -c vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/fix-dts-aliases.mjs",
+    "build:lib": "vp build -c vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/fix-dts-aliases.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
     "test:watch": "vp test",
@@ -68,7 +71,6 @@
     "@types/node": "^24.0.0",
     "happy-dom": "^20.0.0",
     "less": "^4.9.1",
-    "minisearch": "^7.3.0",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",

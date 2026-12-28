@@ -1,0 +1,621 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x FloatButton (40x40, elevated secondary shadow, unified square group bar)
+.@{prefix}-float-btn {
+  .s-reset();
+  .s-focus-ring();
+
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 48px;
+  z-index: var(--s-z-fixed);
+  width: 40px;
+  min-height: 40px;
+  height: auto;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--s-color-bg-elevated);
+  color: var(--s-color-text);
+  box-shadow: var(--s-shadow-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color var(--s-transition),
+    color var(--s-transition),
+    box-shadow var(--s-transition),
+    opacity var(--s-transition),
+    transform var(--s-transition);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-zoom-in 160ms var(--s-motion-ease-out);
+  }
+
+  &-closing {
+    opacity: 0;
+    transform: scale(0.8);
+    pointer-events: none;
+    animation: none !important;
+    transition:
+      opacity 180ms ease,
+      transform 180ms var(--s-motion-ease-in);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--s-color-bg-elevated) 94%, var(--s-color-text));
+  }
+
+  &:active {
+    background: color-mix(in srgb, var(--s-color-bg-elevated) 88%, var(--s-color-text));
+  }
+
+  &:not(&-primary):not(&-in-group) {
+    border: 1px solid var(--s-color-border);
+
+    &:hover {
+      background: var(--s-color-bg-elevated);
+      border-color: var(--s-primary-hover);
+      color: var(--s-primary-hover);
+    }
+
+    &:active {
+      background: var(--s-color-bg-elevated);
+      border-color: var(--s-primary-active);
+      color: var(--s-primary-active);
+    }
+  }
+
+  &-circle {
+    border-radius: 50%;
+  }
+
+  &-square {
+    border-radius: var(--s-radius-lg);
+
+    &.@{prefix}-float-btn-with-description,
+    &:has(.@{prefix}-float-btn-description) {
+      min-height: 40px;
+      height: auto;
+      padding: 6px 4px;
+
+      .@{prefix}-float-btn-body {
+        min-height: 0;
+        padding: 0;
+      }
+
+      .@{prefix}-float-btn-content {
+        gap: 2px;
+      }
+    }
+  }
+
+  &-primary {
+    background: var(--s-primary);
+    color: var(--s-primary-fg);
+
+    &:hover {
+      background: var(--s-primary-hover);
+    }
+
+    &:active {
+      background: var(--s-primary-active);
+    }
+  }
+
+  &-in-group {
+    position: relative;
+    inset: auto;
+  }
+
+  // BackTop scroll progress ring (works for both circle and square shapes)
+  &-progress {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      padding: 2px;
+      background: conic-gradient(
+        var(--s-primary) var(--s-float-btn-progress, 0turn),
+        var(--s-color-border-secondary) 0
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+  }
+
+  &-body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    padding: 4px 2px;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  &-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1.1;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  &-description {
+    font-size: var(--s-font-size-sm);
+    font-weight: 400;
+    line-height: 1.2;
+    word-break: break-word;
+    padding: 0 2px;
+  }
+
+  &-badge {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    transform: translate(50%, -50%);
+    z-index: 2;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: var(--s-error);
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 1px var(--s-color-bg-elevated);
+    pointer-events: none;
+
+    &-dot {
+      min-width: 6px;
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      top: 4px;
+      inset-inline-end: 4px;
+      transform: none;
+    }
+  }
+
+  // Tooltip rendered via Popup with zoom motion (do NOT set position on overlayClass)
+  &-tooltip {
+    z-index: var(--s-z-tooltip);
+  }
+
+  &-tooltip-inner {
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    border-radius: var(--s-radius);
+    background: var(--s-color-bg-spotlight);
+    color: #ffffff;
+    box-shadow: var(--s-shadow-secondary);
+    pointer-events: none;
+  }
+
+  &-tooltip-arrow {
+    background: transparent;
+    border: 0 !important;
+
+    &::before {
+      background: var(--s-color-bg-spotlight);
+    }
+
+    &::after {
+      display: none;
+      box-shadow: none;
+    }
+  }
+}
+
+@keyframes s-fb-enter-top {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes s-fb-exit-top {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@keyframes s-fb-enter-bottom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes s-fb-exit-bottom {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+@keyframes s-fb-enter-left {
+  from {
+    opacity: 0;
+    transform: translate(12px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes s-fb-exit-left {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(12px, -50%);
+  }
+}
+
+@keyframes s-fb-enter-right {
+  from {
+    opacity: 0;
+    transform: translate(-12px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes s-fb-exit-right {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-12px, -50%);
+  }
+}
+
+.@{prefix}-float-btn-group {
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 48px;
+  z-index: var(--s-z-fixed);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &-closing {
+      pointer-events: none;
+    }
+  }
+
+  // Trigger mode keeps list out of flow so opening never displaces the trigger button
+  &-trigger-mode {
+    .@{prefix}-float-btn-group-list {
+      position: absolute;
+      bottom: calc(100% + 16px);
+      left: 50%;
+      transform: translateX(-50%);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: s-fb-enter-top 180ms var(--s-motion-ease-out);
+      }
+
+      // Invisible hover bridge spanning the 16px gap between trigger and expanded menu list
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        top: 0;
+        bottom: -16px;
+        pointer-events: auto;
+        z-index: -1;
+      }
+
+      &-closing {
+        pointer-events: none;
+        @media (prefers-reduced-motion: no-preference) {
+          animation: s-fb-exit-top 180ms var(--s-motion-ease-in) forwards;
+        }
+      }
+    }
+
+    &.@{prefix}-float-btn-group-placement-bottom .@{prefix}-float-btn-group-list {
+      top: calc(100% + 16px);
+      bottom: auto;
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-fb-enter-bottom;
+      }
+
+      &::before {
+        inset-inline: 0;
+        top: -16px;
+        bottom: 0;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-bottom;
+        }
+      }
+    }
+
+    &.@{prefix}-float-btn-group-placement-left .@{prefix}-float-btn-group-list {
+      top: 50%;
+      bottom: auto;
+      left: auto;
+      inset-inline-end: calc(100% + 16px);
+      transform: translateY(-50%);
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-fb-enter-left;
+      }
+
+      &::before {
+        top: 0;
+        bottom: 0;
+        inset-inline-start: 0;
+        inset-inline-end: -16px;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-left;
+        }
+      }
+    }
+
+    &.@{prefix}-float-btn-group-placement-right .@{prefix}-float-btn-group-list {
+      top: 50%;
+      bottom: auto;
+      left: auto;
+      inset-inline-start: calc(100% + 16px);
+      transform: translateY(-50%);
+      @media (prefers-reduced-motion: no-preference) {
+        animation-name: s-fb-enter-right;
+      }
+
+      &::before {
+        top: 0;
+        bottom: 0;
+        inset-inline-start: -16px;
+        inset-inline-end: 0;
+      }
+
+      &-closing {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-exit-right;
+        }
+      }
+    }
+  }
+
+  // Flush compact container with hairline dividers for circle groups (matches antdv-next)
+  &-circle &-list {
+    gap: 0;
+    padding: 0;
+    border-radius: 20px;
+    border: 0;
+    box-shadow:
+      0 0 0 1px var(--s-color-bg-elevated-border),
+      var(--s-shadow-secondary);
+    background: var(--s-color-bg-elevated);
+
+    .@{prefix}-float-btn {
+      box-shadow: none;
+      border-radius: 0;
+
+      &:first-child {
+        border-start-start-radius: 20px;
+        border-start-end-radius: 20px;
+      }
+
+      &:last-child {
+        border-end-start-radius: 20px;
+        border-end-end-radius: 20px;
+      }
+
+      &:only-child {
+        border-radius: 50%;
+      }
+
+      &:not(:last-child) {
+        border-bottom: 1px solid var(--s-color-split);
+      }
+    }
+  }
+
+  // Square group renders a single unified elevated bar with hairline dividers (no overflow clip so badges show)
+  &-square &-list {
+    gap: 0;
+    padding: 0;
+    border-radius: var(--s-radius-lg);
+    border: 0;
+    box-shadow:
+      0 0 0 1px var(--s-color-bg-elevated-border),
+      var(--s-shadow-secondary);
+    background: var(--s-color-bg-elevated);
+
+    .@{prefix}-float-btn {
+      box-shadow: none;
+      border-radius: 0;
+
+      &:first-child {
+        border-start-start-radius: var(--s-radius-lg);
+        border-start-end-radius: var(--s-radius-lg);
+      }
+
+      &:last-child {
+        border-end-start-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+
+      &:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+
+      &:not(:last-child) {
+        border-bottom: 1px solid var(--s-color-split);
+      }
+    }
+  }
+
+  &-placement-bottom {
+    flex-direction: column-reverse;
+  }
+
+  &-placement-left {
+    flex-direction: row;
+
+    .@{prefix}-float-btn-group-list {
+      flex-direction: row;
+    }
+
+    &.@{prefix}-float-btn-group-circle .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-start-radius: 20px;
+        border-end-start-radius: 20px;
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-end-radius: 20px;
+        border-end-end-radius: 20px;
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: 50%;
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--s-color-split);
+      }
+    }
+
+    &.@{prefix}-float-btn-group-square .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--s-color-split);
+      }
+    }
+  }
+
+  &-placement-right {
+    flex-direction: row-reverse;
+
+    .@{prefix}-float-btn-group-list {
+      flex-direction: row-reverse;
+    }
+
+    &.@{prefix}-float-btn-group-circle .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-end-radius: 20px;
+        border-end-end-radius: 20px;
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-start-radius: 20px;
+        border-end-start-radius: 20px;
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: 50%;
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-start: 1px solid var(--s-color-split);
+      }
+    }
+
+    &.@{prefix}-float-btn-group-square .@{prefix}-float-btn-group-list {
+      .@{prefix}-float-btn:first-child {
+        border-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:last-child {
+        border-radius: 0;
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:only-child {
+        border-radius: var(--s-radius-lg);
+      }
+      .@{prefix}-float-btn:not(:last-child) {
+        border-bottom: 0;
+        border-inline-start: 1px solid var(--s-color-split);
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-float-btn,
+  .@{prefix}-float-btn-closing,
+  .@{prefix}-float-btn-group-list,
+  .@{prefix}-float-btn-group-list-closing {
+    transition: none;
+    animation: none;
+  }
+}

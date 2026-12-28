@@ -1,0 +1,62 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-tree-select-dropdown {
+  .s-reset();
+  background: var(--s-color-bg-elevated);
+  border: 0;
+  border-radius: var(--s-radius-lg);
+  box-shadow: var(--s-shadow-secondary);
+  padding: 8px 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 0;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  &:hover {
+    scrollbar-color: var(--s-color-fill) transparent;
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--s-color-fill);
+    }
+  }
+
+  .@{prefix}-tree {
+    background: transparent;
+  }
+
+  .@{prefix}-tree-treenode {
+    min-height: 24px;
+    margin-bottom: 4px;
+    align-items: center;
+  }
+
+  .@{prefix}-tree-node-content-wrapper {
+    min-height: 24px;
+    line-height: 24px;
+    padding: 0 8px;
+    border-radius: var(--s-radius);
+  }
+
+  .@{prefix}-tree-title {
+    line-height: 24px;
+  }
+}
+
+[data-theme="dark"] .@{prefix}-tree-select-dropdown {
+  border: 1px solid var(--s-color-bg-elevated-border);
+}

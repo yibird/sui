@@ -1,0 +1,105 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-rate {
+  .s-reset();
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--s-color-rate-star);
+  outline: none;
+  .s-focus-ring();
+
+  &-small {
+    font-size: 15px;
+    gap: 8px;
+  }
+  &-large {
+    font-size: 25px;
+    gap: 8px;
+  }
+  &-disabled {
+    cursor: default;
+  }
+}
+
+.@{prefix}-rate-star {
+  position: relative;
+  display: inline-block;
+  border-radius: var(--s-radius-sm);
+  cursor: pointer;
+  transition: transform 0.2s;
+  .s-focus-ring();
+
+  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:hover {
+    transform: scale(1.1);
+  }
+  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:focus-visible {
+    outline: 1px dashed var(--s-color-rate-star);
+    transform: scale(1.1);
+  }
+  .@{prefix}-rate-disabled & {
+    cursor: default;
+  }
+}
+
+.@{prefix}-rate-star-body {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.@{prefix}-rate-star-first,
+.@{prefix}-rate-star-second {
+  display: inline-flex;
+  align-items: center;
+  color: var(--s-color-fill-secondary);
+  transition: all 0.2s;
+}
+
+.@{prefix}-rate-star-first {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: inset(0 50% 0 0);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.@{prefix}-rate-rtl .@{prefix}-rate-star-first,
+[dir="rtl"] .@{prefix}-rate-star-first {
+  clip-path: inset(0 0 0 50%);
+}
+
+.@{prefix}-rate-star-full .@{prefix}-rate-star-second {
+  color: var(--s-color-rate-star);
+}
+
+.@{prefix}-rate-star-half {
+  .@{prefix}-rate-star-first {
+    opacity: 1;
+    color: var(--s-color-rate-star);
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-rate-star,
+  .@{prefix}-rate-star-first,
+  .@{prefix}-rate-star-second {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-rate-star,
+  .@{prefix}-rate-star-first,
+  .@{prefix}-rate-star-second {
+    transition: none;
+  }
+}

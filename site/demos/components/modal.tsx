@@ -1,8 +1,83 @@
 import { createSignal, onSettled } from "solid-js";
-import { Button, Flex, message, Modal, Segmented, Space, Switch, Tag, Typography } from "@sui";
-import { SparklesIcon } from "_utils/icons";
+import {
+  Button,
+  Flex,
+  message,
+  Modal,
+  notification,
+  Segmented,
+  Select,
+  Space,
+  Switch,
+  Tag,
+  Typography,
+} from "sui";
+import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const showInfo = () => {
+  Modal.info({
+    title: t("计划维护通知", "Scheduled Maintenance"),
+    content: t(
+      "主数据库集群将于本周日 02:00 UTC 执行例行主从切换。",
+      "Primary database clusters will switch over on Sunday at 02:00 UTC."
+    ),
+    onOk: () => {
+      message.info(t("已确认维护通知", "Maintenance notice acknowledged"));
+    },
+  });
+};
+
+const showSuccess = () => {
+  Modal.success({
+    title: t("备份校验完成", "Backup Verified"),
+    content: t(
+      "快照 #482 已通过全部可用区的完整性校验。",
+      "Snapshot #482 passed checksum verification across all regions."
+    ),
+  });
+};
+
+const showError = () => {
+  Modal.error({
+    title: t("凭证已过期", "Token Expired"),
+    content: t(
+      "当前 API 会话已失效，请重新认证后再继续发布。",
+      "Your API session expired. Re-authenticate to continue publishing."
+    ),
+  });
+};
+
+const showWarning = () => {
+  Modal.warning({
+    title: t("配额即将耗尽", "Rate Limit Approaching"),
+    content: t(
+      "当前工作空间已消耗本小时 92% 的 Webhook 调用配额。",
+      "This workspace has consumed 92% of its hourly webhook quota."
+    ),
+  });
+};
+
+const showConfirm = () => {
+  Modal.confirm({
+    title: t("确认删除预发环境？", "Delete staging environment?"),
+    content: t(
+      "点击确认后将返回 Promise，按钮自动进入 loading 状态并在 1.2 秒后关闭。",
+      "Returning a Promise from onOk keeps the OK button loading until resolved."
+    ),
+    okText: t("确认删除", "Delete"),
+    okButtonProps: { danger: true },
+    onOk: () =>
+      new Promise<void>((resolve) => {
+        window.setTimeout(() => {
+          message.success(t("已删除预发环境", "Staging environment deleted"));
+          resolve();
+        }, 1200);
+      }),
+    onCancel: () => message.info(t("已取消删除", "Deletion cancelled")),
+  });
+};
 
 export const modalDoc: ComponentDoc = {
   name: "Modal",
@@ -65,6 +140,490 @@ export function App() {
 }`,
   },
   demos: [
+    {
+      id: "footer-render",
+      title: { zh: "自定义页脚渲染函数", en: "Custom Footer Render" },
+      description: {
+        zh: "通过 footer 函数组合默认 OkBtn / CancelBtn 与额外操作。",
+        en: "Use footer render function with { OkBtn, CancelBtn } to extend the default footer.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal } from "sui";
+
+export function ModalFooterRenderDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button type="primary" onClick={() => setOpen(true)}>Open Modal</Button>
+      <Modal
+        open={open()}
+        title="Custom Footer Render"
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        footer={(_, { OkBtn, CancelBtn }) => (
+          <>
+            <Button onClick={() => setOpen(false)}>Custom</Button>
+            <CancelBtn />
+            <OkBtn />
+          </>
+        )}
+      >
+        <p>Some contents...</p>
+      </Modal>
+    </>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("自定义页脚渲染", "Open Modal")}
+            </Button>
+            <Modal
+              open={open()}
+              title={t("自定义页脚渲染函数", "Custom Footer Render")}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+              footer={(_, { OkBtn, CancelBtn }) => (
+                <>
+                  <Button onClick={() => setOpen(false)}>{t("自定义按钮", "Custom")}</Button>
+                  <CancelBtn />
+                  <OkBtn />
+                </>
+              )}
+            >
+              <p>{t("使用 OkBtn 与 CancelBtn 保留默认行为。", "Some contents...")}</p>
+            </Modal>
+          </>
+        );
+      },
+    },
+    {
+      id: "locale",
+      title: { zh: "国际化", en: "Internationalization" },
+      description: {
+        zh: "设置 okText 与 cancelText 自定义按钮文字。",
+        en: "Use okText and cancelText props to customize the button's labels.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal, Space } from "sui";
+
+export function ModalLocaleDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Space>
+      <Button type="primary" onClick={() => setOpen(true)}>Modal</Button>
+      <Button onClick={() => Modal.confirm({ title: "Confirm", content: "Bla bla ...", okText: "OK", cancelText: "Cancel" })}>
+        Confirm
+      </Button>
+      <Modal
+        title="Locale Modal"
+        open={open()}
+        okText="Confirm"
+        cancelText="Cancel"
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+      >
+        <p>Bla bla ...</p>
+      </Modal>
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <Space>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              Modal
+            </Button>
+            <Button
+              onClick={() =>
+                Modal.confirm({
+                  title: "Confirm",
+                  content: "Bla bla ...",
+                  okText: t("确认", "OK"),
+                  cancelText: t("取消", "Cancel"),
+                })
+              }
+            >
+              Confirm
+            </Button>
+            <Modal
+              title={t("国际化弹窗", "Locale Modal")}
+              open={open()}
+              okText={t("确认", "Confirm")}
+              cancelText={t("取消", "Cancel")}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+            >
+              <p>Bla bla ...</p>
+            </Modal>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "manual",
+      title: { zh: "手动更新和移除", en: "Manual to update destroy" },
+      description: {
+        zh: "手动更新和移除通过 Modal.success 创建的对话框。",
+        en: "Manually updating and destroying a modal through the returned instance.",
+      },
+      code: `import { Button, Modal } from "sui";
+
+export function ModalManualDemo() {
+  const countDown = () => {
+    let seconds = 5;
+    const instance = Modal.success({
+      title: "This is a notification message",
+      content: \`This modal will be destroyed after \${seconds} second.\`,
+    });
+    const timer = window.setInterval(() => {
+      seconds -= 1;
+      instance.update({ content: \`This modal will be destroyed after \${seconds} second.\` });
+    }, 1000);
+    window.setTimeout(() => {
+      window.clearInterval(timer);
+      instance.destroy();
+    }, seconds * 1000);
+  };
+  return <Button onClick={countDown}>Open modal to close in 5s</Button>;
+}`,
+      render: () => (
+        <Button
+          onClick={() => {
+            let seconds = 5;
+            const instance = Modal.success({
+              title: t("倒计时提醒", "This is a notification message"),
+              content: t(
+                `弹窗将在 ${seconds} 秒后自动销毁。`,
+                `This modal will be destroyed after ${seconds} second.`
+              ),
+            });
+            const timer = window.setInterval(() => {
+              seconds -= 1;
+              instance.update({
+                content: t(
+                  `弹窗将在 ${seconds} 秒后自动销毁。`,
+                  `This modal will be destroyed after ${seconds} second.`
+                ),
+              });
+            }, 1000);
+            window.setTimeout(() => {
+              window.clearInterval(timer);
+              instance.destroy();
+            }, 5000);
+          }}
+        >
+          {t("5 秒后自动关闭", "Open modal to close in 5s")}
+        </Button>
+      ),
+    },
+    {
+      id: "button-props",
+      title: { zh: "自定义页脚按钮属性", en: "Customize footer buttons props" },
+      description: {
+        zh: "传入 okButtonProps 和 cancelButtonProps 可分别自定义按钮属性。",
+        en: "Passing okButtonProps and cancelButtonProps will customize the OK and Cancel buttons.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal } from "sui";
+
+export function ModalButtonPropsDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button type="primary" onClick={() => setOpen(true)}>Open Modal with customized button props</Button>
+      <Modal
+        title="Basic Modal"
+        open={open()}
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        okButtonProps={{ disabled: true }}
+        cancelButtonProps={{ disabled: true }}
+      >
+        <p>Both buttons are disabled.</p>
+      </Modal>
+    </>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("自定义按钮属性", "Open Modal with customized button props")}
+            </Button>
+            <Modal
+              title={t("自定义按钮属性", "Basic Modal")}
+              open={open()}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+              okButtonProps={{ disabled: true }}
+              cancelButtonProps={{ disabled: true }}
+            >
+              <p>{t("确定与取消按钮均已禁用。", "Both buttons are disabled.")}</p>
+            </Modal>
+          </>
+        );
+      },
+    },
+    {
+      id: "modal-render",
+      title: { zh: "自定义渲染对话框", en: "Custom modal content render" },
+      description: {
+        zh: "使用 modalRender 自定义渲染整个对话框容器。",
+        en: "Use modalRender to wrap or customize the dialog container node.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal } from "sui";
+
+export function ModalRenderDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Custom Rendered Modal</Button>
+      <Modal
+        title="Wrapped via modalRender"
+        open={open()}
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        modalRender={(node) => (
+          <div style={{ border: "2px dashed var(--s-primary)", "border-radius": "12px" }}>
+            {node}
+          </div>
+        )}
+      >
+        <p>Custom wrapper around the dialog content.</p>
+      </Modal>
+    </>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <>
+            <Button onClick={() => setOpen(true)}>
+              {t("自定义渲染容器", "Custom Rendered Modal")}
+            </Button>
+            <Modal
+              title={t("通过 modalRender 包装", "Wrapped via modalRender")}
+              open={open()}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+              modalRender={(node) => (
+                <div style={{ border: "2px dashed var(--s-primary)", "border-radius": "12px" }}>
+                  {node}
+                </div>
+              )}
+            >
+              <p>{t("自定义包裹对话框内容。", "Custom wrapper around the dialog content.")}</p>
+            </Modal>
+          </>
+        );
+      },
+    },
+    {
+      id: "width",
+      title: { zh: "自定义宽度", en: "To customize the width of modal" },
+      description: {
+        zh: "支持数值、百分比字符串及响应式断点对象。",
+        en: "Supports numeric, string, and responsive breakpoint width objects.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal } from "sui";
+
+export function ModalWidthDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button type="primary" onClick={() => setOpen(true)}>Open Modal of 1000px width</Button>
+      <Modal
+        title="Modal 1000px width"
+        centered
+        open={open()}
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        width={1000}
+      >
+        <p>Some contents...</p>
+      </Modal>
+    </>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("打开 1000px 宽弹窗", "Open Modal of 1000px width")}
+            </Button>
+            <Modal
+              title="Modal 1000px width"
+              centered
+              open={open()}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+              width={1000}
+            >
+              <p>{t("弹窗宽度已设置为 1000px。", "Some contents...")}</p>
+            </Modal>
+          </>
+        );
+      },
+    },
+    {
+      id: "confirm",
+      title: { zh: "确认对话框", en: "Confirmation modal dialog" },
+      description: {
+        zh: "使用 confirm() 可以快捷地弹出确认框。",
+        en: "Use confirm() to show a confirmation modal dialog.",
+      },
+      code: `import { Button, Modal, Space } from "sui";
+
+export function ModalConfirmDemo() {
+  return (
+    <Space>
+      <Button onClick={() => Modal.confirm({ title: "Do you want to delete these items?", content: "Some descriptions" })}>
+        Confirm
+      </Button>
+      <Button onClick={() => Modal.confirm({ title: "Are you sure delete this task?", okType: "danger", okText: "Yes", cancelText: "No" })}>
+        Delete
+      </Button>
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space>
+          <Button
+            onClick={() =>
+              Modal.confirm({
+                title: t("确定要删除这些项吗？", "Do you want to delete these items?"),
+                content: t("删除后数据将无法恢复。", "Some descriptions"),
+              })
+            }
+          >
+            Confirm
+          </Button>
+          <Button
+            onClick={() =>
+              Modal.confirm({
+                title: t("确认删除此任务？", "Are you sure delete this task?"),
+                okButtonProps: { danger: true },
+                okText: t("是", "Yes"),
+                cancelText: t("否", "No"),
+              })
+            }
+          >
+            Delete
+          </Button>
+        </Space>
+      ),
+    },
+    {
+      id: "confirm-router",
+      title: { zh: "销毁确认对话框", en: "Destroy confirmation modal dialog" },
+      description: {
+        zh: "使用 Modal.destroyAll() 可以销毁弹出的确认窗。",
+        en: "Modal.destroyAll() will destroy all confirmation modal dialogs.",
+      },
+      code: `import { Button, Modal } from "sui";
+
+export function ModalConfirmRouterDemo() {
+  const showConfirm = () => {
+    for (let i = 0; i < 3; i += 1) {
+      Modal.confirm({
+        title: \`Confirm #\${i + 1}\`,
+        content: <Button onClick={() => Modal.destroyAll()}>Destroy all</Button>,
+      });
+    }
+  };
+  return <Button onClick={showConfirm}>Confirm</Button>;
+}`,
+      render: () => (
+        <Button
+          onClick={() => {
+            for (let i = 0; i < 3; i += 1) {
+              Modal.confirm({
+                title: t(`确认框 #${i + 1}`, `Confirm #${i + 1}`),
+                content: (
+                  <Button onClick={() => Modal.destroyAll()}>{t("销毁全部", "Destroy all")}</Button>
+                ),
+              });
+            }
+          }}
+        >
+          {t("打开多个确认框", "Open 3 Confirms")}
+        </Button>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom Semantic Styles & Classes" },
+      description: {
+        zh: "通过 classes 和 styles 定制弹窗各语义节点。",
+        en: "Customize Modal semantic DOM slots with classes and styles.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Modal } from "sui";
+
+export function ModalStyleClassDemo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <>
+      <Button type="primary" onClick={() => setOpen(true)}>Semantic Modal</Button>
+      <Modal
+        title="Semantic Modal"
+        open={open()}
+        onOk={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        classes={{ header: "demo-modal-header", body: "demo-modal-body" }}
+        styles={{ header: { background: "var(--s-color-fill-alter)" } }}
+      >
+        <p>Styled via semantic classes and styles.</p>
+      </Modal>
+    </>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        return (
+          <>
+            <Button type="primary" onClick={() => setOpen(true)}>
+              {t("语义化样式弹窗", "Semantic Modal")}
+            </Button>
+            <Modal
+              title={t("语义化样式弹窗", "Semantic Modal")}
+              open={open()}
+              onOk={() => {
+                setOpen(false);
+              }}
+              onCancel={() => setOpen(false)}
+              classes={{ header: "demo-modal-header", body: "demo-modal-body" }}
+              styles={{ header: { background: "var(--s-color-fill-alter)" } }}
+            >
+              <p>
+                {t(
+                  "通过 classes 和 styles 定制语义节点。",
+                  "Styled via semantic classes and styles."
+                )}
+              </p>
+            </Modal>
+          </>
+        );
+      },
+    },
     {
       id: "basic",
       title: { zh: "基础用法", en: "Basic Usage" },
@@ -138,7 +697,7 @@ export function BasicModalDemo() {
       },
     },
     {
-      id: "async-confirm",
+      id: "async",
       title: { zh: "异步关闭（confirmLoading）", en: "Async Close with confirmLoading" },
       description: {
         zh: "在提交表单或调用接口时设置 confirmLoading={true} 让确认按钮进入加载状态，待异步任务完成后再关闭对话框。",
@@ -250,7 +809,7 @@ export function AsyncModalDemo() {
       },
     },
     {
-      id: "custom-footer",
+      id: "footer",
       title: { zh: "自定义页脚渲染函数", en: "Custom Footer Render Function" },
       description: {
         zh: "通过 footer={(originNode, { OkBtn, CancelBtn }) => ...} 在保留默认按钮行为的前提下插入自定义操作，或传入 footer={null} 完全隐藏页脚。",
@@ -401,7 +960,7 @@ export function CustomFooterModalDemo() {
       },
     },
     {
-      id: "centered-responsive",
+      id: "position",
       title: { zh: "垂直居中与响应式宽度", en: "Centered & Responsive Width" },
       description: {
         zh: "开启 centered 使弹窗在视口中垂直居中；width 支持按 xs / sm / md / lg / xl / xxl 断点对象动态调整宽度。",
@@ -505,7 +1064,7 @@ export function ResponsiveModalDemo() {
       },
     },
     {
-      id: "static-methods",
+      id: "static-info",
       title: { zh: "静态方法与确认对话框", en: "Static Methods & Confirm" },
       description: {
         zh: "调用 Modal.info / success / error / warning / confirm 可快速弹出信息框或确认框；onOk 返回 Promise 时会自动进入按钮加载状态。",
@@ -573,69 +1132,6 @@ export function StaticModalDemo() {
   );
 }`,
       render: () => {
-        const showInfo = () => {
-          Modal.info({
-            title: t("计划维护通知", "Scheduled Maintenance"),
-            content: t(
-              "主数据库集群将于本周日 02:00 UTC 执行例行主从切换。",
-              "Primary database clusters will switch over on Sunday at 02:00 UTC."
-            ),
-            onOk: () => {
-              message.info(t("已确认维护通知", "Maintenance notice acknowledged"));
-            },
-          });
-        };
-
-        const showSuccess = () => {
-          Modal.success({
-            title: t("备份校验完成", "Backup Verified"),
-            content: t(
-              "快照 #482 已通过全部可用区的完整性校验。",
-              "Snapshot #482 passed checksum verification across all regions."
-            ),
-          });
-        };
-
-        const showError = () => {
-          Modal.error({
-            title: t("凭证已过期", "Token Expired"),
-            content: t(
-              "当前 API 会话已失效，请重新认证后再继续发布。",
-              "Your API session expired. Re-authenticate to continue publishing."
-            ),
-          });
-        };
-
-        const showWarning = () => {
-          Modal.warning({
-            title: t("配额即将耗尽", "Rate Limit Approaching"),
-            content: t(
-              "当前工作空间已消耗本小时 92% 的 Webhook 调用配额。",
-              "This workspace has consumed 92% of its hourly webhook quota."
-            ),
-          });
-        };
-
-        const showConfirm = () => {
-          Modal.confirm({
-            title: t("确认删除预发环境？", "Delete staging environment?"),
-            content: t(
-              "点击确认后将返回 Promise，按钮自动进入 loading 状态并在 1.2 秒后关闭。",
-              "Returning a Promise from onOk keeps the OK button loading until resolved."
-            ),
-            okText: t("确认删除", "Delete"),
-            okButtonProps: { danger: true },
-            onOk: () =>
-              new Promise<void>((resolve) => {
-                window.setTimeout(() => {
-                  message.success(t("已删除预发环境", "Staging environment deleted"));
-                  resolve();
-                }, 1200);
-              }),
-            onCancel: () => message.info(t("已取消删除", "Deletion cancelled")),
-          });
-        };
-
         return (
           <Space wrap>
             <Button onClick={showInfo}>{t("信息 (info)", "Info")}</Button>
@@ -650,14 +1146,14 @@ export function StaticModalDemo() {
       },
     },
     {
-      id: "use-modal",
+      id: "hooks",
       title: { zh: "使用 Modal.useModal 钩子", en: "Context-Aware Modal.useModal" },
       description: {
         zh: "Modal.useModal() 返回 [modal, ContextHolder]，在组件树内挂载 ContextHolder 后可继承 ConfigProvider 主题与国际化，并支持实例 update / destroy 动态更新内容。",
         en: "Modal.useModal() returns [modal, ContextHolder]. Rendering ContextHolder keeps dialogs inside ConfigProvider theme and locale context while supporting live instance.update() and destroy().",
       },
       code: `import { Button, message, Modal, Space, Tag } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function UseModalHookDemo() {
   const [modal, ContextHolder] = Modal.useModal();
@@ -786,7 +1282,7 @@ export function UseModalHookDemo() {
       },
     },
     {
-      id: "loading-skeleton",
+      id: "loading",
       title: { zh: "加载中骨架屏", en: "Loading Skeleton" },
       description: {
         zh: "设置 loading={true} 时内容区自动渲染内置 Skeleton 占位骨架，适合详情弹窗异步拉取数据。",
@@ -891,7 +1387,7 @@ export function LoadingModalDemo() {
       },
     },
     {
-      id: "mask-blur",
+      id: "mask",
       title: { zh: "遮罩配置与毛玻璃模糊", en: "Mask & Backdrop Blur Toggle" },
       description: {
         zh: "mask 支持对象形式配置 { enabled, blur, closable }，可在毛玻璃模糊、纯色遮罩与无遮罩非阻塞浮层之间自由切换。",
@@ -993,6 +1489,161 @@ export function MaskBlurModalDemo() {
               </Typography.Paragraph>
             </Modal>
           </Flex>
+        );
+      },
+    },
+    {
+      id: "nested",
+      title: { zh: "嵌套弹窗", en: "Nested Modals" },
+      description: {
+        zh: "展示多层嵌套 Modal 中 Select 弹层、静态方法与 Hook 消息通知的层级表现。",
+        en: "Demonstrates stacking order for Select popups, static modals, and hook message/notification APIs inside nested modals.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, message, Modal, notification, Select, Space, Switch } from "sui";
+
+const options = [
+  { label: "Option 1", value: "1" },
+  { label: "Option 2", value: "2" },
+];
+
+export function NestedModalDemo() {
+  const [open, setOpen] = createSignal(false);
+  const [messageApi, messageHolder] = message.useMessage();
+  const [notificationApi, notificationHolder] = notification.useNotification();
+
+  return (
+    <Space>
+      <Switch
+        style={{ position: "relative", "z-index": open() ? 4000 : 0 }}
+        checkedChildren="Open"
+        unCheckedChildren="Close"
+        checked={open()}
+        onChange={setOpen}
+      />
+      <Button
+        onClick={() =>
+          Modal.confirm({
+            title: "Static Confirm",
+            content: <Select value="1" options={options} style={{ width: "160px" }} />,
+          })
+        }
+      >
+        Static
+      </Button>
+      <Modal
+        title="Basic Modal"
+        open={open()}
+        footer={null}
+        destroyOnHidden
+        maskClosable={false}
+        closable={false}
+        onCancel={() => setOpen(false)}
+      >
+        <Select value="1" options={options} style={{ width: "160px" }} />
+        <Modal
+          title="Nested Modal"
+          open={open()}
+          footer={null}
+          destroyOnHidden
+          mask={false}
+          maskClosable={false}
+          closable={false}
+          onCancel={() => setOpen(false)}
+        >
+          <Space wrap>
+            <Button
+              onClick={() =>
+                Modal.confirm({ title: "Are you OK?", content: "I am OK" })
+              }
+            >
+              Static Confirm
+            </Button>
+            <Button
+              onClick={() => {
+                messageApi.success("Hello World");
+                notificationApi.success({ title: "Hello World" });
+              }}
+            >
+              Hook Message & Notification
+            </Button>
+          </Space>
+        </Modal>
+      </Modal>
+      {messageHolder}
+      {notificationHolder}
+    </Space>
+  );
+}`,
+      render: () => {
+        const [open, setOpen] = createSignal(false);
+        const [messageApi, messageHolder] = message.useMessage();
+        const [notificationApi, notificationHolder] = notification.useNotification();
+        const options = [
+          { label: "Option 1", value: "1" },
+          { label: "Option 2", value: "2" },
+        ];
+        return (
+          <Space>
+            <Switch
+              style={{ position: "relative", "z-index": open() ? 4000 : 0 }}
+              checkedChildren="Open"
+              unCheckedChildren="Close"
+              checked={open()}
+              onChange={setOpen}
+            />
+            <Button
+              onClick={() =>
+                Modal.confirm({
+                  title: "Static Confirm",
+                  content: <Select value="1" options={options} style={{ width: "160px" }} />,
+                })
+              }
+            >
+              Static
+            </Button>
+            <Modal
+              title="Basic Modal"
+              open={open()}
+              footer={null}
+              destroyOnHidden
+              maskClosable={false}
+              closable={false}
+              styles={{ container: { "margin-top": "60px" } }}
+              onCancel={() => setOpen(false)}
+            >
+              <Select value="1" options={options} style={{ width: "160px" }} />
+              <Modal
+                title="Nested Modal"
+                open={open()}
+                footer={null}
+                destroyOnHidden
+                mask={false}
+                maskClosable={false}
+                closable={false}
+                styles={{ container: { "margin-top": "200px" } }}
+                onCancel={() => setOpen(false)}
+              >
+                <Space wrap>
+                  <Button
+                    onClick={() => Modal.confirm({ title: "Are you OK?", content: "I am OK" })}
+                  >
+                    Static Confirm
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      messageApi.success("Hello World");
+                      notificationApi.success({ title: "Hello World" });
+                    }}
+                  >
+                    Hook Message & Notification
+                  </Button>
+                </Space>
+              </Modal>
+            </Modal>
+            {messageHolder}
+            {notificationHolder}
+          </Space>
         );
       },
     },

@@ -7,32 +7,43 @@ import {
   Radio,
   Select,
   Space,
+  Spin,
   Tag,
   Typography,
   type LabeledValue,
   type SelectOptionType,
-} from "@sui";
-import { GlobeIcon, PaletteIcon, PlusIcon, SearchIcon, UserIcon } from "_utils/icons";
+} from "sui";
+import { PlusIcon, SearchIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
-const filterByLabelOrCode = (input: string, option: SelectOptionType) => {
-  const q = input.toLowerCase();
-  return (
-    String(option.label ?? "")
-      .toLowerCase()
-      .includes(q) ||
-    String(option.code ?? "")
-      .toLowerCase()
-      .includes(q)
-  );
+const centerLabelOptions: SelectOptionType[] = [
+  { value: "long", label: "long, long, long piece of text" },
+  { value: "short", label: "short" },
+  { value: "normal", label: "normal" },
+];
+
+const baseOptions: SelectOptionType[] = [
+  { value: "jack", label: "Jack" },
+  { value: "lucy", label: "Lucy" },
+  { value: "yiminghe", label: "Yiminghe" },
+  { value: "disabled", label: "Disabled", disabled: true },
+];
+
+const alphabetOptions: SelectOptionType[] = Array.from({ length: 20 }, (_, i) => {
+  const code = (i + 10).toString(36) + i;
+  return { label: code, value: code };
+});
+
+const cityData: Record<string, string[]> = {
+  Zhejiang: ["Hangzhou", "Ningbo", "Wenzhou"],
+  Jiangsu: ["Nanjing", "Suzhou", "Zhenjiang"],
 };
 
-const renderOptionIcon = (kind: unknown) => {
-  if (kind === "globe") return <GlobeIcon size={14} />;
-  if (kind === "palette") return <PaletteIcon size={14} />;
-  return <UserIcon size={14} />;
-};
+const bigDataOptions: SelectOptionType[] = Array.from({ length: 1000 }, (_, i) => ({
+  label: `Option ${i + 1}`,
+  value: `opt-${i + 1}`,
+}));
 
 export const selectDoc: ComponentDoc = {
   name: "Select",
@@ -42,37 +53,36 @@ export const selectDoc: ComponentDoc = {
   subComponents: ["Select.Option", "Select.OptGroup"],
   title: { zh: "选择器", en: "Select" },
   description: {
-    zh: "下拉选择器，支持单选、多选、标签输入、搜索过滤、分组选项、自定义渲染与大数据量虚拟滚动。请优先通过 options 数组驱动渲染。",
-    en: "A dropdown selector supporting single, multiple, and tags modes, search filtering, grouped options, custom renderers, and virtual scrolling via the options prop.",
+    zh: "下拉选择器，支持单选、多选、标签输入、多字段搜索、排序、分组、自动分词、前后缀、自定义弹出菜单、语义化样式与大数据虚拟滚动。",
+    en: "A dropdown selector supporting single, multiple, and tags modes, multi-field search, sorting, groups, tokenization, prefix/suffix, custom popups, semantic styling, and virtual scrolling.",
   },
   whenToUse: {
     zh: [
-      "弹出下拉菜单给用户选择操作或选项，用于替代原生的 select 元素。",
-      "选项较多（超过 5 项）时优先使用 Select；选项极少时可改用 Radio。",
-      "超过 80 条选项时自动启用虚拟滚动，轻松承载千级乃至万级列表。",
+      "弹出一个下拉菜单给用户选择操作，用于代替原生的选择器。",
+      "当选项少时（少于 5 项），建议使用 Radio。",
+      "需要同时输入与选择时，请使用 AutoComplete。",
     ],
     en: [
       "Use as a rich replacement for the native select element when choosing from a dropdown menu.",
-      "Prefer Select when there are more than 5 options; use Radio when all options can remain visible.",
-      "Virtual scrolling engages automatically above 80 items to keep 1,000+ option lists responsive.",
+      "Prefer Radio when there are fewer than 5 options.",
+      "Use AutoComplete when users need freeform input with suggestions.",
     ],
   },
   howToUse: {
     description: {
-      zh: "通过 options 数组传入选项数据。注意：Select.Option 与 Select.OptGroup 目前仅为占位组件，实际渲染只读取 options。",
-      en: "Pass option items via the options prop. Note: Select.Option and Select.OptGroup are currently no-op stubs; only options is rendered.",
+      zh: "通过 options 数组配置选项，配合 value / onChange 控制选中值。",
+      en: "Pass options as an array and control the selected value with value / onChange.",
     },
     code: `import { Select } from "sui";
 
 export default function App() {
   return (
     <Select
-      defaultValue="hangzhou"
-      style={{ width: "200px" }}
+      defaultValue="lucy"
+      style={{ width: "160px" }}
       options={[
-        { value: "hangzhou", label: "Hangzhou" },
-        { value: "shanghai", label: "Shanghai" },
-        { value: "beijing", label: "Beijing", disabled: true },
+        { value: "jack", label: "Jack" },
+        { value: "lucy", label: "Lucy" },
       ]}
     />
   );
@@ -81,1054 +91,1444 @@ export default function App() {
   demos: [
     {
       id: "basic",
-      title: { zh: "基本用法", en: "Basic" },
+      title: { zh: "基本使用", en: "Basic usage" },
       description: {
-        zh: "展示基础选择器、带禁用选项、整体禁用、加载中与可清除等常用状态。",
-        en: "Standard Select with disabled option, disabled control, loading state, and allowClear.",
+        zh: "基本使用，包含禁用、加载与清除状态。",
+        en: "Basic usage with disabled, loading, and allowClear.",
+      },
+      code: `import { Select, Space } from "sui";
+
+export default function App() {
+  return (
+    <Space wrap>
+      <Select defaultValue="lucy" style={{ width: "120px" }} options={options} />
+      <Select defaultValue="lucy" style={{ width: "120px" }} disabled options={options} />
+      <Select defaultValue="lucy" style={{ width: "120px" }} loading options={options} />
+      <Select defaultValue="lucy" style={{ width: "120px" }} allowClear options={options} />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Select defaultValue="lucy" style={{ width: "120px" }} options={baseOptions} />
+          <Select defaultValue="lucy" style={{ width: "120px" }} disabled options={baseOptions} />
+          <Select defaultValue="lucy" style={{ width: "120px" }} loading options={baseOptions} />
+          <Select defaultValue="lucy" style={{ width: "120px" }} allowClear options={baseOptions} />
+        </Space>
+      ),
+    },
+    {
+      id: "search",
+      title: { zh: "带搜索框", en: "Select with search field" },
+      description: { zh: "展开后可对选项进行搜索。", en: "Search the options while expanded." },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      showSearch
+      placeholder="Select a person"
+      optionFilterProp="label"
+      style={{ width: "200px" }}
+      options={options}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          showSearch
+          placeholder={t("选择人员", "Select a person")}
+          optionFilterProp="label"
+          style={{ width: "200px" }}
+          options={baseOptions.filter((o) => !o.disabled)}
+        />
+      ),
+    },
+    {
+      id: "multiple-fields-search",
+      title: { zh: "多字段搜索", en: "Multiple fields search" },
+      description: {
+        zh: "optionFilterProp 支持数组，按 OR 逻辑匹配多个字段。",
+        en: "Pass an array to optionFilterProp to match multiple fields using OR logic.",
+      },
+      code: `import { Select } from "sui";
+
+const opts = [
+  { value: "alice", label: "Alice", code: "ENG-01" },
+  { value: "bob", label: "Bob", code: "DES-02" },
+];
+
+export default function App() {
+  return (
+    <Select
+      showSearch
+      optionFilterProp={["label", "code"]}
+      placeholder="Search by name or code"
+      style={{ width: "240px" }}
+      options={opts}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          showSearch
+          optionFilterProp={["label", "code"]}
+          placeholder={t("按姓名或编号搜索（如 ENG）", "Search by name or code (e.g. ENG)")}
+          style={{ width: "240px" }}
+          options={[
+            { value: "alice", label: "Alice", code: "ENG-01" },
+            { value: "bob", label: "Bob", code: "DES-02" },
+            { value: "carol", label: "Carol", code: "PM-03" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "search-filter-option",
+      title: { zh: "自定义搜索", en: "Custom search" },
+      description: {
+        zh: "使用 filterOption 自定义筛选逻辑。",
+        en: "Customize search filtering via filterOption.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      showSearch
+      placeholder="Filter option"
+      style={{ width: "240px" }}
+      filterOption={(input, option) =>
+        String(option.label ?? "").toLowerCase().includes(input.toLowerCase()) ||
+        String(option.desc ?? "").toLowerCase().includes(input.toLowerCase())
+      }
+      options={[
+        { value: "cn", label: "China", desc: "Asia" },
+        { value: "fr", label: "France", desc: "Europe" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          showSearch
+          placeholder={t("输入国家或大洲", "Type country or region")}
+          style={{ width: "240px" }}
+          filterOption={(input, option) =>
+            String(option.label ?? "")
+              .toLowerCase()
+              .includes(input.toLowerCase()) ||
+            String(option.desc ?? "")
+              .toLowerCase()
+              .includes(input.toLowerCase())
+          }
+          options={[
+            { value: "cn", label: "China", desc: "Asia" },
+            { value: "jp", label: "Japan", desc: "Asia" },
+            { value: "fr", label: "France", desc: "Europe" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "multiple",
+      title: { zh: "多选", en: "Multiple selection" },
+      description: {
+        zh: "多选模式，从已有条目中选择。",
+        en: "Multiple selection from existing items.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      allowClear
+      style={{ width: "100%" }}
+      placeholder="Please select"
+      defaultValue={["a10", "c12"]}
+      options={alphabetOptions}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          allowClear
+          style={{ width: "100%" }}
+          placeholder={t("请选择", "Please select")}
+          defaultValue={[alphabetOptions[0].value!, alphabetOptions[2].value!]}
+          options={alphabetOptions}
+        />
+      ),
+    },
+    {
+      id: "size",
+      title: { zh: "三种大小", en: "Sizes" },
+      description: {
+        zh: "三种尺寸：large、medium、small。",
+        en: "Large, medium, and small sizes.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Radio, Select } from "sui";
+
+export default function App() {
+  const [size, setSize] = createSignal<"small" | "medium" | "large">("medium");
+  return (
+    <Flex vertical gap="small">
+      <Radio.Group value={size()} onChange={(e) => setSize(e.target.value as any)}>
+        <Radio.Button value="large">large</Radio.Button>
+        <Radio.Button value="medium">medium</Radio.Button>
+        <Radio.Button value="small">small</Radio.Button>
+      </Radio.Group>
+      <Select size={size()} defaultValue="jack" style={{ width: "200px" }} options={options} />
+      <Select mode="multiple" size={size()} defaultValue={["jack", "lucy"]} style={{ width: "100%" }} options={options} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [size, setSize] = createSignal<"small" | "medium" | "large">("medium");
+        return (
+          <Flex vertical gap="small">
+            <Radio.Group
+              value={size()}
+              onChange={(e) => setSize(e.target.value as "small" | "medium" | "large")}
+            >
+              <Radio.Button value="large">large</Radio.Button>
+              <Radio.Button value="medium">medium</Radio.Button>
+              <Radio.Button value="small">small</Radio.Button>
+            </Radio.Group>
+            <Select
+              size={size()}
+              defaultValue="jack"
+              style={{ width: "200px" }}
+              options={baseOptions}
+            />
+            <Select
+              mode="multiple"
+              size={size()}
+              defaultValue={["jack", "lucy"]}
+              style={{ width: "100%" }}
+              options={baseOptions}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "option-render",
+      title: { zh: "自定义下拉选项", en: "Custom dropdown options" },
+      description: {
+        zh: "使用 optionRender 自定义下拉选项内容。",
+        en: "Customize option content via optionRender.",
+      },
+      code: `import { Select, Space } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      style={{ width: "100%" }}
+      defaultValue={["cn"]}
+      options={[
+        { value: "cn", label: "China", emoji: "🇨🇳", desc: "China (中国)" },
+        { value: "us", label: "USA", emoji: "🇺🇸", desc: "United States" },
+      ]}
+      optionRender={(opt) => (
+        <Space>
+          <span>{String(opt.emoji)}</span>
+          <span>{String(opt.desc)}</span>
+        </Space>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          style={{ width: "100%" }}
+          defaultValue={["cn"]}
+          options={[
+            { value: "cn", label: "China", emoji: "🇨🇳", desc: "China (中国)" },
+            { value: "us", label: "USA", emoji: "🇺🇸", desc: "United States" },
+            { value: "jp", label: "Japan", emoji: "🇯🇵", desc: "Japan (日本)" },
+          ]}
+          optionRender={(opt) => (
+            <Space>
+              <span>{String(opt.emoji)}</span>
+              <span>{String(opt.desc)}</span>
+            </Space>
+          )}
+        />
+      ),
+    },
+    {
+      id: "search-sorts",
+      title: { zh: "带排序的搜索", en: "Search with sort" },
+      description: {
+        zh: "使用 filterSort 对搜索结果进行排序。",
+        en: "Sort filtered results via filterSort.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      showSearch
+      style={{ width: "200px" }}
+      placeholder="Search to Select"
+      optionFilterProp="label"
+      filterSort={(a, b) =>
+        String(a.label ?? "").toLowerCase().localeCompare(String(b.label ?? "").toLowerCase())
+      }
+      options={options}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          showSearch
+          style={{ width: "200px" }}
+          placeholder={t("搜索并排序", "Search to Select")}
+          optionFilterProp="label"
+          filterSort={(a, b) =>
+            String(a.label ?? "")
+              .toLowerCase()
+              .localeCompare(String(b.label ?? "").toLowerCase())
+          }
+          options={[
+            { value: "3", label: "Communicated" },
+            { value: "1", label: "Not Identified" },
+            { value: "2", label: "Closed" },
+            { value: "4", label: "Identified" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "tags",
+      title: { zh: "标签", en: "Tags" },
+      description: {
+        zh: "tags 模式允许用户自由创建新标签。",
+        en: "Tags mode lets users create custom entries.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="tags"
+      style={{ width: "100%" }}
+      placeholder="Tags Mode"
+      options={alphabetOptions}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="tags"
+          style={{ width: "100%" }}
+          placeholder={t("输入并回车创建标签", "Tags Mode")}
+          options={alphabetOptions}
+        />
+      ),
+    },
+    {
+      id: "optgroup",
+      title: { zh: "分组", en: "Option Group" },
+      description: {
+        zh: "使用 options 嵌套结构进行选项分组。",
+        en: "Group options using nested options arrays.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      defaultValue="lucy"
+      style={{ width: "200px" }}
+      options={[
+        { label: "Manager", options: [{ value: "jack", label: "Jack" }, { value: "lucy", label: "Lucy" }] },
+        { label: "Engineer", options: [{ value: "yiminghe", label: "Yiminghe" }] },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          defaultValue="lucy"
+          style={{ width: "200px" }}
+          options={[
+            {
+              label: "Manager",
+              options: [
+                { value: "jack", label: "Jack" },
+                { value: "lucy", label: "Lucy" },
+              ],
+            },
+            {
+              label: "Engineer",
+              options: [{ value: "yiminghe", label: "Yiminghe" }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "coordinate",
+      title: { zh: "联动", en: "Coordinate" },
+      description: {
+        zh: "省市联动是典型的例子。",
+        en: "Coordinating province and city selectors.",
       },
       code: `import { createSignal } from "solid-js";
 import { Select, Space } from "sui";
 
-export default function BasicSelectDemo() {
-  const [city, setCity] = createSignal<string | undefined>("jack");
+export default function App() {
+  const [province, setProvince] = createSignal("Zhejiang");
+  const [city, setCity] = createSignal(cityData.Zhejiang[0]);
 
   return (
-    <Space wrap size="small">
+    <Space wrap>
+      <Select
+        value={province()}
+        style={{ width: "120px" }}
+        options={Object.keys(cityData).map((p) => ({ label: p, value: p }))}
+        onChange={(v) => {
+          const p = String(v);
+          setProvince(p);
+          setCity(cityData[p][0]);
+        }}
+      />
       <Select
         value={city()}
-        onChange={(v) => setCity(v as string | undefined)}
-        allowClear
-        style={{ width: "160px" }}
-        options={[
-          { value: "jack", label: "Jack" },
-          { value: "lucy", label: "Lucy" },
-          { value: "yiminghe", label: "Yiminghe" },
-          { value: "disabled", label: "Disabled", disabled: true },
-        ]}
-      />
-      <Select
-        defaultValue="lucy"
-        disabled
-        style={{ width: "160px" }}
-        options={[{ value: "lucy", label: "Lucy" }]}
-      />
-      <Select
-        defaultValue="lucy"
-        loading
-        style={{ width: "160px" }}
-        options={[{ value: "lucy", label: "Lucy" }]}
+        style={{ width: "120px" }}
+        options={cityData[province()].map((c) => ({ label: c, value: c }))}
+        onChange={(v) => setCity(String(v))}
       />
     </Space>
   );
 }`,
       render: () => {
-        const [city, setCity] = createSignal<string | undefined>("jack");
+        const [province, setProvince] = createSignal("Zhejiang");
+        const [city, setCity] = createSignal(cityData.Zhejiang[0]);
         return (
-          <Space wrap size="small">
+          <Space wrap>
+            <Select
+              value={province()}
+              style={{ width: "120px" }}
+              options={Object.keys(cityData).map((p) => ({ label: p, value: p }))}
+              onChange={(v) => {
+                const p = String(v);
+                setProvince(p);
+                setCity(cityData[p][0]);
+              }}
+            />
             <Select
               value={city()}
-              onChange={(v) => setCity(v as string | undefined)}
-              allowClear
-              placeholder={t("请选择成员", "Select a person")}
-              style={{ width: "160px" }}
-              options={[
-                { value: "jack", label: "Jack" },
-                { value: "lucy", label: "Lucy" },
-                { value: "yiminghe", label: "Yiminghe" },
-                { value: "disabled", label: t("已禁用项", "Disabled"), disabled: true },
-              ]}
-            />
-            <Select
-              defaultValue="lucy"
-              disabled
-              style={{ width: "160px" }}
-              options={[{ value: "lucy", label: "Lucy" }]}
-            />
-            <Select
-              defaultValue="lucy"
-              loading
-              style={{ width: "160px" }}
-              options={[{ value: "lucy", label: "Lucy" }]}
+              style={{ width: "120px" }}
+              options={cityData[province()].map((c) => ({ label: c, value: c }))}
+              onChange={(v) => setCity(String(v))}
             />
           </Space>
         );
       },
     },
     {
-      id: "search",
-      title: { zh: "带搜索框", en: "Searchable" },
-      description: {
-        zh: "开启 showSearch 可展开时输入过滤；传入自定义 filterOption 支持按自定义字段匹配，并通过 onSearch 监听关键字。",
-        en: "Enable showSearch for type-to-filter support, customize matching with filterOption, and observe queries via onSearch.",
-      },
+      id: "search-box",
+      title: { zh: "搜索框", en: "Search Box" },
+      description: { zh: "搜索和远程数据结合。", en: "Search combined with dynamic filtering." },
       code: `import { createSignal } from "solid-js";
-import { Flex, Select, Typography, type SelectOptionType } from "sui";
+import { Select } from "sui";
 
-const options: SelectOptionType[] = [
-  { value: "hz", label: "Hangzhou", code: "HGH" },
-  { value: "sh", label: "Shanghai", code: "SHA" },
-  { value: "bj", label: "Beijing", code: "PEK" },
-  { value: "sz", label: "Shenzhen", code: "SZX" },
-  { value: "cd", label: "Chengdu", code: "CTU" },
-];
-
-export default function SearchableSelectDemo() {
-  const [query, setQuery] = createSignal("");
-  const [selected, setSelected] = createSignal<string | undefined>("hz");
-
-  const filterByLabelOrCode = (input: string, option: SelectOptionType) => {
-    const q = input.toLowerCase();
-    return (
-      String(option.label ?? "").toLowerCase().includes(q) ||
-      String(option.code ?? "").toLowerCase().includes(q)
-    );
-  };
-
-  return (
-    <Flex vertical gap="small">
-      <Select
-        showSearch
-        allowClear
-        value={selected()}
-        placeholder="Search city or IATA code (e.g. SZX)"
-        options={options}
-        filterOption={filterByLabelOrCode}
-        onSearch={setQuery}
-        onChange={(v) => setSelected(v as string | undefined)}
-        style={{ width: "300px" }}
-      />
-      <Typography.Text type="secondary">
-        Search query: {query() || "(empty)"} | Value: {selected() ?? "none"}
-      </Typography.Text>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const options: SelectOptionType[] = [
-          { value: "hz", label: t("杭州 (HGH)", "Hangzhou (HGH)"), code: "HGH" },
-          { value: "sh", label: t("上海 (SHA)", "Shanghai (SHA)"), code: "SHA" },
-          { value: "bj", label: t("北京 (PEK)", "Beijing (PEK)"), code: "PEK" },
-          { value: "sz", label: t("深圳 (SZX)", "Shenzhen (SZX)"), code: "SZX" },
-          { value: "cd", label: t("成都 (CTU)", "Chengdu (CTU)"), code: "CTU" },
-        ];
-        const [query, setQuery] = createSignal("");
-        const [selected, setSelected] = createSignal<string | undefined>("hz");
-        return (
-          <Flex vertical gap="small">
-            <Select
-              showSearch
-              allowClear
-              value={selected()}
-              placeholder={t("搜索城市或机场代码（如 SZX）", "Search city or IATA code (e.g. SZX)")}
-              options={options}
-              filterOption={filterByLabelOrCode}
-              onSearch={setQuery}
-              onChange={(v) => setSelected(v as string | undefined)}
-              style={{ width: "300px" }}
-            />
-            <Typography.Text type="secondary">
-              {t("搜索词：", "Search query: ")}
-              {query() || t("（空）", "(empty)")} | {t("当前值：", "Value: ")}
-              {selected() ?? t("无", "none")}
-            </Typography.Text>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "multiple",
-      title: { zh: "多选与标签数量折叠", en: "Multiple & maxTagCount" },
-      description: {
-        zh: 'mode="multiple" 支持多选，可配合 maxTagCount 与 maxTagPlaceholder 折叠溢出标签，并用 maxCount 限制最大选择数。',
-        en: 'Use mode="multiple" with maxTagCount, maxTagPlaceholder, and maxCount to bound and collapse selected tags.',
-      },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Select, Typography, type SelectOptionType } from "sui";
-
-const skillOptions: SelectOptionType[] = [
-  { value: "solid", label: "SolidJS" },
-  { value: "ts", label: "TypeScript" },
-  { value: "vite", label: "Vite" },
-  { value: "less", label: "Less" },
-  { value: "vitest", label: "Vitest" },
-  { value: "a11y", label: "Accessibility" },
-];
-
-export default function MultipleSelectDemo() {
-  const [skills, setSkills] = createSignal<string[]>(["solid", "ts", "vite"]);
-
-  return (
-    <Flex vertical gap="middle">
-      <Select
-        mode="multiple"
-        allowClear
-        value={skills()}
-        onChange={(v) => setSkills((v as string[]) ?? [])}
-        maxTagCount={2}
-        maxTagPlaceholder={(omitted) => \`+\${omitted.length} more\`}
-        maxCount={4}
-        placeholder="Select up to 4 skills"
-        options={skillOptions}
-        style={{ width: "340px" }}
-      />
-      <Typography.Text type="secondary">
-        Selected ({skills().length}/4): {skills().join(", ") || "none"}
-      </Typography.Text>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const skillOptions: SelectOptionType[] = [
-          { value: "solid", label: "SolidJS" },
-          { value: "ts", label: "TypeScript" },
-          { value: "vite", label: "Vite" },
-          { value: "less", label: "Less" },
-          { value: "vitest", label: "Vitest" },
-          { value: "a11y", label: "Accessibility" },
-        ];
-        const [skills, setSkills] = createSignal<string[]>(["solid", "ts", "vite"]);
-        return (
-          <Flex vertical gap="middle">
-            <Select
-              mode="multiple"
-              allowClear
-              value={skills()}
-              onChange={(v) => setSkills((v as string[]) ?? [])}
-              maxTagCount={2}
-              maxTagPlaceholder={(omitted) => `+${omitted.length} ${t("项", "more")}`}
-              maxCount={4}
-              placeholder={t("最多选择 4 项技能", "Select up to 4 skills")}
-              options={skillOptions}
-              style={{ width: "340px" }}
-            />
-            <Typography.Text type="secondary">
-              {t("已选", "Selected")} ({skills().length}/4):{" "}
-              {skills().join(", ") || t("无", "none")}
-            </Typography.Text>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "tags",
-      title: { zh: "标签模式", en: "Tags Mode" },
-      description: {
-        zh: 'mode="tags" 允许用户输入预设选项之外的新标签并按回车创建，配合 tagRender 自定义标签外观。',
-        en: 'mode="tags" lets users create custom entries not present in options, styled here with tagRender.',
-      },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Select, Tag, Typography, type SelectOptionType } from "sui";
-
-const presetTags: SelectOptionType[] = [
-  { value: "frontend", label: "frontend" },
-  { value: "design-system", label: "design-system" },
-  { value: "solidjs", label: "solidjs" },
-  { value: "performance", label: "performance" },
-];
-
-export default function TagsSelectDemo() {
-  const [tags, setTags] = createSignal<string[]>(["solidjs", "design-system"]);
-
-  return (
-    <Flex vertical gap="small">
-      <Select
-        mode="tags"
-        allowClear
-        value={tags()}
-        onChange={(v) => setTags((v as string[]) ?? [])}
-        placeholder="Type to add custom tags"
-        options={presetTags}
-        tagRender={({ label, closable, onClose }) => (
-          <Tag
-            color="blue"
-            closable={closable}
-            onClose={(e) => {
-              e.preventDefault();
-              onClose();
-            }}
-          >
-            {label}
-          </Tag>
-        )}
-        style={{ width: "360px" }}
-      />
-      <Typography.Text type="secondary">Tags: {tags().join(", ") || "none"}</Typography.Text>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const presetTags: SelectOptionType[] = [
-          { value: "frontend", label: "frontend" },
-          { value: "design-system", label: "design-system" },
-          { value: "solidjs", label: "solidjs" },
-          { value: "performance", label: "performance" },
-        ];
-        const [tags, setTags] = createSignal<string[]>(["solidjs", "design-system"]);
-        return (
-          <Flex vertical gap="small">
-            <Select
-              mode="tags"
-              allowClear
-              value={tags()}
-              onChange={(v) => setTags((v as string[]) ?? [])}
-              placeholder={t("输入并回车创建新标签", "Type to add custom tags")}
-              options={presetTags}
-              tagRender={({ label, closable, onClose }) => (
-                <Tag
-                  color="blue"
-                  closable={closable}
-                  onClose={(e) => {
-                    e.preventDefault();
-                    onClose();
-                  }}
-                >
-                  {label}
-                </Tag>
-              )}
-              style={{ width: "360px" }}
-            />
-            <Typography.Text type="secondary">
-              {t("当前标签：", "Tags: ")}
-              {tags().join(", ") || t("无", "none")}
-            </Typography.Text>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "sizes-variants",
-      title: { zh: "三种尺寸与四种变体", en: "Sizes & Variants" },
-      description: {
-        zh: "支持 small、middle、large 三种尺寸，以及 outlined、filled、borderless、underlined 四种视觉变体。",
-        en: "Switch between small, middle, and large sizes and outlined, filled, borderless, and underlined variants.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Select, Space } from "sui";
-
-const options = [
-  { value: "react", label: "React" },
-  { value: "vue", label: "Vue" },
-  { value: "solid", label: "SolidJS" },
-];
-
-export default function SelectSizesVariantsDemo() {
-  const [size, setSize] = createSignal<"small" | "middle" | "large">("middle");
-
-  return (
-    <Flex vertical gap="middle">
-      <Radio.Group
-        value={size()}
-        onChange={(e) => setSize(e.target.value as "small" | "middle" | "large")}
-        optionType="button"
-        options={[
-          { label: "Large", value: "large" },
-          { label: "Middle", value: "middle" },
-          { label: "Small", value: "small" },
-        ]}
-      />
-      <Space wrap size="small">
-        <Select size={size()} variant="outlined" defaultValue="solid" options={options} style={{ width: "160px" }} />
-        <Select size={size()} variant="filled" defaultValue="solid" options={options} style={{ width: "160px" }} />
-        <Select size={size()} variant="borderless" defaultValue="solid" options={options} style={{ width: "160px" }} />
-        <Select size={size()} variant="underlined" defaultValue="solid" options={options} style={{ width: "160px" }} />
-      </Space>
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [size, setSize] = createSignal<"small" | "middle" | "large">("middle");
-        const options = [
-          { value: "react", label: "React" },
-          { value: "vue", label: "Vue" },
-          { value: "solid", label: "SolidJS" },
-        ];
-        return (
-          <Flex vertical gap="middle">
-            <Radio.Group
-              value={size()}
-              onChange={(e) => setSize(e.target.value as "small" | "middle" | "large")}
-              optionType="button"
-              options={[
-                { label: "Large", value: "large" },
-                { label: "Middle", value: "middle" },
-                { label: "Small", value: "small" },
-              ]}
-            />
-            <Space wrap size="small">
-              <Select
-                size={size()}
-                variant="outlined"
-                defaultValue="solid"
-                options={options}
-                style={{ width: "150px" }}
-              />
-              <Select
-                size={size()}
-                variant="filled"
-                defaultValue="solid"
-                options={options}
-                style={{ width: "150px" }}
-              />
-              <Select
-                size={size()}
-                variant="borderless"
-                defaultValue="solid"
-                options={options}
-                style={{ width: "150px" }}
-              />
-              <Select
-                size={size()}
-                variant="underlined"
-                defaultValue="solid"
-                options={options}
-                style={{ width: "150px" }}
-              />
-            </Space>
-          </Flex>
-        );
-      },
-    },
-    {
-      id: "groups",
-      title: { zh: "选项分组", en: "Option Groups" },
-      description: {
-        zh: "在 options 元素中嵌套 options 数组即可创建分组标题，搜索时自动保留命中的分组。",
-        en: "Nest an options array inside any parent entry to group choices; search keeps matching group headers.",
-      },
-      code: `import { Select, type SelectOptionType } from "sui";
-
-const groupedOptions: SelectOptionType[] = [
-  {
-    label: "Engineering",
-    options: [
-      { value: "linus", label: "Linus" },
-      { value: "ryan", label: "Ryan" },
-    ],
-  },
-  {
-    label: "Design",
-    options: [
-      { value: "maya", label: "Maya" },
-      { value: "claire", label: "Claire", disabled: true },
-    ],
-  },
-];
-
-export default function GroupedSelectDemo() {
+export default function App() {
+  const [opts, setOpts] = createSignal(baseOptions);
   return (
     <Select
       showSearch
-      defaultValue="ryan"
-      options={groupedOptions}
-      style={{ width: "240px" }}
+      suffixIcon={<SearchIcon size={12} />}
+      placeholder="input search text"
+      style={{ width: "220px" }}
+      filterOption={false}
+      onSearch={(q) => {
+        setOpts(q ? [{ value: q, label: \`\${q}.com\` }, { value: q + "-2", label: \`\${q}.org\` }] : baseOptions);
+      }}
+      options={opts()}
     />
   );
 }`,
       render: () => {
-        const groupedOptions: SelectOptionType[] = [
-          {
-            label: t("研发团队", "Engineering"),
-            options: [
-              { value: "linus", label: "Linus" },
-              { value: "ryan", label: "Ryan" },
-            ],
-          },
-          {
-            label: t("设计团队", "Design"),
-            options: [
-              { value: "maya", label: "Maya" },
-              { value: "claire", label: t("Claire（请假）", "Claire (away)"), disabled: true },
-            ],
-          },
-        ];
+        const [opts, setOpts] = createSignal<SelectOptionType[]>(baseOptions);
         return (
           <Select
             showSearch
-            defaultValue="ryan"
-            options={groupedOptions}
-            style={{ width: "240px" }}
+            suffixIcon={<SearchIcon size={12} />}
+            placeholder={t("输入关键词搜索", "input search text")}
+            style={{ width: "220px" }}
+            filterOption={false}
+            onSearch={(q) => {
+              setOpts(
+                q
+                  ? [
+                      { value: `${q}.com`, label: `${q}.com` },
+                      { value: `${q}.org`, label: `${q}.org` },
+                    ]
+                  : baseOptions
+              );
+            }}
+            options={opts()}
           />
         );
       },
     },
     {
-      id: "option-render",
-      title: { zh: "自定义选项与 labelInValue", en: "optionRender & labelInValue" },
+      id: "label-in-value",
+      title: { zh: "获得选项的文本", en: "Get value of selected item" },
       description: {
-        zh: "使用 optionRender 渲染带图标与描述的富内容菜单，并通过 labelInValue 让受控值与 onChange 返回 { value, label } 对象。",
-        en: "Customize dropdown rows with optionRender and receive { value, label } objects using labelInValue.",
+        zh: "通过 labelInValue 获取 { value, label } 对象。",
+        en: "Set labelInValue to receive { value, label } objects.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Select, Typography, type LabeledValue, type SelectOptionType } from "sui";
-import { GlobeIcon, PaletteIcon, UserIcon } from "_utils/icons";
+import { Flex, Select, Typography, type LabeledValue } from "sui";
 
-const themeOptions: SelectOptionType[] = [
-  { value: "system", label: "System", desc: "Follow OS preference", icon: "globe" },
-  { value: "brand", label: "Daybreak Blue", desc: "#1677ff Ant primary", icon: "palette" },
-  { value: "personal", label: "Personal", desc: "Workspace profile preset", icon: "user" },
-];
-
-export default function CustomOptionSelectDemo() {
-  const [val, setVal] = createSignal<LabeledValue>({ value: "brand", label: "Daybreak Blue" });
-
-  const renderIcon = (kind: unknown) => {
-    if (kind === "globe") return <GlobeIcon size={14} />;
-    if (kind === "palette") return <PaletteIcon size={14} />;
-    return <UserIcon size={14} />;
-  };
-
+export default function App() {
+  const [val, setVal] = createSignal<LabeledValue>({ value: "lucy", label: "Lucy" });
   return (
     <Flex vertical gap="small">
       <Select
         labelInValue
         value={val()}
-        onChange={(v) => {
-          if (v && typeof v === "object" && "value" in v) {
-            setVal(v as LabeledValue);
-          }
-        }}
-        options={themeOptions}
-        optionRender={(option) => (
-          <Flex align="center" gap="small">
-            {renderIcon(option.icon)}
-            <span>{option.label}</span>
-            <Typography.Text type="secondary" style={{ "font-size": "12px" }}>
-              {String(option.desc ?? "")}
-            </Typography.Text>
-          </Flex>
-        )}
-        labelRender={({ label, value }) => (
-          <span>
-            {label} ({String(value)})
-          </span>
-        )}
-        style={{ width: "320px" }}
+        style={{ width: "160px" }}
+        options={options}
+        onChange={(v) => setVal(v as LabeledValue)}
       />
-      <Typography.Text type="secondary">
-        labelInValue output: {JSON.stringify({ value: val().value, label: val().label })}
-      </Typography.Text>
+      <Typography.Text type="secondary">Value: {JSON.stringify(val())}</Typography.Text>
     </Flex>
   );
 }`,
       render: () => {
-        const themeOptions: SelectOptionType[] = [
-          {
-            value: "system",
-            label: t("跟随系统", "System"),
-            desc: t("自动匹配浅色/深色", "Follow OS preference"),
-            icon: "globe",
-          },
-          {
-            value: "brand",
-            label: t("拂晓蓝", "Daybreak Blue"),
-            desc: "#1677ff Ant primary",
-            icon: "palette",
-          },
-          {
-            value: "personal",
-            label: t("个人配置", "Personal"),
-            desc: t("工作区默认主题", "Workspace profile preset"),
-            icon: "user",
-          },
-        ];
-        const [val, setVal] = createSignal<LabeledValue>({
-          value: "brand",
-          label: t("拂晓蓝", "Daybreak Blue"),
-        });
+        const [val, setVal] = createSignal<LabeledValue>({ value: "lucy", label: "Lucy" });
         return (
           <Flex vertical gap="small">
             <Select
               labelInValue
               value={val()}
-              onChange={(v) => {
-                if (v && typeof v === "object" && "value" in v) {
-                  setVal(v as LabeledValue);
-                }
-              }}
-              options={themeOptions}
-              optionRender={(option) => (
-                <Flex align="center" gap="small">
-                  {renderOptionIcon(option.icon)}
-                  <span>{option.label}</span>
-                  <Typography.Text type="secondary" style={{ "font-size": "12px" }}>
-                    {String(option.desc ?? "")}
-                  </Typography.Text>
-                </Flex>
-              )}
-              labelRender={({ label, value }) => (
-                <span>
-                  {label} ({String(value)})
-                </span>
-              )}
-              style={{ width: "320px" }}
+              style={{ width: "160px" }}
+              options={baseOptions}
+              onChange={(v) => setVal(v as LabeledValue)}
             />
-            <Typography.Text type="secondary">
-              {t("labelInValue 返回值：", "labelInValue output: ")}
-              {JSON.stringify({ value: val().value, label: val().label })}
-            </Typography.Text>
+            <Typography.Text type="secondary">{JSON.stringify(val())}</Typography.Text>
           </Flex>
         );
       },
     },
     {
-      id: "status-states",
-      title: { zh: "状态、前缀与清除", en: "Status / Disabled / Loading / Clear" },
+      id: "automatic-tokenization",
+      title: { zh: "自动分词", en: "Automatic tokenization" },
       description: {
-        zh: "通过 status 设置 error / warning 校验状态，并配合 prefix、loading、disabled 和 allowClear 表达完整表单态。",
-        en: "Combine status (error/warning), prefix icons, loading, disabled, and allowClear for complete form states.",
+        zh: "尝试复制 `a,b,c` 并粘贴到输入框中。",
+        en: "Try pasting `a,b,c` into the tags input.",
       },
-      code: `import { Flex, Select } from "sui";
-import { SearchIcon } from "_utils/icons";
+      code: `import { Select } from "sui";
 
-const options = [
-  { value: "prod", label: "Production" },
-  { value: "staging", label: "Staging" },
-  { value: "dev", label: "Development" },
-];
-
-export default function SelectStatusDemo() {
+export default function App() {
   return (
-    <Flex vertical gap="small" style={{ "max-width": "280px" }}>
-      <Select status="error" placeholder="Error status" options={options} allowClear />
-      <Select status="warning" defaultValue="staging" options={options} allowClear />
-      <Select prefix={<SearchIcon size={14} />} defaultValue="prod" options={options} allowClear />
-      <Select loading placeholder="Loading environments..." options={options} />
-      <Select disabled defaultValue="dev" options={options} />
-    </Flex>
+    <Select
+      mode="tags"
+      style={{ width: "100%" }}
+      tokenSeparators={[","]}
+      placeholder="Enter or paste comma-separated tags"
+      options={alphabetOptions}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="tags"
+          style={{ width: "100%" }}
+          tokenSeparators={[","]}
+          placeholder={t("输入逗号自动分词", "Enter or paste comma-separated tags")}
+          options={alphabetOptions}
+        />
+      ),
+    },
+    {
+      id: "search-users",
+      title: { zh: "搜索用户", en: "Search and Select Users" },
+      description: { zh: "模拟异步远程搜索用户场景。", en: "Simulated async remote user search." },
+      code: `import { createSignal } from "solid-js";
+import { Select, Spin } from "sui";
+
+export default function App() {
+  const [fetching, setFetching] = createSignal(false);
+  const [users, setUsers] = createSignal<SelectOptionType[]>([]);
+  // ...fetch on search
+  return (
+    <Select
+      mode="multiple"
+      labelInValue
+      filterOption={false}
+      placeholder="Search users"
+      notFoundContent={fetching() ? <Spin size="small" /> : null}
+      options={users()}
+      style={{ width: "100%" }}
+    />
   );
 }`,
       render: () => {
-        const options = [
-          { value: "prod", label: t("生产环境", "Production") },
-          { value: "staging", label: t("预发环境", "Staging") },
-          { value: "dev", label: t("开发环境", "Development") },
-        ];
+        const [fetching, setFetching] = createSignal(false);
+        const [users, setUsers] = createSignal<SelectOptionType[]>([
+          { value: "alice", label: "Alice Wang" },
+          { value: "bob", label: "Bob Chen" },
+        ]);
+        let timer: number | undefined;
         return (
-          <Flex vertical gap="small" style={{ "max-width": "280px" }}>
-            <Select
-              status="error"
-              placeholder={t("错误状态", "Error status")}
-              options={options}
-              allowClear
-            />
-            <Select status="warning" defaultValue="staging" options={options} allowClear />
-            <Select
-              prefix={<SearchIcon size={14} />}
-              defaultValue="prod"
-              options={options}
-              allowClear
-            />
-            <Select
-              loading
-              placeholder={t("加载中...", "Loading environments...")}
-              options={options}
-            />
-            <Select disabled defaultValue="dev" options={options} />
-          </Flex>
+          <Select
+            mode="multiple"
+            labelInValue
+            filterOption={false}
+            placeholder={t("搜索用户", "Search users")}
+            notFoundContent={fetching() ? <Spin size="small" /> : undefined}
+            options={users()}
+            style={{ width: "100%" }}
+            onSearch={(q) => {
+              window.clearTimeout(timer);
+              setFetching(true);
+              timer = window.setTimeout(() => {
+                setUsers(
+                  q
+                    ? [
+                        { value: `${q}-1`, label: `${q} (Admin)` },
+                        { value: `${q}-2`, label: `${q} (Member)` },
+                      ]
+                    : [
+                        { value: "alice", label: "Alice Wang" },
+                        { value: "bob", label: "Bob Chen" },
+                      ]
+                );
+                setFetching(false);
+              }, 200);
+            }}
+          />
         );
       },
     },
     {
-      id: "popup-placement",
-      title: { zh: "扩展菜单与弹出位置", en: "popupRender & Placement" },
+      id: "suffix",
+      title: { zh: "前后缀", en: "Prefix and Suffix" },
       description: {
-        zh: "使用 popupRender 在下拉菜单底部附加自定义新增操作，并可通过 placement 动态指定弹出方向。",
-        en: "Extend the dropdown menu with popupRender to add items inline, and choose popup placement dynamically.",
+        zh: "通过 prefix 和 suffix（支持函数）自定义前后缀。",
+        en: "Customize prefix and suffix (including render function).",
+      },
+      code: `import { Select, Space } from "sui";
+
+export default function App() {
+  return (
+    <Space wrap>
+      <Select prefix="User" defaultValue="lucy" style={{ width: "160px" }} options={options} />
+      <Select suffix={({ open }) => (open ? "▲" : "▼")} defaultValue="jack" style={{ width: "140px" }} options={options} />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Select
+            prefix="User"
+            defaultValue="lucy"
+            style={{ width: "160px" }}
+            options={baseOptions}
+          />
+          <Select
+            suffix={({ open }) => <span style={{ "font-size": "10px" }}>{open ? "▲" : "▼"}</span>}
+            defaultValue="jack"
+            style={{ width: "140px" }}
+            options={baseOptions}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "custom-dropdown-menu",
+      title: { zh: "扩展菜单", en: "Custom dropdown" },
+      description: {
+        zh: "使用 popupRender 对下拉菜单进行自由扩展。",
+        en: "Extend the popup menu with popupRender.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Input, Radio, Select, type SelectOptionType } from "sui";
-import { PlusIcon } from "_utils/icons";
+import { Button, Divider, Input, Select, Space } from "sui";
 
-export default function SelectPopupPlacementDemo() {
-  const [items, setItems] = createSignal<SelectOptionType[]>([
-    { value: "jack", label: "Jack" },
-    { value: "lucy", label: "Lucy" },
-  ]);
-  const [draft, setDraft] = createSignal("");
-  const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("bottomLeft");
-
-  const addItem = () => {
-    const trimmed = draft().trim();
-    if (!trimmed) return;
-    setItems((prev) => [...prev, { value: trimmed.toLowerCase(), label: trimmed }]);
-    setDraft("");
-  };
-
+export default function App() {
+  const [items, setItems] = createSignal(["jack", "lucy"]);
+  const [name, setName] = createSignal("");
   return (
-    <Flex vertical gap="middle">
-      <Radio.Group
-        optionType="button"
-        size="small"
-        value={placement()}
-        onChange={(e) => setPlacement(e.target.value as "topLeft" | "topRight" | "bottomLeft" | "bottomRight")}
-        options={[
-          { label: "topLeft", value: "topLeft" },
-          { label: "topRight", value: "topRight" },
-          { label: "bottomLeft", value: "bottomLeft" },
-          { label: "bottomRight", value: "bottomRight" },
-        ]}
-      />
-      <Select
-        placement={placement()}
-        placeholder="Custom dropdown menu"
-        options={items()}
-        style={{ width: "260px" }}
-        popupRender={(menu) => (
-          <>
-            {menu}
-            <Divider style={{ margin: "6px 0" }} />
-            <Flex gap="small" style={{ padding: "0 4px 4px" }}>
-              <Input
-                size="small"
-                placeholder="New item"
-                value={draft()}
-                onInput={(e) => setDraft(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  e.stopPropagation();
-                  if (e.key === "Enter") addItem();
-                }}
-              />
-              <Button type="text" size="small" icon={<PlusIcon size={13} />} onClick={addItem}>
-                Add
-              </Button>
-            </Flex>
-          </>
-        )}
-      />
+    <Select
+      style={{ width: "260px" }}
+      placeholder="custom dropdown render"
+      options={items().map((i) => ({ label: i, value: i }))}
+      popupRender={(menu) => (
+        <>
+          {menu}
+          <Divider style={{ margin: "8px 0" }} />
+          <Space style={{ padding: "0 8px 4px" }}>
+            <Input value={name()} onInput={(e) => setName(e.currentTarget.value)} placeholder="Add item" />
+            <Button type="text" onClick={() => { if (name()) { setItems([...items(), name()]); setName(""); } }}>
+              Add
+            </Button>
+          </Space>
+        </>
+      )}
+    />
+  );
+}`,
+      render: () => {
+        const [items, setItems] = createSignal(["jack", "lucy"]);
+        const [name, setName] = createSignal("");
+        return (
+          <Select
+            style={{ width: "260px" }}
+            placeholder={t("扩展菜单示例", "custom dropdown render")}
+            options={items().map((i) => ({ label: i, value: i }))}
+            popupRender={(menu) => (
+              <>
+                {menu}
+                <Divider style={{ margin: "8px 0" }} />
+                <Space style={{ padding: "0 8px 4px" }}>
+                  <span onMouseDown={(e) => e.stopPropagation()}>
+                    <Input
+                      size="small"
+                      value={name()}
+                      placeholder={t("新选项", "Please enter item")}
+                      onInput={(e) => setName(e.currentTarget.value)}
+                    />
+                  </span>
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<PlusIcon size={12} />}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const v = name().trim();
+                      if (v && !items().includes(v)) {
+                        setItems([...items(), v]);
+                        setName("");
+                      }
+                    }}
+                  >
+                    {t("添加", "Add item")}
+                  </Button>
+                </Space>
+              </>
+            )}
+          />
+        );
+      },
+    },
+    {
+      id: "hide-selected",
+      title: { zh: "隐藏已选择选项", en: "Hide Already Selected" },
+      description: {
+        zh: "隐藏下拉列表中已选择的选项。",
+        en: "Filter out already selected options from the dropdown list.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Select } from "sui";
+
+const OPTIONS = ["Apples", "Nails", "Bananas", "Helicopters"];
+
+export default function App() {
+  const [selected, setSelected] = createSignal<string[]>([]);
+  return (
+    <Select
+      mode="multiple"
+      placeholder="Inserted are removed"
+      value={selected()}
+      onChange={(v) => setSelected(v as string[])}
+      style={{ width: "100%" }}
+      options={OPTIONS.filter((o) => !selected().includes(o)).map((i) => ({ value: i, label: i }))}
+    />
+  );
+}`,
+      render: () => {
+        const OPTIONS = ["Apples", "Nails", "Bananas", "Helicopters"];
+        const [selected, setSelected] = createSignal<string[]>(["Apples"]);
+        return (
+          <Select
+            mode="multiple"
+            placeholder={t("选中的选项将隐藏", "Inserted are removed")}
+            value={selected()}
+            onChange={(v) => setSelected(v as string[])}
+            style={{ width: "100%" }}
+            options={OPTIONS.filter((o) => !selected().includes(o)).map((i) => ({
+              value: i,
+              label: i,
+            }))}
+          />
+        );
+      },
+    },
+    {
+      id: "variant",
+      title: { zh: "形态变体", en: "Variants" },
+      description: {
+        zh: "支持 outlined、filled、borderless、underlined 四种变体。",
+        en: "Supports outlined, filled, borderless, and underlined variants.",
+      },
+      code: `import { Select, Space } from "sui";
+
+export default function App() {
+  return (
+    <Space wrap>
+      <Select variant="outlined" placeholder="Outlined" style={{ width: "140px" }} options={options} />
+      <Select variant="filled" placeholder="Filled" style={{ width: "140px" }} options={options} />
+      <Select variant="borderless" placeholder="Borderless" style={{ width: "140px" }} options={options} />
+      <Select variant="underlined" placeholder="Underlined" style={{ width: "140px" }} options={options} />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Select
+            variant="outlined"
+            placeholder="Outlined"
+            style={{ width: "140px" }}
+            options={baseOptions}
+          />
+          <Select
+            variant="filled"
+            placeholder="Filled"
+            style={{ width: "140px" }}
+            options={baseOptions}
+          />
+          <Select
+            variant="borderless"
+            placeholder="Borderless"
+            style={{ width: "140px" }}
+            options={baseOptions}
+          />
+          <Select
+            variant="underlined"
+            placeholder="Underlined"
+            style={{ width: "140px" }}
+            options={baseOptions}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "custom-tag-render",
+      title: { zh: "自定义选择标签", en: "Custom Tag Render" },
+      description: {
+        zh: "使用 tagRender 自定义多选标签渲染。",
+        en: "Customize tag rendering in multiple mode with tagRender.",
+      },
+      code: `import { Select, Tag } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      defaultValue={["gold", "cyan"]}
+      style={{ width: "100%" }}
+      options={[
+        { value: "gold", label: "Gold" },
+        { value: "lime", label: "Lime" },
+        { value: "cyan", label: "Cyan" },
+      ]}
+      tagRender={({ label, value, closable, onClose }) => (
+        <Tag color={String(value)} closable={closable} onClose={(e) => { e.preventDefault(); onClose(); }}>
+          {label}
+        </Tag>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          defaultValue={["gold", "cyan"]}
+          style={{ width: "100%" }}
+          options={[
+            { value: "gold", label: "Gold" },
+            { value: "lime", label: "Lime" },
+            { value: "cyan", label: "Cyan" },
+          ]}
+          tagRender={({ label, value, closable, onClose }) => (
+            <Tag
+              color={String(value)}
+              closable={closable}
+              onClose={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClose();
+              }}
+            >
+              {label}
+            </Tag>
+          )}
+        />
+      ),
+    },
+    {
+      id: "custom-label-render",
+      title: { zh: "自定义选中 label", en: "Custom label render" },
+      description: {
+        zh: "使用 labelRender 自定义当前选中项的展示内容。",
+        en: "Customize the displayed selected label via labelRender.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      defaultValue="lucy"
+      style={{ width: "200px" }}
+      labelRender={({ label, value }) => (
+        <span>{label} ({value})</span>
+      )}
+      options={options}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          defaultValue="lucy"
+          style={{ width: "200px" }}
+          labelRender={({ label, value }) => (
+            <span>
+              <strong>{label}</strong> ({value})
+            </span>
+          )}
+          options={baseOptions}
+        />
+      ),
+    },
+    {
+      id: "responsive",
+      title: { zh: "响应式 maxTagCount", en: "Responsive maxTagCount" },
+      description: {
+        zh: "通过 maxTagCount 与 maxTagPlaceholder 控制标签折叠展示。",
+        en: "Collapse overflow tags with maxTagCount and maxTagPlaceholder.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      maxTagCount={2}
+      maxTagPlaceholder={(omitted) => \`+\${omitted.length} more\`}
+      defaultValue={["a10", "b11", "c12", "d13"]}
+      style={{ width: "100%" }}
+      options={alphabetOptions}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          maxTagCount={2}
+          maxTagPlaceholder={(omitted) => `+${omitted.length} more`}
+          defaultValue={alphabetOptions.slice(0, 4).map((o) => o.value!)}
+          style={{ width: "100%" }}
+          options={alphabetOptions}
+        />
+      ),
+    },
+    {
+      id: "big-data",
+      title: { zh: "大数据", en: "Big Data" },
+      description: {
+        zh: "内置虚拟滚动，轻松渲染 1000+ 选项。",
+        en: "Built-in virtual scrolling handles 1,000+ options smoothly.",
+      },
+      code: `import { Select } from "sui";
+
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      style={{ width: "100%" }}
+      placeholder="Please select from 1000 items"
+      options={bigDataOptions}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          style={{ width: "100%" }}
+          placeholder={t("从 1000 条选项中选择", "Please select from 1000 items")}
+          options={bigDataOptions}
+        />
+      ),
+    },
+    {
+      id: "status",
+      title: { zh: "自定义状态", en: "Status" },
+      description: {
+        zh: "使用 status 为 Select 添加状态，可选 error 或者 warning。",
+        en: "Add validation status using error or warning.",
+      },
+      code: `import { Flex, Select } from "sui";
+
+export default function App() {
+  return (
+    <Flex vertical gap="small">
+      <Select status="error" style={{ width: "200px" }} placeholder="Error" options={options} />
+      <Select status="warning" style={{ width: "200px" }} placeholder="Warning" options={options} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Select
+            status="error"
+            style={{ width: "200px" }}
+            placeholder="Error"
+            options={baseOptions}
+          />
+          <Select
+            status="warning"
+            style={{ width: "200px" }}
+            placeholder="Warning"
+            options={baseOptions}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "placement",
+      title: { zh: "弹出位置", en: "Placement" },
+      description: {
+        zh: "通过 placement 手动指定弹出的位置。",
+        en: "Manually specify popup placement.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Radio, Select } from "sui";
+
+export default function App() {
+  const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
+  return (
+    <Flex vertical gap="small">
+      <Radio.Group value={placement()} onChange={(e) => setPlacement(e.target.value as any)}>
+        <Radio.Button value="topLeft">topLeft</Radio.Button>
+        <Radio.Button value="topRight">topRight</Radio.Button>
+        <Radio.Button value="bottomLeft">bottomLeft</Radio.Button>
+        <Radio.Button value="bottomRight">bottomRight</Radio.Button>
+      </Radio.Group>
+      <Select placement={placement()} defaultValue="lucy" style={{ width: "160px" }} options={options} />
     </Flex>
   );
 }`,
       render: () => {
-        const [items, setItems] = createSignal<SelectOptionType[]>([
-          { value: "jack", label: "Jack" },
-          { value: "lucy", label: "Lucy" },
-        ]);
-        const [draft, setDraft] = createSignal("");
         const [placement, setPlacement] = createSignal<
           "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
-        >("bottomLeft");
-        const addItem = () => {
-          const trimmed = draft().trim();
-          if (!trimmed) return;
-          setItems((prev) => [...prev, { value: trimmed.toLowerCase(), label: trimmed }]);
-          setDraft("");
-        };
+        >("topLeft");
         return (
-          <Flex vertical gap="middle">
+          <Flex vertical gap="small">
             <Radio.Group
-              optionType="button"
-              size="small"
               value={placement()}
               onChange={(e) =>
                 setPlacement(
                   e.target.value as "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
                 )
               }
-              options={[
-                { label: "topLeft", value: "topLeft" },
-                { label: "topRight", value: "topRight" },
-                { label: "bottomLeft", value: "bottomLeft" },
-                { label: "bottomRight", value: "bottomRight" },
-              ]}
-            />
+            >
+              <Radio.Button value="topLeft">topLeft</Radio.Button>
+              <Radio.Button value="topRight">topRight</Radio.Button>
+              <Radio.Button value="bottomLeft">bottomLeft</Radio.Button>
+              <Radio.Button value="bottomRight">bottomRight</Radio.Button>
+            </Radio.Group>
             <Select
               placement={placement()}
-              placeholder={t("打开菜单新增选项", "Custom dropdown menu")}
-              options={items()}
-              style={{ width: "260px" }}
-              popupRender={(menu) => (
-                <>
-                  {menu}
-                  <Divider style={{ margin: "6px 0" }} />
-                  <Flex gap="small" style={{ padding: "0 4px 4px" }}>
-                    <Input
-                      size="small"
-                      placeholder={t("输入新选项", "New item")}
-                      value={draft()}
-                      onInput={(e) => setDraft(e.currentTarget.value)}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === "Enter") addItem();
-                      }}
-                    />
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<PlusIcon size={13} />}
-                      onClick={addItem}
-                    >
-                      {t("添加", "Add")}
-                    </Button>
-                  </Flex>
-                </>
-              )}
+              defaultValue="lucy"
+              style={{ width: "160px" }}
+              options={baseOptions}
             />
           </Flex>
         );
       },
     },
     {
-      id: "virtual",
-      title: { zh: "大数据量虚拟滚动", en: "Virtual Scroll (1,500 items)" },
+      id: "maxCount",
+      title: { zh: "最大选中数量", en: "Max Count" },
       description: {
-        zh: "当过滤后的选项数超过 80 条且未关闭 virtual 时，Select 会自动开启固定 32px 行高的虚拟列表滚动，支持千级选项秒开与搜索。",
-        en: "When more than 80 items are rendered and virtual is not false, Select automatically virtualizes the 32px-row list.",
+        zh: "通过 maxCount 限制最多可选择的项目数。",
+        en: "Limit the maximum selectable items with maxCount.",
       },
-      code: `import { createSignal } from "solid-js";
-import { Flex, Select, Typography, type SelectOptionType } from "sui";
+      code: `import { Select } from "sui";
 
-const thousandOptions: SelectOptionType[] = Array.from({ length: 1500 }, (_, i) => ({
-  value: \`item-\${i + 1}\`,
-  label: \`Option #\${i + 1}\`,
-}));
+export default function App() {
+  return (
+    <Select
+      mode="multiple"
+      maxCount={3}
+      defaultValue={["jack", "lucy"]}
+      style={{ width: "100%" }}
+      placeholder="Max 3 items"
+      options={options}
+    />
+  );
+}`,
+      render: () => (
+        <Select
+          mode="multiple"
+          maxCount={3}
+          defaultValue={["jack", "lucy"]}
+          style={{ width: "100%" }}
+          placeholder={t("最多选择 3 项", "Max 3 items")}
+          options={baseOptions}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic dom styling" },
+      description: {
+        zh: "通过 classes 和 styles 自定义包括 popup.root / popup.list / popup.listItem 在内的语义化结构。",
+        en: "Customize semantic DOM structures including nested popup.root / popup.list / popup.listItem slots.",
+      },
+      code: `import { Flex, Select } from "sui";
 
-export default function VirtualSelectDemo() {
-  const [selected, setSelected] = createSignal<string | undefined>("item-42");
-
+export default function App() {
   return (
     <Flex vertical gap="small">
       <Select
-        showSearch
-        allowClear
-        listHeight={256}
-        value={selected()}
-        onChange={(v) => setSelected(v as string | undefined)}
-        options={thousandOptions}
-        placeholder="Search across 1,500 options"
-        style={{ width: "280px" }}
+        defaultValue="jack"
+        style={{ width: "220px" }}
+        options={options}
+        styles={{
+          root: { "border-color": "#1677ff" },
+          popup: {
+            root: { border: "1px solid #91caff" },
+            listItem: { "font-weight": "500" },
+          },
+        }}
       />
-      <Typography.Text type="secondary">
-        Total: {thousandOptions.length} options | Selected: {selected() ?? "none"}
-      </Typography.Text>
+      <Select
+        mode="multiple"
+        defaultValue={["jack", "lucy"]}
+        style={{ width: "260px" }}
+        options={options}
+        styles={({ props }) =>
+          props.mode === "multiple"
+            ? { item: { background: "#e6f4ff", color: "#0958d9" } }
+            : {}
+        }
+      />
     </Flex>
   );
 }`,
-      render: () => {
-        const thousandOptions: SelectOptionType[] = Array.from({ length: 1500 }, (_, i) => ({
-          value: `item-${i + 1}`,
-          label: `${t("选项", "Option")} #${i + 1}`,
-        }));
-        const [selected, setSelected] = createSignal<string | undefined>("item-42");
-        return (
-          <Flex vertical gap="small">
+      render: () => (
+        <Flex vertical gap="small">
+          <Select
+            defaultValue="jack"
+            style={{ width: "220px" }}
+            options={baseOptions}
+            styles={{
+              root: { "border-color": "#1677ff" },
+              popup: {
+                root: { border: "1px solid #91caff" },
+                listItem: { "font-weight": "500" },
+              },
+            }}
+          />
+          <Select
+            mode="multiple"
+            defaultValue={["jack", "lucy"]}
+            style={{ width: "260px" }}
+            options={baseOptions}
+            styles={({ props }) =>
+              props.mode === "multiple" ? { item: { background: "#e6f4ff", color: "#0958d9" } } : {}
+            }
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "option-label-center",
+      title: { zh: "选项标签居中", en: "Option Label Center" },
+      description: {
+        zh: "将选项标签与输入内容在不同高度、前缀和状态下垂直居中对齐。",
+        en: "Vertically center-align option labels and prefixes across heights, modes, and statuses.",
+      },
+      code: `import { Flex, Input, Select, Space } from "sui";
+
+const options = [
+  { value: "long", label: "long, long, long piece of text" },
+  { value: "short", label: "short" },
+  { value: "normal", label: "normal" },
+];
+
+export default function App() {
+  return (
+    <Flex vertical gap="middle">
+      <Space wrap>
+        <Select defaultValue="long" style={{ width: "120px" }} allowClear options={options} />
+        <Select placeholder="Select an option" style={{ width: "120px", height: "60px" }} allowClear options={options} />
+        <Select defaultValue={["normal"]} mode="multiple" style={{ width: "120px" }} allowClear options={options} />
+        <Select defaultValue={["long"]} prefix="Hello World" mode="multiple" allowClear style={{ "min-width": "200px", height: "80px" }} options={options} />
+        <Select placeholder="请选择" prefix="城市" showSearch allowClear status="error" style={{ width: "200px" }} options={options} />
+        <Select defaultValue="short" prefix="Hi" showSearch allowClear status="warning" variant="filled" style={{ width: "120px" }} options={options} />
+        <Select defaultValue="normal" prefix="Hi" showSearch allowClear status="error" variant="borderless" style={{ width: "120px" }} options={options} />
+      </Space>
+      <Flex vertical gap="small" style={{ width: "220px" }}>
+        <Input prefix="Hi" placeholder="Input" allowClear />
+        <Select prefix="Hi" placeholder="Single" options={options} allowClear showSearch />
+        <Select prefix="Hi" placeholder="Multiple" options={options} allowClear mode="multiple" />
+      </Flex>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="middle">
+          <Space wrap>
             <Select
+              defaultValue="long"
+              style={{ width: "120px" }}
+              allowClear
+              options={centerLabelOptions}
+            />
+            <Select
+              placeholder={t("请选择", "Select an option")}
+              style={{ width: "120px", height: "60px" }}
+              allowClear
+              options={centerLabelOptions}
+            />
+            <Select
+              defaultValue={["normal"]}
+              mode="multiple"
+              style={{ width: "120px" }}
+              allowClear
+              options={centerLabelOptions}
+            />
+            <Select
+              defaultValue={["long"]}
+              prefix="Hello World"
+              mode="multiple"
+              allowClear
+              style={{ "min-width": "200px", height: "80px" }}
+              options={centerLabelOptions}
+            />
+            <Select
+              placeholder={t("请选择", "Please select")}
+              prefix={t("城市", "City")}
               showSearch
               allowClear
-              listHeight={256}
-              value={selected()}
-              onChange={(v) => setSelected(v as string | undefined)}
-              options={thousandOptions}
-              placeholder={t("在 1,500 条选项中搜索", "Search across 1,500 options")}
-              style={{ width: "280px" }}
+              status="error"
+              style={{ width: "200px" }}
+              options={centerLabelOptions}
             />
-            <Typography.Text type="secondary">
-              {t("总数：", "Total: ")}
-              {thousandOptions.length} | {t("当前值：", "Selected: ")}
-              {selected() ?? t("无", "none")}
-            </Typography.Text>
+            <Select
+              defaultValue="short"
+              prefix="Hi"
+              showSearch
+              allowClear
+              status="warning"
+              variant="filled"
+              style={{ width: "120px" }}
+              options={centerLabelOptions}
+            />
+            <Select
+              defaultValue="normal"
+              prefix="Hi"
+              showSearch
+              allowClear
+              status="error"
+              variant="borderless"
+              style={{ width: "120px" }}
+              options={centerLabelOptions}
+            />
+          </Space>
+          <Flex vertical gap="small" style={{ width: "220px" }}>
+            <Input prefix="Hi" placeholder="Input" allowClear />
+            <Select
+              prefix="Hi"
+              placeholder="Single"
+              options={centerLabelOptions}
+              allowClear
+              showSearch
+            />
+            <Select
+              prefix="Hi"
+              placeholder="Multiple"
+              options={centerLabelOptions}
+              allowClear
+              mode="multiple"
+            />
           </Flex>
-        );
-      },
+        </Flex>
+      ),
     },
   ],
   props: [
     {
       name: "allowClear",
-      description: { zh: "显示清除按钮", en: "Show clear button when a value is selected" },
-      type: "boolean",
+      description: {
+        zh: "是否显示清除按钮或配置对象",
+        en: "Show clear button or configure AllowClearConfig",
+      },
+      type: "boolean | SelectAllowClearConfig",
       default: "false",
     },
     {
-      name: "defaultOpen",
-      description: { zh: "初始下拉菜单展开状态", en: "Initial open state of dropdown" },
+      name: "autoClearSearchValue",
+      description: {
+        zh: "选中项后是否清空搜索框",
+        en: "Clear search after selecting in multiple/tags mode",
+      },
       type: "boolean",
-      default: "false",
+      default: "true",
     },
     {
-      name: "defaultValue",
-      description: { zh: "默认选中项", en: "Initial selected value" },
-      type: "SelectValueRaw | SelectValueRaw[] | LabeledValue | LabeledValue[] | null",
+      name: "autoComplete",
+      description: { zh: "HTML autocomplete 属性", en: "HTML autocomplete attribute" },
+      type: "string",
+      default: '"new-password"',
+    },
+    {
+      name: "classes",
+      description: {
+        zh: "语义化类名（支持对象/函数及 nested popup）",
+        en: "Semantic class names including nested popup slots",
+      },
+      type: "Resolvable<SelectSemanticClasses>",
       default: "-",
     },
     {
+      name: "defaultActiveFirstOption",
+      description: { zh: "默认高亮第一项", en: "Highlight first option by default" },
+      type: "boolean",
+      default: "true",
+    },
+    {
       name: "disabled",
-      description: { zh: "禁用选择器", en: "Disable interaction" },
+      description: { zh: "是否禁用", en: "Disable select" },
       type: "boolean",
       default: "false",
     },
     {
       name: "fieldNames",
       description: {
-        zh: "自定义 options 中的 label、value、options 字段名",
-        en: "Customize field keys for label, value, and nested options",
+        zh: "自定义 label/value/options/groupLabel 字段",
+        en: "Customize field mappings",
       },
       type: "SelectFieldNames",
-      default: '{ label: "label", value: "value", options: "options" }',
+      default: "-",
     },
     {
       name: "filterOption",
-      description: {
-        zh: "是否按输入过滤选项；传 false 禁用内置过滤（适用于服务端搜索）",
-        en: "Filter predicate or false to disable client filtering",
-      },
-      type: "boolean | ((input: string, option: SelectOptionType) => boolean)",
+      description: { zh: "自定义过滤函数", en: "Custom search filter" },
+      type: "boolean | ((input, option) => boolean)",
       default: "true",
     },
     {
-      name: "getPopupContainer",
-      description: { zh: "下拉菜单挂载节点", en: "Container node for the popup portal" },
-      type: "(triggerNode?: HTMLElement) => HTMLElement",
-      default: "document.body",
-    },
-    {
-      name: "id",
-      description: { zh: "搜索输入框元素 id", en: "Search input id attribute" },
-      type: "string",
+      name: "filterSort",
+      description: { zh: "搜索结果排序函数", en: "Sort filtered options" },
+      type: "(a, b, info) => number",
       default: "-",
     },
     {
       name: "labelInValue",
-      description: {
-        zh: "将选中值包装为 { value, label } 对象",
-        en: "Wrap selected value(s) as { value, label } objects",
-      },
+      description: { zh: "值包装为 { value, label }", en: "Wrap value with label" },
       type: "boolean",
       default: "false",
     },
     {
-      name: "labelRender",
-      description: {
-        zh: "单选模式下自定义已选中文本的渲染",
-        en: "Customize selected value label in single mode",
-      },
-      type: "(props: { label: JSX.Element; value: SelectValueRaw }) => JSX.Element",
-      default: "-",
-    },
-    {
       name: "listHeight",
-      description: { zh: "下拉列表最大高度（px）", en: "Maximum height of option list in pixels" },
+      description: { zh: "下拉列表最大高度", en: "Max height of dropdown list" },
       type: "number",
       default: "256",
     },
     {
       name: "loading",
-      description: { zh: "加载中状态（下拉内展示 Spin）", en: "Show loading spinner in dropdown" },
+      description: { zh: "加载中状态", en: "Loading state" },
       type: "boolean",
       default: "false",
     },
     {
       name: "maxCount",
-      description: {
-        zh: "多选模式下允许选中的最大数量",
-        en: "Maximum selectable items in multiple/tags mode",
-      },
+      description: { zh: "多选最大数量", en: "Max selectable items" },
       type: "number",
       default: "-",
     },
     {
       name: "maxTagCount",
-      description: {
-        zh: "多选模式下最多展示的标签数",
-        en: "Maximum visible tags before collapsing",
-      },
+      description: { zh: "最多显示 tag 数", en: "Max visible tags" },
+      type: 'number | "responsive"',
+      default: "-",
+    },
+    {
+      name: "maxTagTextLength",
+      description: { zh: "tag 文本最大长度", en: "Max tag text length" },
       type: "number",
       default: "-",
     },
     {
-      name: "maxTagPlaceholder",
-      description: {
-        zh: "隐藏标签时展示的占位渲染函数",
-        en: "Custom renderer for omitted tag summary",
-      },
-      type: "(omitted: SelectOptionType[]) => JSX.Element",
-      default: "(omitted) => `+ ${omitted.length} ...`",
+      name: "menuItemSelectedIcon",
+      description: { zh: "多选选中图标", en: "Selected icon for multiple mode" },
+      type: "JSX.Element",
+      default: "-",
     },
     {
       name: "mode",
-      description: { zh: "选择模式", en: "Selection mode" },
+      description: { zh: "模式", en: "Select mode" },
       type: '"multiple" | "tags"',
       default: "-",
     },
     {
-      name: "notFoundContent",
-      description: { zh: "列表为空时显示的内容", en: "Content displayed when no options match" },
-      type: "JSX.Element",
-      default: "<Empty />",
-    },
-    {
-      name: "open",
-      description: { zh: "控制下拉菜单展开状态（受控）", en: "Controlled dropdown open state" },
-      type: "boolean",
+      name: "optionFilterProp",
+      description: { zh: "过滤字段名或数组", en: "Option prop(s) used for filtering" },
+      type: "string | string[]",
       default: "-",
     },
     {
       name: "optionRender",
-      description: { zh: "自定义下拉菜单选项内容渲染", en: "Custom renderer for each option row" },
-      type: "(option: SelectOptionType) => JSX.Element",
+      description: { zh: "自定义下拉选项渲染", en: "Custom option renderer" },
+      type: "(opt, info) => JSX.Element",
       default: "-",
     },
     {
       name: "options",
-      description: {
-        zh: "数据化配置选项内容；支持嵌套 options 分组",
-        en: "Option array; supports nested options for grouping",
-      },
+      description: { zh: "选项数据", en: "Options array" },
       type: "SelectOptionType[]",
       default: "[]",
     },
     {
-      name: "placeholder",
-      description: { zh: "选择框占位内容", en: "Placeholder text or node" },
-      type: "JSX.Element",
-      default: "locale.placeholder",
-    },
-    {
       name: "placement",
-      description: { zh: "下拉菜单弹出位置", en: "Popup placement relative to trigger" },
+      description: { zh: "弹出位置", en: "Popup placement" },
       type: "PopupPlacement",
       default: '"bottomLeft"',
     },
     {
       name: "popupMatchSelectWidth",
-      description: {
-        zh: "下拉菜单是否与选择框同宽；传数字可固定宽度",
-        en: "Match trigger width, false for auto, or numeric pixel width",
-      },
+      description: { zh: "下拉宽度匹配选择框", en: "Match popup width to trigger" },
       type: "boolean | number",
       default: "true",
     },
     {
       name: "popupRender",
-      description: { zh: "自定义下拉菜单容器渲染", en: "Wrap or extend dropdown menu JSX" },
-      type: "(menu: JSX.Element) => JSX.Element",
+      description: { zh: "自定义下拉框内容", en: "Custom popup content wrapper" },
+      type: "(menu) => JSX.Element",
       default: "-",
     },
     {
       name: "prefix",
-      description: { zh: "选择框前缀节点", en: "Prefix content inside selector" },
+      description: { zh: "前缀", en: "Prefix content" },
       type: "JSX.Element",
       default: "-",
     },
     {
-      name: "searchValue",
-      description: { zh: "受控搜索关键字", en: "Controlled search input string" },
-      type: "string",
+      name: "showSearch",
+      description: { zh: "是否可搜索或配置对象", en: "Enable search or configure search behavior" },
+      type: "boolean | SelectSearchConfig",
       default: "-",
     },
     {
-      name: "showSearch",
-      description: {
-        zh: "单选时开启搜索（multiple / tags 默认开启，可设 false 关闭）",
-        en: "Enable search input (auto-on in multiple/tags unless false)",
-      },
-      type: "boolean",
-      default: "false",
-    },
-    {
       name: "size",
-      description: { zh: "选择框尺寸", en: "Control size" },
-      type: '"small" | "middle" | "large"',
-      default: '"middle"',
+      description: { zh: "尺寸", en: "Size" },
+      type: '"small" | "medium" | "large"',
+      default: '"medium"',
     },
     {
       name: "status",
@@ -1137,386 +1537,89 @@ export default function VirtualSelectDemo() {
       default: "-",
     },
     {
-      name: "suffixIcon",
-      description: { zh: "自定义右侧后缀图标", en: "Custom suffix icon" },
-      type: "JSX.Element",
-      default: "<ChevronDownIcon /> / <SearchIcon />",
+      name: "styles",
+      description: {
+        zh: "语义化样式（支持对象/函数及 nested popup）",
+        en: "Semantic styles including nested popup slots",
+      },
+      type: "Resolvable<SelectSemanticStyles>",
+      default: "-",
     },
     {
-      name: "tagRender",
-      description: {
-        zh: "自定义多选/标签模式下的 Tag 渲染",
-        en: "Custom renderer for selected tags",
-      },
-      type: "(props: { label: JSX.Element; value: SelectValueRaw; closable: boolean; onClose: () => void }) => JSX.Element",
+      name: "suffix",
+      description: { zh: "后缀（支持节点或函数）", en: "Suffix element or render function" },
+      type: "JSX.Element | ((info) => JSX.Element)",
       default: "-",
     },
     {
       name: "tokenSeparators",
-      description: {
-        zh: "已声明于 SelectProps 类型，但当前源码尚未实现分隔符自动拆分",
-        en: "Declared in SelectProps type; automatic delimiter splitting is not currently implemented",
-      },
+      description: { zh: "自动分词分隔符", en: "Separators for automatic tokenization" },
       type: "string[]",
       default: "-",
     },
     {
-      name: "value",
-      description: { zh: "当前选中条目（受控）", en: "Controlled selected value" },
-      type: "SelectValueRaw | SelectValueRaw[] | LabeledValue | LabeledValue[] | null",
-      default: "-",
-    },
-    {
       name: "variant",
-      description: { zh: "形态变体", en: "Visual variant" },
+      description: { zh: "形态变体", en: "Variant style" },
       type: '"outlined" | "filled" | "borderless" | "underlined"',
       default: '"outlined"',
     },
     {
       name: "virtual",
-      description: {
-        zh: "是否启用虚拟滚动（设为 false 关闭；默认在选项数 > 80 时自动开启）",
-        en: "Enable virtual scrolling (auto-enabled when filtered length > 80 unless false)",
-      },
+      description: { zh: "是否启用虚拟滚动", en: "Enable virtual scrolling" },
       type: "boolean",
       default: "true",
     },
-    {
-      name: "onBlur",
-      description: { zh: "失焦回调", en: "Callback invoked on blur" },
-      type: "(e: FocusEvent) => void",
-      default: "-",
-    },
-    {
-      name: "onChange",
-      description: { zh: "选中值变化时触发", en: "Callback invoked when selection changes" },
-      type: "(value: unknown, option?: SelectOptionType | SelectOptionType[]) => void",
-      default: "-",
-    },
-    {
-      name: "onClear",
-      description: { zh: "点击清除按钮时触发", en: "Callback invoked when cleared" },
-      type: "() => void",
-      default: "-",
-    },
-    {
-      name: "onDeselect",
-      description: {
-        zh: "多选模式下取消选中某项时触发",
-        en: "Callback invoked when deselecting in multiple mode",
-      },
-      type: "(value: SelectValueRaw, option: SelectOptionType) => void",
-      default: "-",
-    },
-    {
-      name: "onOpenChange",
-      description: {
-        zh: "下拉菜单展开/收起时触发",
-        en: "Callback invoked when dropdown visibility changes",
-      },
-      type: "(open: boolean) => void",
-      default: "-",
-    },
-    {
-      name: "onSearch",
-      description: {
-        zh: "搜索文本框输入变化时触发",
-        en: "Callback invoked when search input changes",
-      },
-      type: "(value: string) => void",
-      default: "-",
-    },
-    {
-      name: "onSelect",
-      description: { zh: "选中某一项时触发", en: "Callback invoked when an option is selected" },
-      type: "(value: SelectValueRaw, option: SelectOptionType) => void",
-      default: "-",
-    },
-    {
-      name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class names" },
-      type: 'Partial<Record<"root" | "prefix" | "suffix" | "popup" | "item", string>>',
-      default: "-",
-    },
-    {
-      name: "styles",
-      description: { zh: "语义化插槽内联样式映射", en: "Semantic slot inline styles" },
-      type: 'Partial<Record<"root" | "prefix" | "suffix" | "popup" | "item", JSX.CSSProperties>>',
-      default: "-",
-    },
-    {
-      name: "class",
-      description: { zh: "根元素自定义类名", en: "Additional class name on root element" },
-      type: "string",
-      default: "-",
-    },
-    {
-      name: "style",
-      description: { zh: "根元素自定义样式", en: "Additional inline style on root element" },
-      type: "JSX.CSSProperties",
-      default: "-",
-    },
-  ],
-  extraTables: [
-    {
-      id: "select-option-type",
-      title: { zh: "SelectOptionType", en: "SelectOptionType" },
-      description: {
-        zh: "options 数组中每个选项或分组的数据结构，允许挂载任意业务扩展字段供 optionRender / filterOption 使用。",
-        en: "Shape of each option or group entry in options. Arbitrary extra fields are preserved for optionRender and filterOption.",
-      },
-      props: [
-        {
-          name: "disabled",
-          description: { zh: "是否禁用该选项", en: "Disable this option" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "label",
-          description: {
-            zh: "选项显示内容或分组标题",
-            en: "Displayed option label or group heading",
-          },
-          type: "JSX.Element",
-          default: "-",
-        },
-        {
-          name: "options",
-          description: {
-            zh: "子选项列表（存在时作为分组渲染）",
-            en: "Child options; renders item as a group when provided",
-          },
-          type: "SelectOptionType[]",
-          default: "-",
-        },
-        {
-          name: "title",
-          description: { zh: "原生 title 悬浮提示", en: "Native title attribute on option row" },
-          type: "string",
-          default: "-",
-        },
-        {
-          name: "value",
-          description: {
-            zh: "选项唯一值（string | number）",
-            en: "Option value (string | number)",
-          },
-          type: "SelectValueRaw",
-          default: "-",
-        },
-        {
-          name: "[key: string]",
-          description: { zh: "自定义扩展字段", en: "Additional custom metadata fields" },
-          type: "unknown",
-          default: "-",
-        },
-      ],
-    },
-    {
-      id: "select-field-names",
-      title: { zh: "SelectFieldNames", en: "SelectFieldNames" },
-      description: {
-        zh: "自定义 options 数组中的键名映射。",
-        en: "Override property names read from options objects.",
-      },
-      props: [
-        {
-          name: "label",
-          description: { zh: "标签字段名", en: "Key used for displayed label" },
-          type: "string",
-          default: '"label"',
-        },
-        {
-          name: "options",
-          description: { zh: "分组子列表字段名", en: "Key used for nested group options" },
-          type: "string",
-          default: '"options"',
-        },
-        {
-          name: "value",
-          description: { zh: "选项值字段名", en: "Key used for option value" },
-          type: "string",
-          default: '"value"',
-        },
-      ],
-    },
-    {
-      id: "select-labeled-value",
-      title: { zh: "LabeledValue", en: "LabeledValue" },
-      description: {
-        zh: "开启 labelInValue 时受控值与 onChange 输出的对象格式。",
-        en: "Object format returned and accepted when labelInValue is enabled.",
-      },
-      props: [
-        {
-          name: "value",
-          description: { zh: "选项值", en: "Option raw value" },
-          type: "SelectValueRaw",
-          default: "-",
-        },
-        {
-          name: "label",
-          description: { zh: "显示标签", en: "Displayed label node" },
-          type: "JSX.Element",
-          default: "-",
-        },
-        {
-          name: "disabled",
-          description: { zh: "是否禁用", en: "Whether disabled" },
-          type: "boolean",
-          default: "-",
-        },
-      ],
-    },
   ],
   semanticSlots: [
+    { slot: "root", description: { zh: "根容器", en: "Root container" } },
+    { slot: "prefix", description: { zh: "前缀区域", en: "Prefix slot" } },
+    { slot: "suffix", description: { zh: "后缀区域", en: "Suffix slot" } },
+    { slot: "content", description: { zh: "选择器内容区", en: "Selector content area" } },
+    { slot: "input", description: { zh: "搜索输入框", en: "Search input element" } },
+    { slot: "placeholder", description: { zh: "占位文本", en: "Placeholder element" } },
+    { slot: "item", description: { zh: "多选标签容器", en: "Selected tag item" } },
+    { slot: "itemContent", description: { zh: "多选标签内容", en: "Selected tag content" } },
     {
-      slot: "root",
-      description: {
-        zh: "选择框外层 combobox 容器（.s-select）",
-        en: "Outer combobox container (.s-select)",
-      },
+      slot: "itemRemove",
+      description: { zh: "多选标签删除按钮", en: "Selected tag remove button" },
     },
-    {
-      slot: "prefix",
-      description: {
-        zh: "左侧前缀容器（.s-select-prefix）",
-        en: "Prefix slot wrapper (.s-select-prefix)",
-      },
-    },
-    {
-      slot: "suffix",
-      description: {
-        zh: "右侧后缀/箭头/清除按钮容器（.s-select-suffix）",
-        en: "Suffix, arrow, and clear button wrapper (.s-select-suffix)",
-      },
-    },
-    {
-      slot: "popup",
-      description: {
-        zh: "弹出下拉菜单容器（.s-select-dropdown）",
-        en: "Dropdown overlay container (.s-select-dropdown)",
-      },
-    },
-    {
-      slot: "item",
-      description: {
-        zh: "下拉列表中单个选项行（.s-select-item）",
-        en: "Individual option row (.s-select-item)",
-      },
-    },
+    { slot: "clear", description: { zh: "清除按钮", en: "Clear button" } },
+    { slot: "popup.root", description: { zh: "下拉弹窗根容器", en: "Popup root container" } },
+    { slot: "popup.list", description: { zh: "下拉列表容器", en: "Popup list container" } },
+    { slot: "popup.listItem", description: { zh: "下拉列表项", en: "Popup option item" } },
   ],
   designTokens: [
     {
       name: "--s-primary",
-      description: {
-        zh: "聚焦边框色与多选勾选图标色",
-        en: "Focused border and multiple check icon color",
-      },
+      description: { zh: "聚焦边框与选中态颜色", en: "Focus border and active color" },
       type: "color",
-      default: "#1677ff / #1668dc",
-    },
-    {
-      name: "--s-primary-hover",
-      description: { zh: "悬浮边框色", en: "Hovered border color" },
-      type: "color",
-      default: "#4096ff / #3c89e8",
+      default: "#1677ff",
     },
     {
       name: "--s-primary-bg",
-      description: { zh: "已选中选项行背景色", en: "Selected option row background" },
+      description: { zh: "选中项背景色", en: "Selected option background" },
       type: "color",
-      default: "#e6f4ff / #111a2c",
-    },
-    {
-      name: "--s-control-outline",
-      description: { zh: "聚焦光晕阴影色", en: "Focus halo ring color" },
-      type: "color",
-      default: "rgba(5,145,255,0.1) / rgba(5,145,255,0.18)",
-    },
-    {
-      name: "--s-color-bg-container",
-      description: { zh: "选择框默认背景色", en: "Default selector background" },
-      type: "color",
-      default: "#ffffff / #141414",
+      default: "#e6f4ff",
     },
     {
       name: "--s-color-bg-elevated",
-      description: { zh: "下拉面板背景色", en: "Dropdown popup surface background" },
+      description: { zh: "下拉面板背景色", en: "Dropdown background" },
       type: "color",
-      default: "#ffffff / #1f1f1f",
-    },
-    {
-      name: "--s-color-bg-text-hover",
-      description: {
-        zh: "选项行悬浮与键盘高亮背景色",
-        en: "Hovered and keyboard-active option row background",
-      },
-      type: "color",
-      default: "rgba(0,0,0,0.06) / rgba(255,255,255,0.12)",
-    },
-    {
-      name: "--s-color-border",
-      description: { zh: "选择框边框色", en: "Default selector border color" },
-      type: "color",
-      default: "#d9d9d9 / #424242",
-    },
-    {
-      name: "--s-control-height",
-      description: { zh: "默认尺寸最小高度", en: "Default selector min-height" },
-      type: "length",
-      default: "32px",
-    },
-    {
-      name: "--s-control-height-sm",
-      description: { zh: "小尺寸最小高度", en: "Small selector min-height" },
-      type: "length",
-      default: "24px",
-    },
-    {
-      name: "--s-control-height-lg",
-      description: { zh: "大尺寸最小高度", en: "Large selector min-height" },
-      type: "length",
-      default: "40px",
+      default: "#ffffff",
     },
     {
       name: "--s-shadow-secondary",
-      description: { zh: "下拉面板投影", en: "Dropdown popup shadow" },
+      description: { zh: "下拉面板阴影", en: "Dropdown shadow" },
       type: "shadow",
-      default:
-        "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)",
+      default: "token",
     },
   ],
   faq: [
     {
-      question: {
-        zh: "为什么传入 <Select.Option> 子元素没有渲染选项？",
-        en: "Why don't <Select.Option> JSX children appear in the dropdown?",
-      },
+      question: { zh: "如何自定义 popup 内的下拉项样式？", en: "How to style dropdown options?" },
       answer: {
-        zh: "当前 Select 实现仅读取 options 属性。Select.Option 和 Select.OptGroup 作为空实现（return null）导出，请改用 options 数组（以及嵌套 options 实现分组）。",
-        en: "The current Select implementation only reads props.options. Select.Option and Select.OptGroup are no-op stubs (return null); use the options array (and nested options for groups) instead.",
-      },
-    },
-    {
-      question: {
-        zh: "虚拟滚动何时自动开启？",
-        en: "When does virtual scrolling activate?",
-      },
-      answer: {
-        zh: "只要过滤后的选项总数大于 80 条且未传入 virtual={false}，列表会自动切换到固定 32px 行高的虚拟渲染模式。",
-        en: "Virtual rendering activates automatically whenever the filtered item count exceeds 80 and virtual is not explicitly set to false, assuming a fixed 32px row height.",
-      },
-    },
-    {
-      question: {
-        zh: "tokenSeparators 生效吗？",
-        en: "Does tokenSeparators split pasted text in tags mode?",
-      },
-      answer: {
-        zh: "tokenSeparators 目前仅存在于 SelectProps 类型定义中，组件内部尚未实现自动拆分逻辑。如需多值粘贴拆分，请在 onSearch 中自行处理并更新受控 value。",
-        en: "tokenSeparators is currently declared in SelectProps only and is not wired into input parsing. Handle delimiter splitting in onSearch and update controlled value if needed.",
+        zh: "使用 classes={{ popup: { listItem: '...' } }} 或 styles={{ popup: { listItem: { ... } } }}。",
+        en: "Use nested semantic slots classes={{ popup: { listItem } }} or styles={{ popup: { listItem } }}.",
       },
     },
   ],

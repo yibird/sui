@@ -1,0 +1,123 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Avatar (#ccc neutral fill, -8px overlap, white ring, overflow popover)
+.@{prefix}-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background: var(--s-color-text-quaternary);
+  border: 1px solid transparent;
+  color: #ffffff;
+  font-family: var(--s-font-sans);
+  font-weight: 400;
+  user-select: none;
+  box-sizing: border-box;
+
+  &-circle {
+    border-radius: 50%;
+  }
+
+  &-square {
+    border-radius: var(--s-radius);
+
+    &.@{prefix}-avatar-sm {
+      border-radius: var(--s-radius-sm);
+    }
+
+    &.@{prefix}-avatar-lg {
+      border-radius: var(--s-radius-lg);
+    }
+  }
+
+  &-image {
+    background: transparent;
+  }
+
+  &-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-string {
+    position: absolute;
+    left: 50%;
+    transform-origin: 0 center;
+    font-size: 14px;
+    white-space: nowrap;
+    line-height: 1;
+  }
+}
+
+.@{prefix}-avatar-group {
+  display: inline-flex;
+  align-items: center;
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  > .@{prefix}-avatar,
+  > .@{prefix}-avatar-group-excess-wrap > .@{prefix}-avatar {
+    border: 1px solid var(--s-color-bg-container);
+    box-sizing: border-box;
+  }
+
+  > .@{prefix}-avatar:not(:first-child),
+  > .@{prefix}-avatar-group-excess-wrap {
+    margin-inline-start: -8px;
+  }
+
+  &-excess-wrap {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+
+  &-excess {
+    background: var(--s-color-fill-secondary);
+    color: var(--s-color-text-secondary);
+  }
+
+  // Inner panel rendered inside Popup's .@{prefix}-popup-inner (positioning, arrow & motion owned by Popup)
+  &-popover {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--s-radius-lg);
+    background: var(--s-color-bg-elevated);
+    box-shadow: var(--s-shadow-secondary);
+    white-space: nowrap;
+
+    &-title {
+      font-weight: 600;
+      font-size: var(--s-font-size);
+      color: var(--s-color-text);
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--s-color-border-secondary);
+    }
+
+    &-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .@{prefix}-avatar {
+      margin-inline-start: 0 !important;
+      border: 0 !important;
+    }
+  }
+}

@@ -1,0 +1,279 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 5.x Tag (4px rectangular radius, 22px height, 13 presets, custom solid color)
+.@{prefix}-tag {
+  .s-reset();
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: auto;
+  padding-inline: 7px;
+  padding-block: 0;
+  margin-inline-end: 0;
+  border-radius: var(--s-radius-sm);
+  border: 1px solid var(--s-color-border);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  background: var(--s-color-fill-tertiary);
+  color: var(--s-color-text);
+  vertical-align: middle;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    width 0.2s ease,
+    max-width 0.2s ease,
+    padding 0.2s ease,
+    margin 0.2s ease,
+    border-width 0.2s ease,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+
+  &-closing {
+    opacity: 0;
+    transform: scale(0.9);
+    width: 0 !important;
+    max-width: 0 !important;
+    padding-inline: 0 !important;
+    padding-block: 0 !important;
+    margin-inline: 0 !important;
+    margin-block: 0 !important;
+    border-width: 0 !important;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  &-content {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &-close-icon {
+    .s-focus-ring();
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-inline-start: 3px;
+    border: 0;
+    background: transparent;
+    color: var(--s-color-icon);
+    font-size: 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--s-color-icon-hover);
+    }
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  &-link {
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  &-disabled {
+    color: var(--s-color-text-disabled);
+    background: var(--s-color-bg-disabled);
+    border-color: var(--s-color-border);
+    cursor: not-allowed;
+    text-decoration: none;
+
+    .@{prefix}-tag-close-icon {
+      color: var(--s-color-text-disabled);
+      cursor: not-allowed;
+
+      &:hover {
+        color: var(--s-color-text-disabled);
+      }
+    }
+  }
+
+  &-borderless {
+    border-color: transparent;
+  }
+
+  // Variant solid (status colors)
+  &-variant-solid {
+    border-color: transparent;
+
+    .@{prefix}-tag-close-icon {
+      color: rgba(255, 255, 255, 0.85);
+
+      &:hover {
+        color: #ffffff;
+      }
+    }
+
+    &.@{prefix}-tag-color-default {
+      background: var(--s-color-text);
+      color: var(--s-color-bg-container);
+    }
+
+    &.@{prefix}-tag-color-primary,
+    &.@{prefix}-tag-color-info,
+    &.@{prefix}-tag-color-processing {
+      background: var(--s-primary);
+      color: var(--s-primary-fg);
+    }
+
+    &.@{prefix}-tag-color-success {
+      background: var(--s-success);
+      color: #ffffff;
+    }
+
+    &.@{prefix}-tag-color-warning {
+      background: var(--s-warning);
+      color: #ffffff;
+    }
+
+    &.@{prefix}-tag-color-error {
+      background: var(--s-error);
+      color: #ffffff;
+    }
+  }
+
+  // Variant outlined & filled (status colors)
+  &-variant-outlined,
+  &-variant-filled {
+    &.@{prefix}-tag-color-primary,
+    &.@{prefix}-tag-color-info,
+    &.@{prefix}-tag-color-processing {
+      background: var(--s-primary-bg);
+      color: var(--s-primary);
+      border-color: var(--s-primary-border);
+    }
+
+    &.@{prefix}-tag-color-success {
+      background: var(--s-success-bg);
+      color: var(--s-success-fg);
+      border-color: var(--s-success-border);
+    }
+
+    &.@{prefix}-tag-color-warning {
+      background: var(--s-warning-bg);
+      color: var(--s-warning-fg);
+      border-color: var(--s-warning-border);
+    }
+
+    &.@{prefix}-tag-color-error {
+      background: var(--s-error-bg);
+      color: var(--s-error-fg);
+      border-color: var(--s-error-border);
+    }
+  }
+
+  &-variant-filled {
+    border-color: transparent !important;
+
+    &.@{prefix}-tag-color-default {
+      background: var(--s-color-fill-tertiary);
+    }
+
+    &.@{prefix}-tag-disabled {
+      background: var(--s-color-bg-disabled);
+      color: var(--s-color-text-disabled);
+    }
+  }
+}
+
+.@{prefix}-tag-checkable-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Authentic Ant Design 6.x CheckableTag (transparent -> #1677ff)
+.@{prefix}-tag-checkable {
+  .s-reset();
+  .s-focus-ring();
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 7px;
+  padding-block: 0;
+  border-radius: var(--s-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--s-color-text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+
+  &-icon {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  &-closing {
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--s-primary);
+    background: var(--s-color-fill-secondary);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--s-primary-active);
+    color: var(--s-primary-fg);
+  }
+
+  &-checked {
+    background: var(--s-primary);
+    color: var(--s-primary-fg);
+
+    &:hover:not(:disabled) {
+      background: var(--s-primary-hover);
+      color: var(--s-primary-fg);
+    }
+  }
+
+  &-disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
+
+    &:hover {
+      background: transparent;
+      color: var(--s-color-text-disabled);
+    }
+
+    &.@{prefix}-tag-checkable-checked,
+    &.@{prefix}-tag-checkable-checked:hover {
+      background: var(--s-color-bg-disabled);
+      color: var(--s-color-text-disabled);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-tag,
+  .@{prefix}-tag-close-icon,
+  .@{prefix}-tag-checkable {
+    transition: none;
+  }
+}

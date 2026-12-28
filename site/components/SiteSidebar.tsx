@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js";
-import { ChevronDownIcon } from "_utils/icons";
+import { ChevronDownIcon } from "@icons";
 import { navigate, route, t } from "../state";
 import type { ComponentCategory, ComponentDoc } from "../demos/types";
 
@@ -20,6 +20,16 @@ export const DOC_SECTIONS = [
   { id: "i18n", label: { zh: "国际化", en: "Internationalization" } },
 ];
 
+const isDocActive = (id: string) => {
+  const r = route();
+  return r.kind === "docs" && r.section === id;
+};
+
+const isCompActive = (slug: string) => {
+  const r = route();
+  return r.kind === "component" && r.name === slug;
+};
+
 export function SiteSidebar(props: { docs: ComponentDoc[]; onNavigate?: () => void }) {
   const [collapsed, setCollapsed] = createSignal<Record<string, boolean>>({});
   const isCollapsed = (key: string) => Boolean(collapsed()[key]);
@@ -34,16 +44,6 @@ export function SiteSidebar(props: { docs: ComponentDoc[]; onNavigate?: () => vo
     "feedback",
     "other",
   ];
-
-  const isDocActive = (id: string) => {
-    const r = route();
-    return r.kind === "docs" && r.section === id;
-  };
-
-  const isCompActive = (slug: string) => {
-    const r = route();
-    return r.kind === "component" && r.name === slug;
-  };
 
   return (
     <nav aria-label={t("文档侧栏", "Sidebar navigation")}>

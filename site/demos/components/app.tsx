@@ -1,12 +1,12 @@
 import { createSignal } from "solid-js";
-import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "@sui";
-import type { NotificationPlacement } from "@sui";
+import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "sui";
+import type { NotificationPlacement } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
 function BasicAppConsumer() {
   const { message, modal, notification } = App.useApp();
-  const [lastAction, setLastAction] = createSignal(t("等待操作", "Waiting for action"));
+  const [lastAction, setLastAction] = createSignal<string | null>(null);
 
   return (
     <Flex vertical gap="small">
@@ -58,7 +58,8 @@ function BasicAppConsumer() {
         </Button>
       </Space>
       <div style={{ "font-size": "12px", color: "var(--s-color-text-secondary)" }}>
-        {t("最近调用：", "Last call:")} <Tag color="blue">{lastAction()}</Tag>
+        {t("最近调用：", "Last call:")}{" "}
+        <Tag color="blue">{lastAction() ?? t("等待操作", "Waiting for action")}</Tag>
       </div>
     </Flex>
   );
@@ -159,6 +160,64 @@ function ConfiguredAppConsumer(props: { placement: () => NotificationPlacement }
   );
 }
 
+function MyPageContent() {
+  const { message, modal, notification } = App.useApp();
+
+  return (
+    <Space wrap>
+      <Button type="primary" onClick={() => message.success(t("成功！", "Success!"))}>
+        {t("打开消息", "Open message")}
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          modal.warning({
+            title: t("这是一条警告信息", "This is a warning message"),
+            content: t("一些提示内容...", "some messages...some messages..."),
+          })
+        }
+      >
+        {t("打开弹窗", "Open modal")}
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification topLeft",
+            description: "Hello, sui!",
+            placement: "topLeft",
+          })
+        }
+      >
+        {t("打开通知", "Open notification")}
+      </Button>
+    </Space>
+  );
+}
+
+function MyPage2Content() {
+  const { message, notification } = App.useApp();
+
+  return (
+    <Space wrap>
+      <Button type="primary" onClick={() => message.success(t("成功！", "Success!"))}>
+        {t("最多显示一条消息", "Message for only one")}
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification",
+            description: "Hello, sui!",
+          })
+        }
+      >
+        {t("左下角通知", "Notification for bottomLeft")}
+      </Button>
+    </Space>
+  );
+}
+
 export const appDoc: ComponentDoc = {
   name: "App",
   slug: "app",
@@ -218,7 +277,7 @@ export function Root() {
   },
   demos: [
     {
-      id: "basic-use-app",
+      id: "basic",
       title: { zh: "基础用法（App.useApp）", en: "Basic App.useApp()" },
       description: {
         zh: "在 <App> 包裹的子组件中调用 App.useApp()，一次性获取 message、modal 与 notification 实例。",
@@ -426,7 +485,7 @@ export function AppInheritContextDemo() {
       },
     },
     {
-      id: "global-config",
+      id: "config",
       title: { zh: "全局消息与通知配置", en: "Custom message & notification Config" },
       description: {
         zh: "通过 App 的 message 与 notification 属性统一设置 maxCount、duration、top/bottom 与 placement。",
@@ -597,6 +656,108 @@ export function AppWrapperDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "myPage",
+      title: { zh: "子页面使用 useApp（myPage）", en: "Sub-page with useApp (myPage)" },
+      description: {
+        zh: "演示在嵌套子页面组件中通过 App.useApp() 同时调用 message、modal.warning 与 notification.info。",
+        en: "Shows calling message, modal.warning, and notification.info together from a sub-page component using App.useApp().",
+      },
+      code: `import { App, Button, Space } from "sui";
+
+function MyPage() {
+  const { message, modal, notification } = App.useApp();
+
+  return (
+    <Space wrap>
+      <Button type="primary" onClick={() => message.success("Success!")}>
+        Open message
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          modal.warning({
+            title: "This is a warning message",
+            content: "some messages...some messages...",
+          })
+        }
+      >
+        Open modal
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification topLeft",
+            description: "Hello, sui!",
+            placement: "topLeft",
+          })
+        }
+      >
+        Open notification
+      </Button>
+    </Space>
+  );
+}
+
+export function AppMyPageDemo() {
+  return (
+    <App>
+      <MyPage />
+    </App>
+  );
+}`,
+      render: () => (
+        <App>
+          <MyPageContent />
+        </App>
+      ),
+    },
+    {
+      id: "myPage2",
+      title: { zh: "独立配置子页面（myPage2）", en: "Configured Sub-page (myPage2)" },
+      description: {
+        zh: "配合外层 <App message={{ maxCount: 1 }} notification={{ placement: 'bottomLeft' }}> 在子页面中触发单条消息与左下角通知。",
+        en: "Pairs with <App message={{ maxCount: 1 }} notification={{ placement: 'bottomLeft' }}> to restrict messages and pin notifications.",
+      },
+      code: `import { App, Button, Space } from "sui";
+
+function MyPage2() {
+  const { message, notification } = App.useApp();
+
+  return (
+    <Space wrap>
+      <Button type="primary" onClick={() => message.success("Success!")}>
+        Message for only one
+      </Button>
+      <Button
+        type="primary"
+        onClick={() =>
+          notification.info({
+            title: "Notification",
+            description: "Hello, sui!",
+          })
+        }
+      >
+        Notification for bottomLeft
+      </Button>
+    </Space>
+  );
+}
+
+export function AppMyPage2Demo() {
+  return (
+    <App message={{ maxCount: 1 }} notification={{ placement: "bottomLeft" }}>
+      <MyPage2 />
+    </App>
+  );
+}`,
+      render: () => (
+        <App message={{ maxCount: 1 }} notification={{ placement: "bottomLeft" }}>
+          <MyPage2Content />
+        </App>
+      ),
     },
   ],
   props: [

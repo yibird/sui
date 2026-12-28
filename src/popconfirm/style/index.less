@@ -1,0 +1,69 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design 6 Popconfirm (reuses Popover; do NOT set position: relative on overlayClass root!)
+.@{prefix}-popconfirm {
+  z-index: 1060;
+}
+
+.@{prefix}-popconfirm-inner-content {
+  min-width: 177px;
+  max-width: min(92vw, 320px);
+}
+
+.@{prefix}-popconfirm-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--s-font-size);
+  line-height: 22px;
+  color: var(--s-color-text);
+}
+
+.@{prefix}-popconfirm-message-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 22px;
+  line-height: 22px;
+  font-size: var(--s-font-size);
+  color: var(--s-warning);
+}
+
+.@{prefix}-popconfirm-message-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.@{prefix}-popconfirm-title {
+  font-size: var(--s-font-size);
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--s-color-text);
+  word-wrap: break-word;
+
+  &:only-child {
+    font-weight: 400;
+  }
+}
+
+.@{prefix}-popconfirm-description {
+  margin-top: 4px;
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  color: var(--s-color-text);
+  word-wrap: break-word;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.@{prefix}-popconfirm-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

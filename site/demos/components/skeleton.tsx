@@ -1,6 +1,17 @@
 import { createSignal } from "solid-js";
-import { Avatar, Button, Card, Divider, Flex, RadioGroup, Skeleton, Space, Switch } from "@sui";
-import { SparklesIcon, UserIcon } from "_utils/icons";
+import {
+  Avatar,
+  Button,
+  Card,
+  ConfigProvider,
+  Divider,
+  Flex,
+  RadioGroup,
+  Skeleton,
+  Space,
+  Switch,
+} from "sui";
+import { SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -110,7 +121,7 @@ export function ActiveSkeletonDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Divider, Flex, RadioGroup, Skeleton, Space, Switch } from "sui";
-import { SparklesIcon } from "_utils/icons";
+import { SparklesIcon } from "@icons";
 
 export function SkeletonElementsDemo() {
   const [active, setActive] = createSignal(false);
@@ -325,7 +336,7 @@ export function SkeletonChildrenDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Avatar, Card, Flex, Skeleton, Space, Switch } from "sui";
-import { UserIcon } from "_utils/icons";
+import { UserIcon } from "@icons";
 
 const ARTICLES = [
   { id: 1, title: "Design Tokens Guide", author: "Alice", desc: "Mapping light and dark pairs cleanly." },
@@ -396,6 +407,114 @@ export function SkeletonListDemo() {
           </Flex>
         );
       },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 Skeleton 各语义插槽。",
+        en: "Customize Skeleton semantic slots via object or function classes and styles.",
+      },
+      code: `import { Flex, Skeleton } from "sui";
+
+export function SkeletonStyleClassDemo() {
+  return (
+    <Flex vertical gap="large">
+      <Skeleton
+        avatar
+        paragraph={{ rows: 2 }}
+        styles={{
+          avatar: { "border-radius": "8px", border: "1px solid #1677ff" },
+          title: { height: "20px", "border-radius": "6px" },
+          paragraph: { opacity: "0.75" },
+        }}
+      />
+      <Skeleton
+        active
+        avatar
+        styles={({ props }) => ({
+          root: {
+            padding: "12px",
+            "border-radius": "8px",
+            border: props.active ? "1px dashed #722ed1" : "1px solid #d9d9d9",
+          },
+        })}
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="large">
+          <Skeleton
+            avatar
+            paragraph={{ rows: 2 }}
+            styles={{
+              avatar: { "border-radius": "8px", border: "1px solid #1677ff" },
+              title: { height: "20px", "border-radius": "6px" },
+              paragraph: { opacity: "0.75" },
+            }}
+          />
+          <Skeleton
+            active
+            avatar
+            styles={({ props }) => ({
+              root: {
+                padding: "12px",
+                "border-radius": "8px",
+                border: props.active ? "1px dashed #722ed1" : "1px solid #d9d9d9",
+              },
+            })}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "componentToken",
+      title: { zh: "自定义组件 Token", en: "Component Token" },
+      description: {
+        zh: "通过 ConfigProvider 主题变量自定义骨架屏的圆角与配色。",
+        en: "Customize Skeleton appearance using ConfigProvider theme tokens and semantic styles.",
+      },
+      code: `import { ConfigProvider, Skeleton } from "sui";
+
+export function SkeletonComponentTokenDemo() {
+  return (
+    <ConfigProvider
+      theme={{
+        token: {
+          borderRadius: 16,
+        },
+      }}
+    >
+      <Skeleton
+        loading
+        active
+        styles={{
+          title: { height: "28px", "border-radius": "14px" },
+          paragraph: { "margin-top": "20px" },
+        }}
+      />
+    </ConfigProvider>
+  );
+}`,
+      render: () => (
+        <ConfigProvider
+          theme={{
+            token: {
+              borderRadius: 16,
+            },
+          }}
+        >
+          <Skeleton
+            loading
+            active
+            styles={{
+              title: { height: "28px", "border-radius": "14px" },
+              paragraph: { "margin-top": "20px" },
+            }}
+          />
+        </ConfigProvider>
+      ),
     },
   ],
   props: [
@@ -752,6 +871,13 @@ export function SkeletonListDemo() {
       description: {
         zh: "标题与段落内容容器 (.s-skeleton-content)",
         en: "Section wrapping title and paragraph (.s-skeleton-content)",
+      },
+    },
+    {
+      slot: "content",
+      description: {
+        zh: "标题与段落内容容器（section 别名）",
+        en: "Content wrapper for title and paragraph (alias for section)",
       },
     },
     {

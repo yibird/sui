@@ -2,6 +2,7 @@ import { createMemo, createSignal, Show } from "solid-js";
 import {
   Alert,
   Button,
+  Checkbox,
   Empty,
   Flex,
   Input,
@@ -12,15 +13,21 @@ import {
   Switch,
   Table,
   Tag,
+  Tooltip,
   type ColumnsType,
   type FilterValue,
   type SorterResult,
   type TableKey,
   type TablePaginationConfig,
-} from "@sui";
-import { SearchIcon } from "_utils/icons";
+} from "sui";
+import { SearchIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const hideOnLastRow = (value: unknown, index: number) => ({
+  children: String(value),
+  props: { colSpan: index === 4 ? 0 : 1 },
+});
 
 interface BasicUser {
   key: string;
@@ -1092,7 +1099,7 @@ export default function App() {
         en: 'Combines a custom filterDropdown search input, hierarchical tree filter (filterMode: "tree"), and searchable filterSearch menu.',
       },
       code: `import { Button, Flex, Input, Space, Table, type ColumnsType } from "sui";
-import { SearchIcon } from "_utils/icons";
+import { SearchIcon } from "@icons";
 
 interface Staff {
   key: string;
@@ -1116,7 +1123,7 @@ const columns: ColumnsType<Staff> = [
     dataIndex: "name",
     key: "name",
     filterDropdown: ({ selectedKeys, setSelectedKeys, confirm, clearFilters, close }) => (
-      <div style={{ padding: "4px", width: "210px" }}>
+      <div style={{ padding: "8px", width: "210px" }}>
         <Flex vertical gap="small">
           <Input
             size="small"
@@ -1227,7 +1234,7 @@ export default function App() {
             dataIndex: "name",
             key: "name",
             filterDropdown: ({ selectedKeys, setSelectedKeys, confirm, clearFilters, close }) => (
-              <div style={{ padding: "4px", width: "216px" }}>
+              <div style={{ padding: "8px", width: "216px" }}>
                 <Flex vertical gap="small">
                   <Input
                     size="small"
@@ -2035,11 +2042,6 @@ export default function App() {
           },
         ];
 
-        const hideOnLastRow = (value: unknown, index: number) => ({
-          children: String(value),
-          props: { colSpan: index === 4 ? 0 : 1 },
-        });
-
         const columns: ColumnsType<SpanRecord> = [
           {
             title: t("姓名", "Name"),
@@ -2762,6 +2764,1871 @@ export default function App() {
         );
       },
     },
+    {
+      id: "bordered",
+      title: { zh: "带边框", en: "Bordered" },
+      description: {
+        zh: "添加表格边框线、页头和页脚。",
+        en: "Add border, title, and footer to the table.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableBorderedDemo() {
+  return (
+    <Table
+      bordered
+      pagination={false}
+      title={() => "Header"}
+      footer={() => "Footer"}
+      columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age" }]}
+      dataSource={[{ key: "1", name: "John Brown", age: 32 }, { key: "2", name: "Jim Green", age: 42 }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          bordered
+          pagination={false}
+          title={() => "Header"}
+          footer={() => "Footer"}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            { title: "Age", dataIndex: "age" },
+          ]}
+          dataSource={[
+            { key: "1", name: "John Brown", age: 32 },
+            { key: "2", name: "Jim Green", age: 42 },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "ajax",
+      title: { zh: "远程加载数据", en: "Ajax" },
+      description: {
+        zh: "模拟分页请求远端数据并展示 loading 状态。",
+        en: "Simulate server-side pagination with loading feedback.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Table } from "sui";
+
+export function TableAjaxDemo() {
+  const [loading, setLoading] = createSignal(false);
+  const [page, setPage] = createSignal(1);
+  const rows = () => Array.from({ length: 5 }, (_, i) => ({ key: \`\${page()}-\${i}\`, name: \`User \${(page() - 1) * 5 + i + 1}\` }));
+  return (
+    <Table
+      loading={loading()}
+      dataSource={rows()}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      pagination={{ current: page(), pageSize: 5, total: 25 }}
+      onChange={(p) => {
+        setLoading(true);
+        setTimeout(() => { setPage(p.current ?? 1); setLoading(false); }, 250);
+      }}
+    />
+  );
+}`,
+      render: () => {
+        const [loading, setLoading] = createSignal(false);
+        const [page, setPage] = createSignal(1);
+        const rows = createMemo(() =>
+          Array.from({ length: 5 }, (_, i) => ({
+            key: `${page()}-${i}`,
+            name: `User ${(page() - 1) * 5 + i + 1}`,
+          }))
+        );
+        return (
+          <Table
+            loading={loading()}
+            dataSource={rows()}
+            columns={[{ title: "Name", dataIndex: "name" }]}
+            pagination={{ current: page(), pageSize: 5, total: 25 }}
+            onChange={(p) => {
+              setLoading(true);
+              setTimeout(() => {
+                setPage(p.current ?? 1);
+                setLoading(false);
+              }, 250);
+            }}
+          />
+        );
+      },
+    },
+    {
+      id: "pagination",
+      title: { zh: "分页位置设置", en: "Pagination Settings" },
+      description: {
+        zh: "通过 pagination.position 控制分页器在表格上方或下方显示。",
+        en: "Configure top/bottom pagination placement.",
+      },
+      code: `import { Table } from "sui";
+
+export function TablePaginationDemo() {
+  const data = Array.from({ length: 12 }, (_, i) => ({ key: String(i), name: \`Item \${i + 1}\` }));
+  return (
+    <Table
+      dataSource={data}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      pagination={{ position: ["topRight", "bottomCenter"], pageSize: 4 }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          dataSource={Array.from({ length: 12 }, (_, i) => ({
+            key: String(i),
+            name: `Item ${i + 1}`,
+          }))}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+          pagination={{ position: ["topRight", "bottomCenter"], pageSize: 4 }}
+        />
+      ),
+    },
+    {
+      id: "size",
+      title: { zh: "紧凑型", en: "Size" },
+      description: {
+        zh: "支持 large、middle（medium）与 small 三种密度。",
+        en: "Three table density presets: large, middle (medium), and small.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Segmented, Table } from "sui";
+
+export function TableSizeDemo() {
+  const [size, setSize] = createSignal<"large" | "middle" | "small">("small");
+  return (
+    <Flex vertical gap="small">
+      <Segmented value={size()} options={["large", "middle", "small"]} onChange={(v) => setSize(v as "large" | "middle" | "small")} />
+      <Table size={size()} pagination={false} columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age" }]} dataSource={[{ key: "1", name: "Alice", age: 28 }]} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [size, setSize] = createSignal<"large" | "middle" | "small">("small");
+        return (
+          <Flex vertical gap="small" align="start">
+            <Segmented
+              value={size()}
+              options={["large", "middle", "small"]}
+              onChange={(v) => setSize(v as "large" | "middle" | "small")}
+            />
+            <Table
+              size={size()}
+              pagination={false}
+              columns={[
+                { title: "Name", dataIndex: "name" },
+                { title: "Age", dataIndex: "age" },
+              ]}
+              dataSource={[{ key: "1", name: "Alice", age: 28 }]}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "sticky",
+      title: { zh: "随页面滚动固定表头", en: "Sticky Header" },
+      description: {
+        zh: "设置 sticky={{ offsetHeader }} 固定表头并支持自定义偏移。",
+        en: "Keep table header sticky with customizable offsetHeader.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableStickyDemo() {
+  const data = Array.from({ length: 10 }, (_, i) => ({ key: String(i), name: \`Row \${i}\` }));
+  return <Table sticky={{ offsetHeader: 64 }} pagination={false} dataSource={data} columns={[{ title: "Name", dataIndex: "name" }]} />;
+}`,
+      render: () => (
+        <Table
+          sticky={{ offsetHeader: 64 }}
+          pagination={false}
+          dataSource={Array.from({ length: 10 }, (_, i) => ({ key: String(i), name: `Row ${i}` }))}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+        />
+      ),
+    },
+    {
+      id: "fixed-header",
+      title: { zh: "固定表头", en: "Fixed Header" },
+      description: {
+        zh: "设置 scroll={{ y }} 固定表头并启用纵向滚动。",
+        en: "Set scroll={{ y }} for a fixed header with scrollable body.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFixedHeaderDemo() {
+  const data = Array.from({ length: 12 }, (_, i) => ({ key: String(i), name: \`Record \${i}\`, age: 20 + i }));
+  return <Table scroll={{ y: 180 }} pagination={false} dataSource={data} columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age" }]} />;
+}`,
+      render: () => (
+        <Table
+          scroll={{ y: 180 }}
+          pagination={false}
+          dataSource={Array.from({ length: 12 }, (_, i) => ({
+            key: String(i),
+            name: `Record ${i}`,
+            age: 20 + i,
+          }))}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            { title: "Age", dataIndex: "age" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "auto-height",
+      title: { zh: "自适应高度", en: "Auto Height" },
+      description: {
+        zh: "通过容器 max-height 与 scroll={{ y }} 配合实现自适应表格高度。",
+        en: "Combine scroll={{ y }} with flexible container sizing.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableAutoHeightDemo() {
+  const data = Array.from({ length: 8 }, (_, i) => ({ key: String(i), name: \`Item \${i}\` }));
+  return <Table scroll={{ y: "200px" }} pagination={false} dataSource={data} columns={[{ title: "Name", dataIndex: "name" }]} />;
+}`,
+      render: () => (
+        <Table
+          scroll={{ y: "200px" }}
+          pagination={false}
+          dataSource={Array.from({ length: 8 }, (_, i) => ({
+            key: String(i),
+            name: `Item ${i}`,
+          }))}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+        />
+      ),
+    },
+    {
+      id: "fixed-columns",
+      title: { zh: "固定列", en: "Fixed Columns" },
+      description: {
+        zh: "设置 column.fixed 将列固定在左侧或右侧。",
+        en: "Pin columns to the left or right edge during horizontal scrolling.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFixedColumnsDemo() {
+  return (
+    <Table
+      scroll={{ x: 640 }}
+      pagination={false}
+      columns={[
+        { title: "Name", dataIndex: "name", width: 120, fixed: "left" },
+        { title: "Col 1", dataIndex: "c1", width: 200 },
+        { title: "Col 2", dataIndex: "c2", width: 200 },
+        { title: "Action", dataIndex: "act", width: 120, fixed: "right" },
+      ]}
+      dataSource={[{ key: "1", name: "Alice", c1: "Value 1", c2: "Value 2", act: "Edit" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          scroll={{ x: 640 }}
+          pagination={false}
+          columns={[
+            { title: "Name", dataIndex: "name", width: 120, fixed: "left" },
+            { title: "Col 1", dataIndex: "c1", width: 200 },
+            { title: "Col 2", dataIndex: "c2", width: 200 },
+            { title: "Action", dataIndex: "act", width: 120, fixed: "right" },
+          ]}
+          dataSource={[{ key: "1", name: "Alice", c1: "Value 1", c2: "Value 2", act: "Edit" }]}
+        />
+      ),
+    },
+    {
+      id: "fixed-columns-header",
+      title: { zh: "固定头和列", en: "Fixed Columns and Header" },
+      description: {
+        zh: "同时固定表头和左右列，适合二维大数据浏览。",
+        en: "Pin header and edge columns simultaneously.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFixedColumnsHeaderDemo() {
+  const data = Array.from({ length: 8 }, (_, i) => ({ key: String(i), name: \`Row \${i}\`, c1: "Data A", c2: "Data B", act: "View" }));
+  return (
+    <Table
+      scroll={{ x: 600, y: 180 }}
+      pagination={false}
+      columns={[
+        { title: "Name", dataIndex: "name", width: 110, fixed: "left" },
+        { title: "Col 1", dataIndex: "c1", width: 200 },
+        { title: "Col 2", dataIndex: "c2", width: 200 },
+        { title: "Action", dataIndex: "act", width: 90, fixed: "right" },
+      ]}
+      dataSource={data}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          scroll={{ x: 600, y: 180 }}
+          pagination={false}
+          columns={[
+            { title: "Name", dataIndex: "name", width: 110, fixed: "left" },
+            { title: "Col 1", dataIndex: "c1", width: 200 },
+            { title: "Col 2", dataIndex: "c2", width: 200 },
+            { title: "Action", dataIndex: "act", width: 90, fixed: "right" },
+          ]}
+          dataSource={Array.from({ length: 8 }, (_, i) => ({
+            key: String(i),
+            name: `Row ${i}`,
+            c1: "Data A",
+            c2: "Data B",
+            act: "View",
+          }))}
+        />
+      ),
+    },
+    {
+      id: "fixed-gapped-columns",
+      title: { zh: "固定间隔列", en: "Fixed Gapped Columns" },
+      description: {
+        zh: "展示多个固定列与横向滚动列混排。",
+        en: "Multiple fixed columns alongside horizontally scrollable columns.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFixedGappedColumnsDemo() {
+  return (
+    <Table
+      scroll={{ x: 700 }}
+      pagination={false}
+      columns={[
+        { title: "ID", dataIndex: "id", width: 80, fixed: "left" },
+        { title: "Name", dataIndex: "name", width: 120, fixed: "left" },
+        { title: "Middle", dataIndex: "mid", width: 380 },
+        { title: "End", dataIndex: "end", width: 120, fixed: "right" },
+      ]}
+      dataSource={[{ key: "1", id: "01", name: "Alice", mid: "Wide middle column", end: "Done" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          scroll={{ x: 700 }}
+          pagination={false}
+          columns={[
+            { title: "ID", dataIndex: "id", width: 80, fixed: "left" },
+            { title: "Name", dataIndex: "name", width: 120, fixed: "left" },
+            { title: "Middle", dataIndex: "mid", width: 380 },
+            { title: "End", dataIndex: "end", width: 120, fixed: "right" },
+          ]}
+          dataSource={[
+            { key: "1", id: "01", name: "Alice", mid: "Wide middle column", end: "Done" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "narrow",
+      title: { zh: "窄表格展示", en: "Narrow Container" },
+      description: {
+        zh: "在较窄容器中通过 scroll={{ x }} 自动启用横向滚动。",
+        en: "Graceful horizontal scrolling inside a narrow container.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableNarrowDemo() {
+  return (
+    <div style={{ width: "320px" }}>
+      <Table
+        size="small"
+        scroll={{ x: 520 }}
+        pagination={false}
+        columns={[{ title: "Name", dataIndex: "name" }, { title: "Role", dataIndex: "role" }, { title: "City", dataIndex: "city" }]}
+        dataSource={[{ key: "1", name: "Alice", role: "Engineer", city: "Tokyo" }]}
+      />
+    </div>
+  );
+}`,
+      render: () => (
+        <div style={{ width: "320px" }}>
+          <Table
+            size="small"
+            scroll={{ x: 520 }}
+            pagination={false}
+            columns={[
+              { title: "Name", dataIndex: "name" },
+              { title: "Role", dataIndex: "role" },
+              { title: "City", dataIndex: "city" },
+            ]}
+            dataSource={[{ key: "1", name: "Alice", role: "Engineer", city: "Tokyo" }]}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "responsive",
+      title: { zh: "响应式", en: "Responsive" },
+      description: {
+        zh: "结合隐藏列开关与横向滚动适配不同屏幕宽度。",
+        en: "Adapt columns across screen sizes with horizontal scroll and toggles.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableResponsiveDemo() {
+  return (
+    <Table
+      scroll={{ x: "max-content" }}
+      pagination={false}
+      columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age" }, { title: "Address", dataIndex: "address" }]}
+      dataSource={[{ key: "1", name: "John", age: 32, address: "New York No. 1 Lake Park" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          scroll={{ x: true }}
+          pagination={false}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            { title: "Age", dataIndex: "age" },
+            { title: "Address", dataIndex: "address" },
+          ]}
+          dataSource={[{ key: "1", name: "John", age: 32, address: "New York No. 1 Lake Park" }]}
+        />
+      ),
+    },
+    {
+      id: "summary",
+      title: { zh: "总结栏", en: "Summary" },
+      description: {
+        zh: "通过 summary 属性配合 Table.Summary 添加汇总行。",
+        en: "Render footer summary rows using summary and Table.Summary.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableSummaryDemo() {
+  const data = [{ key: "1", name: "A", amount: 100 }, { key: "2", name: "B", amount: 250 }];
+  return (
+    <Table
+      bordered
+      pagination={false}
+      dataSource={data}
+      columns={[{ title: "Name", dataIndex: "name" }, { title: "Amount", dataIndex: "amount" }]}
+      summary={(rows) => (
+        <Table.Summary>
+          <Table.Summary.Row>
+            <Table.Summary.Cell index={0}>Total</Table.Summary.Cell>
+            <Table.Summary.Cell index={1}>{rows.reduce((s, r) => s + r.amount, 0)}</Table.Summary.Cell>
+          </Table.Summary.Row>
+        </Table.Summary>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          bordered
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "A", amount: 100 },
+            { key: "2", name: "B", amount: 250 },
+          ]}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            { title: "Amount", dataIndex: "amount" },
+          ]}
+          summary={(rows) => (
+            <Table.Summary>
+              <Table.Summary.Row>
+                <Table.Summary.Cell index={0}>Total</Table.Summary.Cell>
+                <Table.Summary.Cell index={1}>
+                  {rows.reduce((s, r) => s + r.amount, 0)}
+                </Table.Summary.Cell>
+              </Table.Summary.Row>
+            </Table.Summary>
+          )}
+        />
+      ),
+    },
+    {
+      id: "custom-empty",
+      title: { zh: "自定义空状态", en: "Custom Empty State" },
+      description: {
+        zh: "通过 locale.emptyText 自定义无数据占位内容。",
+        en: "Customize the empty state placeholder with locale.emptyText.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableCustomEmptyDemo() {
+  return (
+    <Table
+      dataSource={[]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      locale={{ emptyText: "No matching records" }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          dataSource={[]}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+          locale={{ emptyText: t("暂无匹配记录", "No matching records") }}
+        />
+      ),
+    },
+    {
+      id: "custom-filter-panel",
+      title: { zh: "自定义筛选菜单", en: "Customized Filter Panel" },
+      description: {
+        zh: "通过 filterDropdown 与 filterIcon 实现自定义搜索筛选面板。",
+        en: "Build custom search filter panels via filterDropdown and filterIcon.",
+      },
+      code: `import { Button, Flex, Input, Table } from "sui";
+import { SearchIcon } from "@icons";
+
+export function TableCustomFilterPanelDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice" }, { key: "2", name: "Bob" }]}
+      columns={[
+        {
+          title: "Name",
+          dataIndex: "name",
+          filterIcon: (filtered) => <SearchIcon size={12} style={{ color: filtered ? "#1677ff" : undefined }} />,
+          onFilter: (v, r) => r.name.toLowerCase().includes(String(v).toLowerCase()),
+          filterDropdown: ({ selectedKeys, setSelectedKeys, confirm, clearFilters }) => (
+            <Flex vertical gap="small" style={{ width: "180px", padding: "8px" }}>
+              <Input size="small" value={String(selectedKeys[0] ?? "")} onInput={(e) => setSelectedKeys(e.currentTarget.value ? [e.currentTarget.value] : [])} />
+              <Flex gap="small">
+                <Button size="small" type="primary" onClick={() => confirm()}>OK</Button>
+                <Button size="small" onClick={() => clearFilters()}>Reset</Button>
+              </Flex>
+            </Flex>
+          ),
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "Alice" },
+            { key: "2", name: "Bob" },
+          ]}
+          columns={[
+            {
+              title: "Name",
+              dataIndex: "name",
+              filterIcon: (filtered) => (
+                <SearchIcon size={12} style={{ color: filtered ? "#1677ff" : undefined }} />
+              ),
+              onFilter: (v, r) => r.name.toLowerCase().includes(String(v).toLowerCase()),
+              filterDropdown: ({ selectedKeys, setSelectedKeys, confirm, clearFilters }) => (
+                <Flex vertical gap="small" style={{ width: "180px", padding: "8px" }}>
+                  <Input
+                    size="small"
+                    value={String(selectedKeys[0] ?? "")}
+                    onInput={(e) =>
+                      setSelectedKeys(e.currentTarget.value ? [e.currentTarget.value] : [])
+                    }
+                  />
+                  <Flex gap="small">
+                    <Button size="small" type="primary" onClick={() => confirm()}>
+                      OK
+                    </Button>
+                    <Button size="small" onClick={() => clearFilters()}>
+                      Reset
+                    </Button>
+                  </Flex>
+                </Flex>
+              ),
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "custom-filter-close",
+      title: { zh: "关闭时触发筛选", en: "Filter on Close" },
+      description: {
+        zh: "设置 filterOnClose 在筛选浮层关闭时自动应用当前草稿。",
+        en: "Enable filterOnClose to apply selections when closing the dropdown.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFilterOnCloseDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", city: "London" }, { key: "2", city: "Paris" }]}
+      columns={[
+        {
+          title: "City",
+          dataIndex: "city",
+          filterOnClose: true,
+          filters: [{ text: "London", value: "London" }, { text: "Paris", value: "Paris" }],
+          onFilter: (v, r) => r.city === v,
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", city: "London" },
+            { key: "2", city: "Paris" },
+          ]}
+          columns={[
+            {
+              title: "City",
+              dataIndex: "city",
+              filterOnClose: true,
+              filters: [
+                { text: "London", value: "London" },
+                { text: "Paris", value: "Paris" },
+              ],
+              onFilter: (v, r) => r.city === v,
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "filter-search",
+      title: { zh: "筛选搜索", en: "Filter Search" },
+      description: {
+        zh: "设置 filterSearch 允许在筛选菜单内搜索筛选项。",
+        en: "Enable filterSearch to search inside column filter menus.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFilterSearchDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", city: "London" }, { key: "2", city: "Tokyo" }]}
+      columns={[
+        {
+          title: "City",
+          dataIndex: "city",
+          filterSearch: true,
+          filters: [{ text: "London", value: "London" }, { text: "Tokyo", value: "Tokyo" }],
+          onFilter: (v, r) => r.city === v,
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", city: "London" },
+            { key: "2", city: "Tokyo" },
+          ]}
+          columns={[
+            {
+              title: "City",
+              dataIndex: "city",
+              filterSearch: true,
+              filters: [
+                { text: "London", value: "London" },
+                { text: "Tokyo", value: "Tokyo" },
+              ],
+              onFilter: (v, r) => r.city === v,
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "filter-in-tree",
+      title: { zh: "树形筛选菜单", en: "Filter in Tree" },
+      description: {
+        zh: "设置 filterMode='tree' 使用树形结构筛选。",
+        en: "Use filterMode='tree' to display hierarchical filter choices.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableFilterInTreeDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", city: "London" }, { key: "2", city: "Paris" }]}
+      columns={[
+        {
+          title: "City",
+          dataIndex: "city",
+          filterMode: "tree",
+          filterSearch: true,
+          filters: [{ text: "Europe", value: "Europe", children: [{ text: "London", value: "London" }, { text: "Paris", value: "Paris" }] }],
+          onFilter: (v, r) => r.city === v,
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", city: "London" },
+            { key: "2", city: "Paris" },
+          ]}
+          columns={[
+            {
+              title: "City",
+              dataIndex: "city",
+              filterMode: "tree",
+              filterSearch: true,
+              filters: [
+                {
+                  text: "Europe",
+                  value: "Europe",
+                  children: [
+                    { text: "London", value: "London" },
+                    { text: "Paris", value: "Paris" },
+                  ],
+                },
+              ],
+              onFilter: (v, r) => r.city === v,
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "head",
+      title: { zh: "筛选和排序", en: "Filter and Sorter" },
+      description: {
+        zh: "对某一列同时启用排序与筛选。",
+        en: "Combine column sorting and filtering on a single table.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableHeadDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice", age: 30 }, { key: "2", name: "Bob", age: 24 }]}
+      columns={[
+        { title: "Name", dataIndex: "name", sorter: (a, b) => a.name.localeCompare(b.name) },
+        { title: "Age", dataIndex: "age", sorter: (a, b) => a.age - b.age },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "Alice", age: 30 },
+            { key: "2", name: "Bob", age: 24 },
+          ]}
+          columns={[
+            { title: "Name", dataIndex: "name", sorter: (a, b) => a.name.localeCompare(b.name) },
+            { title: "Age", dataIndex: "age", sorter: (a, b) => a.age - b.age },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "order-column",
+      title: { zh: "默认排序方向", en: "Order Column" },
+      description: {
+        zh: "通过 sortDirections 与 defaultSortOrder 控制默认排序行为。",
+        en: "Configure sortDirections and defaultSortOrder per column.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableOrderColumnDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", score: 88 }, { key: "2", score: 95 }, { key: "3", score: 72 }]}
+      columns={[
+        { title: "Score", dataIndex: "score", defaultSortOrder: "descend", sorter: (a, b) => a.score - b.score },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", score: 88 },
+            { key: "2", score: 95 },
+            { key: "3", score: 72 },
+          ]}
+          columns={[
+            {
+              title: "Score",
+              dataIndex: "score",
+              defaultSortOrder: "descend",
+              sorter: (a, b) => a.score - b.score,
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "hidden-columns",
+      title: { zh: "隐藏列", en: "Hidden Columns" },
+      description: {
+        zh: "通过 column.hidden 动态切换列显示状态。",
+        en: "Dynamically toggle column visibility with column.hidden.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Checkbox, Flex, Table } from "sui";
+
+export function TableHiddenColumnsDemo() {
+  const [hideAge, setHideAge] = createSignal(true);
+  return (
+    <Flex vertical gap="small">
+      <Checkbox checked={hideAge()} onChange={(e) => setHideAge(e.target.checked)}>Hide Age</Checkbox>
+      <Table
+        pagination={false}
+        columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age", hidden: hideAge() }]}
+        dataSource={[{ key: "1", name: "Alice", age: 29 }]}
+      />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [hideAge, setHideAge] = createSignal(true);
+        return (
+          <Flex vertical gap="small" align="start">
+            <Checkbox checked={hideAge()} onChange={(e) => setHideAge(e.target.checked)}>
+              {t("隐藏年龄列", "Hide Age")}
+            </Checkbox>
+            <Table
+              pagination={false}
+              columns={[
+                { title: "Name", dataIndex: "name" },
+                { title: "Age", dataIndex: "age", hidden: hideAge() },
+              ]}
+              dataSource={[{ key: "1", name: "Alice", age: 29 }]}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "drag-sorting",
+      title: { zh: "拖拽排序", en: "Drag Sorting" },
+      description: {
+        zh: "使用 onRow 与原生拖拽事件实现行顺序重排。",
+        en: "Reorder table rows via onRow and native drag interactions.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Table } from "sui";
+
+export function TableDragSortingDemo() {
+  const [rows, setRows] = createSignal([{ key: "1", name: "Row A" }, { key: "2", name: "Row B" }]);
+  return (
+    <Table
+      pagination={false}
+      dataSource={rows()}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+    />
+  );
+}`,
+      render: () => {
+        const [rows, setRows] = createSignal([
+          { key: "1", name: "Row A" },
+          { key: "2", name: "Row B" },
+          { key: "3", name: "Row C" },
+        ]);
+        const moveUp = (idx: number) => {
+          if (idx === 0) return;
+          setRows((prev) => {
+            const copy = [...prev];
+            [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+            return copy;
+          });
+        };
+        return (
+          <Table
+            pagination={false}
+            dataSource={rows()}
+            columns={[
+              { title: "Name", dataIndex: "name" },
+              {
+                title: "Order",
+                render: (_v, _r, idx) => (
+                  <Button size="small" disabled={idx === 0} onClick={() => moveUp(idx)}>
+                    Up
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        );
+      },
+    },
+    {
+      id: "drag-sorting-handler",
+      title: { zh: "拖拽手柄", en: "Drag Sorting with Handle" },
+      description: {
+        zh: "为每一行渲染独立的排序操作手柄列。",
+        en: "Provide a dedicated handle column for row reordering.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableDragSortingHandlerDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "Task 1" }, { key: "2", name: "Task 2" }]}
+      columns={[{ title: "Handle", width: 64, render: () => "⋮⋮" }, { title: "Name", dataIndex: "name" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "Task 1" },
+            { key: "2", name: "Task 2" },
+          ]}
+          columns={[
+            {
+              title: "Handle",
+              width: 64,
+              render: () => <span style={{ cursor: "grab" }}>⋮⋮</span>,
+            },
+            { title: "Name", dataIndex: "name" },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "resizable-column",
+      title: { zh: "可伸缩列", en: "Resizable Column" },
+      description: {
+        zh: "通过状态动态调整列宽并同步到表格布局。",
+        en: "Adjust column widths reactively.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Flex, Table } from "sui";
+
+export function TableResizableColumnDemo() {
+  const [w, setW] = createSignal(160);
+  return (
+    <Flex vertical gap="small">
+      <Button size="small" onClick={() => setW((prev) => (prev === 160 ? 280 : 160))}>Toggle Width</Button>
+      <Table bordered pagination={false} columns={[{ title: "Name", dataIndex: "name", width: w() }, { title: "Role", dataIndex: "role" }]} dataSource={[{ key: "1", name: "Alice", role: "Engineer" }]} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [w, setW] = createSignal(160);
+        return (
+          <Flex vertical gap="small" align="start">
+            <Button size="small" onClick={() => setW((prev) => (prev === 160 ? 280 : 160))}>
+              {t("切换列宽", "Toggle Width")}
+            </Button>
+            <Table
+              bordered
+              pagination={false}
+              columns={[
+                { title: "Name", dataIndex: "name", width: w() },
+                { title: "Role", dataIndex: "role" },
+              ]}
+              dataSource={[{ key: "1", name: "Alice", role: "Engineer" }]}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "edit-row",
+      title: { zh: "可编辑行", en: "Editable Rows" },
+      description: {
+        zh: "点击编辑按钮在当前行切换为输入框编辑模式。",
+        en: "Toggle inline editing mode per table row.",
+      },
+      code: `import { createSignal, Show } from "solid-js";
+import { Button, Input, Table } from "sui";
+
+export function TableEditRowDemo() {
+  const [editingKey, setEditingKey] = createSignal<string | null>(null);
+  const [name, setName] = createSignal("Alice");
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: name() }]}
+      columns={[
+        {
+          title: "Name",
+          dataIndex: "name",
+          render: (val, rec) => (
+            <Show when={editingKey() === rec.key} fallback={String(val)}>
+              <Input size="small" value={name()} onInput={(e) => setName(e.currentTarget.value)} />
+            </Show>
+          ),
+        },
+        {
+          title: "Action",
+          render: (_v, rec) => (
+            <Button size="small" type="link" onClick={() => setEditingKey(editingKey() === rec.key ? null : rec.key)}>
+              {editingKey() === rec.key ? "Save" : "Edit"}
+            </Button>
+          ),
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => {
+        const [editingKey, setEditingKey] = createSignal<string | null>(null);
+        const [name, setName] = createSignal("Alice");
+        return (
+          <Table
+            pagination={false}
+            dataSource={[{ key: "1", name: name() }]}
+            columns={[
+              {
+                title: "Name",
+                dataIndex: "name",
+                render: (val, rec) => (
+                  <Show when={editingKey() === rec.key} fallback={String(val)}>
+                    <Input
+                      size="small"
+                      value={name()}
+                      onInput={(e) => setName(e.currentTarget.value)}
+                    />
+                  </Show>
+                ),
+              },
+              {
+                title: "Action",
+                render: (_v, rec) => (
+                  <Button
+                    size="small"
+                    type="link"
+                    onClick={() => setEditingKey(editingKey() === rec.key ? null : rec.key)}
+                  >
+                    {editingKey() === rec.key ? "Save" : "Edit"}
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        );
+      },
+    },
+    {
+      id: "edit-cell",
+      title: { zh: "可编辑单元格", en: "Editable Cells" },
+      description: {
+        zh: "在单元格渲染 Input 实现即时修改。",
+        en: "Edit cell values directly inline.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Input, Table } from "sui";
+
+export function TableEditCellDemo() {
+  const [val, setVal] = createSignal("Editable text");
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", note: val() }]}
+      columns={[
+        { title: "Note", dataIndex: "note", render: () => <Input size="small" value={val()} onInput={(e) => setVal(e.currentTarget.value)} /> },
+      ]}
+    />
+  );
+}`,
+      render: () => {
+        const [val, setVal] = createSignal("Editable text");
+        return (
+          <Table
+            pagination={false}
+            dataSource={[{ key: "1", note: val() }]}
+            columns={[
+              {
+                title: "Note",
+                dataIndex: "note",
+                render: () => (
+                  <Input
+                    size="small"
+                    value={val()}
+                    onInput={(e) => setVal(e.currentTarget.value)}
+                  />
+                ),
+              },
+            ]}
+          />
+        );
+      },
+    },
+    {
+      id: "ellipsis",
+      title: { zh: "单元格自动省略", en: "Ellipsis Column" },
+      description: {
+        zh: "设置 column.ellipsis 自动省略超长文本并显示原生 title。",
+        en: "Truncate overflowing cell text with ellipsis and native title tooltip.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableEllipsisDemo() {
+  return (
+    <Table
+      tableLayout="fixed"
+      pagination={false}
+      columns={[{ title: "Name", dataIndex: "name", width: 120 }, { title: "Address", dataIndex: "addr", ellipsis: true }]}
+      dataSource={[{ key: "1", name: "Alice", addr: "New York No. 1 Lake Park, Long Description That Truncates Smoothly" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          tableLayout="fixed"
+          pagination={false}
+          columns={[
+            { title: "Name", dataIndex: "name", width: 120 },
+            { title: "Address", dataIndex: "addr", ellipsis: true },
+          ]}
+          dataSource={[
+            {
+              key: "1",
+              name: "Alice",
+              addr: "New York No. 1 Lake Park, Long Description That Truncates Smoothly",
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "ellipsis-custom-tooltip",
+      title: { zh: "自定义单元格省略提示", en: "Ellipsis Custom Tooltip" },
+      description: {
+        zh: "结合 ellipsis={{ showTitle: false }} 与 Tooltip 定制悬停提示。",
+        en: "Combine ellipsis={{ showTitle: false }} with Tooltip for rich overflow hints.",
+      },
+      code: `import { Table, Tooltip } from "sui";
+
+export function TableEllipsisTooltipDemo() {
+  return (
+    <Table
+      tableLayout="fixed"
+      pagination={false}
+      columns={[
+        {
+          title: "Address",
+          dataIndex: "addr",
+          ellipsis: { showTitle: false },
+          render: (val) => <Tooltip title={String(val)}><span>{String(val)}</span></Tooltip>,
+        },
+      ]}
+      dataSource={[{ key: "1", addr: "Very long address value rendered with a custom tooltip overlay." }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          tableLayout="fixed"
+          pagination={false}
+          columns={[
+            {
+              title: "Address",
+              dataIndex: "addr",
+              ellipsis: { showTitle: false },
+              render: (val) => (
+                <Tooltip title={String(val)}>
+                  <span>{String(val)}</span>
+                </Tooltip>
+              ),
+            },
+          ]}
+          dataSource={[
+            {
+              key: "1",
+              addr: "Very long address value rendered with a custom tooltip overlay.",
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "expand",
+      title: { zh: "可展开", en: "Expandable Row" },
+      description: {
+        zh: "通过 expandable.expandedRowRender 展示额外详情。",
+        en: "Reveal extra row details with expandable.expandedRowRender.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableExpandDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice", desc: "Lead frontend engineer" }]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      expandable={{ expandedRowRender: (r) => <p style={{ margin: 0 }}>{r.desc}</p> }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[{ key: "1", name: "Alice", desc: "Lead frontend engineer" }]}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+          expandable={{ expandedRowRender: (r) => <p style={{ margin: 0 }}>{r.desc}</p> }}
+        />
+      ),
+    },
+    {
+      id: "expand-all",
+      title: { zh: "默认展开全部行", en: "Expand All Rows" },
+      description: {
+        zh: "使用 defaultExpandAllRows 默认展开所有行。",
+        en: "Expand all rows on initial mount with defaultExpandAllRows.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableExpandAllDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "A", detail: "Detail A" }, { key: "2", name: "B", detail: "Detail B" }]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      expandable={{ defaultExpandAllRows: true, expandedRowRender: (r) => <span>{r.detail}</span> }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "A", detail: "Detail A" },
+            { key: "2", name: "B", detail: "Detail B" },
+          ]}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+          expandable={{
+            defaultExpandAllRows: true,
+            expandedRowRender: (r) => <span>{r.detail}</span>,
+          }}
+        />
+      ),
+    },
+    {
+      id: "expand-sticky",
+      title: { zh: "可展开与固定表头", en: "Expand with Sticky Header" },
+      description: {
+        zh: "结合 expandable 与 scroll={{ y }} 在滚动时保留固定表头。",
+        en: "Combine expandable rows with a fixed sticky header.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableExpandStickyDemo() {
+  return (
+    <Table
+      scroll={{ y: 180 }}
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice", detail: "Details..." }, { key: "2", name: "Bob", detail: "More..." }]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      expandable={{ expandedRowRender: (r) => <span>{r.detail}</span> }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          scroll={{ y: 180 }}
+          pagination={false}
+          dataSource={[
+            { key: "1", name: "Alice", detail: "Details..." },
+            { key: "2", name: "Bob", detail: "More..." },
+          ]}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+          expandable={{ expandedRowRender: (r) => <span>{r.detail}</span> }}
+        />
+      ),
+    },
+    {
+      id: "nested-table",
+      title: { zh: "嵌套子表格", en: "Nested Table" },
+      description: {
+        zh: "在 expandedRowRender 内嵌套子级 Table。",
+        en: "Render nested child tables inside expanded rows.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableNestedDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", group: "Platform" }]}
+      columns={[{ title: "Group", dataIndex: "group" }]}
+      expandable={{
+        expandedRowRender: () => (
+          <Table size="small" pagination={false} columns={[{ title: "Service", dataIndex: "name" }]} dataSource={[{ key: "s1", name: "Auth API" }]} />
+        ),
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[{ key: "1", group: "Platform" }]}
+          columns={[{ title: "Group", dataIndex: "group" }]}
+          expandable={{
+            expandedRowRender: () => (
+              <Table
+                size="small"
+                pagination={false}
+                columns={[{ title: "Service", dataIndex: "name" }]}
+                dataSource={[{ key: "s1", name: "Auth API" }]}
+              />
+            ),
+          }}
+        />
+      ),
+    },
+    {
+      id: "row-selection-row-click",
+      title: { zh: "点击行选择", en: "Select Row on Click" },
+      description: {
+        zh: "配合 onRow.onClick 实现点击整行选中或取消选中。",
+        en: "Toggle row selection when clicking anywhere on a row.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Table, type TableKey } from "sui";
+
+export function TableRowSelectionClickDemo() {
+  const [keys, setKeys] = createSignal<TableKey[]>([]);
+  return (
+    <Table
+      pagination={false}
+      rowSelection={{ selectedRowKeys: keys(), onChange: (k) => setKeys(k) }}
+      dataSource={[{ key: "1", name: "Alice" }, { key: "2", name: "Bob" }]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+      onRow={(rec) => ({
+        onClick: () => setKeys((prev) => (prev.includes(rec.key) ? prev.filter((k) => k !== rec.key) : [...prev, rec.key])),
+      })}
+    />
+  );
+}`,
+      render: () => {
+        const [keys, setKeys] = createSignal<TableKey[]>([]);
+        return (
+          <Table
+            pagination={false}
+            rowSelection={{ selectedRowKeys: keys(), onChange: (k) => setKeys(k) }}
+            dataSource={[
+              { key: "1", name: "Alice" },
+              { key: "2", name: "Bob" },
+            ]}
+            columns={[{ title: "Name", dataIndex: "name" }]}
+            onRow={(rec) => ({
+              onClick: () =>
+                setKeys((prev) =>
+                  prev.includes(rec.key) ? prev.filter((k) => k !== rec.key) : [...prev, rec.key]
+                ),
+            })}
+          />
+        );
+      },
+    },
+    {
+      id: "row-selection-custom",
+      title: { zh: "自定义选择项", en: "Custom Selection" },
+      description: {
+        zh: "通过 rowSelection.selections 添加全选、反选与自定义选项。",
+        en: "Customize the header selection dropdown menu.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableRowSelectionCustomDemo() {
+  return (
+    <Table
+      pagination={false}
+      rowSelection={{ selections: [Table.SELECTION_ALL, Table.SELECTION_INVERT, Table.SELECTION_NONE] }}
+      dataSource={[{ key: "1", name: "Alice" }, { key: "2", name: "Bob" }]}
+      columns={[{ title: "Name", dataIndex: "name" }]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          rowSelection={{
+            selections: [Table.SELECTION_ALL, Table.SELECTION_INVERT, Table.SELECTION_NONE],
+          }}
+          dataSource={[
+            { key: "1", name: "Alice" },
+            { key: "2", name: "Bob" },
+          ]}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+        />
+      ),
+    },
+    {
+      id: "row-selection-and-operation",
+      title: { zh: "选择和操作", en: "Selection and Operation" },
+      description: {
+        zh: "勾选行后在表格上方展示批量操作栏。",
+        en: "Show bulk actions above the table when rows are selected.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Space, Table, type TableKey } from "sui";
+
+export function TableRowSelectionOpDemo() {
+  const [keys, setKeys] = createSignal<TableKey[]>([]);
+  return (
+    <Space direction="vertical" style={{ width: "100%" }}>
+      <Button size="small" type="primary" disabled={keys().length === 0} onClick={() => setKeys([])}>
+        Clear ({keys().length})
+      </Button>
+      <Table
+        pagination={false}
+        rowSelection={{ selectedRowKeys: keys(), onChange: setKeys }}
+        dataSource={[{ key: "1", name: "Alice" }, { key: "2", name: "Bob" }]}
+        columns={[{ title: "Name", dataIndex: "name" }]}
+      />
+    </Space>
+  );
+}`,
+      render: () => {
+        const [keys, setKeys] = createSignal<TableKey[]>([]);
+        return (
+          <Flex vertical gap="small" align="start">
+            <Button
+              size="small"
+              type="primary"
+              disabled={keys().length === 0}
+              onClick={() => setKeys([])}
+            >
+              {t(`清除选中 (${keys().length})`, `Clear (${keys().length})`)}
+            </Button>
+            <Table
+              pagination={false}
+              rowSelection={{ selectedRowKeys: keys(), onChange: setKeys }}
+              dataSource={[
+                { key: "1", name: "Alice" },
+                { key: "2", name: "Bob" },
+              ]}
+              columns={[{ title: "Name", dataIndex: "name" }]}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "reset-filter",
+      title: { zh: "可控的筛选和排序", en: "Reset Filters and Sorters" },
+      description: {
+        zh: "受控管理 filteredValue 与 sortOrder，一键重置。",
+        en: "Control filteredValue and sortOrder externally with reset buttons.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Flex, Table } from "sui";
+
+export function TableResetFilterDemo() {
+  const [sort, setSort] = createSignal<"ascend" | "descend" | null>(null);
+  return (
+    <Flex vertical gap="small">
+      <Button size="small" onClick={() => setSort(null)}>Clear Sort</Button>
+      <Table
+        pagination={false}
+        dataSource={[{ key: "1", age: 32 }, { key: "2", age: 24 }]}
+        columns={[{ title: "Age", dataIndex: "age", sortOrder: sort(), sorter: (a, b) => a.age - b.age }]}
+        onChange={(_p, _f, s) => setSort(!Array.isArray(s) ? (s.order ?? null) : null)}
+      />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [sort, setSort] = createSignal<"ascend" | "descend" | null>(null);
+        return (
+          <Flex vertical gap="small" align="start">
+            <Button size="small" onClick={() => setSort(null)}>
+              {t("清除排序", "Clear Sort")}
+            </Button>
+            <Table
+              pagination={false}
+              dataSource={[
+                { key: "1", age: 32 },
+                { key: "2", age: 24 },
+              ]}
+              columns={[
+                {
+                  title: "Age",
+                  dataIndex: "age",
+                  sortOrder: sort(),
+                  sorter: (a, b) => a.age - b.age,
+                },
+              ]}
+              onChange={(_p, _f, s) => setSort(!Array.isArray(s) ? (s.order ?? null) : null)}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "virtual-list",
+      title: { zh: "虚拟列表", en: "Virtual List" },
+      description: {
+        zh: "开启 virtual 并设置 scroll={{ y }} 高性能渲染海量行。",
+        en: "Render large datasets smoothly with virtual scrolling.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableVirtualListDemo() {
+  const data = Array.from({ length: 200 }, (_, i) => ({ key: String(i), name: \`Row \${i}\` }));
+  return <Table virtual rowHeight={44} scroll={{ y: 220 }} pagination={false} dataSource={data} columns={[{ title: "Name", dataIndex: "name" }]} />;
+}`,
+      render: () => (
+        <Table
+          virtual
+          rowHeight={44}
+          scroll={{ y: 220 }}
+          pagination={false}
+          dataSource={Array.from({ length: 200 }, (_, i) => ({
+            key: String(i),
+            name: `Row ${i}`,
+          }))}
+          columns={[{ title: "Name", dataIndex: "name" }]}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（含嵌套 header / body / pagination 对象与函数形式）定制 Table 各语义插槽。",
+        en: "Customize Table semantic slots including nested header, body, and pagination objects or functions.",
+      },
+      code: `import { Table } from "sui";
+
+export function TableStyleClassDemo() {
+  return (
+    <Table
+      bordered
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice", age: 30 }]}
+      columns={[{ title: "Name", dataIndex: "name" }, { title: "Age", dataIndex: "age" }]}
+      styles={{
+        header: { cell: { color: "#1677ff" } },
+        body: { row: { "font-weight": "500" } },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          bordered
+          pagination={false}
+          dataSource={[{ key: "1", name: "Alice", age: 30 }]}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            { title: "Age", dataIndex: "age" },
+          ]}
+          styles={{
+            header: { cell: { color: "#1677ff" } },
+            body: { row: { "font-weight": "500" } },
+          }}
+        />
+      ),
+    },
+    {
+      id: "cell-slot",
+      title: { zh: "自定义单元格渲染", en: "Custom Cell Render" },
+      description: {
+        zh: "通过 columns.render 与 Tag 等组件自定义单元格展示。",
+        en: "Customize cell content cleanly using column render functions.",
+      },
+      code: `import { Table, Tag } from "sui";
+
+export function TableCellSlotDemo() {
+  return (
+    <Table
+      pagination={false}
+      dataSource={[{ key: "1", name: "Alice", status: "Active" }]}
+      columns={[
+        { title: "Name", dataIndex: "name" },
+        { title: "Status", dataIndex: "status", render: (v) => <Tag color="success">{String(v)}</Tag> },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Table
+          pagination={false}
+          dataSource={[{ key: "1", name: "Alice", status: "Active" }]}
+          columns={[
+            { title: "Name", dataIndex: "name" },
+            {
+              title: "Status",
+              dataIndex: "status",
+              render: (v) => <Tag color="success">{String(v)}</Tag>,
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "tree-table-ellipsis",
+      title: { zh: "树形数据省略号与固定列", en: "Tree Table Ellipsis & Fixed Column" },
+      description: {
+        zh: "展示树形表格开启 ellipsis 与固定首列时的对齐与省略效果。",
+        en: "Demonstrates ellipsis truncation and fixed start column alignment in tree-structured table data.",
+      },
+      code: `import { createMemo, createSignal } from "solid-js";
+import { Space, Switch, Table } from "sui";
+import type { ColumnsType } from "sui";
+
+interface DataType {
+  key: number;
+  name: string;
+  age: number;
+  address: string;
+  children?: DataType[];
+}
+
+const dataSource: DataType[] = [
+  {
+    key: 1,
+    name: "John Brown sr. John Brown sr. John Brown sr. John Brown sr.",
+    age: 60,
+    address: "New York No. 1 Lake Park",
+    children: [
+      {
+        key: 11,
+        name: "John Brown jr. John Brown jr. John Brown jr. John Brown jr.",
+        age: 42,
+        address: "New York No. 2 Lake Park",
+      },
+      {
+        key: 12,
+        name: "Jim Green sr. Jim Green sr. Jim Green sr.",
+        age: 30,
+        address: "New York No. 3 Lake Park",
+      },
+    ],
+  },
+  {
+    key: 2,
+    name: "Joe Black",
+    age: 32,
+    address: "Sydney No. 1 Lake Park",
+  },
+];
+
+export function TreeTableEllipsisDemo() {
+  const [fixed, setFixed] = createSignal(true);
+  const columns = createMemo<ColumnsType<DataType>>(() => [
+    {
+      title: "Name",
+      dataIndex: "name",
+      key: "name",
+      width: "35%",
+      ellipsis: true,
+      fixed: fixed() ? "start" : undefined,
+    },
+    { title: "Age", dataIndex: "age", key: "age", width: "15%" },
+    { title: "Address", dataIndex: "address", key: "address" },
+  ]);
+
+  return (
+    <>
+      <Space align="center" style={{ "margin-bottom": "16px" }}>
+        <span>Fixed first column:</span>
+        <Switch checked={fixed()} onChange={setFixed} />
+      </Space>
+      <Table
+        columns={columns()}
+        dataSource={dataSource}
+        rowSelection={{ columnWidth: 100 }}
+        expandable={{ defaultExpandAllRows: true }}
+      />
+    </>
+  );
+}`,
+      render: () => {
+        const [fixed, setFixed] = createSignal(true);
+        const dataSource = [
+          {
+            key: 1,
+            name: "John Brown sr. John Brown sr. John Brown sr. John Brown sr.",
+            age: 60,
+            address: "New York No. 1 Lake Park",
+            children: [
+              {
+                key: 11,
+                name: "John Brown jr. John Brown jr. John Brown jr. John Brown jr.",
+                age: 42,
+                address: "New York No. 2 Lake Park",
+              },
+              {
+                key: 12,
+                name: "Jim Green sr. Jim Green sr. Jim Green sr.",
+                age: 30,
+                address: "New York No. 3 Lake Park",
+              },
+            ],
+          },
+          {
+            key: 2,
+            name: "Joe Black",
+            age: 32,
+            address: "Sydney No. 1 Lake Park",
+          },
+        ];
+        const columns = createMemo<ColumnsType<any>>(() => [
+          {
+            title: "Name",
+            dataIndex: "name",
+            key: "name",
+            width: "35%",
+            ellipsis: true,
+            fixed: fixed() ? "start" : undefined,
+          },
+          { title: "Age", dataIndex: "age", key: "age", width: "15%" },
+          { title: "Address", dataIndex: "address", key: "address" },
+        ]);
+        return (
+          <>
+            <Space align="center" style={{ "margin-bottom": "16px" }}>
+              <span>{t("固定首列：", "Fixed first column:")}</span>
+              <Switch checked={fixed()} onChange={setFixed} />
+            </Space>
+            <Table
+              columns={columns()}
+              dataSource={dataSource}
+              rowSelection={{ columnWidth: 100 }}
+              expandable={{ defaultExpandAllRows: true }}
+            />
+          </>
+        );
+      },
+    },
+    {
+      id: "tree-table-preserveSelectedRowKeys",
+      title: {
+        zh: "树形数据保留选中键",
+        en: "Tree Table preserveSelectedRowKeys",
+      },
+      description: {
+        zh: "演示树形表格在 checkStrictly 与 preserveSelectedRowKeys 组合下的跨页选中行为。",
+        en: "Demonstrates cross-page selection preservation in treeData tables with checkStrictly and preserveSelectedRowKeys.",
+      },
+      code: `import { createMemo, createSignal } from "solid-js";
+import { Space, Switch, Table } from "sui";
+import type { ColumnsType } from "sui";
+
+interface DataType {
+  key: string;
+  name: string;
+  age: number;
+  address: string;
+  children?: DataType[];
+}
+
+const columns: ColumnsType<DataType> = [
+  { title: "Name", dataIndex: "name", key: "name" },
+  { title: "Age", dataIndex: "age", key: "age", width: "12%" },
+  { title: "Address", dataIndex: "address", key: "address", width: "30%" },
+];
+
+const dataSource: DataType[] = Array.from({ length: 12 }).map((_, i) => ({
+  key: "key" + i,
+  name: "Edward " + i,
+  age: 32,
+  address: "London Park no. " + i,
+  children: [
+    { key: "subKey" + i + "1", name: "Brown", age: 16, address: "New York No. 3 Lake Park" },
+    { key: "subKey" + i + "2", name: "Jimmy", age: 16, address: "New York No. 3 Lake Park" },
+  ],
+}));
+
+export function TreeTablePreserveSelectedDemo() {
+  const [checkStrictly, setCheckStrictly] = createSignal(false);
+  const [preserveSelectedRowKeys, setPreserveSelectedRowKeys] = createSignal(true);
+  const [selectedKeys, setSelectedKeys] = createSignal<Array<string | number>>([]);
+
+  const rowSelection = createMemo(() => ({
+    selectedRowKeys: selectedKeys(),
+    checkStrictly: checkStrictly(),
+    preserveSelectedRowKeys: preserveSelectedRowKeys(),
+    onChange: (keys: Array<string | number>) => setSelectedKeys(keys),
+  }));
+
+  return (
+    <>
+      <Space align="center" style={{ "margin-bottom": "16px" }}>
+        <span>checkStrictly:</span>
+        <Switch checked={checkStrictly()} onChange={setCheckStrictly} />
+        <span>preserveSelectedRowKeys:</span>
+        <Switch checked={preserveSelectedRowKeys()} onChange={setPreserveSelectedRowKeys} />
+      </Space>
+      <Table
+        columns={columns}
+        dataSource={dataSource}
+        rowSelection={rowSelection()}
+        pagination={{ defaultPageSize: 5 }}
+      />
+    </>
+  );
+}`,
+      render: () => {
+        const [checkStrictly, setCheckStrictly] = createSignal(false);
+        const [preserveSelectedRowKeys, setPreserveSelectedRowKeys] = createSignal(true);
+        const [selectedKeys, setSelectedKeys] = createSignal<TableKey[]>([]);
+        const columns: ColumnsType<any> = [
+          { title: "Name", dataIndex: "name", key: "name" },
+          { title: "Age", dataIndex: "age", key: "age", width: "12%" },
+          { title: "Address", dataIndex: "address", key: "address", width: "30%" },
+        ];
+        const dataSource = Array.from({ length: 12 }).map((_, i) => ({
+          key: `key${i}`,
+          name: `Edward ${i}`,
+          age: 32,
+          address: `London Park no. ${i}`,
+          children: [
+            {
+              key: `subKey${i}1`,
+              name: "Brown",
+              age: 16,
+              address: "New York No. 3 Lake Park",
+            },
+            {
+              key: `subKey${i}2`,
+              name: "Jimmy",
+              age: 16,
+              address: "New York No. 3 Lake Park",
+            },
+          ],
+        }));
+        const rowSelection = createMemo(() => ({
+          selectedRowKeys: selectedKeys(),
+          checkStrictly: checkStrictly(),
+          preserveSelectedRowKeys: preserveSelectedRowKeys(),
+          onChange: (keys: TableKey[]) => setSelectedKeys(keys),
+        }));
+        return (
+          <>
+            <Space align="center" style={{ "margin-bottom": "16px" }}>
+              <span>checkStrictly:</span>
+              <Switch checked={checkStrictly()} onChange={setCheckStrictly} />
+              <span>preserveSelectedRowKeys:</span>
+              <Switch checked={preserveSelectedRowKeys()} onChange={setPreserveSelectedRowKeys} />
+            </Space>
+            <Table
+              columns={columns}
+              dataSource={dataSource}
+              rowSelection={rowSelection()}
+              pagination={{ defaultPageSize: 5 }}
+            />
+          </>
+        );
+      },
+    },
   ],
   props: [
     {
@@ -2894,6 +4761,22 @@ export default function App() {
       },
       type: "boolean",
       default: "true",
+    },
+    {
+      name: "components",
+      description: {
+        zh: "覆盖默认的 table 元素（table、header.table/wrapper/row/cell、body.wrapper/row/cell、ExpandIcon）",
+        en: "Override default table elements (table, header.table/wrapper/row/cell, body.wrapper/row/cell, ExpandIcon)",
+      },
+      type: "TableComponents<T>",
+    },
+    {
+      name: "getPopupContainer",
+      description: {
+        zh: "设置表格内筛选菜单、选择下拉等浮层的挂载节点",
+        en: "Set the container element for popups inside the table (filters, selection menu)",
+      },
+      type: "(triggerNode?: HTMLElement) => HTMLElement",
     },
     {
       name: "title",
@@ -3254,6 +5137,14 @@ export default function App() {
           type: "(record: T) => { disabled?: boolean; name?: string }",
         },
         {
+          name: "renderCell",
+          description: {
+            zh: "自定义渲染选择列的勾选框单元格",
+            en: "Customize rendering of the selection cell checkbox or radio",
+          },
+          type: "(checked: boolean, record: T, index: number, originNode: JSX.Element) => JSX.Element | RenderedCell",
+        },
+        {
           name: "onChange",
           description: {
             zh: "选中项发生变化时的回调",
@@ -3360,12 +5251,29 @@ export default function App() {
           type: "(props: { expanded: boolean; onExpand: (record: T, e: MouseEvent) => void; record: T; expandable: boolean }) => JSX.Element",
         },
         {
+          name: "showExpandAll",
+          description: {
+            zh: "使用 expandedRowRender 时在展开列表头显示全部展开按钮",
+            en: "Show expand-all toggle button in the expand column header when using expandedRowRender",
+          },
+          type: "boolean",
+          default: "false",
+        },
+        {
           name: "onExpand",
           description: {
             zh: "点击展开图标时触发",
             en: "Callback executed when expand icon is clicked",
           },
           type: "(expanded: boolean, record: T) => void",
+        },
+        {
+          name: "onExpandAll",
+          description: {
+            zh: "点击表头全部展开图标时触发",
+            en: "Callback executed when the header expand-all toggle is clicked",
+          },
+          type: "(expanded: boolean) => void",
         },
         {
           name: "onExpandedRowsChange",
@@ -3593,17 +5501,47 @@ export default function App() {
   semanticSlots: [
     { slot: "root", description: { zh: "表格外层包裹容器", en: "Outer table wrapper element" } },
     { slot: "title", description: { zh: "表格标题区域", en: "Table title container" } },
-    { slot: "header", description: { zh: "表头 thead 元素", en: "Table thead element" } },
-    { slot: "body", description: { zh: "表体 tbody 元素", en: "Table tbody element" } },
-    { slot: "row", description: { zh: "表体数据行 tr 元素", en: "Table body row tr element" } },
     {
-      slot: "cell",
-      description: { zh: "表体数据单元格 td 元素", en: "Table body cell td element" },
+      slot: "section",
+      description: {
+        zh: "表格滚动容器 (.s-table-container)",
+        en: "Scrollable table container (.s-table-container)",
+      },
+    },
+    {
+      slot: "content",
+      description: { zh: "原生 table 元素 (.s-table)", en: "Native table element (.s-table)" },
+    },
+    { slot: "header.table", description: { zh: "表头 table 元素", en: "Header table element" } },
+    {
+      slot: "header.wrapper",
+      description: { zh: "表头 thead 元素", en: "Table thead wrapper element" },
+    },
+    {
+      slot: "header.row",
+      description: { zh: "表头 tr 行元素", en: "Table header row tr element" },
+    },
+    {
+      slot: "header.cell",
+      description: { zh: "表头 th 单元格元素", en: "Table header cell th element" },
+    },
+    {
+      slot: "body.wrapper",
+      description: { zh: "表体 tbody 元素", en: "Table tbody wrapper element" },
+    },
+    { slot: "body.row", description: { zh: "表体 tr 行元素", en: "Table body row tr element" } },
+    {
+      slot: "body.cell",
+      description: { zh: "表体 td 单元格元素", en: "Table body cell td element" },
     },
     { slot: "footer", description: { zh: "表格尾部区域", en: "Table footer container" } },
     {
-      slot: "pagination",
-      description: { zh: "分页器包裹容器", en: "Pagination container element" },
+      slot: "pagination.root",
+      description: { zh: "分页器包裹容器", en: "Pagination wrapper container" },
+    },
+    {
+      slot: "pagination.item",
+      description: { zh: "分页器单个页码项", en: "Individual pagination item" },
     },
   ],
   designTokens: [

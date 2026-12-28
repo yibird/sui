@@ -1,0 +1,111 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-auto-complete {
+  .s-reset();
+  display: inline-flex;
+  width: 100%;
+
+  &-content {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  &-placeholder {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 11px;
+    inset-inline-end: 11px;
+    display: flex;
+    align-items: center;
+    color: var(--s-color-text-quaternary);
+    pointer-events: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-has-placeholder {
+    input::placeholder {
+      color: transparent;
+    }
+  }
+
+  .@{prefix}-input-clear-icon {
+    opacity: 0;
+    transition:
+      opacity var(--s-transition),
+      color var(--s-transition);
+  }
+
+  &:hover .@{prefix}-input-clear-icon,
+  &:focus-within .@{prefix}-input-clear-icon,
+  .@{prefix}-input-clear-icon:focus-visible {
+    opacity: 1;
+  }
+}
+
+.@{prefix}-auto-complete-dropdown {
+  .s-reset();
+  background: var(--s-color-bg-elevated);
+  border: 0;
+  border-radius: var(--s-radius-lg);
+  box-shadow: var(--s-shadow-secondary);
+  padding: 4px;
+  max-height: 256px;
+  overflow-y: auto;
+  .s-scrollbar();
+}
+
+.@{prefix}-auto-complete-item {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--s-radius-sm);
+  cursor: pointer;
+  color: var(--s-color-text);
+  transition: background-color 0.3s ease;
+
+  &:hover:not(.@{prefix}-auto-complete-item-disabled),
+  &-active:not(.@{prefix}-auto-complete-item-disabled) {
+    background: var(--s-color-fill-tertiary);
+  }
+  &-selected:not(.@{prefix}-auto-complete-item-disabled) {
+    background: var(--s-primary-bg);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--s-primary-bg-hover);
+    }
+  }
+  &-disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
+  }
+}
+
+.@{prefix}-auto-complete-rtl,
+.@{prefix}-auto-complete-dropdown-rtl {
+  direction: rtl;
+}
+
+[data-motion="off"] {
+  .@{prefix}-auto-complete .@{prefix}-input-clear-icon,
+  .@{prefix}-auto-complete-item {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-auto-complete .@{prefix}-input-clear-icon,
+  .@{prefix}-auto-complete-item {
+    transition: none;
+  }
+}
+
+[data-theme="dark"] .@{prefix}-auto-complete-dropdown {
+  border: 1px solid var(--s-color-bg-elevated-border);
+}

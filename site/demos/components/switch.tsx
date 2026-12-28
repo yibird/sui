@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, Typography } from "@sui";
-import { CheckIcon, CloseIcon } from "_utils/icons";
+import { Button, Flex, Space, Switch, Typography } from "sui";
+import { CheckIcon, CloseIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -126,14 +126,14 @@ export default function DisabledSwitchDemo() {
       },
     },
     {
-      id: "text-icon",
+      id: "text",
       title: { zh: "文字和图标", en: "Text & Icon" },
       description: {
         zh: "通过 checkedChildren 和 unCheckedChildren 在开关轨道内展示文字或图标。",
         en: "Display labels or icons inside the track using checkedChildren and unCheckedChildren.",
       },
       code: `import { Space, Switch } from "sui";
-import { CheckIcon, CloseIcon } from "_utils/icons";
+import { CheckIcon, CloseIcon } from "@icons";
 
 export default function SwitchChildrenDemo() {
   return (
@@ -270,6 +270,98 @@ export default function SwitchLoadingDemo() {
       },
     },
     {
+      id: "component-token",
+      title: { zh: "自定义主题变量", en: "Custom Token" },
+      description: {
+        zh: "通过 CSS 变量定制开关的轨道颜色与圆球样式。",
+        en: "Customize track and handle appearance via CSS variables.",
+      },
+      code: `import { Space, Switch } from "sui";
+
+export default function SwitchTokenDemo() {
+  return (
+    <Space size="middle">
+      <Switch
+        defaultChecked
+        style={{ "--s-primary": "#52c41a", "--s-primary-hover": "#73d13d" }}
+        checkedChildren="ON"
+        unCheckedChildren="OFF"
+      />
+      <Switch
+        defaultChecked
+        style={{ "--s-primary": "#722ed1", "--s-primary-hover": "#9254de" }}
+      />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space size="middle">
+          <Switch
+            defaultChecked
+            style={{ "--s-primary": "#52c41a", "--s-primary-hover": "#73d13d" } as never}
+            checkedChildren="ON"
+            unCheckedChildren="OFF"
+          />
+          <Switch
+            defaultChecked
+            style={{ "--s-primary": "#722ed1", "--s-primary-hover": "#9254de" } as never}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 root、handle、indicator、content 语义插槽。",
+        en: "Use object or function classes / styles to customize root, handle, indicator, and content slots.",
+      },
+      code: `import { Space, Switch } from "sui";
+
+export default function SwitchStyleClassDemo() {
+  return (
+    <Space size="middle">
+      <Switch
+        defaultChecked
+        classes={{ root: "custom-switch-root", indicator: "custom-switch-indicator" }}
+        styles={{
+          root: { "box-shadow": "0 0 0 2px rgba(22,119,255,0.2)" },
+          content: { "font-weight": "600" },
+        }}
+        checkedChildren="ON"
+        unCheckedChildren="OFF"
+      />
+      <Switch
+        size="small"
+        styles={({ props }) => ({
+          root: { opacity: props.size === "small" ? 0.92 : 1 },
+        })}
+      />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space size="middle">
+          <Switch
+            defaultChecked
+            classes={{ root: "custom-switch-root", indicator: "custom-switch-indicator" }}
+            styles={{
+              root: { "box-shadow": "0 0 0 2px rgba(22,119,255,0.2)" },
+              content: { "font-weight": "600" },
+            }}
+            checkedChildren="ON"
+            unCheckedChildren="OFF"
+          />
+          <Switch
+            size="small"
+            styles={({ props }) => ({
+              root: { opacity: props.size === "small" ? 0.92 : 1 },
+            })}
+          />
+        </Space>
+      ),
+    },
+    {
       id: "controlled",
       title: { zh: "受控状态与 onChange", en: "Controlled Value" },
       description: {
@@ -376,6 +468,18 @@ export default function ControlledSwitchDemo() {
       default: "-",
     },
     {
+      name: "checkedValue",
+      description: { zh: "选中时的自定义值", en: "Custom value when checked" },
+      type: "boolean | string | number",
+      default: "true",
+    },
+    {
+      name: "unCheckedValue",
+      description: { zh: "非选中时的自定义值", en: "Custom value when unchecked" },
+      type: "boolean | string | number",
+      default: "false",
+    },
+    {
       name: "defaultChecked",
       description: { zh: "初始是否选中", en: "Initial checked state" },
       type: "boolean",
@@ -476,6 +580,13 @@ export default function ControlledSwitchDemo() {
       description: {
         zh: "滑动圆球节点（.s-switch-handle）",
         en: "Sliding thumb handle (.s-switch-handle)",
+      },
+    },
+    {
+      slot: "indicator",
+      description: {
+        zh: "指示器节点（与 handle 对应）",
+        en: "Handle indicator node (alias alongside handle)",
       },
     },
     {

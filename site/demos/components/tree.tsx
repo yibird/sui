@@ -10,7 +10,7 @@ import {
   message,
   type DataNode,
   type TreeKey,
-} from "@sui";
+} from "sui";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -21,7 +21,7 @@ import {
   GlobeIcon,
   SearchIcon,
   SparklesIcon,
-} from "_utils/icons";
+} from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -231,7 +231,7 @@ const DIRECTORY_TREE_DATA: DataNode[] = [
 const VIRTUAL_TREE_DATA: DataNode[] = Array.from({ length: 20 }, (_, i) => ({
   title: `Department ${i + 1}`,
   key: `dept-${i}`,
-  children: Array.from({ length: 30 }, (_, j) => ({
+  children: Array.from({ length: 30 }, (_item, j) => ({
     title: `Member ${i + 1}-${j + 1}`,
     key: `dept-${i}-member-${j}`,
     isLeaf: true,
@@ -695,7 +695,7 @@ export function AsyncTreeDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Flex, Input, Tree, type DataNode, type TreeKey } from "sui";
-import { SearchIcon } from "_utils/icons";
+import { SearchIcon } from "@icons";
 
 const SEARCH_DATA: DataNode[] = [
   {
@@ -821,7 +821,7 @@ export function SearchableTreeDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Flex, Space, Switch, Tree, type DataNode } from "sui";
-import { ChevronDownIcon, ChevronRightIcon } from "_utils/icons";
+import { ChevronDownIcon, ChevronRightIcon } from "@icons";
 
 const LINE_DATA: DataNode[] = [
   {
@@ -908,7 +908,7 @@ export function ShowLineTreeDemo() {
         en: "When showIcon is enabled, supply static icons or state-aware render functions per node or globally.",
       },
       code: `import { Tree, type DataNode } from "sui";
-import { FileTextIcon, FolderIcon, FolderOpenIcon, GlobeIcon, SparklesIcon } from "_utils/icons";
+import { FileTextIcon, FolderIcon, FolderOpenIcon, GlobeIcon, SparklesIcon } from "@icons";
 
 const ICON_DATA: DataNode[] = [
   {
@@ -951,7 +951,7 @@ export function CustomIconTreeDemo() {
         en: "Tree.DirectoryTree enables blockNode and folder/file icons by default. Regular Tree also accepts blockNode.",
       },
       code: `import { Flex, Tree, message, type DataNode } from "sui";
-import { FileIcon } from "_utils/icons";
+import { FileIcon } from "@icons";
 
 const FILES: DataNode[] = [
   {
@@ -1039,7 +1039,7 @@ export function DirectoryTreeDemo() {
 const LARGE_TREE: DataNode[] = Array.from({ length: 20 }, (_, i) => ({
   title: \`Department \${i + 1}\`,
   key: \`dept-\${i}\`,
-  children: Array.from({ length: 30 }, (_, j) => ({
+  children: Array.from({ length: 30 }, (_item, j) => ({
     title: \`Member \${i + 1}-\${j + 1}\`,
     key: \`dept-\${i}-member-\${j}\`,
     isLeaf: true,
@@ -1070,6 +1070,422 @@ export function VirtualTreeDemo() {
           </Tag>
           <Tree checkable virtual height={240} defaultExpandAll treeData={VIRTUAL_TREE_DATA} />
         </Flex>
+      ),
+    },
+    {
+      id: "basic-controlled",
+      title: { zh: "受控操作示例", en: "Controlled Tree" },
+      description: {
+        zh: "同时受控管理 expandedKeys、checkedKeys 与 selectedKeys。",
+        en: "Fully controlled expandedKeys, checkedKeys, and selectedKeys.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Tree, type TreeKey } from "sui";
+
+export function TreeBasicControlledDemo() {
+  const [expanded, setExpanded] = createSignal<TreeKey[]>(["0-0"]);
+  const [checked, setChecked] = createSignal<TreeKey[]>(["0-0-0"]);
+  const [selected, setSelected] = createSignal<TreeKey[]>([]);
+  const data = [{ key: "0-0", title: "Parent", children: [{ key: "0-0-0", title: "Leaf 1" }, { key: "0-0-1", title: "Leaf 2" }] }];
+  return (
+    <Tree
+      checkable
+      treeData={data}
+      expandedKeys={expanded()}
+      checkedKeys={checked()}
+      selectedKeys={selected()}
+      onExpand={(k) => setExpanded(k)}
+      onCheck={(k) => setChecked(Array.isArray(k) ? k : k.checked)}
+      onSelect={(k) => setSelected(k)}
+    />
+  );
+}`,
+      render: () => {
+        const [expanded, setExpanded] = createSignal<TreeKey[]>(["0-0"]);
+        const [checked, setChecked] = createSignal<TreeKey[]>(["0-0-0"]);
+        const [selected, setSelected] = createSignal<TreeKey[]>([]);
+        const data: DataNode[] = [
+          {
+            key: "0-0",
+            title: "Parent",
+            children: [
+              { key: "0-0-0", title: "Leaf 1" },
+              { key: "0-0-1", title: "Leaf 2" },
+            ],
+          },
+        ];
+        return (
+          <Tree
+            checkable
+            treeData={data}
+            expandedKeys={expanded()}
+            checkedKeys={checked()}
+            selectedKeys={selected()}
+            onExpand={(k) => setExpanded(k)}
+            onCheck={(k) => setChecked(Array.isArray(k) ? k : k.checked)}
+            onSelect={(k) => setSelected(k)}
+          />
+        );
+      },
+    },
+    {
+      id: "dynamic",
+      title: { zh: "异步数据加载", en: "Load Data Asynchronously" },
+      description: {
+        zh: "点击展开节点时通过 loadData 异步拉取子节点。",
+        en: "Lazy-load child nodes asynchronously via loadData.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Tree, type DataNode } from "sui";
+
+export function TreeDynamicDemo() {
+  const [data, setData] = createSignal<DataNode[]>([
+    { key: "0", title: "Expand to load" },
+    { key: "1", title: "Leaf Node", isLeaf: true },
+  ]);
+  const onLoadData = (node: DataNode) =>
+    new Promise<void>((resolve) => {
+      setTimeout(() => {
+        setData((prev) =>
+          prev.map((item) =>
+            item.key === node.key
+              ? { ...item, children: [{ key: \`\${node.key}-0\`, title: "Loaded Child", isLeaf: true }] }
+              : item
+          )
+        );
+        resolve();
+      }, 300);
+    });
+  return <Tree treeData={data()} loadData={onLoadData} />;
+}`,
+      render: () => {
+        const [data, setData] = createSignal<DataNode[]>([
+          { key: "0", title: "Expand to load" },
+          { key: "1", title: "Leaf Node", isLeaf: true },
+        ]);
+        const onLoadData = (node: DataNode) =>
+          new Promise<void>((resolve) => {
+            setTimeout(() => {
+              setData((prev) =>
+                prev.map((item) =>
+                  item.key === node.key
+                    ? {
+                        ...item,
+                        children: [{ key: `${node.key}-0`, title: "Loaded Child", isLeaf: true }],
+                      }
+                    : item
+                )
+              );
+              resolve();
+            }, 300);
+          });
+        return <Tree treeData={data()} loadData={onLoadData} />;
+      },
+    },
+    {
+      id: "search",
+      title: { zh: "可搜索", en: "Searchable" },
+      description: {
+        zh: "结合 Input 与 filterTreeNode 高亮匹配节点。",
+        en: "Combine Input and filterTreeNode to highlight matching nodes.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Input, Tree } from "sui";
+
+export function TreeSearchDemo() {
+  const [q, setQ] = createSignal("");
+  const data = [
+    { key: "0", title: "Components", children: [{ key: "1", title: "Table" }, { key: "2", title: "Tree" }] },
+  ];
+  return (
+    <Flex vertical gap="small">
+      <Input placeholder="Search..." value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
+      <Tree
+        defaultExpandAll
+        treeData={data}
+        filterTreeNode={(n) => Boolean(q()) && String(n.title).toLowerCase().includes(q().toLowerCase())}
+      />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [q, setQ] = createSignal("");
+        const data: DataNode[] = [
+          {
+            key: "0",
+            title: "Components",
+            children: [
+              { key: "1", title: "Table" },
+              { key: "2", title: "Tree" },
+            ],
+          },
+        ];
+        return (
+          <Flex vertical gap="small">
+            <Input
+              placeholder={t("搜索节点...", "Search...")}
+              value={q()}
+              onInput={(e) => setQ(e.currentTarget.value)}
+            />
+            <Tree
+              defaultExpandAll
+              treeData={data}
+              filterTreeNode={(n) =>
+                Boolean(q()) && String(n.title).toLowerCase().includes(q().toLowerCase())
+              }
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "line",
+      title: { zh: "连接线", en: "Tree with Line" },
+      description: {
+        zh: "设置 showLine 展示层级连接线及可选的叶子图标。",
+        en: "Enable showLine to display tree connector lines and optional leaf icons.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeLineDemo() {
+  const data = [{ key: "0", title: "Root", children: [{ key: "0-0", title: "Child" }] }];
+  return <Tree showLine defaultExpandAll treeData={data} />;
+}`,
+      render: () => (
+        <Tree
+          showLine
+          defaultExpandAll
+          treeData={[{ key: "0", title: "Root", children: [{ key: "0-0", title: "Child" }] }]}
+        />
+      ),
+    },
+    {
+      id: "customized-icon",
+      title: { zh: "自定义图标", en: "Customized Icon" },
+      description: {
+        zh: "设置 showIcon 并自定义节点图标。",
+        en: "Set showIcon and supply custom node icons.",
+      },
+      code: `import { Tree } from "sui";
+import { FileTextIcon, FolderIcon } from "@icons";
+
+export function TreeCustomizedIconDemo() {
+  const data = [
+    { key: "0", title: "Docs", icon: <FolderIcon size={14} />, children: [{ key: "0-0", title: "README.md", icon: <FileTextIcon size={14} /> }] },
+  ];
+  return <Tree showIcon defaultExpandAll treeData={data} />;
+}`,
+      render: () => (
+        <Tree
+          showIcon
+          defaultExpandAll
+          treeData={[
+            {
+              key: "0",
+              title: "Docs",
+              icon: <FolderIcon size={14} />,
+              children: [{ key: "0-0", title: "README.md", icon: <FileTextIcon size={14} /> }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "switcher-icon",
+      title: { zh: "自定义展开/折叠图标", en: "Customize Collapse/Expand Icon" },
+      description: {
+        zh: "通过 switcherIcon 自定义展开收起图标。",
+        en: "Customize the expand/collapse switcher icon with switcherIcon.",
+      },
+      code: `import { Tree } from "sui";
+import { ChevronRightIcon } from "@icons";
+
+export function TreeSwitcherIconDemo() {
+  return (
+    <Tree
+      defaultExpandAll
+      switcherIcon={<ChevronRightIcon size={12} />}
+      treeData={[{ key: "0", title: "Parent", children: [{ key: "0-0", title: "Child" }] }]}
+    />
+  );
+}`,
+      render: () => (
+        <Tree
+          defaultExpandAll
+          switcherIcon={<ChevronRightIcon size={12} />}
+          treeData={[{ key: "0", title: "Parent", children: [{ key: "0-0", title: "Child" }] }]}
+        />
+      ),
+    },
+    {
+      id: "virtual-scroll",
+      title: { zh: "虚拟滚动", en: "Virtual Scroll" },
+      description: {
+        zh: "设置 virtual 与 height 在大数据量下保持流畅滚动。",
+        en: "Use virtual and height to render large trees efficiently.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeVirtualScrollDemo() {
+  const data = Array.from({ length: 120 }, (_, i) => ({ key: \`k-\${i}\`, title: \`Node \${i}\` }));
+  return <Tree virtual height={200} treeData={data} />;
+}`,
+      render: () => (
+        <Tree
+          virtual
+          height={200}
+          treeData={Array.from({ length: 120 }, (_, i) => ({
+            key: `k-${i}`,
+            title: `Node ${i}`,
+          }))}
+        />
+      ),
+    },
+    {
+      id: "scroll-to",
+      title: { zh: "滚动到指定节点", en: "Scroll To Node" },
+      description: {
+        zh: "通过 Tree 实例 ref 调用 scrollTo({ key }) 滚动定位到指定节点。",
+        en: "Use ref.scrollTo({ key }) to programmatically scroll to a tree node.",
+      },
+      code: `import { Button, Flex, Tree, type TreeRef } from "sui";
+
+export function TreeScrollToDemo() {
+  let treeRef: TreeRef | undefined;
+  const data = Array.from({ length: 100 }, (_, i) => ({ key: \`row-\${i}\`, title: \`Item \${i}\` }));
+  return (
+    <Flex vertical gap="small">
+      <Button size="small" onClick={() => treeRef?.scrollTo({ key: "row-60" })}>Scroll to Item 60</Button>
+      <Tree ref={(inst) => (treeRef = inst)} virtual height={180} treeData={data} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        let treeRef: { scrollTo: (cfg: { key?: TreeKey }) => void } | undefined;
+        const data = Array.from({ length: 100 }, (_, i) => ({
+          key: `row-${i}`,
+          title: `Item ${i}`,
+        }));
+        return (
+          <Flex vertical gap="small" align="start">
+            <Button size="small" onClick={() => treeRef?.scrollTo({ key: "row-60" })}>
+              {t("滚动到 Item 60", "Scroll to Item 60")}
+            </Button>
+            <Tree ref={(inst) => (treeRef = inst)} virtual height={180} treeData={data} />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "block-node",
+      title: { zh: "占据整行", en: "Block Node" },
+      description: {
+        zh: "设置 blockNode 让节点标题占据整行宽度。",
+        en: "Set blockNode so tree node labels span the full row width.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeBlockNodeDemo() {
+  return (
+    <Tree
+      blockNode
+      defaultExpandAll
+      treeData={[{ key: "0", title: "Full-width Node", children: [{ key: "0-0", title: "Child Row" }] }]}
+    />
+  );
+}`,
+      render: () => (
+        <Tree
+          blockNode
+          defaultExpandAll
+          treeData={[
+            {
+              key: "0",
+              title: "Full-width Node",
+              children: [{ key: "0-0", title: "Child Row" }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "big-data",
+      title: { zh: "大数据量", en: "Big Data" },
+      description: {
+        zh: "使用虚拟滚动展示数百个层级节点。",
+        en: "Render hundreds of nested nodes smoothly with virtual scrolling.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeBigDataDemo() {
+  return <Tree checkable virtual height={220} defaultExpandAll treeData={[]} />;
+}`,
+      render: () => (
+        <Tree checkable virtual height={220} defaultExpandAll treeData={VIRTUAL_TREE_DATA} />
+      ),
+    },
+    {
+      id: "multiple-line",
+      title: { zh: "多行节点文本", en: "Multiple Line" },
+      description: {
+        zh: "展示包含较长多行文本的树节点布局。",
+        en: "Display tree nodes with wrapped multi-line content.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeMultipleLineDemo() {
+  const data = [
+    { key: "0", title: "This is a very long tree node label that wraps across multiple lines cleanly." },
+  ];
+  return <div style={{ width: "260px" }}><Tree showLine treeData={data} /></div>;
+}`,
+      render: () => (
+        <div style={{ width: "260px" }}>
+          <Tree
+            showLine
+            treeData={[
+              {
+                key: "0",
+                title:
+                  "This is a very long tree node label that wraps across multiple lines cleanly.",
+              },
+            ]}
+          />
+        </div>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic Styling" },
+      description: {
+        zh: "通过 classes 与 styles（对象或函数）精细定制 root、item、itemSwitcher、itemIcon 与 itemTitle。",
+        en: "Customize Tree semantic slots via object or function classes and styles.",
+      },
+      code: `import { Tree } from "sui";
+
+export function TreeStyleClassDemo() {
+  return (
+    <Tree
+      defaultExpandAll
+      treeData={[{ key: "0", title: "Root", children: [{ key: "0-0", title: "Leaf" }] }]}
+      styles={{
+        root: { padding: "8px", border: "1px solid #d9d9d9", "border-radius": "8px" },
+        itemTitle: { color: "#1677ff" },
+        itemSwitcher: { opacity: "0.75" },
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Tree
+          defaultExpandAll
+          treeData={[{ key: "0", title: "Root", children: [{ key: "0-0", title: "Leaf" }] }]}
+          styles={{
+            root: { padding: "8px", border: "1px solid #d9d9d9", "border-radius": "8px" },
+            itemTitle: { color: "#1677ff" },
+            itemSwitcher: { opacity: "0.75" },
+          }}
+        />
       ),
     },
   ],
@@ -1406,6 +1822,13 @@ export function VirtualTreeDemo() {
       description: {
         zh: "节点自定义图标容器 (.s-tree-iconEle)",
         en: "Node icon wrapper (.s-tree-iconEle)",
+      },
+    },
+    {
+      slot: "itemSwitcher",
+      description: {
+        zh: "节点展开/折叠切换器 (.s-tree-switcher)",
+        en: "Node expand/collapse switcher element (.s-tree-switcher)",
       },
     },
     {

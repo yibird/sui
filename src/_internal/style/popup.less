@@ -1,0 +1,304 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-popup-trigger-wrap {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+// Keep positioning at normal specificity so overlay styles (.@{prefix}-select-dropdown,
+// .@{prefix}-cascader-dropdown, .@{prefix}-picker-dropdown, etc.) can NEVER override position: fixed!
+.@{prefix}-popup,
+.@{prefix}-popup[popover] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--s-z-popover);
+}
+
+.@{prefix}-popup[popover] {
+  inset: auto;
+}
+
+// Zero-specificity visual resets via :where() so overlay classes win background/padding/border/overflow/motion.
+:where(.@{prefix}-popup) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: auto;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: var(--s-popup-enter-duration, 0.15s);
+  transition-timing-function: var(
+    --s-popup-enter-ease,
+    var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1))
+  );
+}
+
+// Keep motion defaults zero-specificity so dropdowns (Select, Cascader, DatePicker) override cleanly
+:where(.@{prefix}-popup[data-motion="zoom"]) {
+  transform-origin: var(--arrow-x, 50%) var(--arrow-y, 50%);
+  --s-popup-enter-duration: 0.15s;
+  --s-popup-exit-duration: 0.1s;
+  --s-popup-enter-ease: var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
+  --s-popup-exit-ease: cubic-bezier(0.78, 0.14, 0.15, 0.86);
+}
+
+:where(.@{prefix}-popup[data-motion="slide"]) {
+  --s-popup-enter-duration: var(--s-motion-duration-mid, 0.2s);
+  --s-popup-exit-duration: var(--s-motion-duration-mid, 0.2s);
+  --s-popup-enter-ease: var(--s-motion-ease-out-quint, cubic-bezier(0.23, 1, 0.32, 1));
+  --s-popup-exit-ease: cubic-bezier(0.755, 0.05, 0.855, 0.06);
+}
+
+:where(.@{prefix}-popup[popover]) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  max-width: calc(100vw - 8px);
+  max-height: none;
+  width: max-content;
+  height: auto;
+}
+
+:where(.@{prefix}-popup[popover]):not(:popover-open):not(.\:popover-open) {
+  display: none;
+}
+
+// Open state (supports native :popover-open, polyfill class, and non-popover inline fallback)
+.@{prefix}-popup.@{prefix}-popup-open:where(:not([data-closing])),
+.@{prefix}-popup:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+
+    @starting-style {
+      transform: scale(0.8);
+    }
+  }
+}
+
+.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-open:where(:not([data-closing])),
+.@{prefix}-popup[data-motion="slide"]:is(:popover-open, .\:popover-open):where(
+    :not([data-closing])
+  ) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(1);
+
+    @starting-style {
+      transform: scaleY(0.8);
+    }
+  }
+}
+
+// Pre-frame initial state removed after double rAF so enter transition animates from frame 1
+.@{prefix}-popup[data-entering]:where(:not([data-closing])) {
+  opacity: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.8);
+  }
+}
+
+.@{prefix}-popup[data-motion="slide"][data-entering]:where(:not([data-closing])) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(0.8);
+  }
+}
+
+// Exit state keeps data-positioned="true" coordinates intact until exit completes
+.@{prefix}-popup[data-closing] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--s-popup-exit-duration, 0.1s);
+  transition-timing-function: var(--s-popup-exit-ease, cubic-bezier(0.78, 0.14, 0.15, 0.86));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.8);
+  }
+}
+
+.@{prefix}-popup[data-motion="slide"][data-closing] {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scaleY(0.8);
+  }
+}
+
+// Suppress transitions while committing initial measurement + coordinates
+.@{prefix}-popup[data-measuring] {
+  transition: none;
+}
+
+// Keep unpositioned popups at exact 1:1 scale so getBoundingClientRect() measures true size!
+.@{prefix}-popup[data-positioned="false"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+  transition: none;
+}
+
+// Content wrapper lifts cleanly above the arrow shadow edge
+.@{prefix}-popup-inner {
+  position: relative;
+  z-index: 1;
+}
+
+// Invisible hover bridge spanning the gap between trigger and overlay (WCAG 1.4.13)
+.@{prefix}-popup::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--s-popup-offset, 10px) * -1);
+  z-index: -1;
+  pointer-events: auto;
+}
+
+// Ant Design v6 flush 16x16 rounded-tip arrow (zero seam, crisp drop shadow matching elevated cards)
+.@{prefix}-popup {
+  --s-shadow-arrow: 2px 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .@{prefix}-popup {
+  --s-shadow-arrow: 2px 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+@supports (color: light-dark(white, black)) {
+  .@{prefix}-popup {
+    --s-shadow-arrow: 2px 2px 5px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.35));
+  }
+}
+
+.@{prefix}-popup-arrow {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  overflow: visible;
+
+  // Rounded-tip Bézier arrow path (16x8 visible tip + 1px base skirt overlapping card edge to eliminate subpixel seams)
+  &::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 16px;
+    height: 9px;
+    background: var(--s-popup-arrow-bg, var(--s-color-bg-elevated));
+    clip-path: path(
+      "M 0 9 L 0 8 A 4 4 0 0 0 2.82842712474619 6.82842712474619 L 6.585786437626905 3.0710678118654755 A 2 2 0 0 1 9.414213562373096 3.0710678118654755 L 13.17157287525381 6.82842712474619 A 4 4 0 0 0 16 8 L 16 9 Z"
+    );
+    pointer-events: none;
+  }
+
+  // Drop shadow strictly outside the card edge (diagonal clip-path prevents shadow bleed onto card interior)
+  &::after {
+    content: "";
+    position: absolute;
+    width: 8.970562748477143px;
+    height: 8.970562748477143px;
+    bottom: 1px;
+    left: 0;
+    right: 0;
+    margin: auto;
+    border-radius: 0 0 2px 0;
+    transform: translateY(50%) rotate(-135deg);
+    box-shadow: var(--s-shadow-arrow);
+    clip-path: polygon(
+      calc(100% + 20px) -20px,
+      calc(100% + 20px) calc(100% + 20px),
+      -20px calc(100% + 20px)
+    );
+    background: transparent;
+    z-index: -1;
+    pointer-events: none;
+  }
+}
+
+// Only enable generous hover bridge when popup is hover-triggered so click popups never swallow adjacent clicks
+.@{prefix}-popup.@{prefix}-popup-no-bridge::before {
+  display: none;
+}
+
+// Placement-edge transform-origin defaults for slide motion (zero-specificity so custom dropdown rules win)
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-top),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-topLeft),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-topRight) {
+  transform-origin: center bottom;
+}
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottom),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottomLeft),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-bottomRight) {
+  transform-origin: center top;
+}
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-left),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-leftTop),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-leftBottom) {
+  transform-origin: right center;
+}
+
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-right),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-rightTop),
+:where(.@{prefix}-popup[data-motion="slide"].@{prefix}-popup-placed-rightBottom) {
+  transform-origin: left center;
+}
+
+// 16x16 arrow containers rotated per placement edge, overlapping 1px into the card for zero seam at any DPR
+.@{prefix}-popup-placed-top,
+.@{prefix}-popup-placed-topLeft,
+.@{prefix}-popup-placed-topRight {
+  .@{prefix}-popup-arrow {
+    bottom: -15px;
+    transform: rotate(180deg);
+  }
+}
+
+.@{prefix}-popup-placed-bottom,
+.@{prefix}-popup-placed-bottomLeft,
+.@{prefix}-popup-placed-bottomRight {
+  .@{prefix}-popup-arrow {
+    top: -15px;
+    transform: none;
+  }
+}
+
+.@{prefix}-popup-placed-left,
+.@{prefix}-popup-placed-leftTop,
+.@{prefix}-popup-placed-leftBottom {
+  .@{prefix}-popup-arrow {
+    right: -15px;
+    transform: rotate(90deg);
+  }
+}
+
+.@{prefix}-popup-placed-right,
+.@{prefix}-popup-placed-rightTop,
+.@{prefix}-popup-placed-rightBottom {
+  .@{prefix}-popup-arrow {
+    left: -15px;
+    transform: rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.@{prefix}-popup),
+  .@{prefix}-popup[data-entering],
+  .@{prefix}-popup[data-closing] {
+    transition-duration: 0.01s;
+    transform: none;
+  }
+}

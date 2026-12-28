@@ -1,4 +1,35 @@
-@import "../../components/style/mixins.less";
+.s-focus-ring() {
+  &:focus-visible {
+    outline: 3px solid var(--s-primary-border);
+    outline-offset: 1px;
+    transition:
+      outline-offset 0s,
+      outline 0s;
+  }
+}
+
+.s-scrollbar() {
+  scrollbar-width: thin;
+  scrollbar-color: var(--s-color-fill) transparent;
+
+  @supports not (scrollbar-color: auto) {
+    scrollbar-width: auto;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--s-color-fill);
+      border-radius: 9999px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+}
 
 // Clean, bright Ant Design 5.x documentation aesthetic
 *,
@@ -698,6 +729,10 @@ pre {
     word-break: normal;
     overflow-wrap: break-word;
   }
+}
+
+[data-theme="dark"] .site-sidebar-heading {
+  color: var(--s-color-text-secondary);
 }
 
 [data-theme="dark"] .site-table .site-prop-type {

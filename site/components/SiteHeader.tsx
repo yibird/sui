@@ -1,6 +1,6 @@
 import { For } from "solid-js";
-import { THEME_PRESETS } from "_utils/index";
-import { GlobeIcon, MenuIcon, MonitorIcon, MoonIcon, SearchIcon, SunIcon } from "_utils/icons";
+import { THEME_PRESETS } from "../utils";
+import { GlobeIcon, MenuIcon, MonitorIcon, MoonIcon, SearchIcon, SunIcon } from "@icons";
 import {
   lang,
   navigate,
@@ -15,26 +15,26 @@ import {
   themePreset,
 } from "../state";
 
+const cycleMode = () => {
+  const cur = themeMode();
+  setThemeMode(cur === "light" ? "dark" : cur === "dark" ? "system" : "light");
+};
+
+const modeIcon = () => {
+  const m = themeMode();
+  if (m === "dark") return <MoonIcon size={15} />;
+  if (m === "system") return <MonitorIcon size={15} />;
+  return <SunIcon size={15} />;
+};
+
+const modeTitle = () => {
+  const m = themeMode();
+  if (m === "dark") return t("深色模式", "Dark mode");
+  if (m === "system") return t("跟随系统", "System");
+  return t("浅色模式", "Light mode");
+};
+
 export function SiteHeader() {
-  const cycleMode = () => {
-    const cur = themeMode();
-    setThemeMode(cur === "light" ? "dark" : cur === "dark" ? "system" : "light");
-  };
-
-  const modeIcon = () => {
-    const m = themeMode();
-    if (m === "dark") return <MoonIcon size={15} />;
-    if (m === "system") return <MonitorIcon size={15} />;
-    return <SunIcon size={15} />;
-  };
-
-  const modeTitle = () => {
-    const m = themeMode();
-    if (m === "dark") return t("深色模式", "Dark mode");
-    if (m === "system") return t("跟随系统", "System");
-    return t("浅色模式", "Light mode");
-  };
-
   return (
     <header class="site-header">
       <div class="site-header-inner">

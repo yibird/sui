@@ -1,0 +1,590 @@
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { cx, isNode, isObject, isString, mergeStyle, resolveSemantic } from "_utils/index";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, SearchIcon } from "_icon";
+import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
+import { useFormItemControl } from "../form/useFormItem";
+import { useLocale } from "_hooks/useLocale";
+import { Button } from "../button";
+import { Checkbox } from "../checkbox";
+import { Dropdown } from "../dropdown";
+import { Input } from "../input";
+import { Empty } from "../empty";
+import { Pagination } from "../pagination";
+import type { TransferDirection, TransferItem, TransferProps, TransferRenderResult } from "./types";
+import "./style/index.less";
+
+function isRenderResult(val: unknown): val is TransferRenderResult {
+  return isObject(val) && "label" in val && "value" in val && !isNode(val);
+}
+
+export function Transfer<T extends TransferItem = TransferItem>(props: TransferProps<T>) {
+  const config = useConfig();
+  const cfgPart = useComponentConfig("transfer");
+  const baseLocale = useLocale("Transfer");
+  const locale = () => ({ ...baseLocale(), ...props.locale });
+  const formItem = useFormItemControl({
+    disabled: () => props.disabled,
+    status: () => props.status,
+  });
+  const semantic = resolveSemantic(cfgPart, () => props);
+  const prefix = () => config().getPrefixCls("transfer", props.prefixCls);
+  const isRTL = () => config().direction === "rtl";
+
+  const getKey = (item: T): string => (props.rowKey ? props.rowKey(item) : String(item.key ?? ""));
+
+  const [targetKeys, setTargetKeys] = useControlledState<string[]>({
+    value: () => formItem.getValue<string[]>(props.targetKeys),
+    defaultValue: untrack(() => []),
+  });
+
+  const [selectedKeys, setSelectedKeys] = useControlledState<string[]>({
+    value: () => props.selectedKeys,
+    defaultValue: untrack(() => []),
+  });
+
+  const searchConfig = () => (isObject(props.showSearch) ? props.showSearch : undefined);
+  const [leftQuery, setLeftQuery] = createSignal(untrack(() => searchConfig()?.defaultValue ?? ""));
+  const [rightQuery, setRightQuery] = createSignal(
+    untrack(() => searchConfig()?.defaultValue ?? "")
+  );
+  const [leftPage, setLeftPage] = createSignal(1);
+  const [rightPage, setRightPage] = createSignal(1);
+
+  const targetSet = createMemo(() => new Set(targetKeys() ?? []));
+  const selectedSet = createMemo(() => new Set(selectedKeys() ?? []));
+  const dataByKey = createMemo(() => {
+    const map = new Map<string, T>();
+    for (const item of props.dataSource) map.set(getKey(item), item);
+    return map;
+  });
+
+  const sourceItems = createMemo(() =>
+    props.dataSource.filter((it) => !targetSet().has(getKey(it)))
+  );
+  const targetItems = createMemo(() =>
+    props.dataSource.filter((it) => targetSet().has(getKey(it)))
+  );
+
+  const filterList = (list: T[], q: string, dir: TransferDirection) => {
+    const trimmed = q.trim();
+    if (!trimmed) return list;
+    const ql = trimmed.toLowerCase();
+    return list.filter((it) =>
+      props.filterOption
+        ? props.filterOption(trimmed, it, dir)
+        : String(it.title ?? getKey(it))
+            .toLowerCase()
+            .includes(ql) ||
+          String(it.description ?? "")
+            .toLowerCase()
+            .includes(ql)
+    );
+  };
+
+  const filteredLeft = createMemo(() => filterList(sourceItems(), leftQuery(), "left"));
+  const filteredRight = createMemo(() => filterList(targetItems(), rightQuery(), "right"));
+
+  const leftSelected = createMemo(() =>
+    sourceItems()
+      .filter((it) => selectedSet().has(getKey(it)))
+      .map(getKey)
+  );
+  const rightSelected = createMemo(() =>
+    targetItems()
+      .filter((it) => selectedSet().has(getKey(it)))
+      .map(getKey)
+  );
+
+  const updateSelected = (nextLeft: string[], nextRight: string[]) => {
+    const merged = [...nextLeft, ...nextRight];
+    setSelectedKeys(merged);
+    props.onSelectChange?.(nextLeft, nextRight);
+  };
+
+  const moveKeysToRight = (keys: string[]) => {
+    const map = dataByKey();
+    const valid = keys.filter((k) => {
+      const it = map.get(k);
+      return it && !it.disabled;
+    });
+    if (valid.length === 0) return;
+    const validSet = new Set(valid);
+    const next = [...(targetKeys() ?? []), ...valid];
+    setTargetKeys(next);
+    formItem.emitChange(next);
+    updateSelected(
+      leftSelected().filter((k) => !validSet.has(k)),
+      rightSelected()
+    );
+    props.onChange?.(next, "right", valid);
+  };
+
+  const moveKeysToLeft = (keys: string[]) => {
+    const map = dataByKey();
+    const valid = keys.filter((k) => {
+      const it = map.get(k);
+      return it && !it.disabled;
+    });
+    if (valid.length === 0) return;
+    const rm = new Set(valid);
+    const next = (targetKeys() ?? []).filter((k) => !rm.has(k));
+    setTargetKeys(next);
+    formItem.emitChange(next);
+    updateSelected(
+      leftSelected(),
+      rightSelected().filter((k) => !rm.has(k))
+    );
+    props.onChange?.(next, "left", valid);
+  };
+
+  const moveToRight = () => moveKeysToRight(leftSelected());
+  const moveToLeft = () => moveKeysToLeft(rightSelected());
+
+  const paginationObj = () => (isObject(props.pagination) ? props.pagination : undefined);
+  const pageSize = () => paginationObj()?.pageSize ?? 10;
+  const isSimplePagination = () => paginationObj()?.simple ?? true;
+
+  const renderItemContent = (item: T): { node: JSX.Element; title?: string } => {
+    if (!props.render) return { node: item.title ?? getKey(item), title: item.title };
+    const result = props.render(item);
+    if (isRenderResult(result)) {
+      return { node: result.label, title: result.value };
+    }
+    return { node: result, title: isString(item.title) ? item.title : undefined };
+  };
+
+  const renderPane = (dir: TransferDirection) => {
+    const isTarget = dir === "right";
+    const isOneWayTarget = () => Boolean(props.oneWay && isTarget);
+    const list = () => (dir === "left" ? filteredLeft() : filteredRight());
+    const selKeys = () => (dir === "left" ? leftSelected() : rightSelected());
+    const otherSel = () => (dir === "left" ? rightSelected() : leftSelected());
+    const query = () => (dir === "left" ? leftQuery() : rightQuery());
+    const setQuery = (v: string) => {
+      if (dir === "left") {
+        setLeftQuery(v);
+        setLeftPage(1);
+      } else {
+        setRightQuery(v);
+        setRightPage(1);
+      }
+      props.onSearch?.(dir, v);
+    };
+    const page = () => (dir === "left" ? leftPage() : rightPage());
+    const setPage = (p: number) => (dir === "left" ? setLeftPage(p) : setRightPage(p));
+    const safePage = createMemo(() =>
+      Math.min(page(), Math.max(1, Math.ceil(list().length / pageSize())))
+    );
+
+    const pagedList = createMemo(() => {
+      if (!props.pagination || props.children) return list();
+      const ps = pageSize();
+      return list().slice((safePage() - 1) * ps, safePage() * ps);
+    });
+
+    const enabledInList = createMemo(() => list().filter((it) => !it.disabled));
+    const filteredSelectedCount = createMemo(() => {
+      const sel = selectedSet();
+      let count = 0;
+      for (const it of list()) {
+        if (sel.has(getKey(it))) count++;
+      }
+      return count;
+    });
+    const allChecked = createMemo(() => {
+      const enabled = enabledInList();
+      if (enabled.length === 0) return false;
+      const sel = selectedSet();
+      return enabled.every((it) => sel.has(getKey(it)));
+    });
+    const someChecked = createMemo(() => {
+      if (allChecked()) return false;
+      const sel = selectedSet();
+      return enabledInList().some((it) => sel.has(getKey(it)));
+    });
+
+    const onItemSelect = (key: string, selected: boolean) => {
+      if (formItem.disabled()) return;
+      const cur = new Set(selKeys());
+      if (selected) cur.add(key);
+      else cur.delete(key);
+      const next = Array.from(cur);
+      if (dir === "left") updateSelected(next, otherSel());
+      else updateSelected(otherSel(), next);
+    };
+
+    const onItemSelectAll = (keys: string[], selected: boolean | "replace") => {
+      if (formItem.disabled()) return;
+      let next: string[];
+      if (selected === "replace") {
+        next = keys;
+      } else {
+        const curSet = new Set(selKeys());
+        for (const k of keys) {
+          if (selected) curSet.add(k);
+          else curSet.delete(k);
+        }
+        next = Array.from(curSet);
+      }
+      if (dir === "left") updateSelected(next, otherSel());
+      else updateSelected(otherSel(), next);
+    };
+
+    const toggleOne = (item: T) => {
+      if (formItem.disabled() || item.disabled || isOneWayTarget()) return;
+      const key = getKey(item);
+      onItemSelect(key, !selectedSet().has(key));
+    };
+
+    const toggleAll = (checked: boolean) => {
+      onItemSelectAll(enabledInList().map(getKey), checked);
+    };
+
+    const invertCurrent = () => {
+      if (formItem.disabled()) return;
+      const nextSet = new Set(selKeys());
+      for (const it of pagedList()) {
+        if (it.disabled) continue;
+        const k = getKey(it);
+        if (nextSet.has(k)) nextSet.delete(k);
+        else nextSet.add(k);
+      }
+      const next = Array.from(nextSet);
+      if (dir === "left") updateSelected(next, otherSel());
+      else updateSelected(otherSel(), next);
+    };
+
+    const removeAllTarget = () => {
+      if (formItem.disabled()) return;
+      moveKeysToLeft(enabledInList().map(getKey));
+    };
+
+    const title = () =>
+      props.titles?.[dir === "left" ? 0 : 1] ?? locale().titles?.[dir === "left" ? 0 : 1] ?? "";
+
+    const dirStyle = () =>
+      typeof props.listStyle === "function" ? props.listStyle({ direction: dir }) : props.listStyle;
+
+    const sectionSlot = dir === "left" ? "source" : "target";
+
+    const selectAllLabelNode = () => {
+      const custom = props.selectAllLabels?.[dir === "left" ? 0 : 1];
+      const filteredSelected = filteredSelectedCount();
+      if (custom !== undefined) {
+        return typeof custom === "function"
+          ? custom({ selectedCount: filteredSelected, totalCount: list().length })
+          : custom;
+      }
+      return `${filteredSelected > 0 ? `${filteredSelected}/` : ""}${list().length} ${list().length > 1 ? locale().itemsUnit : locale().itemUnit}`;
+    };
+
+    return (
+      <div
+        class={semantic.cls(
+          "section",
+          `${prefix()}-list`,
+          `${prefix()}-section`,
+          semantic.cls(sectionSlot),
+          props.pagination && !props.children && `${prefix()}-list-with-pagination`
+        )}
+        style={mergeStyle(semantic.sty("section"), semantic.sty(sectionSlot), dirStyle())}
+      >
+        <div
+          class={semantic.cls("header", `${prefix()}-list-header`)}
+          style={semantic.sty("header")}
+        >
+          <div class={`${prefix()}-list-header-left`}>
+            <Show when={props.showSelectAll !== false && !isOneWayTarget()}>
+              <Checkbox
+                checked={allChecked()}
+                indeterminate={someChecked()}
+                disabled={formItem.disabled() || enabledInList().length === 0}
+                onChange={(e) => toggleAll(e.target.checked)}
+              />
+              <Dropdown
+                disabled={formItem.disabled()}
+                trigger="click"
+                menu={{
+                  items: [
+                    { key: "all", label: locale().selectAll, onClick: () => toggleAll(true) },
+                    { key: "invert", label: locale().selectInvert, onClick: invertCurrent },
+                    {
+                      key: "none",
+                      label:
+                        locale().removeAll ??
+                        (locale().selectCurrent === "全选当页" ? "清空所有" : "Clear all"),
+                      onClick: () => toggleAll(false),
+                    },
+                  ],
+                }}
+              >
+                <button
+                  type="button"
+                  class={`${prefix()}-list-header-dropdown`}
+                  aria-label="Selection options"
+                >
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
+                    <ChevronDownIcon size={12} />
+                  )}
+                </button>
+              </Dropdown>
+            </Show>
+            <Show when={isOneWayTarget() && props.showSelectAll !== false}>
+              <Dropdown
+                disabled={formItem.disabled() || enabledInList().length === 0}
+                trigger="click"
+                menu={{
+                  items: [
+                    {
+                      key: "removeAll",
+                      label: locale().removeAll ?? "Remove all",
+                      onClick: removeAllTarget,
+                    },
+                  ],
+                }}
+              >
+                <button
+                  type="button"
+                  class={`${prefix()}-list-header-dropdown`}
+                  aria-label="Remove options"
+                >
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
+                    <ChevronDownIcon size={12} />
+                  )}
+                </button>
+              </Dropdown>
+            </Show>
+            <span class={`${prefix()}-list-header-selected`}>{selectAllLabelNode()}</span>
+          </div>
+          <span
+            class={semantic.cls("title", `${prefix()}-list-header-title`)}
+            style={semantic.sty("title")}
+          >
+            {title()}
+          </span>
+        </div>
+
+        <div class={semantic.cls("body", `${prefix()}-list-body`)} style={semantic.sty("body")}>
+          <Show when={props.showSearch}>
+            <div class={`${prefix()}-list-body-search-wrapper`}>
+              <NoFormStyle override status>
+                <Input
+                  size="small"
+                  allowClear
+                  disabled={formItem.disabled()}
+                  prefix={<SearchIcon size={13} />}
+                  placeholder={searchConfig()?.placeholder ?? locale().searchPlaceholder}
+                  value={query()}
+                  onInput={(e) => setQuery(e.currentTarget.value)}
+                  onClear={() => setQuery("")}
+                />
+              </NoFormStyle>
+            </div>
+          </Show>
+
+          <Show
+            when={props.children}
+            fallback={
+              <ul
+                class={semantic.cls("list", `${prefix()}-list-content`)}
+                style={semantic.sty("list")}
+                onScroll={(e) => props.onScroll?.(dir, e)}
+              >
+                <Show
+                  when={pagedList().length > 0}
+                  fallback={
+                    <li style={{ padding: "16px 8px" }}>
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={locale().notFoundContent}
+                      />
+                    </li>
+                  }
+                >
+                  <For each={pagedList()} keyed={(item) => getKey(item)}>
+                    {(item) => {
+                      const key = () => getKey(item());
+                      const checked = () => selectedSet().has(key());
+                      const disabled = () => Boolean(formItem.disabled() || item().disabled);
+                      const content = () => renderItemContent(item());
+                      return (
+                        <li
+                          class={semantic.cls(
+                            "item",
+                            `${prefix()}-list-content-item`,
+                            checked() &&
+                              !isOneWayTarget() &&
+                              `${prefix()}-list-content-item-checked`,
+                            disabled() && `${prefix()}-list-content-item-disabled`
+                          )}
+                          style={semantic.sty("item")}
+                          title={content().title}
+                          onClick={() => toggleOne(item())}
+                        >
+                          <Show when={!isOneWayTarget()}>
+                            <span
+                              class={semantic.cls("itemIcon")}
+                              style={semantic.sty("itemIcon")}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Checkbox
+                                checked={checked()}
+                                disabled={disabled()}
+                                onChange={() => toggleOne(item())}
+                              />
+                            </span>
+                          </Show>
+                          <span
+                            class={semantic.cls(
+                              "itemContent",
+                              `${prefix()}-list-content-item-text`
+                            )}
+                            style={semantic.sty("itemContent")}
+                          >
+                            {content().node}
+                          </span>
+                          <Show when={isOneWayTarget()}>
+                            <button
+                              type="button"
+                              class={`${prefix()}-list-content-item-remove`}
+                              disabled={disabled()}
+                              aria-label={locale().remove ?? "Remove"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (!disabled()) moveKeysToLeft([key()]);
+                              }}
+                            >
+                              <CloseIcon size={12} />
+                            </button>
+                          </Show>
+                        </li>
+                      );
+                    }}
+                  </For>
+                </Show>
+              </ul>
+            }
+          >
+            <div
+              class={semantic.cls("list", `${prefix()}-list-content-customized`)}
+              style={semantic.sty("list")}
+              onScroll={(e) => props.onScroll?.(dir, e)}
+            >
+              {createMemo(() =>
+                props.children!({
+                  direction: dir,
+                  disabled: formItem.disabled(),
+                  filteredItems: list(),
+                  selectedKeys: selKeys(),
+                  onItemSelect,
+                  onItemSelectAll,
+                })
+              )()}
+            </div>
+          </Show>
+        </div>
+
+        <Show when={props.pagination && !props.children && list().length > pageSize()}>
+          <div class={cx(`${prefix()}-list-footer`, `${prefix()}-list-footer-pagination`)}>
+            <NoFormStyle override status>
+              <Pagination
+                simple={isSimplePagination()}
+                size="small"
+                current={safePage()}
+                pageSize={pageSize()}
+                total={list().length}
+                showSizeChanger={paginationObj()?.showSizeChanger}
+                showLessItems={paginationObj()?.showLessItems}
+                onChange={(p) => setPage(p)}
+              />
+            </NoFormStyle>
+          </div>
+        </Show>
+
+        <Show when={props.footer}>
+          <div
+            class={semantic.cls("footer", `${prefix()}-list-footer`)}
+            style={semantic.sty("footer")}
+          >
+            {props.footer!({ direction: dir })}
+          </div>
+        </Show>
+      </div>
+    );
+  };
+
+  const rightAction = () => props.actions?.[0];
+  const leftAction = () => props.actions?.[1];
+
+  return (
+    <div
+      class={semantic.cls(
+        "root",
+        prefix(),
+        props.children && `${prefix()}-customize-list`,
+        formItem.status() && `${prefix()}-status-${formItem.status()}`,
+        formItem.disabled() && `${prefix()}-disabled`,
+        isRTL() && `${prefix()}-rtl`
+      )}
+      style={semantic.sty("root")}
+    >
+      {renderPane("left")}
+      <div class={semantic.cls("actions", `${prefix()}-operation`)} style={semantic.sty("actions")}>
+        <Show
+          when={rightAction() !== undefined && !isString(rightAction())}
+          fallback={
+            <Button
+              type="primary"
+              size="small"
+              disabled={formItem.disabled() || leftSelected().length === 0}
+              icon={isRTL() ? <ChevronLeftIcon size={14} /> : <ChevronRightIcon size={14} />}
+              onClick={moveToRight}
+            >
+              {(rightAction() as string | undefined) ?? props.operations?.[0]}
+            </Button>
+          }
+        >
+          <span
+            class={`${prefix()}-operation-custom`}
+            onClick={() => {
+              if (!formItem.disabled() && leftSelected().length > 0) moveToRight();
+            }}
+          >
+            {rightAction()}
+          </span>
+        </Show>
+        <Show when={!props.oneWay}>
+          <Show
+            when={leftAction() !== undefined && !isString(leftAction())}
+            fallback={
+              <Button
+                type="primary"
+                size="small"
+                disabled={formItem.disabled() || rightSelected().length === 0}
+                icon={isRTL() ? <ChevronRightIcon size={14} /> : <ChevronLeftIcon size={14} />}
+                onClick={moveToLeft}
+              >
+                {(leftAction() as string | undefined) ?? props.operations?.[1]}
+              </Button>
+            }
+          >
+            <span
+              class={`${prefix()}-operation-custom`}
+              onClick={() => {
+                if (!formItem.disabled() && rightSelected().length > 0) moveToLeft();
+              }}
+            >
+              {leftAction()}
+            </span>
+          </Show>
+        </Show>
+      </div>
+      {renderPane("right")}
+    </div>
+  );
+}
+
+export default Transfer;

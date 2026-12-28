@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Input, Select, Space, Tooltip, Typography, message } from "@sui";
+import { Button, Flex, Input, Select, Space, Tooltip, Typography, message } from "sui";
 import {
   EyeIcon,
   EyeOffIcon,
@@ -9,7 +9,7 @@ import {
   SearchIcon,
   TrashIcon,
   UserIcon,
-} from "_utils/icons";
+} from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -80,14 +80,14 @@ export function BasicInputDemo() {
       },
     },
     {
-      id: "sizes",
+      id: "size",
       title: { zh: "三种尺寸", en: "Three Sizes" },
       description: {
         zh: "提供 large（40px）、middle（32px，默认）、small（24px）三种高度规格。",
         en: "Available in large (40px), middle (32px default), and small (24px).",
       },
       code: `import { Flex, Input } from "sui";
-import { UserIcon } from "_utils/icons";
+import { UserIcon } from "@icons";
 
 export function InputSizesDemo() {
   return (
@@ -119,7 +119,7 @@ export function InputSizesDemo() {
       ),
     },
     {
-      id: "variants",
+      id: "variant",
       title: { zh: "四种形态变体", en: "Four Variants" },
       description: {
         zh: "通过 variant 属性切换 outlined、filled、borderless、underlined 四种外观。",
@@ -147,14 +147,14 @@ export function InputVariantsDemo() {
       ),
     },
     {
-      id: "affix-addon",
+      id: "presuffix",
       title: { zh: "前缀/后缀与前置/后置标签", en: "Prefix/Suffix & AddonBefore/AddonAfter" },
       description: {
         zh: "prefix / suffix 位于输入框内部（常放图标或提示），addonBefore / addonAfter 位于边框外部（常放协议、域名或下拉选择）。",
         en: "Place icons or hints inside the border with prefix/suffix, and protocols, domains, or controls outside with addonBefore/addonAfter.",
       },
       code: `import { Flex, Input, Select, Tooltip } from "sui";
-import { GlobeIcon, InfoCircleIcon, UserIcon } from "_utils/icons";
+import { GlobeIcon, InfoCircleIcon, UserIcon } from "@icons";
 
 export function InputAffixAddonDemo() {
   return (
@@ -220,7 +220,7 @@ export function InputAffixAddonDemo() {
       ),
     },
     {
-      id: "space-compact",
+      id: "compact-style",
       title: { zh: "Space.Compact 紧凑组合", en: "Space.Compact Combo" },
       description: {
         zh: "推荐使用 Space.Compact 替代 Input.Group，灵活组合输入框、选择器与操作按钮。",
@@ -228,7 +228,7 @@ export function InputAffixAddonDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, Input, Select, Space, message } from "sui";
-import { LinkIcon } from "_utils/icons";
+import { LinkIcon } from "@icons";
 
 export function InputCompactDemo() {
   const [region, setRegion] = createSignal("+86");
@@ -306,7 +306,7 @@ export function InputCompactDemo() {
       },
     },
     {
-      id: "search-custom",
+      id: "search-input",
       title: { zh: "搜索框与自定义按钮", en: "Input.Search & Custom enterButton" },
       description: {
         zh: "Input.Search 支持默认图标按钮、enterButton={true} 实心主色图标按钮，或传入任意文本/节点作为按钮内容。",
@@ -314,7 +314,7 @@ export function InputCompactDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Flex, Input, Typography } from "sui";
-import { SearchIcon } from "_utils/icons";
+import { SearchIcon } from "@icons";
 
 export function InputSearchDemo() {
   const [lastQuery, setLastQuery] = createSignal("None");
@@ -390,7 +390,7 @@ export function InputSearchDemo() {
       },
     },
     {
-      id: "search-loading",
+      id: "search-input-loading",
       title: { zh: "搜索框加载状态", en: "Input.Search Loading" },
       description: {
         zh: "配置 loading 展示搜索中状态，也可以结合 onSearch 实现异步请求期间的加载反馈。",
@@ -457,7 +457,7 @@ export function InputSearchLoadingDemo() {
       },
     },
     {
-      id: "textarea-count",
+      id: "show-count",
       title: { zh: "文本域与字数统计", en: "Input.TextArea with showCount & maxLength" },
       description: {
         zh: "通过 showCount 与 maxLength 展示当前字符数及上限，同时支持 allowClear 一键清空。",
@@ -501,7 +501,7 @@ export function TextAreaCountDemo() {
       ),
     },
     {
-      id: "textarea-autosize",
+      id: "autosize-textarea",
       title: { zh: "文本域自适应高度", en: "Input.TextArea autoSize" },
       description: {
         zh: "设置 autoSize={true} 或 { minRows, maxRows } 让文本域随内容行数自动伸缩。",
@@ -540,14 +540,14 @@ export function TextAreaAutoSizeDemo() {
       ),
     },
     {
-      id: "password",
+      id: "password-input",
       title: { zh: "密码框与显隐切换", en: "Input.Password Visibility Toggle" },
       description: {
         zh: "内置明文/密文切换按钮，支持通过 iconRender 自定义图标或通过 visibilityToggle={false} 关闭切换。",
         en: "Built-in visibility toggle with customizable iconRender or disabled via visibilityToggle={false}.",
       },
       code: `import { Flex, Input } from "sui";
-import { EyeIcon, EyeOffIcon } from "_utils/icons";
+import { EyeIcon, EyeOffIcon } from "@icons";
 
 export function PasswordDemo() {
   return (
@@ -666,7 +666,7 @@ export function OtpDemo() {
       },
     },
     {
-      id: "allow-clear",
+      id: "allowClear",
       title: { zh: "一键清空与自定义字数格式", en: "allowClear & showCount Formatter" },
       description: {
         zh: "allowClear 支持布尔值或 { clearIcon } 对象自定义图标；单行 Input 的 showCount 还支持 formatter 函数。",
@@ -674,7 +674,7 @@ export function OtpDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Flex, Input, Typography } from "sui";
-import { TrashIcon } from "_utils/icons";
+import { TrashIcon } from "@icons";
 
 export function AllowClearDemo() {
   const [cleared, setCleared] = createSignal(0);
@@ -734,14 +734,14 @@ export function AllowClearDemo() {
       },
     },
     {
-      id: "status-disabled",
+      id: "status",
       title: { zh: "校验状态、禁用与只读", en: "Validation Status, Disabled & ReadOnly" },
       description: {
         zh: "通过 status 设置 error 或 warning 状态；通过 disabled 或 readOnly 控制不可编辑态。",
         en: "Apply error or warning states with status, and lock editing with disabled or readOnly.",
       },
       code: `import { Flex, Input } from "sui";
-import { InfoCircleIcon } from "_utils/icons";
+import { InfoCircleIcon } from "@icons";
 
 export function StatusDisabledDemo() {
   return (
@@ -771,6 +771,234 @@ export function StatusDisabledDemo() {
           />
           <Input disabled defaultValue={t("禁用状态", "Disabled input")} />
           <Input readOnly defaultValue={t("只读文本内容", "Read-only input value")} />
+        </Flex>
+      ),
+    },
+    {
+      id: "value-modifiers",
+      title: { zh: "输入值修饰与受控", en: "Value Modifiers" },
+      description: {
+        zh: "演示在 onInput / onChange 中对输入值进行 trim 等格式化处理。",
+        en: "Format or trim input values inside onInput / onChange handlers.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Input, Typography } from "sui";
+
+export default function ValueModifiersDemo() {
+  const [val, setVal] = createSignal("");
+  return (
+    <Flex vertical gap="small">
+      <Input value={val()} onInput={(e) => setVal(e.currentTarget.value.trim())} placeholder="Auto trim" />
+      <Typography.Text type="secondary">Value: "{val()}"</Typography.Text>
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [val, setVal] = createSignal("");
+        return (
+          <Flex vertical gap="small">
+            <Input
+              value={val()}
+              onInput={(e) => setVal(e.currentTarget.value.trim())}
+              placeholder={t("自动去除首尾空格", "Auto trim")}
+            />
+            <Typography.Text type="secondary">
+              {t("当前值", "Value")}: "{val()}"
+            </Typography.Text>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "subcomponent-variant",
+      title: { zh: "子组件变体", en: "Subcomponent Variant" },
+      description: {
+        zh: "TextArea、Password、Search、OTP 均支持 outlined / filled / borderless / underlined 变体。",
+        en: "TextArea, Password, Search, and OTP all support outlined, filled, borderless, and underlined variants.",
+      },
+      code: `import { Flex, Input } from "sui";
+
+export default function SubcomponentVariantDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Input.Password variant="filled" placeholder="Filled Password" />
+      <Input.TextArea variant="underlined" placeholder="Underlined TextArea" rows={2} />
+      <Input.Search variant="filled" placeholder="Filled Search" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Input.Password variant="filled" placeholder={t("填充样式密码框", "Filled Password")} />
+          <Input.TextArea
+            variant="underlined"
+            placeholder={t("下划线样式文本域", "Underlined TextArea")}
+            rows={2}
+          />
+          <Input.Search variant="filled" placeholder={t("填充样式搜索框", "Filled Search")} />
+        </Flex>
+      ),
+    },
+    {
+      id: "textarea",
+      title: { zh: "文本域", en: "TextArea" },
+      description: { zh: "用于多行输入的基本文本域。", en: "Basic multi-line text input." },
+      code: `import { Flex, Input } from "sui";
+
+export default function TextAreaBasicDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Input.TextArea rows={4} placeholder="Basic usage" />
+      <Input.TextArea rows={4} maxLength={6} placeholder="maxLength is 6" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Input.TextArea rows={3} placeholder={t("基础文本域", "Basic usage")} />
+          <Input.TextArea rows={3} maxLength={6} placeholder="maxLength is 6" />
+        </Flex>
+      ),
+    },
+    {
+      id: "tooltip",
+      title: { zh: "输入时格式化展示", en: "Format Tooltip Input" },
+      description: {
+        zh: "结合 Tooltip 在输入数字时实时格式化提示。",
+        en: "Combine with Tooltip to display formatted numeric input live.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Input, Tooltip } from "sui";
+
+export default function TooltipInputDemo() {
+  const [val, setVal] = createSignal("123456");
+  return (
+    <Tooltip trigger="focus" title={val() || "Input a number"}>
+      <Input value={val()} onInput={(e) => setVal(e.currentTarget.value)} placeholder="Input a number" />
+    </Tooltip>
+  );
+}`,
+      render: () => {
+        const [val, setVal] = createSignal("123456");
+        return (
+          <Tooltip trigger="focus" title={val() || t("请输入数字", "Input a number")}>
+            <Input
+              value={val()}
+              onInput={(e) => setVal(e.currentTarget.value)}
+              placeholder={t("输入数字查看提示", "Input a number")}
+            />
+          </Tooltip>
+        );
+      },
+    },
+    {
+      id: "advance-count",
+      title: { zh: "自定义字符计数", en: "Custom Character Count" },
+      description: {
+        zh: "使用 count.max、count.show 与 count.exceedFormatter 自定义计数和超长截断策略。",
+        en: "Use count.max, count.show, and count.exceedFormatter for custom character counting.",
+      },
+      code: `import { Input } from "sui";
+
+export default function AdvanceCountDemo() {
+  return (
+    <Input
+      defaultValue="Hello World"
+      count={{
+        show: true,
+        max: 10,
+        exceedFormatter: (val, { max }) => val.slice(0, max),
+      }}
+    />
+  );
+}`,
+      render: () => (
+        <Input
+          defaultValue="Hello World"
+          count={{
+            show: true,
+            max: 10,
+            exceedFormatter: (val, { max }) => val.slice(0, max),
+          }}
+        />
+      ),
+    },
+    {
+      id: "focus",
+      title: { zh: "聚焦", en: "Focus" },
+      description: {
+        zh: "通过 ref 获取原生 input 元素并调用 focus 方法。",
+        en: "Programmatically focus the input via ref.",
+      },
+      code: `import { Button, Flex, Input } from "sui";
+
+export default function FocusInputDemo() {
+  let inputRef: HTMLInputElement | undefined;
+  return (
+    <Flex gap="small">
+      <Input ref={(el) => (inputRef = el)} placeholder="Click button to focus" />
+      <Button onClick={() => inputRef?.focus()}>Focus</Button>
+    </Flex>
+  );
+}`,
+      render: () => {
+        let inputRef: HTMLInputElement | undefined;
+        return (
+          <Flex gap="small">
+            <Input
+              ref={(el) => (inputRef = el)}
+              placeholder={t("点击右侧按钮聚焦", "Click button to focus")}
+            />
+            <Button onClick={() => inputRef?.focus()}>{t("聚焦", "Focus")}</Button>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 Input、TextArea、Search、OTP 语义插槽。",
+        en: "Customize Input, TextArea, Search, and OTP semantic slots via classes / styles.",
+      },
+      code: `import { Flex, Input } from "sui";
+
+export default function InputStyleClassDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Input
+        defaultValue="Semantic Input"
+        allowClear
+        classes={{ root: "custom-input-root", input: "custom-input-el", clear: "custom-input-clear" }}
+        styles={({ props }) => ({
+          input: { "font-weight": props.disabled ? "400" : "600" },
+        })}
+      />
+      <Input.Search
+        placeholder="Semantic Search"
+        classes={{ button: { root: "custom-search-btn" } }}
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Input
+            defaultValue="Semantic Input"
+            allowClear
+            classes={{
+              root: "custom-input-root",
+              input: "custom-input-el",
+              clear: "custom-input-clear",
+            }}
+            styles={({ props }) => ({
+              input: { "font-weight": props.disabled ? "400" : "600" },
+            })}
+          />
+          <Input.Search
+            placeholder={t("语义化搜索框", "Semantic Search")}
+            classes={{ button: { root: "custom-search-btn" } }}
+          />
         </Flex>
       ),
     },
@@ -1287,6 +1515,45 @@ export function StatusDisabledDemo() {
     {
       slot: "count",
       description: { zh: "字数统计文本元素。", en: "Character count indicator element." },
+    },
+    {
+      slot: "clear",
+      description: { zh: "清空按钮元素。", en: "Clear button element." },
+    },
+    {
+      slot: "textarea",
+      description: {
+        zh: "Input.TextArea 内部原生 <textarea> 元素。",
+        en: "Inner native <textarea> element of Input.TextArea.",
+      },
+    },
+    {
+      slot: "separator",
+      description: {
+        zh: "Input.OTP 字符输入框之间的分隔符元素。",
+        en: "Separator element between character boxes in Input.OTP.",
+      },
+    },
+    {
+      slot: "button.root",
+      description: {
+        zh: "Input.Search 右侧搜索按钮根元素。",
+        en: "Root element of the search button in Input.Search.",
+      },
+    },
+    {
+      slot: "button.icon",
+      description: {
+        zh: "Input.Search 搜索按钮内的图标容器。",
+        en: "Icon container inside the search button in Input.Search.",
+      },
+    },
+    {
+      slot: "button.content",
+      description: {
+        zh: "Input.Search 搜索按钮内的文本内容容器。",
+        en: "Content container inside the search button in Input.Search.",
+      },
     },
   ],
   designTokens: [

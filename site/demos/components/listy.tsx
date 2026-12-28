@@ -3,15 +3,18 @@ import {
   Avatar,
   Button,
   Flex,
+  InputNumber,
   Listy,
   message,
   Segmented,
+  Select,
   Space,
   Switch,
   Tag,
   Typography,
   type ListyRef,
-} from "@sui";
+  type ListyScrollAlign,
+} from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -318,7 +321,7 @@ export function BasicListyDemo() {
       ),
     },
     {
-      id: "virtual-scroll",
+      id: "virtual",
       title: { zh: "虚拟滚动（500 条数据）", en: "Virtual Scrolling (500 Items)" },
       description: {
         zh: "同时设置 virtual 与数值型 height={320} 并指定 itemHeight，仅渲染可视区与前后 6 行缓冲区。",
@@ -444,7 +447,7 @@ export function VirtualListyDemo() {
       },
     },
     {
-      id: "grouped-sticky",
+      id: "group",
       title: { zh: "分组与吸顶标题", en: "Grouped Sticky Headers" },
       description: {
         zh: "通过 group.key 与 group.title 按分组归类渲染，搭配 sticky 让当前分组标题在滚动时始终固定在容器顶部。可切换普通或虚拟模式体验。",
@@ -714,7 +717,7 @@ export function ScrollToListyDemo() {
       },
     },
     {
-      id: "horizontal-scroll",
+      id: "horizontal",
       title: { zh: "横向滚动与悬停开关", en: "Horizontal Scroll & rowHoverable" },
       description: {
         zh: "通过 scrollWidth 为宽行内容开启横向滚动条，使用 rowHoverable 控制悬停背景反馈。",
@@ -842,7 +845,7 @@ export function WideListyDemo() {
       },
     },
     {
-      id: "semantic-customization",
+      id: "style-class",
       title: { zh: "语义化插槽样式", en: "Semantic Slot Styling" },
       description: {
         zh: "通过 styles 或 classes 精确覆盖 root、groupHeader 与 item 三个语义化插槽。",
@@ -921,6 +924,386 @@ export function SemanticListyDemo() {
               </Flex>
             )}
           />
+        );
+      },
+    },
+    {
+      id: "rich",
+      title: { zh: "复杂内容", en: "Rich Content" },
+      description: {
+        zh: "结合头像、标签、描述与操作按钮渲染富内容列表项。",
+        en: "Compose avatars, tags, descriptions, and actions inside list items.",
+      },
+      code: `import { Avatar, Button, Flex, Listy, Tag, Typography } from "sui";
+
+const members = [
+  { id: "1", name: "Alice", role: "Frontend", tag: "Lead", color: "#1677ff" },
+  { id: "2", name: "Bob", role: "Design", tag: "Core", color: "#722ed1" },
+];
+
+export function ListyRichDemo() {
+  return (
+    <Listy
+      items={members}
+      rowKey="id"
+      itemRender={(item) => (
+        <Flex justify="space-between" align="center" gap="middle">
+          <Flex align="center" gap="small">
+            <Avatar styles={{ root: { background: item.color } }}>{item.name[0]}</Avatar>
+            <div>
+              <Typography.Text strong>{item.name}</Typography.Text>
+              <div><Typography.Text type="secondary">{item.role}</Typography.Text></div>
+            </div>
+          </Flex>
+          <Flex align="center" gap="small">
+            <Tag color="blue">{item.tag}</Tag>
+            <Button size="small" type="link">View</Button>
+          </Flex>
+        </Flex>
+      )}
+    />
+  );
+}`,
+      render: () => {
+        const members = [
+          { id: "1", name: "Alice", role: "Frontend Engineer", tag: "Lead", color: "#1677ff" },
+          { id: "2", name: "Bob", role: "Product Designer", tag: "Core", color: "#722ed1" },
+          { id: "3", name: "Carol", role: "Backend Engineer", tag: "API", color: "#13c2c2" },
+        ];
+        return (
+          <Listy
+            items={members}
+            rowKey="id"
+            itemRender={(item) => (
+              <Flex justify="space-between" align="center" gap="middle">
+                <Flex align="center" gap="small">
+                  <Avatar styles={{ root: { background: item.color } }}>{item.name[0]}</Avatar>
+                  <div>
+                    <Typography.Text strong>{item.name}</Typography.Text>
+                    <div>
+                      <Typography.Text type="secondary">{item.role}</Typography.Text>
+                    </div>
+                  </div>
+                </Flex>
+                <Flex align="center" gap="small">
+                  <Tag color="blue">{item.tag}</Tag>
+                  <Button
+                    size="small"
+                    type="link"
+                    onClick={() => message.info(`${item.name} - ${item.role}`)}
+                  >
+                    {t("查看", "View")}
+                  </Button>
+                </Flex>
+              </Flex>
+            )}
+          />
+        );
+      },
+    },
+    {
+      id: "drag-sorting",
+      title: { zh: "拖拽排序", en: "Drag Sorting" },
+      description: {
+        zh: "通过原生 HTML5 拖拽事件结合 Listy 列表实现重排。",
+        en: "Reorder Listy rows interactively using HTML5 drag-and-drop.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Flex, Listy, Typography } from "sui";
+
+export function ListyDragSortingDemo() {
+  const [rows, setRows] = createSignal(["Design Spec", "Component API", "Unit Tests", "Release"]);
+  const [dragIdx, setDragIdx] = createSignal<number | null>(null);
+
+  return (
+    <Listy
+      items={rows()}
+      rowKey={(item) => item}
+      itemRender={(item, idx) => (
+        <div
+          draggable="true"
+          onDragStart={() => setDragIdx(idx)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={() => {
+            const from = dragIdx();
+            if (from === null || from === idx) return;
+            setRows((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(from, 1);
+              next.splice(idx, 0, moved);
+              return next;
+            });
+            setDragIdx(null);
+          }}
+        >
+          <Flex justify="space-between">
+            <Typography.Text>{item}</Typography.Text>
+            <Typography.Text type="secondary">Drag</Typography.Text>
+          </Flex>
+        </div>
+      )}
+    />
+  );
+}`,
+      render: () => {
+        const [rows, setRows] = createSignal([
+          "Design Spec",
+          "Component API",
+          "Unit Tests",
+          "Release",
+        ]);
+        const [dragIdx, setDragIdx] = createSignal<number | null>(null);
+        return (
+          <Listy
+            items={rows()}
+            rowKey={(item) => item}
+            itemRender={(item, idx) => (
+              <div
+                draggable="true"
+                style={{ cursor: "grab" }}
+                onDragStart={() => setDragIdx(idx)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  const from = dragIdx();
+                  if (from === null || from === idx) return;
+                  setRows((prev) => {
+                    const next = [...prev];
+                    const [moved] = next.splice(from, 1);
+                    next.splice(idx, 0, moved);
+                    return next;
+                  });
+                  setDragIdx(null);
+                }}
+              >
+                <Flex justify="space-between">
+                  <Typography.Text>{item}</Typography.Text>
+                  <Typography.Text type="secondary">{t("拖拽排序", "Drag")}</Typography.Text>
+                </Flex>
+              </div>
+            )}
+          />
+        );
+      },
+    },
+    {
+      id: "infinite",
+      title: { zh: "无限加载", en: "Infinite Load" },
+      description: {
+        zh: "监听 onScroll 在接近底部时自动追加更多数据。",
+        en: "Listen to onScroll and append additional rows when nearing the bottom.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Flex, Listy } from "sui";
+
+export function ListyInfiniteDemo() {
+  const [items, setItems] = createSignal(Array.from({ length: 12 }, (_, i) => "Item #" + (i + 1)));
+  const loadMore = () => {
+    setItems((prev) => [...prev, ...Array.from({ length: 8 }, (_, i) => "Item #" + (prev.length + i + 1))]);
+  };
+  return (
+    <Flex vertical gap="small">
+      <Listy
+        items={items()}
+        height={220}
+        virtual
+        itemHeight={44}
+        itemRender={(item) => <span>{item}</span>}
+        onScroll={(e) => {
+          const el = e.currentTarget as HTMLDivElement;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) loadMore();
+        }}
+      />
+      <Button size="small" onClick={loadMore}>Load More</Button>
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [items, setItems] = createSignal(
+          Array.from({ length: 12 }, (_, i) => `Item #${i + 1}`)
+        );
+        const loadMore = () => {
+          setItems((prev) => [
+            ...prev,
+            ...Array.from({ length: 8 }, (_, i) => `Item #${prev.length + i + 1}`),
+          ]);
+        };
+        return (
+          <Flex vertical gap="small">
+            <Listy
+              items={items()}
+              height={220}
+              virtual
+              itemHeight={44}
+              itemRender={(item) => <span>{item}</span>}
+              onScroll={(e) => {
+                const el = e.currentTarget as HTMLDivElement;
+                if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) loadMore();
+              }}
+            />
+            <div>
+              <Button size="small" onClick={loadMore}>
+                {t("加载更多", "Load More")} ({items().length})
+              </Button>
+            </div>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "scroll-to",
+      title: { zh: "滚动定位", en: "Scroll to" },
+      description: {
+        zh: "通过 ref 的 scrollTo 滚动到指定像素位置、数据项或分组，align 控制对齐方式。onScroll 可以监听原生滚动事件。",
+        en: "Use scrollTo on the ref to jump to a pixel position, an item, or a group, with align controlling alignment. onScroll listens to native scroll events.",
+      },
+      code: `import { createSignal } from "solid-js";
+import {
+  Button,
+  Flex,
+  InputNumber,
+  Listy,
+  Segmented,
+  Select,
+  Space,
+  Typography,
+  type ListyRef,
+  type ListyScrollAlign,
+} from "sui";
+
+interface ScrollItem {
+  id: number;
+  group: string;
+}
+
+const scrollItems: ScrollItem[] = Array.from({ length: 60 }, (_, index) => ({
+  id: index,
+  group: \`Group \${Math.floor(index / 10)}\`,
+}));
+const groups = Array.from({ length: 6 }, (_, index) => \`Group \${index}\`);
+
+export function ListyScrollToDemo() {
+  let listRef: ListyRef | undefined;
+  const [align, setAlign] = createSignal<ListyScrollAlign>("top");
+  const [key, setKey] = createSignal<number | null>(40);
+  const [groupKey, setGroupKey] = createSignal("Group 3");
+  const [scrollTop, setScrollTop] = createSignal(0);
+
+  return (
+    <Flex vertical gap="middle">
+      <Flex gap="small" wrap align="center">
+        <Segmented
+          value={align()}
+          onChange={(v) => setAlign(v as ListyScrollAlign)}
+          options={["top", "bottom", "auto"]}
+        />
+        <Space.Compact>
+          <InputNumber value={key()} onChange={setKey} min={0} max={59} style={{ width: "70px" }} />
+          <Button onClick={() => listRef?.scrollTo({ key: key() ?? 0, align: align() })}>
+            Scroll to item
+          </Button>
+        </Space.Compact>
+        <Space.Compact>
+          <Select
+            value={groupKey()}
+            onChange={(v) => setGroupKey(String(v))}
+            options={groups.map((g) => ({ value: g, label: g }))}
+            style={{ width: "110px" }}
+          />
+          <Button onClick={() => listRef?.scrollTo({ groupKey: groupKey(), align: align() })}>
+            Scroll to group
+          </Button>
+        </Space.Compact>
+        <Button onClick={() => listRef?.scrollTo(0)}>Back to top</Button>
+      </Flex>
+      <Listy
+        ref={(api) => {
+          listRef = api;
+        }}
+        items={scrollItems}
+        rowKey={(item) => item.id}
+        height={360}
+        sticky
+        group={{
+          key: (item) => item.group,
+          title: (group) => group,
+        }}
+        itemRender={(item) => \`Item \${item.id}\`}
+        onScroll={(event) => {
+          setScrollTop(Math.round((event.currentTarget as HTMLDivElement).scrollTop));
+        }}
+      />
+      <Typography.Text type="secondary">scrollTop: {scrollTop()}px</Typography.Text>
+    </Flex>
+  );
+}`,
+      render: () => {
+        interface ScrollItem {
+          id: number;
+          group: string;
+        }
+        const scrollItems: ScrollItem[] = Array.from({ length: 60 }, (_, index) => ({
+          id: index,
+          group: `Group ${Math.floor(index / 10)}`,
+        }));
+        const groups = Array.from({ length: 6 }, (_, index) => `Group ${index}`);
+        let listRef: ListyRef | undefined;
+        const [align, setAlign] = createSignal<ListyScrollAlign>("top");
+        const [key, setKey] = createSignal<number | null>(40);
+        const [groupKey, setGroupKey] = createSignal("Group 3");
+        const [scrollTop, setScrollTop] = createSignal(0);
+
+        return (
+          <Flex vertical gap="middle">
+            <Flex gap="small" wrap align="center">
+              <Segmented
+                value={align()}
+                onChange={(v) => setAlign(v as ListyScrollAlign)}
+                options={["top", "bottom", "auto"]}
+              />
+              <Space.Compact>
+                <InputNumber
+                  value={key()}
+                  onChange={setKey}
+                  min={0}
+                  max={59}
+                  style={{ width: "70px" }}
+                />
+                <Button onClick={() => listRef?.scrollTo({ key: key() ?? 0, align: align() })}>
+                  {t("滚动到项", "Scroll to item")}
+                </Button>
+              </Space.Compact>
+              <Space.Compact>
+                <Select
+                  value={groupKey()}
+                  onChange={(v) => setGroupKey(String(v))}
+                  options={groups.map((g) => ({ value: g, label: g }))}
+                  styles={{ root: { width: "110px" } }}
+                />
+                <Button onClick={() => listRef?.scrollTo({ groupKey: groupKey(), align: align() })}>
+                  {t("滚动到分组", "Scroll to group")}
+                </Button>
+              </Space.Compact>
+              <Button onClick={() => listRef?.scrollTo(0)}>{t("回到顶部", "Back to top")}</Button>
+            </Flex>
+            <Listy
+              ref={(api) => {
+                listRef = api;
+              }}
+              items={scrollItems}
+              rowKey={(item) => item.id}
+              height={360}
+              sticky
+              group={{
+                key: (item) => item.group,
+                title: (group) => group,
+              }}
+              itemRender={(item) => `Item ${item.id}`}
+              onScroll={(event) => {
+                setScrollTop(Math.round((event.currentTarget as HTMLDivElement).scrollTop));
+              }}
+            />
+            <Typography.Text type="secondary">scrollTop: {scrollTop()}px</Typography.Text>
+          </Flex>
         );
       },
     },

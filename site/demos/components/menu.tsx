@@ -1,18 +1,136 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Menu, message, Space, Tag, type ItemType } from "@sui";
-import {
-  BellIcon,
-  CalendarIcon,
-  FileTextIcon,
-  FolderIcon,
-  MenuIcon,
-  PaletteIcon,
-  SparklesIcon,
-  TrashIcon,
-  UserIcon,
-} from "_utils/icons";
+import { Button, Divider, Flex, Menu, message, Space, Switch } from "sui";
+import type { ItemType, MenuMode, MenuTheme } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
+
+const MailSvg = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+  >
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
+  </svg>
+);
+
+const AppSvg = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+  >
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </svg>
+);
+
+const GearSvg = () => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+  >
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+  </svg>
+);
+
+const createNavItems = (): ItemType[] => [
+  { key: "mail", label: "Navigation One", icon: <MailSvg /> },
+  { key: "app", label: "Navigation Two", icon: <AppSvg />, disabled: true },
+  {
+    key: "SubMenu",
+    label: "Navigation Three - Submenu",
+    icon: <GearSvg />,
+    children: [
+      {
+        type: "group",
+        label: "Item 1",
+        children: [
+          { key: "setting:1", label: "Option 1" },
+          { key: "setting:2", label: "Option 2" },
+        ],
+      },
+      {
+        type: "group",
+        label: "Item 2",
+        children: [
+          { key: "setting:3", label: "Option 3" },
+          { key: "setting:4", label: "Option 4" },
+        ],
+      },
+    ],
+  },
+  { key: "alipay", label: "Navigation Four" },
+];
+
+const createInlineItems = (): ItemType[] => [
+  {
+    key: "sub1",
+    label: "Navigation One",
+    icon: <MailSvg />,
+    children: [
+      {
+        type: "group",
+        key: "g1",
+        label: "Item 1",
+        children: [
+          { key: "1", label: "Option 1" },
+          { key: "2", label: "Option 2" },
+        ],
+      },
+      {
+        type: "group",
+        key: "g2",
+        label: "Item 2",
+        children: [
+          { key: "3", label: "Option 3" },
+          { key: "4", label: "Option 4" },
+        ],
+      },
+    ],
+  },
+  {
+    key: "sub2",
+    label: "Navigation Two",
+    icon: <AppSvg />,
+    children: [
+      { key: "5", label: "Option 5" },
+      { key: "6", label: "Option 6" },
+      {
+        key: "sub3",
+        label: "Submenu",
+        children: [
+          { key: "7", label: "Option 7" },
+          { key: "8", label: "Option 8" },
+        ],
+      },
+    ],
+  },
+  { type: "divider" },
+  {
+    key: "sub4",
+    label: "Navigation Three",
+    icon: <GearSvg />,
+    children: [
+      { key: "9", label: "Option 9" },
+      { key: "10", label: "Option 10" },
+    ],
+  },
+];
 
 export const menuDoc: ComponentDoc = {
   name: "Menu",
@@ -22,777 +140,718 @@ export const menuDoc: ComponentDoc = {
   subComponents: ["Menu.Item", "Menu.SubMenu", "Menu.ItemGroup", "Menu.Divider"],
   title: { zh: "导航菜单", en: "Menu" },
   description: {
-    zh: "为页面和功能提供导航的菜单列表，支持横向顶栏、纵向弹出与内嵌折叠侧边栏，以及深浅双色主题和完整键盘导航。",
-    en: "Versatile navigation menu supporting horizontal top bars, vertical popups, collapsible inline sidebars, light/dark themes, and keyboard navigation.",
+    zh: "为页面和功能提供导航的菜单列表。",
+    en: "A versatile menu for navigation.",
   },
   whenToUse: {
     zh: [
-      "构建网站顶部一级导航栏或中后台左侧多级菜单栏时。",
-      "需要收起侧边栏（inlineCollapsed）并以浮层形式弹出二级菜单时。",
-      "需要受控同步选中项、展开项或配置手风琴单展开模式时。",
+      "导航菜单是一个网站的灵魂，用户依赖导航在各个页面中进行跳转。",
+      "一般分为顶部导航和侧边导航，顶部导航提供全局性的类目和功能，侧边导航提供多级结构来收纳和排列网站架构。",
     ],
     en: [
-      "When building top-level horizontal headers or multi-level vertical sidebars.",
-      "When sidebars collapse to icon rails with hover/click popup submenus.",
-      "When controlling selectedKeys, openKeys, or single-open accordion behavior.",
+      "Navigation is crucial for users to move between pages.",
+      "Use horizontal mode for top navigation and inline/vertical mode for side navigation.",
     ],
   },
   howToUse: {
     description: {
-      zh: "推荐通过 items 数据结构配置菜单，并搭配 selectedKeys / onClick 处理导航状态。",
-      en: "Configure menus with the items array and manage navigation state via selectedKeys and onClick.",
+      zh: "推荐使用 items 数组配置菜单结构；支持 horizontal / vertical / inline 三种模式、light / dark 主题及子菜单折叠动画。",
+      en: "Use items array for menu configuration across horizontal, vertical, and inline modes with light/dark themes.",
     },
-    code: `import { Menu, type ItemType } from "sui";
-import { FileTextIcon, UserIcon } from "_utils/icons";
-
-const items: ItemType[] = [
-  { key: "home", label: "Overview", icon: <FileTextIcon size={15} /> },
-  {
-    key: "users",
-    label: "Users",
-    icon: <UserIcon size={15} />,
-    children: [
-      { key: "list", label: "Directory" },
-      { key: "roles", label: "Roles & Access" },
-    ],
-  },
-];
+    code: `import { Menu } from "sui";
 
 export function App() {
-  return <Menu mode="inline" defaultSelectedKeys={["home"]} items={items} />;
+  return (
+    <Menu
+      mode="horizontal"
+      defaultSelectedKeys={["mail"]}
+      items={[
+        { key: "mail", label: "Home" },
+        { key: "app", label: "Products" },
+        { key: "setting", label: "Settings", children: [{ key: "s1", label: "Profile" }] },
+      ]}
+    />
+  );
 }`,
   },
   demos: [
     {
       id: "horizontal",
       title: { zh: "顶部导航", en: "Top Navigation" },
-      description: {
-        zh: "水平方向的顶部导航菜单，支持下拉子菜单与禁用项。",
-        en: "Horizontal navigation bar with hover popup submenus and disabled items.",
-      },
+      description: { zh: "水平的顶部导航菜单。", en: "Horizontal top navigation menu." },
       code: `import { createSignal } from "solid-js";
-import { Menu, type ItemType } from "sui";
-import { FileTextIcon, PaletteIcon, SparklesIcon, UserIcon } from "_utils/icons";
+import { Menu } from "sui";
 
-export function HorizontalMenuDemo() {
-  const [current, setCurrent] = createSignal("overview");
-
-  const items: ItemType[] = [
-    { key: "overview", label: "Overview", icon: <SparklesIcon size={15} /> },
-    { key: "docs", label: "Documents", icon: <FileTextIcon size={15} /> },
-    {
-      key: "theme",
-      label: "Design System",
-      icon: <PaletteIcon size={15} />,
-      children: [
-        { key: "tokens", label: "Tokens" },
-        { key: "colors", label: "Color Palettes" },
-        { key: "motion", label: "Motion Curves" },
-      ],
-    },
-    { key: "account", label: "Account", icon: <UserIcon size={15} />, disabled: true },
-  ];
-
+export function Demo() {
+  const [current, setCurrent] = createSignal("mail");
   return (
     <Menu
       mode="horizontal"
       selectedKeys={[current()]}
-      onClick={(info) => setCurrent(info.key)}
-      items={items}
+      onClick={(e) => setCurrent(e.key)}
+      items={[
+        { key: "mail", label: "Navigation One" },
+        { key: "app", label: "Navigation Two", disabled: true },
+        { key: "sub", label: "Submenu", children: [{ key: "o1", label: "Option 1" }] },
+      ]}
     />
   );
 }`,
       render: () => {
-        const [current, setCurrent] = createSignal("overview");
-        const items: ItemType[] = [
-          { key: "overview", label: t("概览", "Overview"), icon: <SparklesIcon size={15} /> },
-          { key: "docs", label: t("文档中心", "Documents"), icon: <FileTextIcon size={15} /> },
-          {
-            key: "theme",
-            label: t("设计系统", "Design System"),
-            icon: <PaletteIcon size={15} />,
-            children: [
-              { key: "tokens", label: t("设计令牌", "Tokens") },
-              { key: "colors", label: t("色彩规范", "Color Palettes") },
-              { key: "motion", label: t("动效曲线", "Motion Curves") },
-            ],
-          },
-          {
-            key: "account",
-            label: t("账户（禁用）", "Account"),
-            icon: <UserIcon size={15} />,
-            disabled: true,
-          },
-        ];
+        const [current, setCurrent] = createSignal("mail");
         return (
           <Menu
             mode="horizontal"
             selectedKeys={[current()]}
-            onClick={(info) => {
-              setCurrent(info.key);
-              message.info(`${t("切换至：", "Navigated to: ")}${info.key}`);
-            }}
-            items={items}
+            onClick={(e) => setCurrent(e.key)}
+            items={createNavItems()}
           />
         );
       },
     },
     {
       id: "inline",
-      title: { zh: "内嵌菜单", en: "Inline Menu" },
+      title: { zh: "内嵌菜单", en: "Inline menu" },
       description: {
-        zh: '设置 mode="inline" 创建可展开收起的多级垂直侧边导航菜单。',
-        en: 'Use mode="inline" for collapsible multi-level sidebar navigation.',
+        zh: "垂直菜单，子菜单内嵌在菜单区域。",
+        en: "Vertical menu with inline submenus.",
       },
-      code: `import { Menu, type ItemType } from "sui";
-import { CalendarIcon, FileTextIcon, FolderIcon } from "_utils/icons";
+      code: `import { Menu } from "sui";
 
-const items: ItemType[] = [
-  {
-    key: "projects",
-    label: "Projects",
-    icon: <FolderIcon size={15} />,
-    children: [
-      { key: "active", label: "Active Sprints" },
-      { key: "archive", label: "Archived" },
-    ],
-  },
-  {
-    key: "reports",
-    label: "Reports",
-    icon: <FileTextIcon size={15} />,
-    children: [
-      { key: "weekly", label: "Weekly Digest" },
-      { key: "monthly", label: "Monthly Audit" },
-    ],
-  },
-  { key: "schedule", label: "Schedule", icon: <CalendarIcon size={15} /> },
-];
-
-export function InlineMenuDemo() {
+export function Demo() {
   return (
     <Menu
       mode="inline"
-      style={{ width: "240px" }}
-      defaultSelectedKeys={["active"]}
-      defaultOpenKeys={["projects"]}
-      items={items}
+      style={{ width: "256px" }}
+      defaultSelectedKeys={["1"]}
+      defaultOpenKeys={["sub1"]}
+      items={[
+        { key: "sub1", label: "Navigation One", children: [{ key: "1", label: "Option 1" }, { key: "2", label: "Option 2" }] },
+        { key: "sub2", label: "Navigation Two", children: [{ key: "3", label: "Option 3" }] },
+      ]}
     />
   );
 }`,
-      render: () => {
-        const items: ItemType[] = [
-          {
-            key: "projects",
-            label: t("项目管理", "Projects"),
-            icon: <FolderIcon size={15} />,
-            children: [
-              { key: "active", label: t("进行中迭代", "Active Sprints") },
-              { key: "archive", label: t("历史归档", "Archived") },
-            ],
-          },
-          {
-            key: "reports",
-            label: t("数据报表", "Reports"),
-            icon: <FileTextIcon size={15} />,
-            children: [
-              { key: "weekly", label: t("周报汇总", "Weekly Digest") },
-              { key: "monthly", label: t("月度审计", "Monthly Audit") },
-            ],
-          },
-          { key: "schedule", label: t("日程计划", "Schedule"), icon: <CalendarIcon size={15} /> },
-        ];
-        return (
-          <Menu
-            mode="inline"
-            style={{ width: "240px" }}
-            defaultSelectedKeys={["active"]}
-            defaultOpenKeys={["projects"]}
-            items={items}
-          />
-        );
-      },
-    },
-    {
-      id: "accordion",
-      title: { zh: "只展开当前父级菜单", en: "Open Current Submenu Only" },
-      description: {
-        zh: "受控监听 onOpenChange，只保留最新展开的顶层 SubMenu key，实现手风琴效果。",
-        en: "Keep only the most recently opened root SubMenu key in onOpenChange for accordion behavior.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Menu, type ItemType } from "sui";
-import { BellIcon, FolderIcon, UserIcon } from "_utils/icons";
-
-const rootKeys = ["sub1", "sub2", "sub3"];
-
-export function AccordionMenuDemo() {
-  const [openKeys, setOpenKeys] = createSignal<string[]>(["sub1"]);
-
-  const items: ItemType[] = [
-    {
-      key: "sub1",
-      label: "Workspace",
-      icon: <FolderIcon size={15} />,
-      children: [
-        { key: "1-1", label: "Dashboard" },
-        { key: "1-2", label: "Tasks" },
-      ],
-    },
-    {
-      key: "sub2",
-      label: "Members",
-      icon: <UserIcon size={15} />,
-      children: [
-        { key: "2-1", label: "Directory" },
-        { key: "2-2", label: "Invitations" },
-      ],
-    },
-    {
-      key: "sub3",
-      label: "Alerts",
-      icon: <BellIcon size={15} />,
-      children: [
-        { key: "3-1", label: "Rules" },
-        { key: "3-2", label: "Channels" },
-      ],
-    },
-  ];
-
-  const handleOpenChange = (keys: string[]) => {
-    const latest = keys.find((k) => !openKeys().includes(k));
-    if (latest && rootKeys.includes(latest)) {
-      setOpenKeys([latest]);
-    } else {
-      setOpenKeys(keys);
-    }
-  };
-
-  return (
-    <Menu
-      mode="inline"
-      style={{ width: "240px" }}
-      openKeys={openKeys()}
-      onOpenChange={handleOpenChange}
-      defaultSelectedKeys={["1-1"]}
-      items={items}
-    />
-  );
-}`,
-      render: () => {
-        const rootKeys = ["sub1", "sub2", "sub3"];
-        const [openKeys, setOpenKeys] = createSignal<string[]>(["sub1"]);
-        const items: ItemType[] = [
-          {
-            key: "sub1",
-            label: t("工作空间", "Workspace"),
-            icon: <FolderIcon size={15} />,
-            children: [
-              { key: "1-1", label: t("总览看板", "Dashboard") },
-              { key: "1-2", label: t("任务队列", "Tasks") },
-            ],
-          },
-          {
-            key: "sub2",
-            label: t("成员权限", "Members"),
-            icon: <UserIcon size={15} />,
-            children: [
-              { key: "2-1", label: t("通讯录", "Directory") },
-              { key: "2-2", label: t("邀请管理", "Invitations") },
-            ],
-          },
-          {
-            key: "sub3",
-            label: t("告警通知", "Alerts"),
-            icon: <BellIcon size={15} />,
-            children: [
-              { key: "3-1", label: t("规则引擎", "Rules") },
-              { key: "3-2", label: t("通知渠道", "Channels") },
-            ],
-          },
-        ];
-        const handleOpenChange = (keys: string[]) => {
-          const latest = keys.find((k) => !openKeys().includes(k));
-          if (latest && rootKeys.includes(latest)) {
-            setOpenKeys([latest]);
-          } else {
-            setOpenKeys(keys);
-          }
-        };
-        return (
-          <Menu
-            mode="inline"
-            style={{ width: "240px" }}
-            openKeys={openKeys()}
-            onOpenChange={handleOpenChange}
-            defaultSelectedKeys={["1-1"]}
-            items={items}
-          />
-        );
-      },
+      render: () => (
+        <Menu
+          mode="inline"
+          style={{ width: "256px" }}
+          defaultSelectedKeys={["1"]}
+          defaultOpenKeys={["sub1"]}
+          items={createInlineItems()}
+        />
+      ),
     },
     {
       id: "inline-collapsed",
-      title: { zh: "缩起内嵌菜单", en: "Collapsed Inline Menu" },
-      description: {
-        zh: "切换 inlineCollapsed 可收起为 80px 图标轨，组件自动暂存并在展开时恢复原 openKeys。",
-        en: "Toggle inlineCollapsed to shrink to an 80px icon rail; openKeys are saved and restored automatically.",
-      },
+      title: { zh: "缩起内嵌菜单", en: "Collapsed inline menu" },
+      description: { zh: "内嵌菜单可以被缩起/展开。", en: "Inline menu could be collapsed." },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Menu, type ItemType } from "sui";
-import { CalendarIcon, FileTextIcon, FolderIcon, MenuIcon } from "_utils/icons";
+import { Button, Menu } from "sui";
 
-export function CollapsedMenuDemo() {
+export function Demo() {
   const [collapsed, setCollapsed] = createSignal(false);
-
-  const items: ItemType[] = [
-    { key: "overview", label: "Overview", icon: <FileTextIcon size={15} /> },
-    { key: "calendar", label: "Calendar", icon: <CalendarIcon size={15} /> },
-    {
-      key: "files",
-      label: "Files",
-      icon: <FolderIcon size={15} />,
-      children: [
-        { key: "shared", label: "Shared with me" },
-        { key: "recent", label: "Recent uploads" },
-      ],
-    },
-  ];
-
   return (
-    <Flex vertical gap="small" align="flex-start">
-      <Button
-        type="primary"
-        icon={<MenuIcon size={14} />}
-        onClick={() => setCollapsed((c) => !c)}
-      >
+    <div style={{ width: collapsed() ? "80px" : "240px" }}>
+      <Button type="primary" size="small" onClick={() => setCollapsed((v) => !v)}>
         {collapsed() ? "Expand" : "Collapse"}
       </Button>
       <Menu
         mode="inline"
+        theme="dark"
         inlineCollapsed={collapsed()}
-        defaultSelectedKeys={["overview"]}
-        defaultOpenKeys={["files"]}
-        style={{ width: collapsed() ? "80px" : "220px" }}
-        items={items}
+        defaultSelectedKeys={["1"]}
+        defaultOpenKeys={["sub1"]}
+        items={[
+          { key: "1", label: "Option 1" },
+          { key: "sub1", label: "Submenu", children: [{ key: "2", label: "Option 2" }] },
+        ]}
       />
-    </Flex>
+    </div>
   );
 }`,
       render: () => {
         const [collapsed, setCollapsed] = createSignal(false);
-        const items: ItemType[] = [
-          { key: "overview", label: t("文档概览", "Overview"), icon: <FileTextIcon size={15} /> },
-          { key: "calendar", label: t("日程日历", "Calendar"), icon: <CalendarIcon size={15} /> },
-          {
-            key: "files",
-            label: t("文件空间", "Files"),
-            icon: <FolderIcon size={15} />,
-            children: [
-              { key: "shared", label: t("共享给我", "Shared with me") },
-              { key: "recent", label: t("最近上传", "Recent uploads") },
-            ],
-          },
-        ];
         return (
-          <Flex vertical gap="small" align="flex-start">
-            <Button
-              type="primary"
-              icon={<MenuIcon size={14} />}
-              onClick={() => setCollapsed((c) => !c)}
-            >
-              {collapsed() ? t("展开菜单", "Expand") : t("收起菜单", "Collapse")}
+          <Flex vertical gap="small" align="start">
+            <Button type="primary" size="small" onClick={() => setCollapsed((v) => !v)}>
+              {collapsed() ? t("展开", "Expand") : t("收起", "Collapse")}
             </Button>
             <Menu
               mode="inline"
+              theme="dark"
               inlineCollapsed={collapsed()}
-              defaultSelectedKeys={["overview"]}
-              defaultOpenKeys={["files"]}
-              style={{ width: collapsed() ? "80px" : "220px" }}
-              items={items}
+              style={{ width: collapsed() ? "80px" : "240px" }}
+              defaultSelectedKeys={["1"]}
+              defaultOpenKeys={["sub1"]}
+              items={[
+                { key: "1", label: "Option 1", icon: <MailSvg /> },
+                { key: "2", label: "Option 2", icon: <AppSvg /> },
+                {
+                  key: "sub1",
+                  label: "Navigation",
+                  icon: <GearSvg />,
+                  children: [
+                    { key: "3", label: "Option 3" },
+                    { key: "4", label: "Option 4" },
+                  ],
+                },
+              ]}
             />
           </Flex>
+        );
+      },
+    },
+    {
+      id: "tooltip",
+      title: { zh: "菜单项提示", en: "Menu item tooltip" },
+      description: {
+        zh: "inlineCollapsed 时通过 tooltip={false} 可禁用悬浮标题提示。",
+        en: "Disable collapsed item title tooltips with tooltip={false}.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      mode="inline"
+      inlineCollapsed
+      tooltip={false}
+      items={[
+        { key: "1", label: "Home" },
+        { key: "2", label: "Settings" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Space size="large" align="start">
+          <Menu
+            mode="inline"
+            inlineCollapsed
+            items={[
+              { key: "1", label: "With title", icon: <MailSvg /> },
+              { key: "2", label: "Dashboard", icon: <AppSvg /> },
+            ]}
+          />
+          <Menu
+            mode="inline"
+            inlineCollapsed
+            tooltip={false}
+            items={[
+              { key: "1", label: "No title", icon: <MailSvg /> },
+              { key: "2", label: "Hidden tip", icon: <AppSvg /> },
+            ]}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "sider-current",
+      title: { zh: "只展开当前父级菜单", en: "Open current submenu only" },
+      description: {
+        zh: "受控 openKeys 实现手风琴式菜单展开。",
+        en: "Accordion behavior via controlled openKeys.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Menu } from "sui";
+
+export function Demo() {
+  const [openKeys, setOpenKeys] = createSignal(["sub1"]);
+  return (
+    <Menu
+      mode="inline"
+      style={{ width: "256px" }}
+      openKeys={openKeys()}
+      onOpenChange={(keys) => setOpenKeys(keys.slice(-1))}
+      items={[
+        { key: "sub1", label: "Section 1", children: [{ key: "1", label: "Item 1" }] },
+        { key: "sub2", label: "Section 2", children: [{ key: "2", label: "Item 2" }] },
+      ]}
+    />
+  );
+}`,
+      render: () => {
+        const [openKeys, setOpenKeys] = createSignal(["sub1"]);
+        return (
+          <Menu
+            mode="inline"
+            style={{ width: "256px" }}
+            openKeys={openKeys()}
+            onOpenChange={(keys) => setOpenKeys(keys.slice(-1))}
+            items={createInlineItems()}
+          />
         );
       },
     },
     {
       id: "vertical",
-      title: { zh: "垂直弹出菜单", en: "Vertical Popup Menu" },
-      description: {
-        zh: '默认的 mode="vertical" 模式会在悬停或点击时向右侧弹出悬浮子菜单。',
-        en: 'The default mode="vertical" opens submenus as floating popups to the side.',
+      title: { zh: "垂直菜单", en: "Vertical menu" },
+      description: { zh: "子菜单是弹出的形式。", en: "Submenus open as floating popups." },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      mode="vertical"
+      style={{ width: "240px" }}
+      items={[
+        { key: "sub1", label: "Navigation One", children: [{ key: "1", label: "Option 1" }] },
+        { key: "sub2", label: "Navigation Two", children: [{ key: "2", label: "Option 2" }] },
+      ]}
+    />
+  );
+}`,
+      render: () => <Menu mode="vertical" style={{ width: "240px" }} items={createInlineItems()} />,
+    },
+    {
+      id: "theme",
+      title: { zh: "主题", en: "Menu Themes" },
+      description: { zh: "内建 light 和 dark 两套主题。", en: "Built-in light and dark themes." },
+      code: `import { createSignal } from "solid-js";
+import { Menu, Switch } from "sui";
+
+export function Demo() {
+  const [theme, setTheme] = createSignal<"light" | "dark">("dark");
+  return (
+    <>
+      <Switch checked={theme() === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} />
+      <Menu theme={theme()} mode="inline" style={{ width: "256px" }} items={[]} />
+    </>
+  );
+}`,
+      render: () => {
+        const [theme, setTheme] = createSignal<MenuTheme>("dark");
+        return (
+          <Flex vertical gap="small" align="start">
+            <Switch
+              checked={theme() === "dark"}
+              checkedChildren="Dark"
+              unCheckedChildren="Light"
+              onChange={(v) => setTheme(v ? "dark" : "light")}
+            />
+            <Menu
+              theme={theme()}
+              mode="inline"
+              style={{ width: "256px" }}
+              defaultSelectedKeys={["1"]}
+              defaultOpenKeys={["sub1"]}
+              items={createInlineItems()}
+            />
+          </Flex>
+        );
       },
-      code: `import { Menu, type ItemType } from "sui";
-import { FolderIcon, PaletteIcon, UserIcon } from "_utils/icons";
+    },
+    {
+      id: "submenu-theme",
+      title: { zh: "子菜单主题", en: "SubMenu theme" },
+      description: {
+        zh: "通过 SubMenu.theme 单独覆盖子菜单的主题色。",
+        en: "Override theme per SubMenu.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      theme="dark"
+      mode="vertical"
+      style={{ width: "240px" }}
+      items={[
+        { key: "sub1", label: "Light SubMenu", theme: "light", children: [{ key: "1", label: "Light Item" }] },
+        { key: "sub2", label: "Dark SubMenu", children: [{ key: "2", label: "Dark Item" }] },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Menu
+          theme="dark"
+          mode="vertical"
+          style={{ width: "240px" }}
+          items={[
+            {
+              key: "sub1",
+              label: "Light SubMenu",
+              theme: "light",
+              icon: <MailSvg />,
+              children: [{ key: "1", label: "Light Item" }],
+            },
+            {
+              key: "sub2",
+              label: "Dark SubMenu",
+              icon: <AppSvg />,
+              children: [{ key: "2", label: "Dark Item" }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "switch-mode",
+      title: { zh: "切换菜单类型", en: "Switch the menu type" },
+      description: {
+        zh: "动态切换 vertical / inline 模式与 theme。",
+        en: "Switch between inline and vertical modes dynamically.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Menu, Switch } from "sui";
+
+export function Demo() {
+  const [mode, setMode] = createSignal<"inline" | "vertical">("inline");
+  return (
+    <>
+      <Switch onChange={(v) => setMode(v ? "vertical" : "inline")} />
+      <Menu mode={mode()} style={{ width: "256px" }} items={[]} />
+    </>
+  );
+}`,
+      render: () => {
+        const [mode, setMode] = createSignal<MenuMode>("inline");
+        const [theme, setTheme] = createSignal<MenuTheme>("light");
+        return (
+          <Flex vertical gap="small" align="start">
+            <Space>
+              <Switch
+                checked={mode() === "vertical"}
+                checkedChildren="Vertical"
+                unCheckedChildren="Inline"
+                onChange={(v) => setMode(v ? "vertical" : "inline")}
+              />
+              <Divider orientation="vertical" />
+              <Switch
+                checked={theme() === "dark"}
+                checkedChildren="Dark"
+                unCheckedChildren="Light"
+                onChange={(v) => setTheme(v ? "dark" : "light")}
+              />
+            </Space>
+            <Menu
+              mode={mode()}
+              theme={theme()}
+              style={{ width: "256px" }}
+              defaultSelectedKeys={["1"]}
+              items={createInlineItems()}
+            />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "sfc",
+      title: { zh: "声明式子组件模式", en: "Declarative Subcomponents" },
+      description: {
+        zh: "使用 Menu.Item / Menu.SubMenu / Menu.ItemGroup / Menu.Divider 组合。",
+        en: "Compose using Menu.Item, Menu.SubMenu, Menu.ItemGroup, and Menu.Divider.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu mode="inline" style={{ width: "240px" }} defaultOpenKeys={["sub1"]}>
+      <Menu.Item key="home">Home</Menu.Item>
+      <Menu.SubMenu key="sub1" title="Settings">
+        <Menu.ItemGroup title="Account">
+          <Menu.Item key="profile">Profile</Menu.Item>
+          <Menu.Divider />
+          <Menu.Item key="danger" danger>Delete</Menu.Item>
+        </Menu.ItemGroup>
+      </Menu.SubMenu>
+    </Menu>
+  );
+}`,
+      render: () => (
+        <Menu
+          mode="inline"
+          style={{ width: "240px" }}
+          defaultOpenKeys={["sub1"]}
+          defaultSelectedKeys={["profile"]}
+        >
+          <Menu.Item key="home" icon={<MailSvg />}>
+            Home
+          </Menu.Item>
+          <Menu.SubMenu key="sub1" title="Settings" icon={<GearSvg />}>
+            <Menu.ItemGroup title="Account">
+              <Menu.Item key="profile">Profile</Menu.Item>
+              <Menu.Divider />
+              <Menu.Item key="danger" danger>
+                Delete
+              </Menu.Item>
+            </Menu.ItemGroup>
+          </Menu.SubMenu>
+        </Menu>
+      ),
+    },
+    {
+      id: "slot-render",
+      title: { zh: "自定义渲染（items 模式）", en: "Custom Render (labelRender / extraRender)" },
+      description: {
+        zh: "通过 labelRender、iconRender、extraRender 统一自定义菜单项。",
+        en: "Customize items uniformly with labelRender, iconRender, and extraRender.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      mode="inline"
+      style={{ width: "240px" }}
+      labelRender={(item) => <strong>{"label" in item ? item.label : ""}</strong>}
+      extraRender={() => <span>NEW</span>}
+      items={[
+        { key: "1", label: "Overview" },
+        { key: "2", label: "Analytics" },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Menu
+          mode="inline"
+          style={{ width: "240px" }}
+          labelRender={(item) => <strong>{"label" in item ? item.label : ""}</strong>}
+          extraRender={(item) =>
+            item.key === "1" ? <span style={{ color: "var(--s-primary)" }}>NEW</span> : null
+          }
+          items={[
+            { key: "1", label: "Overview", icon: <AppSvg /> },
+            { key: "2", label: "Analytics", icon: <MailSvg /> },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic dom styling" },
+      description: {
+        zh: "通过 classes / styles 支持 root、list、item、itemIcon、itemTitle、subMenu.*、popup 语义槽。",
+        en: "Customize semantic slots including nested subMenu.* and popup.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      mode="inline"
+      style={{ width: "240px" }}
+      styles={{
+        root: { "border-radius": "10px", border: "1px solid var(--s-color-border-secondary)" },
+        item: { "border-radius": "6px" },
+        subMenu: { list: { background: "var(--s-color-fill-quaternary)" } },
+      }}
+      defaultOpenKeys={["sub1"]}
+      items={[{ key: "sub1", label: "Group", children: [{ key: "1", label: "Child" }] }]}
+    />
+  );
+}`,
+      render: () => (
+        <Menu
+          mode="inline"
+          style={{ width: "240px" }}
+          defaultOpenKeys={["sub1"]}
+          styles={{
+            root: { "border-radius": "10px", border: "1px solid var(--s-color-border-secondary)" },
+            item: { "border-radius": "6px" },
+            subMenu: { list: { background: "var(--s-color-fill-quaternary)" } },
+          }}
+          items={[
+            { key: "1", label: "Dashboard", icon: <AppSvg /> },
+            {
+              key: "sub1",
+              label: "Team",
+              icon: <GearSvg />,
+              children: [{ key: "2", label: "Members" }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "custom-popup-render",
+      title: { zh: "自定义弹出框", en: "Custom popup render" },
+      description: {
+        zh: "通过 popupRender 包裹垂直/水平模式下的子菜单弹出容器。",
+        en: "Wrap floating submenu popups with popupRender.",
+      },
+      code: `import { Menu } from "sui";
+
+export function Demo() {
+  return (
+    <Menu
+      mode="horizontal"
+      popupRender={(node) => (
+        <div style={{ padding: "8px", background: "var(--s-color-bg-elevated)", "border-radius": "10px", "box-shadow": "var(--s-shadow-secondary)" }}>
+          <div style={{ padding: "4px 8px", "font-size": "12px", opacity: 0.7 }}>Custom Header</div>
+          {node}
+        </div>
+      )}
+      items={[
+        { key: "tools", label: "Tools", children: [{ key: "t1", label: "Formatter" }, { key: "t2", label: "Linter" }] },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Menu
+          mode="horizontal"
+          popupRender={(node) => (
+            <div
+              style={{
+                padding: "6px",
+                background: "var(--s-color-bg-elevated)",
+                "border-radius": "10px",
+                "box-shadow": "var(--s-shadow-secondary)",
+              }}
+            >
+              <div
+                style={{
+                  padding: "4px 10px",
+                  "font-size": "12px",
+                  color: "var(--s-color-text-tertiary)",
+                }}
+              >
+                {t("自定义弹层头部", "Custom Header")}
+              </div>
+              {node}
+            </div>
+          )}
+          onClick={({ key }) => message.info(`Selected ${key}`)}
+          items={[
+            {
+              key: "tools",
+              label: "Tools",
+              icon: <GearSvg />,
+              children: [
+                { key: "t1", label: "Formatter" },
+                { key: "t2", label: "Linter" },
+                { key: "t3", label: "Danger Action", danger: true },
+              ],
+            },
+            { key: "docs", label: "Docs", icon: <MailSvg /> },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "horizontal-dark",
+      title: { zh: "暗色顶部导航", en: "Dark Horizontal Navigation" },
+      description: {
+        zh: "水平的暗色顶部导航菜单。",
+        en: "Horizontal dark top navigation menu.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Menu, type ItemType } from "sui";
 
 const items: ItemType[] = [
-  { key: "profile", label: "Profile", icon: <UserIcon size={15} /> },
+  { label: "Navigation One", key: "mail" },
+  { label: "Navigation Two", key: "app", disabled: true },
   {
-    key: "appearance",
-    label: "Appearance",
-    icon: <PaletteIcon size={15} />,
+    label: "Navigation Three - Submenu",
+    key: "SubMenu",
     children: [
-      { key: "light", label: "Light Theme" },
-      { key: "dark", label: "Dark Theme" },
-    ],
-  },
-  {
-    key: "assets",
-    label: "Assets",
-    icon: <FolderIcon size={15} />,
-    children: [
-      { key: "icons", label: "Icon Library" },
       {
-        key: "brand",
-        label: "Brand Kit",
+        type: "group",
+        label: "Item 1",
         children: [
-          { key: "logo", label: "Logos" },
-          { key: "fonts", label: "Typefaces" },
+          { label: "Option 1", key: "setting:1" },
+          { label: "Option 2", key: "setting:2" },
+        ],
+      },
+      {
+        type: "group",
+        label: "Item 2",
+        children: [
+          { label: "Option 3", key: "setting:3" },
+          { label: "Option 4", key: "setting:4" },
         ],
       },
     ],
   },
-];
-
-export function VerticalMenuDemo() {
-  return <Menu mode="vertical" style={{ width: "220px" }} defaultSelectedKeys={["profile"]} items={items} />;
-}`,
-      render: () => {
-        const items: ItemType[] = [
-          { key: "profile", label: t("个人资料", "Profile"), icon: <UserIcon size={15} /> },
-          {
-            key: "appearance",
-            label: t("外观主题", "Appearance"),
-            icon: <PaletteIcon size={15} />,
-            children: [
-              { key: "light", label: t("浅色主题", "Light Theme") },
-              { key: "dark", label: t("深色主题", "Dark Theme") },
-            ],
-          },
-          {
-            key: "assets",
-            label: t("素材资源", "Assets"),
-            icon: <FolderIcon size={15} />,
-            children: [
-              { key: "icons", label: t("图标库", "Icon Library") },
-              {
-                key: "brand",
-                label: t("品牌规范", "Brand Kit"),
-                children: [
-                  { key: "logo", label: "Logos" },
-                  { key: "fonts", label: t("字体文件", "Typefaces") },
-                ],
-              },
-            ],
-          },
-        ];
-        return (
-          <Menu
-            mode="vertical"
-            style={{ width: "220px" }}
-            defaultSelectedKeys={["profile"]}
-            items={items}
-          />
-        );
-      },
-    },
-    {
-      id: "dark-theme",
-      title: { zh: "深色主题", en: "Dark Theme" },
-      description: {
-        zh: '设置 theme="dark" 使用经典的深海蓝 (#001529) 导航配色。',
-        en: 'Pass theme="dark" to apply the classic deep navy (#001529) navigation palette.',
-      },
-      code: `import { Menu, type ItemType } from "sui";
-import { BellIcon, FileTextIcon, FolderIcon } from "_utils/icons";
-
-const items: ItemType[] = [
-  { key: "dash", label: "Dashboard", icon: <FileTextIcon size={15} /> },
   {
-    key: "deploy",
-    label: "Deployments",
-    icon: <FolderIcon size={15} />,
-    children: [
-      { key: "prod", label: "Production" },
-      { key: "stage", label: "Staging" },
-    ],
+    key: "alipay",
+    label: (
+      <a href="https://ant.design" target="_blank" rel="noopener noreferrer">
+        Navigation Four - Link
+      </a>
+    ),
   },
-  { key: "alerts", label: "Alerts", icon: <BellIcon size={15} /> },
 ];
 
-export function DarkMenuDemo() {
+export function MenuHorizontalDarkDemo() {
+  const [current, setCurrent] = createSignal("mail");
   return (
     <Menu
+      selectedKeys={[current()]}
+      mode="horizontal"
       theme="dark"
-      mode="inline"
-      style={{ width: "240px", "border-radius": "8px", overflow: "hidden" }}
-      defaultSelectedKeys={["prod"]}
-      defaultOpenKeys={["deploy"]}
       items={items}
+      onClick={(e) => setCurrent(e.key)}
     />
   );
 }`,
       render: () => {
-        const items: ItemType[] = [
-          { key: "dash", label: t("运行总览", "Dashboard"), icon: <FileTextIcon size={15} /> },
-          {
-            key: "deploy",
-            label: t("部署环境", "Deployments"),
-            icon: <FolderIcon size={15} />,
-            children: [
-              { key: "prod", label: t("生产环境", "Production") },
-              { key: "stage", label: t("预发环境", "Staging") },
-            ],
-          },
-          { key: "alerts", label: t("告警中心", "Alerts"), icon: <BellIcon size={15} /> },
-        ];
+        const [current, setCurrent] = createSignal("mail");
         return (
           <Menu
+            selectedKeys={[current()]}
+            mode="horizontal"
             theme="dark"
-            mode="inline"
-            style={{ width: "240px", "border-radius": "8px", overflow: "hidden" }}
-            defaultSelectedKeys={["prod"]}
-            defaultOpenKeys={["deploy"]}
-            items={items}
+            items={createNavItems()}
+            onClick={(e) => setCurrent(e.key)}
           />
-        );
-      },
-    },
-    {
-      id: "group-divider-danger",
-      title: { zh: "分组、分割线、危险项与禁用项", en: "Groups, Dividers, Danger & Disabled" },
-      description: {
-        zh: '组合使用 type: "group"、type: "divider"（含 dashed）、danger 以及 disabled 属性。',
-        en: 'Combine type: "group", type: "divider" (including dashed), danger, and disabled items.',
-      },
-      code: `import { Menu, type ItemType } from "sui";
-import { FileTextIcon, TrashIcon, UserIcon } from "_utils/icons";
-
-const items: ItemType[] = [
-  {
-    type: "group",
-    key: "grp-docs",
-    label: "Workspace",
-    children: [
-      { key: "notes", label: "Notes", icon: <FileTextIcon size={15} />, extra: "⌘N" },
-      { key: "members", label: "Members", icon: <UserIcon size={15} />, disabled: true },
-    ],
-  },
-  { type: "divider", dashed: true },
-  {
-    type: "group",
-    key: "grp-danger",
-    label: "Danger Zone",
-    children: [
-      { key: "delete", label: "Delete Workspace", icon: <TrashIcon size={15} />, danger: true },
-    ],
-  },
-];
-
-export function GroupDividerMenuDemo() {
-  return <Menu mode="inline" style={{ width: "240px" }} defaultSelectedKeys={["notes"]} items={items} />;
-}`,
-      render: () => {
-        const items: ItemType[] = [
-          {
-            type: "group",
-            key: "grp-docs",
-            label: t("工作区", "Workspace"),
-            children: [
-              {
-                key: "notes",
-                label: t("文档笔记", "Notes"),
-                icon: <FileTextIcon size={15} />,
-                extra: "⌘N",
-              },
-              {
-                key: "members",
-                label: t("成员列表（禁用）", "Members (Disabled)"),
-                icon: <UserIcon size={15} />,
-                disabled: true,
-              },
-            ],
-          },
-          { type: "divider", dashed: true },
-          {
-            type: "group",
-            key: "grp-danger",
-            label: t("危险操作区", "Danger Zone"),
-            children: [
-              {
-                key: "delete",
-                label: t("删除工作区", "Delete Workspace"),
-                icon: <TrashIcon size={15} />,
-                danger: true,
-                onClick: () => message.info(t("点击了危险菜单项", "Clicked danger item")),
-              },
-            ],
-          },
-        ];
-        return (
-          <Menu
-            mode="inline"
-            style={{ width: "240px" }}
-            defaultSelectedKeys={["notes"]}
-            items={items}
-          />
-        );
-      },
-    },
-    {
-      id: "controlled",
-      title: { zh: "受控选中与展开状态", en: "Controlled selectedKeys & openKeys" },
-      description: {
-        zh: "由外部信号同时控制 selectedKeys 与 openKeys，便于与路由或权限状态同步。",
-        en: "Synchronize selectedKeys and openKeys with external signals for router or permission integration.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Button, Flex, Menu, Space, Tag, type ItemType } from "sui";
-
-export function ControlledMenuDemo() {
-  const [selectedKeys, setSelectedKeys] = createSignal<string[]>(["alpha"]);
-  const [openKeys, setOpenKeys] = createSignal<string[]>(["g1"]);
-
-  const items: ItemType[] = [
-    {
-      key: "g1",
-      label: "Group A",
-      children: [
-        { key: "alpha", label: "Alpha" },
-        { key: "beta", label: "Beta" },
-      ],
-    },
-    {
-      key: "g2",
-      label: "Group B",
-      children: [
-        { key: "gamma", label: "Gamma" },
-        { key: "delta", label: "Delta" },
-      ],
-    },
-  ];
-
-  return (
-    <Flex vertical gap="small">
-      <Space wrap>
-        <Button size="small" onClick={() => { setOpenKeys(["g2"]); setSelectedKeys(["gamma"]); }}>
-          Jump to Gamma
-        </Button>
-        <Button size="small" onClick={() => setOpenKeys(["g1", "g2"])}>
-          Expand All
-        </Button>
-        <Tag color="blue">selected: {selectedKeys().join(",")}</Tag>
-      </Space>
-      <Menu
-        mode="inline"
-        style={{ width: "240px" }}
-        selectedKeys={selectedKeys()}
-        openKeys={openKeys()}
-        onSelect={(info) => setSelectedKeys(info.selectedKeys)}
-        onOpenChange={setOpenKeys}
-        items={items}
-      />
-    </Flex>
-  );
-}`,
-      render: () => {
-        const [selectedKeys, setSelectedKeys] = createSignal<string[]>(["alpha"]);
-        const [openKeys, setOpenKeys] = createSignal<string[]>(["g1"]);
-        const items: ItemType[] = [
-          {
-            key: "g1",
-            label: t("模块 A", "Group A"),
-            children: [
-              { key: "alpha", label: "Alpha" },
-              { key: "beta", label: "Beta" },
-            ],
-          },
-          {
-            key: "g2",
-            label: t("模块 B", "Group B"),
-            children: [
-              { key: "gamma", label: "Gamma" },
-              { key: "delta", label: "Delta" },
-            ],
-          },
-        ];
-        return (
-          <Flex vertical gap="small">
-            <Space wrap>
-              <Button
-                size="small"
-                onClick={() => {
-                  setOpenKeys(["g2"]);
-                  setSelectedKeys(["gamma"]);
-                }}
-              >
-                {t("跳转至 Gamma", "Jump to Gamma")}
-              </Button>
-              <Button size="small" onClick={() => setOpenKeys(["g1", "g2"])}>
-                {t("全部展开", "Expand All")}
-              </Button>
-              <Tag color="blue">selected: {selectedKeys().join(",")}</Tag>
-              <Tag>open: {openKeys().join(",") || "-"}</Tag>
-            </Space>
-            <Menu
-              mode="inline"
-              style={{ width: "240px" }}
-              selectedKeys={selectedKeys()}
-              openKeys={openKeys()}
-              onSelect={(info) => setSelectedKeys(info.selectedKeys)}
-              onOpenChange={setOpenKeys}
-              items={items}
-            />
-          </Flex>
         );
       },
     },
   ],
   props: [
     {
+      name: "items",
+      description: { zh: "菜单内容配置", en: "Menu item list" },
+      type: "ItemType[]",
+    },
+    {
       name: "mode",
-      description: {
-        zh: "菜单类型，支持垂直、水平和内嵌三种模式",
-        en: "Menu layout mode",
-      },
+      description: { zh: "菜单类型", en: "Mode of menu" },
       type: '"vertical" | "horizontal" | "inline"',
       default: '"vertical"',
     },
     {
       name: "theme",
-      description: { zh: "主题颜色", en: "Color theme of the menu" },
+      description: { zh: "主题颜色", en: "Color theme" },
       type: '"light" | "dark"',
       default: '"light"',
     },
     {
-      name: "items",
-      description: { zh: "菜单内容数组", en: "Menu item configuration array" },
-      type: "ItemType[]",
-    },
-    {
       name: "selectedKeys",
-      description: { zh: "当前选中的菜单项 key 数组（受控）", en: "Controlled selected item keys" },
+      description: { zh: "受控选中项 key 数组", en: "Selected item keys" },
       type: "string[]",
     },
     {
       name: "defaultSelectedKeys",
-      description: { zh: "初始选中的菜单项 key 数组", en: "Initial selected item keys" },
+      description: { zh: "默认选中项 key 数组", en: "Initial selected keys" },
       type: "string[]",
-      default: "[]",
     },
     {
       name: "openKeys",
-      description: {
-        zh: "当前展开的 SubMenu key 数组（受控）",
-        en: "Controlled opened submenu keys",
-      },
+      description: { zh: "受控展开的 SubMenu key 数组", en: "Open SubMenu keys" },
       type: "string[]",
     },
     {
       name: "defaultOpenKeys",
-      description: { zh: "初始展开的 SubMenu key 数组", en: "Initial opened submenu keys" },
+      description: { zh: "默认展开的 SubMenu key 数组", en: "Initial open keys" },
       type: "string[]",
-      default: "[]",
+    },
+    {
+      name: "inlineCollapsed",
+      description: { zh: "inline 模式是否收起", en: "Collapse inline menu" },
+      type: "boolean",
+      default: "false",
+    },
+    {
+      name: "inlineIndent",
+      description: { zh: "inline 缩进宽度", en: "Indent width for inline items" },
+      type: "number",
+      default: "24",
     },
     {
       name: "selectable",
@@ -802,382 +861,147 @@ export function ControlledMenuDemo() {
     },
     {
       name: "multiple",
-      description: { zh: "是否允许多选", en: "Allow selecting multiple items" },
+      description: { zh: "是否允许多选", en: "Allow multiple selection" },
       type: "boolean",
       default: "false",
     },
     {
-      name: "inlineCollapsed",
+      name: "tooltip",
       description: {
-        zh: "inline 模式下菜单是否收起为图标轨",
-        en: "Whether inline menu is collapsed to icon rail",
+        zh: "设为 false 可关闭收起态悬浮标题",
+        en: "Disable collapsed title tooltip with false",
       },
-      type: "boolean",
-      default: "false",
+      type: "false | Record<string, any>",
     },
     {
-      name: "inlineIndent",
-      description: {
-        zh: "inline 模式的菜单缩进宽度（px）",
-        en: "Indent width (px) of inline menu items",
-      },
-      type: "number",
-      default: "24",
+      name: "forceSubMenuRender",
+      description: { zh: "展示前预先渲染子菜单 DOM", en: "Pre-render submenu DOM" },
+      type: "boolean",
+      default: "false",
     },
     {
       name: "triggerSubMenuAction",
-      description: {
-        zh: "弹出子菜单触发方式",
-        en: "Interaction that opens popup submenus",
-      },
+      description: { zh: "子菜单触发行为", en: "Submenu open trigger" },
       type: '"hover" | "click"',
       default: '"hover"',
     },
     {
-      name: "expandIcon",
-      description: {
-        zh: "自定义子菜单展开图标（items 模式下生效）",
-        en: "Custom submenu expand indicator (items mode)",
-      },
-      type: "JSX.Element | ((props: { isOpen: boolean }) => JSX.Element)",
-    },
-    {
       name: "subMenuOpenDelay",
-      description: {
-        zh: "悬停展开子菜单延迟（秒）",
-        en: "Delay (s) before opening submenu on hover",
-      },
+      description: { zh: "移入展开延时（秒）", en: "Open delay (s)" },
       type: "number",
       default: "0.1",
     },
     {
       name: "subMenuCloseDelay",
-      description: {
-        zh: "悬停关闭子菜单延迟（秒）",
-        en: "Delay (s) before closing submenu on leave",
-      },
+      description: { zh: "移出关闭延时（秒）", en: "Close delay (s)" },
       type: "number",
       default: "0.1",
     },
     {
+      name: "labelRender",
+      description: { zh: "自定义菜单项标签渲染", en: "Custom label renderer" },
+      type: "(item: ItemType) => JSX.Element",
+    },
+    {
+      name: "iconRender",
+      description: { zh: "自定义菜单项图标渲染", en: "Custom icon renderer" },
+      type: "(item: ItemType) => JSX.Element",
+    },
+    {
+      name: "extraRender",
+      description: { zh: "自定义额外内容渲染", en: "Custom extra renderer" },
+      type: "(item: ItemType) => JSX.Element",
+    },
+    {
+      name: "popupRender",
+      description: { zh: "自定义子菜单弹层", en: "Custom submenu popup renderer" },
+      type: "(node, info) => JSX.Element",
+    },
+    {
+      name: "getPopupContainer",
+      description: { zh: "弹出层挂载容器", en: "Popup container getter" },
+      type: "(triggerNode?: HTMLElement) => HTMLElement",
+    },
+    {
+      name: "ref",
+      description: { zh: "获取实例句柄（含 focus 方法）", en: "Imperative ref with focus()" },
+      type: "(api: MenuRef) => void",
+    },
+    {
+      name: "classes",
+      description: { zh: "语义化类名（支持 subMenu.* 嵌套）", en: "Semantic class names" },
+      type: "MenuClassNamesType",
+    },
+    {
+      name: "styles",
+      description: { zh: "语义化样式（支持 subMenu.* 嵌套）", en: "Semantic inline styles" },
+      type: "MenuStylesType",
+    },
+    {
       name: "onClick",
-      description: { zh: "点击菜单项时触发", en: "Called when a menu item is clicked" },
+      description: { zh: "点击菜单项回调", en: "Item click handler" },
       type: "(info: MenuInfo) => void",
     },
     {
       name: "onSelect",
-      description: { zh: "被选中时触发", en: "Called when an item is selected" },
+      description: { zh: "选中菜单项回调", en: "Item select handler" },
       type: "(info: SelectInfo) => void",
     },
     {
       name: "onDeselect",
-      description: {
-        zh: "多选模式下取消选中时触发",
-        en: "Called when an item is deselected (multiple mode)",
-      },
+      description: { zh: "取消选中回调（多选模式）", en: "Item deselect handler" },
       type: "(info: SelectInfo) => void",
     },
     {
       name: "onOpenChange",
-      description: { zh: "SubMenu 展开/关闭时触发", en: "Called when open submenus change" },
+      description: { zh: "子菜单展开变化回调", en: "Submenu open state change handler" },
       type: "(openKeys: string[]) => void",
-    },
-    {
-      name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
-      type: "SemanticClassNames<MenuSlots>",
-    },
-    {
-      name: "styles",
-      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
-      type: "SemanticStyles<MenuSlots>",
-    },
-  ],
-  extraTables: [
-    {
-      id: "menu-item-type",
-      title: { zh: "MenuItemType", en: "MenuItemType" },
-      description: {
-        zh: "普通叶子菜单项数据结构。",
-        en: "Leaf menu item schema.",
-      },
-      props: [
-        {
-          name: "type",
-          description: { zh: '可选类型标识，默认 "item"', en: 'Optional discriminator ("item")' },
-          type: '"item"',
-        },
-        {
-          name: "key",
-          description: { zh: "唯一标识键", en: "Unique key" },
-          type: "string | number",
-        },
-        {
-          name: "label",
-          description: { zh: "菜单项标题", en: "Display label" },
-          type: "JSX.Element",
-        },
-        {
-          name: "icon",
-          description: { zh: "菜单图标", en: "Leading icon" },
-          type: "JSX.Element",
-        },
-        {
-          name: "extra",
-          description: {
-            zh: "右侧附加信息（如快捷键提示）",
-            en: "Trailing extra content (e.g. shortcut)",
-          },
-          type: "JSX.Element",
-        },
-        {
-          name: "disabled",
-          description: { zh: "是否禁用", en: "Disable interaction" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "danger",
-          description: { zh: "展示危险操作样式", en: "Apply danger styling" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "title",
-          description: { zh: "折叠态原生提示标题", en: "Native tooltip title" },
-          type: "string",
-        },
-        {
-          name: "class",
-          description: { zh: "菜单项自定义类名", en: "Item class name" },
-          type: "string",
-        },
-        {
-          name: "style",
-          description: { zh: "菜单项自定义行内样式", en: "Item inline style" },
-          type: "JSX.CSSProperties",
-        },
-        {
-          name: "onClick",
-          description: { zh: "单项点击回调", en: "Item click callback" },
-          type: "(info: MenuInfo) => void",
-        },
-      ],
-    },
-    {
-      id: "sub-menu-type",
-      title: { zh: "SubMenuType", en: "SubMenuType" },
-      description: {
-        zh: "子菜单节点数据结构（当包含 children 数组时识别为 SubMenu）。",
-        en: "Submenu node schema (detected when children is an array).",
-      },
-      props: [
-        {
-          name: "key",
-          description: { zh: "唯一标识键", en: "Unique key" },
-          type: "string | number",
-        },
-        {
-          name: "label",
-          description: { zh: "子菜单标题", en: "Submenu title" },
-          type: "JSX.Element",
-        },
-        {
-          name: "icon",
-          description: { zh: "子菜单图标", en: "Submenu icon" },
-          type: "JSX.Element",
-        },
-        {
-          name: "disabled",
-          description: { zh: "是否禁用", en: "Disable submenu" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "danger",
-          description: {
-            zh: "类型定义保留字段（当前源码 SubMenuNode 尚未应用 danger 样式）",
-            en: "Declared field (not currently applied in SubMenuNode)",
-          },
-          type: "boolean",
-        },
-        {
-          name: "children",
-          description: { zh: "子菜单项数组", en: "Nested child items" },
-          type: "ItemType[]",
-        },
-        {
-          name: "popupClassName",
-          description: { zh: "弹出子菜单面板附加类名", en: "Extra class name for popup panel" },
-          type: "string",
-        },
-        {
-          name: "class",
-          description: { zh: "子菜单节点自定义类名", en: "Submenu class name" },
-          type: "string",
-        },
-        {
-          name: "style",
-          description: { zh: "子菜单节点自定义行内样式", en: "Submenu inline style" },
-          type: "JSX.CSSProperties",
-        },
-        {
-          name: "onTitleClick",
-          description: { zh: "点击子菜单标题回调", en: "Called when submenu title is clicked" },
-          type: "(info: { key: string; domEvent: MouseEvent }) => void",
-        },
-      ],
-    },
-    {
-      id: "menu-item-group-type",
-      title: { zh: "MenuItemGroupType", en: "MenuItemGroupType" },
-      description: {
-        zh: '菜单分组结构（type: "group"）。',
-        en: 'Grouped section schema (type: "group").',
-      },
-      props: [
-        {
-          name: "type",
-          description: { zh: '固定为 "group"', en: 'Must be "group"' },
-          type: '"group"',
-        },
-        {
-          name: "key",
-          description: { zh: "可选分组键", en: "Optional group key" },
-          type: "string | number",
-        },
-        {
-          name: "label",
-          description: { zh: "分组标题内容", en: "Group heading label" },
-          type: "JSX.Element",
-        },
-        {
-          name: "children",
-          description: { zh: "分组内菜单项", en: "Items belonging to the group" },
-          type: "ItemType[]",
-        },
-        {
-          name: "class",
-          description: { zh: "分组自定义类名", en: "Group class name" },
-          type: "string",
-        },
-        {
-          name: "style",
-          description: { zh: "分组自定义行内样式", en: "Group inline style" },
-          type: "JSX.CSSProperties",
-        },
-      ],
-    },
-    {
-      id: "menu-divider-type",
-      title: { zh: "MenuDividerType", en: "MenuDividerType" },
-      description: {
-        zh: '菜单分割线结构（type: "divider"）。',
-        en: 'Divider item schema (type: "divider").',
-      },
-      props: [
-        {
-          name: "type",
-          description: { zh: '固定为 "divider"', en: 'Must be "divider"' },
-          type: '"divider"',
-        },
-        {
-          name: "key",
-          description: { zh: "可选唯一键", en: "Optional key" },
-          type: "string | number",
-        },
-        {
-          name: "dashed",
-          description: { zh: "是否为虚线分割线", en: "Render as a dashed line" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "class",
-          description: { zh: "分割线自定义类名", en: "Divider class name" },
-          type: "string",
-        },
-        {
-          name: "style",
-          description: { zh: "分割线自定义行内样式", en: "Divider inline style" },
-          type: "JSX.CSSProperties",
-        },
-      ],
     },
   ],
   semanticSlots: [
-    { slot: "root", description: { zh: "最外层 <ul> 菜单容器", en: "Outer <ul> menu container" } },
-    { slot: "item", description: { zh: "单个菜单项 <li>", en: "Individual menu item <li>" } },
-    { slot: "itemIcon", description: { zh: "菜单项图标容器", en: "Icon wrapper inside item" } },
-    { slot: "itemContent", description: { zh: "菜单项文案容器", en: "Label content wrapper" } },
-    { slot: "subMenu", description: { zh: "子菜单 <li> 节点", en: "Submenu <li> container" } },
+    { slot: "root", description: { zh: "根 ul 容器", en: "Root ul element" } },
+    { slot: "list", description: { zh: "根 ul 列表容器", en: "Root ul list container" } },
+    { slot: "item", description: { zh: "菜单项 li", en: "Menu item li" } },
+    { slot: "itemIcon", description: { zh: "菜单项图标", en: "Item icon" } },
+    { slot: "itemContent", description: { zh: "菜单项文本内容", en: "Item text content" } },
+    { slot: "itemTitle", description: { zh: "菜单项或子菜单标题", en: "Item or submenu title" } },
+    { slot: "subMenu", description: { zh: "子菜单容器", en: "SubMenu wrapper" } },
+    { slot: "subMenu.list", description: { zh: "子菜单列表 ul 容器", en: "SubMenu ul list" } },
+    { slot: "subMenu.item", description: { zh: "子菜单内部项 li", en: "SubMenu item li" } },
+    { slot: "subMenu.itemIcon", description: { zh: "子菜单内部项图标", en: "SubMenu item icon" } },
     {
-      slot: "popup",
-      description: { zh: "悬浮子菜单弹出面板", en: "Floating submenu popup panel" },
+      slot: "subMenu.itemContent",
+      description: { zh: "子菜单内部项内容", en: "SubMenu item content" },
     },
+    {
+      slot: "subMenu.itemTitle",
+      description: { zh: "子菜单内部项或嵌套标题", en: "SubMenu item or nested title" },
+    },
+    { slot: "popup", description: { zh: "子菜单浮层 ul", en: "Submenu popup list" } },
   ],
   designTokens: [
     {
-      name: "--s-color-bg-container",
-      description: { zh: "浅色菜单背景色", en: "Light menu background" },
-      type: "color",
-      default: "#ffffff",
-    },
-    {
-      name: "--s-primary",
-      description: {
-        zh: "选中项文字、水平底线与深色选中背景",
-        en: "Selected text, horizontal bar, and dark active fill",
-      },
-      type: "color",
-      default: "#1677ff",
-    },
-    {
-      name: "--s-primary-bg",
-      description: { zh: "浅色内嵌/垂直选中项背景色", en: "Selected item background (light mode)" },
-      type: "color",
-      default: "#e6f4ff",
-    },
-    {
       name: "--s-menu-dark-bg",
-      description: { zh: "深色主题菜单背景色", en: "Dark theme background" },
+      description: { zh: "暗色主题菜单背景", en: "Dark theme background" },
       type: "color",
       default: "#001529",
     },
     {
-      name: "--s-menu-dark-sub-bg",
-      description: { zh: "深色主题内嵌子菜单背景色", en: "Dark theme inline submenu background" },
+      name: "--s-primary-bg",
+      description: { zh: "浅色选中项背景", en: "Light selected background" },
       type: "color",
-      default: "#000c17",
-    },
-    {
-      name: "--s-menu-dark-item-color",
-      description: { zh: "深色主题菜单文字颜色", en: "Dark theme item text color" },
-      type: "color",
-      default: "rgba(255, 255, 255, 0.65)",
-    },
-    {
-      name: "--s-color-bg-elevated",
-      description: { zh: "弹出子菜单面板背景色", en: "Popup submenu surface background" },
-      type: "color",
-      default: "#ffffff",
-    },
-    {
-      name: "--s-error",
-      description: { zh: "危险菜单项悬停填充色", en: "Danger item hover background" },
-      type: "color",
-      default: "#ff4d4f",
+      default: "#e6f4ff",
     },
   ],
   faq: [
     {
       question: {
-        zh: "推荐使用 items 还是声明式 Menu.Item / Menu.SubMenu？",
-        en: "Should I use items or declarative Menu.Item / Menu.SubMenu?",
+        zh: "inlineCollapsed 时已展开的子菜单会如何处理？",
+        en: "What happens to open inline submenus on collapse?",
       },
       answer: {
-        zh: "推荐优先使用 items。声明式 Menu.SubMenu 当前仅渲染内联子列表，不支持悬浮 Popup、expandIcon 及 extra 字段。",
-        en: "Prefer items. The declarative Menu.SubMenu currently renders inline sub-lists only and does not support floating popups, expandIcon, or extra labels.",
+        zh: "收起时会自动记录并清空 openKeys，避免子菜单直接弹出浮层；再次展开时会自动恢复先前展开的分组。",
+        en: "Open keys are saved and cleared on collapse, then restored automatically when expanded again.",
       },
     },
   ],

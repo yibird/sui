@@ -1,0 +1,115 @@
+@import "../../style/mixins.less";
+
+// Authentic Ant Design v6 Divider
+.@{prefix}-divider {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color: var(--s-color-text);
+  font-family: var(--s-font-sans);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  --s-divider-style: solid;
+
+  &-solid {
+    --s-divider-style: solid;
+  }
+
+  &-dashed {
+    --s-divider-style: dashed;
+  }
+
+  &-dotted {
+    --s-divider-style: dotted;
+  }
+
+  &-horizontal {
+    display: flex;
+    clear: both;
+    width: 100%;
+    min-width: 100%;
+    margin: 24px 0;
+    border-block-start: 1px var(--s-divider-style) var(--s-color-split);
+
+    &.@{prefix}-divider-size-small {
+      margin: 8px 0;
+    }
+
+    &.@{prefix}-divider-size-middle {
+      margin: 16px 0;
+    }
+  }
+
+  &-horizontal&-with-text {
+    align-items: center;
+    margin: 16px 0;
+    border-block-start: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--s-color-text);
+    text-align: center;
+    white-space: nowrap;
+
+    &.@{prefix}-divider-size-small {
+      margin: 8px 0;
+    }
+
+    &.@{prefix}-divider-size-middle {
+      margin: 12px 0;
+    }
+
+    &.@{prefix}-divider-size-large {
+      margin: 16px 0;
+    }
+  }
+
+  &-horizontal&-with-text&-plain {
+    font-weight: 400;
+    font-size: 14px;
+    color: var(--s-color-text);
+  }
+
+  &-with-text > &-rail {
+    flex: 1 1 0%;
+    min-width: 0;
+    border-block-start: 1px var(--s-divider-style) var(--s-color-split);
+  }
+
+  &-with-text-left &-rail-start {
+    flex: 0 0 5%;
+  }
+
+  &-with-text-right &-rail-end {
+    flex: 0 0 5%;
+  }
+
+  &-inner-text {
+    display: inline-block;
+    padding-inline: 1em;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  &-vertical {
+    position: relative;
+    top: -0.06em;
+    display: inline-block;
+    height: 0.9em;
+    margin: 0 8px;
+    vertical-align: middle;
+    border-inline-start: 1px var(--s-divider-style) var(--s-color-split);
+
+    &.@{prefix}-divider-size-small {
+      margin: 0 4px;
+    }
+
+    &.@{prefix}-divider-size-middle {
+      margin: 0 8px;
+    }
+
+    &.@{prefix}-divider-size-large {
+      margin: 0 12px;
+    }
+  }
+}

@@ -243,7 +243,7 @@ describe("default s-* prefix", () => {
 
 describe("tokens and prefix static integrity", () => {
   it("contains zero unexpected sui- or --sui- tokens across source directories", () => {
-    const dirs = ["components", "site", "tests"];
+    const dirs = ["src", "tests"];
     const exts = [".ts", ".tsx", ".less", ".css", ".html"];
     const tokenRe = /(?:--)?sui-[a-zA-Z0-9_-]*/g;
     const unexpected: string[] = [];
@@ -264,8 +264,8 @@ describe("tokens and prefix static integrity", () => {
     expect(unexpected).toEqual([]);
   });
 
-  it("defines --s-error-outline, --s-warning-outline, and every var(--s-*) referenced in components/**/*.less", () => {
-    const tokensPath = path.join(REPO_ROOT, "components", "style", "tokens.less");
+  it("defines --s-error-outline, --s-warning-outline, and every var(--s-*) referenced in src/**/*.less", () => {
+    const tokensPath = path.join(REPO_ROOT, "src", "style", "tokens.less");
     const tokensContent = stripLessComments(fs.readFileSync(tokensPath, "utf8"));
     const globalDefs = new Set(
       Array.from(tokensContent.matchAll(/(--s-[a-zA-Z0-9-]+)\s*:/g), (m) => m[1])
@@ -274,7 +274,7 @@ describe("tokens and prefix static integrity", () => {
     expect(globalDefs.has("--s-error-outline")).toBe(true);
     expect(globalDefs.has("--s-warning-outline")).toBe(true);
 
-    const lessFiles = walkFiles(path.join(REPO_ROOT, "components"), [".less"]);
+    const lessFiles = walkFiles(path.join(REPO_ROOT, "src"), [".less"]);
     const varRefRe = /var\(\s*(--s-[a-zA-Z0-9-]+)(\s*,)?/g;
     const missing: string[] = [];
 
@@ -296,8 +296,8 @@ describe("tokens and prefix static integrity", () => {
     expect(missing).toEqual([]);
   });
 
-  it("never hardcodes .s- or .sui- class selectors in components/**/*.less", () => {
-    const lessFiles = walkFiles(path.join(REPO_ROOT, "components"), [".less"]);
+  it("never hardcodes .s- or .sui- class selectors in src/**/*.less", () => {
+    const lessFiles = walkFiles(path.join(REPO_ROOT, "src"), [".less"]);
     const selectorRe = /\.(?:s|sui)-[a-zA-Z0-9_-]*/g;
     const violations: string[] = [];
 

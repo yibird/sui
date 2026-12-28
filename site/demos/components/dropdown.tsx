@@ -1,23 +1,15 @@
 import { createSignal } from "solid-js";
-import { Button, Dropdown, Flex, message, Space, Tag, type MenuProps } from "@sui";
-import {
-  ChevronDownIcon,
-  CopyIcon,
-  DownloadIcon,
-  EditIcon,
-  TrashIcon,
-  UserIcon,
-} from "_utils/icons";
+import { Button, Divider, Dropdown, Flex, message, Space } from "sui";
+import type { MenuProps } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
-const basicMenu: MenuProps = {
-  items: [
-    { key: "1", label: "Edit document", icon: <EditIcon size={14} /> },
-    { key: "2", label: "Duplicate", icon: <CopyIcon size={14} /> },
-    { key: "3", label: "Download PDF", icon: <DownloadIcon size={14} /> },
-  ],
-};
+const basicItems: MenuProps["items"] = [
+  { key: "1", label: "1st menu item" },
+  { key: "2", label: "2nd menu item (disabled)", disabled: true },
+  { key: "3", label: "3rd menu item" },
+  { key: "4", danger: true, label: "a danger item" },
+];
 
 export const dropdownDoc: ComponentDoc = {
   name: "Dropdown",
@@ -27,41 +19,38 @@ export const dropdownDoc: ComponentDoc = {
   subComponents: ["Dropdown.Button"],
   title: { zh: "下拉菜单", en: "Dropdown" },
   description: {
-    zh: "向下弹出的命令列表，复用 Menu 渲染并通过 Portal 挂载，支持多方位箭头、多种触发方式、嵌套子菜单与组合按钮 Dropdown.Button。",
-    en: "Contextual menu overlay backed by Menu and Portal, supporting placements, arrows, triggers, submenus, and Dropdown.Button.",
+    zh: "向下弹出的列表。",
+    en: "A dropdown list.",
   },
   whenToUse: {
     zh: [
-      "当页面上的操作命令过多时，可将次要操作收纳到下拉菜单中保持界面清爽。",
-      "需要右键上下文菜单（contextMenu）或点击触发的动作列表时。",
-      "需要将主操作按钮与附加选项菜单合并展示（Dropdown.Button）时。",
+      "当页面上的操作命令过多时，用此组件可以收纳操作元素。",
+      "Select 用于选择，而 Dropdown 是命令集合。",
     ],
     en: [
-      "When secondary actions should be tucked behind a single trigger to reduce visual clutter.",
-      "When building click or right-click (contextMenu) contextual action menus.",
-      "When pairing a primary button with related options via Dropdown.Button.",
+      "When there are too many operations on a page, collect them into a dropdown menu.",
+      "Use Select for choosing values and Dropdown for triggering commands.",
     ],
   },
   howToUse: {
     description: {
-      zh: "通过 menu 属性传入 MenuProps 配置菜单项，内部自动关闭并回调 onOpenChange。",
-      en: "Pass MenuProps to menu; clicking any leaf item closes the popup and notifies onOpenChange.",
+      zh: "通过 menu={{ items }} 配置下拉菜单项，支持 hover / click / contextMenu 触发方式、多级子菜单、popupRender 扩展与 Dropdown.Button 组合按钮。",
+      en: "Pass menu={{ items }} to Dropdown, supporting hover/click/contextMenu triggers, nested submenus, popupRender, and Dropdown.Button.",
     },
-    code: `import { Button, Dropdown } from "sui";
-
-const menu = {
-  items: [
-    { key: "edit", label: "Edit" },
-    { key: "copy", label: "Duplicate" },
-    { type: "divider" as const },
-    { key: "del", label: "Delete", danger: true },
-  ],
-};
+    code: `import { Dropdown, Button } from "sui";
 
 export function App() {
   return (
-    <Dropdown menu={menu}>
-      <Button>Actions</Button>
+    <Dropdown
+      menu={{
+        items: [
+          { key: "1", label: "Profile" },
+          { key: "2", label: "Settings" },
+          { key: "3", label: "Sign out", danger: true },
+        ],
+      }}
+    >
+      <Button>Hover me</Button>
     </Dropdown>
   );
 }`,
@@ -69,29 +58,55 @@ export function App() {
   demos: [
     {
       id: "basic",
-      title: { zh: "基本用法", en: "Basic" },
-      description: {
-        zh: "最简单的下拉菜单，默认悬停（hover）触发。",
-        en: "Simple dropdown menu triggered on hover by default.",
-      },
-      code: `import { Dropdown, Space } from "sui";
-import { ChevronDownIcon, CopyIcon, DownloadIcon, EditIcon } from "_utils/icons";
+      title: { zh: "基本", en: "Basic" },
+      description: { zh: "最简单的下拉菜单。", en: "The most basic dropdown menu." },
+      code: `import { Dropdown, Button } from "sui";
 
-const items = [
-  { key: "edit", label: "Edit document", icon: <EditIcon size={14} /> },
-  { key: "copy", label: "Duplicate", icon: <CopyIcon size={14} /> },
-  { key: "download", label: "Download PDF", icon: <DownloadIcon size={14} /> },
-];
-
-export function BasicDropdownDemo() {
+export function Demo() {
   return (
-    <Dropdown menu={{ items }}>
-      <a href="#dropdown-basic" onClick={(e) => e.preventDefault()}>
-        <Space size={4}>
-          Hover me
-          <ChevronDownIcon size={13} />
-        </Space>
-      </a>
+    <Dropdown
+      menu={{
+        items: [
+          { key: "1", label: "1st menu item" },
+          { key: "2", label: "2nd menu item (disabled)", disabled: true },
+          { key: "3", label: "3rd menu item" },
+          { key: "4", danger: true, label: "a danger item" },
+        ],
+      }}
+    >
+      <Button type="link">Hover me ⌄</Button>
+    </Dropdown>
+  );
+}`,
+      render: () => (
+        <Dropdown menu={{ items: basicItems }}>
+          <Button type="link">Hover me ⌄</Button>
+        </Dropdown>
+      ),
+    },
+    {
+      id: "extra",
+      title: { zh: "额外节点", en: "Extra node" },
+      description: {
+        zh: "在菜单项右侧展示快捷键等辅助信息。",
+        en: "Display extra node like shortcuts on the right side.",
+      },
+      code: `import { Dropdown, Button } from "sui";
+
+export function Demo() {
+  return (
+    <Dropdown
+      menu={{
+        items: [
+          { key: "1", label: "My Account", extra: "⌘A" },
+          { key: "2", label: "Profile", extra: "⌘P" },
+          { key: "3", label: "Billing", extra: "⌘B" },
+          { type: "divider" },
+          { key: "4", label: "Settings", extra: "⌘S" },
+        ],
+      }}
+    >
+      <Button>Actions</Button>
     </Dropdown>
   );
 }`,
@@ -99,602 +114,789 @@ export function BasicDropdownDemo() {
         <Dropdown
           menu={{
             items: [
-              { key: "edit", label: t("编辑文档", "Edit document"), icon: <EditIcon size={14} /> },
-              { key: "copy", label: t("创建副本", "Duplicate"), icon: <CopyIcon size={14} /> },
-              {
-                key: "download",
-                label: t("导出 PDF", "Download PDF"),
-                icon: <DownloadIcon size={14} />,
-              },
+              { key: "1", label: "My Account", extra: "⌘A" },
+              { key: "2", label: "Profile", extra: "⌘P" },
+              { key: "3", label: "Billing", extra: "⌘B" },
+              { type: "divider" },
+              { key: "4", label: "Settings", extra: "⌘S" },
             ],
           }}
         >
-          <a
-            href="#dropdown-basic"
-            onClick={(e) => e.preventDefault()}
-            style={{
-              display: "inline-flex",
-              "align-items": "center",
-              gap: "4px",
-              color: "var(--s-primary-text)",
-              "text-decoration": "none",
-            }}
-          >
-            {t("悬停展开菜单", "Hover me")}
-            <ChevronDownIcon size={13} />
-          </a>
+          <Button>Actions</Button>
         </Dropdown>
       ),
     },
     {
-      id: "placements-arrow",
-      title: { zh: "弹出位置与箭头", en: "Placements & Arrow" },
-      description: {
-        zh: "支持 6 个常用及扩展 PopupPlacement 方向，开启 arrow 可展示指向触发器的三角箭头。",
-        en: "Position overlays with placement and render a pointer arrow via arrow.",
-      },
-      code: `import { Button, Dropdown, Flex } from "sui";
+      id: "placement",
+      title: { zh: "弹出位置", en: "Placement" },
+      description: { zh: "支持 12 个方向的弹出位置。", en: "Supports 12 placement directions." },
+      code: `import { Button, Dropdown, Space } from "sui";
 
-const menu = {
-  items: [
-    { key: "1", label: "1st menu item" },
-    { key: "2", label: "2nd menu item" },
-    { key: "3", label: "3rd menu item" },
-  ],
-};
-
-export function PlacementDropdownDemo() {
+export function Demo() {
+  const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
   return (
-    <Flex wrap gap="small">
-      <Dropdown menu={menu} placement="bottomLeft" arrow>
-        <Button>bottomLeft</Button>
-      </Dropdown>
-      <Dropdown menu={menu} placement="bottom" arrow={{ pointAtCenter: true }}>
-        <Button>bottom</Button>
-      </Dropdown>
-      <Dropdown menu={menu} placement="bottomRight" arrow>
-        <Button>bottomRight</Button>
-      </Dropdown>
-      <Dropdown menu={menu} placement="topLeft" arrow>
-        <Button>topLeft</Button>
-      </Dropdown>
-      <Dropdown menu={menu} placement="top" arrow={{ pointAtCenter: true }}>
-        <Button>top</Button>
-      </Dropdown>
-      <Dropdown menu={menu} placement="topRight" arrow>
-        <Button>topRight</Button>
-      </Dropdown>
-    </Flex>
+    <Space wrap>
+      <Dropdown menu={menu} placement="bottomLeft"><Button>bottomLeft</Button></Dropdown>
+      <Dropdown menu={menu} placement="bottom"><Button>bottom</Button></Dropdown>
+      <Dropdown menu={menu} placement="bottomRight"><Button>bottomRight</Button></Dropdown>
+      <Dropdown menu={menu} placement="topLeft"><Button>topLeft</Button></Dropdown>
+      <Dropdown menu={menu} placement="top"><Button>top</Button></Dropdown>
+      <Dropdown menu={menu} placement="topRight"><Button>topRight</Button></Dropdown>
+    </Space>
+  );
+}`,
+      render: () => {
+        const menu = {
+          items: [
+            { key: "1", label: "1st item" },
+            { key: "2", label: "2nd item" },
+          ],
+        };
+        return (
+          <Space wrap>
+            <Dropdown menu={menu} placement="bottomLeft">
+              <Button>bottomLeft</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="bottom">
+              <Button>bottom</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="bottomRight">
+              <Button>bottomRight</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="topLeft">
+              <Button>topLeft</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="top">
+              <Button>top</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="topRight">
+              <Button>topRight</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="left">
+              <Button>left</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="right">
+              <Button>right</Button>
+            </Dropdown>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "arrow",
+      title: { zh: "箭头", en: "Arrow" },
+      description: { zh: "可以展示一个箭头。", en: "Display an arrow pointing to the trigger." },
+      code: `import { Button, Dropdown, Space } from "sui";
+
+export function Demo() {
+  const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
+  return (
+    <Space wrap>
+      <Dropdown menu={menu} placement="bottomLeft" arrow><Button>bottomLeft</Button></Dropdown>
+      <Dropdown menu={menu} placement="bottom" arrow><Button>bottom</Button></Dropdown>
+      <Dropdown menu={menu} placement="topRight" arrow><Button>topRight</Button></Dropdown>
+    </Space>
+  );
+}`,
+      render: () => {
+        const menu = {
+          items: [
+            { key: "1", label: "Item 1" },
+            { key: "2", label: "Item 2" },
+          ],
+        };
+        return (
+          <Space wrap>
+            <Dropdown menu={menu} placement="bottomLeft" arrow>
+              <Button>bottomLeft</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="bottom" arrow>
+              <Button>bottom</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="topRight" arrow>
+              <Button>topRight</Button>
+            </Dropdown>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "item",
+      title: { zh: "其他元素", en: "Other elements" },
+      description: {
+        zh: "分割线、虚线分割线和禁用菜单项。",
+        en: "Divider and disabled menu items.",
+      },
+      code: `import { Button, Dropdown } from "sui";
+
+export function Demo() {
+  return (
+    <Dropdown
+      menu={{
+        items: [
+          { key: "0", label: "1st menu item" },
+          { key: "1", label: "2nd menu item" },
+          { type: "divider" },
+          { key: "3", label: "3rd menu item (disabled)", disabled: true },
+        ],
+      }}
+    >
+      <Button>Hover me</Button>
+    </Dropdown>
   );
 }`,
       render: () => (
-        <Flex wrap gap="small">
-          <Dropdown menu={basicMenu} placement="bottomLeft" arrow>
-            <Button>bottomLeft</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} placement="bottom" arrow={{ pointAtCenter: true }}>
-            <Button>bottom</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} placement="bottomRight" arrow>
-            <Button>bottomRight</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} placement="topLeft" arrow>
-            <Button>topLeft</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} placement="top" arrow={{ pointAtCenter: true }}>
-            <Button>top</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} placement="topRight" arrow>
-            <Button>topRight</Button>
-          </Dropdown>
-        </Flex>
+        <Dropdown
+          menu={{
+            items: [
+              { key: "0", label: "1st menu item" },
+              { key: "1", label: "2nd menu item" },
+              { type: "divider" },
+              { key: "2", label: "Dashed below", extra: "info" },
+              { type: "divider", dashed: true },
+              { key: "3", label: "Disabled item", disabled: true },
+            ],
+          }}
+        >
+          <Button>Other elements</Button>
+        </Dropdown>
       ),
     },
     {
-      id: "triggers",
-      title: { zh: "触发方式", en: "Trigger Modes" },
+      id: "arrow-center",
+      title: { zh: "箭头指向", en: "Arrow pointing at the center" },
       description: {
-        zh: "支持 hover、click、focus 以及右键菜单 contextMenu，也可传数组同时响应多种触发方式。",
-        en: "Supports hover, click, focus, contextMenu, or an array combining multiple triggers.",
+        zh: "设置 arrow={{ pointAtCenter: true }} 使箭头指向触发元素中心。",
+        en: "Arrow points to center of trigger element.",
       },
       code: `import { Button, Dropdown, Space } from "sui";
 
-const menu = {
-  items: [
-    { key: "inspect", label: "Inspect" },
-    { key: "copy", label: "Copy link" },
-    { key: "open", label: "Open in new tab" },
-  ],
-};
-
-export function TriggerDropdownDemo() {
+export function Demo() {
+  const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
   return (
     <Space wrap>
-      <Dropdown menu={menu} trigger={["click"]}>
-        <Button type="primary">Click to open</Button>
+      <Dropdown menu={menu} placement="bottomLeft" arrow={{ pointAtCenter: true }}>
+        <Button>bottomLeft</Button>
       </Dropdown>
-      <Dropdown menu={menu} trigger={["contextMenu"]}>
-        <div
-          style={{
-            padding: "20px 32px",
-            background: "var(--s-color-fill-tertiary)",
-            border: "1px dashed var(--s-color-border)",
-            "border-radius": "8px",
-            cursor: "context-menu",
-          }}
-        >
-          Right click on this box
-        </div>
+      <Dropdown menu={menu} placement="bottomRight" arrow={{ pointAtCenter: true }}>
+        <Button>bottomRight</Button>
       </Dropdown>
     </Space>
   );
 }`,
+      render: () => {
+        const menu = {
+          items: [
+            { key: "1", label: "Item 1" },
+            { key: "2", label: "Item 2" },
+          ],
+        };
+        return (
+          <Space wrap>
+            <Dropdown menu={menu} placement="bottomLeft" arrow={{ pointAtCenter: true }}>
+              <Button>bottomLeft</Button>
+            </Dropdown>
+            <Dropdown menu={menu} placement="bottomRight" arrow={{ pointAtCenter: true }}>
+              <Button>bottomRight</Button>
+            </Dropdown>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "trigger",
+      title: { zh: "触发方式", en: "Trigger mode" },
+      description: {
+        zh: "通过 trigger=['click'] 改为点击触发。",
+        en: "Click to trigger dropdown menu.",
+      },
+      code: `import { Button, Dropdown } from "sui";
+
+export function Demo() {
+  return (
+    <Dropdown menu={{ items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] }} trigger={["click"]}>
+      <Button>Click me</Button>
+    </Dropdown>
+  );
+}`,
       render: () => (
-        <Space wrap size="middle">
-          <Dropdown menu={basicMenu} trigger={["click"]}>
-            <Button type="primary">{t("点击触发", "Click to open")}</Button>
-          </Dropdown>
-          <Dropdown menu={basicMenu} trigger={["contextMenu"]}>
-            <div
-              style={{
-                padding: "16px 28px",
-                background: "var(--s-color-fill-tertiary)",
-                border: "1px dashed var(--s-color-border)",
-                "border-radius": "8px",
-                "font-size": "13px",
-                color: "var(--s-color-text-secondary)",
-                cursor: "context-menu",
-              }}
-            >
-              {t("在此区域右键打开菜单", "Right click on this box")}
-            </div>
-          </Dropdown>
-        </Space>
+        <Dropdown menu={{ items: basicItems }} trigger={["click"]}>
+          <Button>Click me</Button>
+        </Dropdown>
       ),
     },
     {
-      id: "submenu-group-danger",
-      title: { zh: "多级子菜单、分组与危险项", en: "Submenu, Group, Divider & Danger" },
+      id: "event",
+      title: { zh: "触发事件", en: "Click event" },
       description: {
-        zh: "复用 Menu 的完整数据模型，支持嵌套子菜单、分组标题、虚线分割线、禁用项及危险项。",
-        en: "Leverages Menu's full schema for nested submenus, groups, dashed dividers, disabled, and danger items.",
+        zh: "通过 onMenuClick 或 menu.onClick 监听点击菜单项事件。",
+        en: "Handle menu item clicks via onMenuClick.",
       },
-      code: `import { Button, Dropdown, type MenuProps } from "sui";
-import { TrashIcon, UserIcon } from "_utils/icons";
+      code: `import { Button, Dropdown, message } from "sui";
 
-const menu: MenuProps = {
-  items: [
-    {
-      type: "group",
-      key: "grp",
-      label: "Account",
-      children: [
-        { key: "profile", label: "Profile", icon: <UserIcon size={14} /> },
-        { key: "billing", label: "Billing (Disabled)", disabled: true },
-      ],
-    },
-    {
-      key: "export",
-      label: "Export as",
-      children: [
-        { key: "csv", label: "CSV Spreadsheet" },
-        { key: "json", label: "JSON Payload" },
-      ],
-    },
-    { type: "divider", dashed: true },
-    { key: "delete", label: "Delete Account", icon: <TrashIcon size={14} />, danger: true },
-  ],
-};
-
-export function RichMenuDropdownDemo() {
+export function Demo() {
   return (
-    <Dropdown menu={menu} trigger={["click"]}>
-      <Button>More Options</Button>
+    <Dropdown
+      menu={{ items: [{ key: "save", label: "Save" }, { key: "share", label: "Share" }] }}
+      onMenuClick={({ key }) => message.info(\`Click on item \${key}\`)}
+    >
+      <Button>Hover me</Button>
+    </Dropdown>
+  );
+}`,
+      render: () => (
+        <Dropdown
+          menu={{
+            items: [
+              { key: "save", label: "Save" },
+              { key: "share", label: "Share" },
+              { key: "export", label: "Export" },
+            ],
+          }}
+          onMenuClick={({ key }) => message.info(`Click on item ${key}`)}
+        >
+          <Button>Click event</Button>
+        </Dropdown>
+      ),
+    },
+    {
+      id: "dropdown-button",
+      title: { zh: "带下拉框的按钮", en: "Button with dropdown menu" },
+      description: {
+        zh: "左边是按钮，右边是额外的相关功能菜单。",
+        en: "Split button with a dropdown menu.",
+      },
+      code: `import { Dropdown, Space, message } from "sui";
+
+export function Demo() {
+  const menu = {
+    items: [
+      { key: "1", label: "1st item" },
+      { key: "2", label: "2nd item" },
+      { key: "3", label: "Danger", danger: true },
+    ],
+  };
+  return (
+    <Space wrap>
+      <Dropdown.Button menu={menu} onClick={() => message.info("Click left button")}>
+        Dropdown
+      </Dropdown.Button>
+      <Dropdown.Button menu={menu} type="primary" disabled>
+        Disabled
+      </Dropdown.Button>
+      <Dropdown.Button menu={menu} danger>
+        Danger
+      </Dropdown.Button>
+    </Space>
+  );
+}`,
+      render: () => {
+        const menu: MenuProps = {
+          items: [
+            { key: "1", label: "1st item" },
+            { key: "2", label: "2nd item" },
+            { key: "3", label: "Danger", danger: true },
+          ],
+          onClick: ({ key }) => message.info(`Menu: ${key}`),
+        };
+        return (
+          <Space wrap>
+            <Dropdown.Button menu={menu} onClick={() => message.info("Click left button")}>
+              Dropdown
+            </Dropdown.Button>
+            <Dropdown.Button menu={menu} type="primary" disabled>
+              Disabled
+            </Dropdown.Button>
+            <Dropdown.Button menu={menu} danger>
+              Danger
+            </Dropdown.Button>
+          </Space>
+        );
+      },
+    },
+    {
+      id: "custom-dropdown",
+      title: { zh: "扩展菜单", en: "Custom dropdown" },
+      description: {
+        zh: "使用 popupRender 对弹出内容进行自由扩展。",
+        en: "Customize dropdown content using popupRender.",
+      },
+      code: `import { Button, Divider, Dropdown, Space } from "sui";
+
+export function Demo() {
+  return (
+    <Dropdown
+      menu={{ items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] }}
+      popupRender={(menu) => (
+        <div style={{ background: "var(--s-color-bg-elevated)", "border-radius": "8px", "box-shadow": "var(--s-shadow-secondary)" }}>
+          {menu}
+          <Divider style={{ margin: 0 }} />
+          <Space style={{ padding: "8px" }}>
+            <Button type="primary" size="small">Click me!</Button>
+          </Space>
+        </div>
+      )}
+    >
+      <Button>Hover me</Button>
+    </Dropdown>
+  );
+}`,
+      render: () => (
+        <Dropdown
+          menu={{
+            items: [
+              { key: "1", label: "1st menu item" },
+              { key: "2", label: "2nd menu item" },
+            ],
+          }}
+          popupRender={(menu) => (
+            <div
+              style={{
+                background: "var(--s-color-bg-elevated)",
+                "border-radius": "8px",
+                "box-shadow": "var(--s-shadow-secondary)",
+              }}
+            >
+              {menu}
+              <Divider style={{ margin: 0 }} />
+              <Space style={{ padding: "8px" }}>
+                <Button
+                  type="primary"
+                  size="small"
+                  onClick={() => message.success("Custom action!")}
+                >
+                  Click me!
+                </Button>
+              </Space>
+            </div>
+          )}
+        >
+          <Button>Custom popup</Button>
+        </Dropdown>
+      ),
+    },
+    {
+      id: "sub-menu",
+      title: { zh: "多级菜单", en: "Cascading menu" },
+      description: { zh: "传入的菜单里有多个层级。", en: "Nested submenus inside dropdown." },
+      code: `import { Button, Dropdown } from "sui";
+
+export function Demo() {
+  return (
+    <Dropdown
+      menu={{
+        items: [
+          { type: "group", label: "Group title", children: [{ key: "1", label: "1st item" }] },
+          {
+            key: "sub1",
+            label: "Sub menu",
+            children: [
+              { key: "2", label: "Sub item 1" },
+              { key: "3", label: "Sub item 2" },
+            ],
+          },
+        ],
+      }}
+    >
+      <Button>Cascading menu</Button>
+    </Dropdown>
+  );
+}`,
+      render: () => (
+        <Dropdown
+          menu={{
+            items: [
+              {
+                type: "group",
+                label: "Group title",
+                children: [{ key: "1", label: "1st menu item" }],
+              },
+              {
+                key: "sub1",
+                label: "Sub menu",
+                children: [
+                  { key: "2", label: "Sub item 1" },
+                  { key: "3", label: "Sub item 2" },
+                ],
+              },
+              {
+                key: "sub2",
+                label: "Disabled sub menu",
+                disabled: true,
+                children: [{ key: "4", label: "Hidden" }],
+              },
+            ],
+          }}
+        >
+          <Button>Cascading menu</Button>
+        </Dropdown>
+      ),
+    },
+    {
+      id: "overlay-open",
+      title: { zh: "菜单隐藏方式", en: "The way of hiding menu" },
+      description: {
+        zh: "受控控制 open 状态，仅在点击关闭项时隐藏。",
+        en: "Control menu visibility with open and onOpenChange.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Button, Dropdown } from "sui";
+
+export function Demo() {
+  const [open, setOpen] = createSignal(false);
+  return (
+    <Dropdown
+      open={open()}
+      onOpenChange={(next, info) => {
+        if (info?.source === "trigger" || next) setOpen(next);
+      }}
+      menu={{
+        items: [
+          { key: "1", label: "Keep open on click" },
+          { key: "2", label: "Close menu" },
+        ],
+        onClick: ({ key }) => {
+          if (key === "2") setOpen(false);
+        },
+      }}
+    >
+      <Button>Controlled</Button>
     </Dropdown>
   );
 }`,
       render: () => {
-        const menu: MenuProps = {
-          items: [
-            {
-              type: "group",
-              key: "grp",
-              label: t("账户管理", "Account"),
-              children: [
-                { key: "profile", label: t("个人资料", "Profile"), icon: <UserIcon size={14} /> },
-                {
-                  key: "billing",
-                  label: t("账单设置（禁用）", "Billing (Disabled)"),
-                  disabled: true,
-                },
-              ],
-            },
-            {
-              key: "export",
-              label: t("导出格式", "Export as"),
-              children: [
-                { key: "csv", label: "CSV Spreadsheet" },
-                { key: "json", label: "JSON Payload" },
-              ],
-            },
-            { type: "divider", dashed: true },
-            {
-              key: "delete",
-              label: t("注销账户", "Delete Account"),
-              icon: <TrashIcon size={14} />,
-              danger: true,
-            },
-          ],
-          onClick: (info) => message.info(`${t("执行：", "Action: ")}${info.key}`),
-        };
+        const [open, setOpen] = createSignal(false);
         return (
-          <Dropdown menu={menu} trigger={["click"]}>
-            <Button>{t("更多操作", "More Options")}</Button>
+          <Dropdown
+            open={open()}
+            onOpenChange={(next, info) => {
+              if (info?.source === "trigger" || next) setOpen(next);
+            }}
+            menu={{
+              items: [
+                { key: "1", label: "Keep open on click" },
+                { key: "2", label: "Click me to close" },
+              ],
+              onClick: ({ key }) => {
+                if (key === "2") setOpen(false);
+              },
+            }}
+          >
+            <Button>{t("受控菜单", "Controlled menu")}</Button>
           </Dropdown>
         );
       },
     },
     {
-      id: "button",
-      title: { zh: "带下拉框的按钮", en: "Dropdown.Button" },
+      id: "context-menu",
+      title: { zh: "右键菜单", en: "Context Menu" },
       description: {
-        zh: "左边是主按钮，右边是下拉菜单触发器，支持 type、loading、disabled、danger 与自定义图标。",
-        en: "Split button combining a primary action on the left with a dropdown trigger on the right.",
+        zh: "设置 trigger={['contextmenu']} 启用右键触发菜单。",
+        en: "Right click on the region to open dropdown.",
       },
-      code: `import { Dropdown, message, Space } from "sui";
-import { UserIcon } from "_utils/icons";
+      code: `import { Dropdown } from "sui";
 
-const menu = {
-  items: [
-    { key: "save", label: "Save draft" },
-    { key: "schedule", label: "Schedule publish" },
-  ],
-  onClick: (info: { key: string }) => message.info("Selected: " + info.key),
-};
+export function Demo() {
+  return (
+    <Dropdown menu={{ items: [{ key: "1", label: "Copy" }, { key: "2", label: "Paste" }] }} trigger={["contextmenu"]}>
+      <div style={{ padding: "40px", background: "var(--s-color-fill-quaternary)", "text-align": "center" }}>
+        Right Click on here
+      </div>
+    </Dropdown>
+  );
+}`,
+      render: () => (
+        <Dropdown
+          menu={{
+            items: [
+              { key: "1", label: "Copy" },
+              { key: "2", label: "Paste" },
+              { key: "3", label: "Delete", danger: true },
+            ],
+          }}
+          trigger={["contextmenu"]}
+        >
+          <div
+            style={{
+              padding: "36px",
+              background: "var(--s-color-fill-quaternary)",
+              "border-radius": "8px",
+              "text-align": "center",
+              color: "var(--s-color-text-secondary)",
+              "user-select": "none",
+            }}
+          >
+            {t("在此区域点击鼠标右键", "Right Click on here")}
+          </div>
+        </Dropdown>
+      ),
+    },
+    {
+      id: "loading",
+      title: { zh: "加载中状态", en: "Loading" },
+      description: {
+        zh: "Dropdown.Button 支持 loading 加载态。",
+        en: "Dropdown.Button with loading indicator.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { Dropdown, Space } from "sui";
 
-export function DropdownButtonDemo() {
+export function Demo() {
+  const [loading, setLoading] = createSignal(false);
   return (
     <Space wrap>
+      <Dropdown.Button type="primary" loading menu={{ items: [{ key: "1", label: "Submit" }] }}>
+        Submit
+      </Dropdown.Button>
       <Dropdown.Button
-        type="primary"
-        menu={menu}
-        onClick={() => message.success("Published")}
+        loading={loading()}
+        menu={{ items: [{ key: "1", label: "Run" }] }}
+        onClick={() => {
+          setLoading(true);
+          setTimeout(() => setLoading(false), 1200);
+        }}
       >
-        Publish
-      </Dropdown.Button>
-      <Dropdown.Button menu={menu} icon={<UserIcon size={14} />}>
-        Assign
-      </Dropdown.Button>
-      <Dropdown.Button type="primary" loading menu={menu}>
-        Syncing
-      </Dropdown.Button>
-      <Dropdown.Button disabled menu={menu}>
-        Disabled
+        Click to load
       </Dropdown.Button>
     </Space>
   );
 }`,
       render: () => {
-        const menu: MenuProps = {
-          items: [
-            { key: "save", label: t("保存草稿", "Save draft") },
-            { key: "schedule", label: t("定时发布", "Schedule publish") },
-          ],
-          onClick: (info) => message.info(`${t("选择：", "Selected: ")}${info.key}`),
-        };
+        const [loading, setLoading] = createSignal(false);
         return (
           <Space wrap>
             <Dropdown.Button
               type="primary"
-              menu={menu}
-              onClick={() => message.success(t("已发布", "Published"))}
+              loading
+              menu={{ items: [{ key: "1", label: "Submit" }] }}
             >
-              {t("发布", "Publish")}
+              Submit
             </Dropdown.Button>
-            <Dropdown.Button menu={menu} icon={<UserIcon size={14} />}>
-              {t("指派", "Assign")}
-            </Dropdown.Button>
-            <Dropdown.Button type="primary" loading menu={menu}>
-              {t("同步中", "Syncing")}
-            </Dropdown.Button>
-            <Dropdown.Button disabled menu={menu}>
-              {t("禁用", "Disabled")}
+            <Dropdown.Button
+              loading={loading()}
+              menu={{ items: [{ key: "1", label: "Run" }] }}
+              onClick={() => {
+                setLoading(true);
+                setTimeout(() => setLoading(false), 1200);
+              }}
+            >
+              {t("点击加载", "Click to load")}
             </Dropdown.Button>
           </Space>
         );
       },
     },
     {
-      id: "controlled-open",
-      title: { zh: "受控展开状态", en: "Controlled Open" },
+      id: "selectable",
+      title: { zh: "菜单可选选择", en: "Selectable Menu" },
       description: {
-        zh: '通过 open 与 onOpenChange(next, info) 精确控制展开态；点击菜单项时 info.source 为 "menu"。',
-        en: 'Control visibility via open and onOpenChange(next, info); info.source is "menu" when closed by a click.',
+        zh: "配置 menu.selectable 与 defaultSelectedKeys 启用选中高亮。",
+        en: "Enable selectable state inside dropdown menu.",
       },
-      code: `import { createSignal } from "solid-js";
-import { Button, Dropdown, Space, Tag } from "sui";
+      code: `import { Button, Dropdown } from "sui";
 
-export function ControlledDropdownDemo() {
-  const [open, setOpen] = createSignal(false);
-  const [source, setSource] = createSignal("-");
-
+export function Demo() {
   return (
-    <Space wrap>
-      <Dropdown
-        open={open()}
-        onOpenChange={(next, info) => {
-          setOpen(next);
-          setSource(info?.source ?? "-");
-        }}
-        trigger={["click"]}
-        menu={{
-          items: [
-            { key: "a", label: "Closes with source=menu" },
-            { key: "b", label: "Second option" },
-          ],
-        }}
-      >
-        <Button>{open() ? "Open (click to toggle)" : "Closed (click to open)"}</Button>
-      </Dropdown>
-      <Tag color="blue">last source: {source()}</Tag>
-    </Space>
+    <Dropdown
+      menu={{
+        items: [
+          { key: "1", label: "Item 1" },
+          { key: "2", label: "Item 2" },
+          { key: "3", label: "Item 3" },
+        ],
+        selectable: true,
+        defaultSelectedKeys: ["3"],
+      }}
+    >
+      <Button>Selectable</Button>
+    </Dropdown>
   );
 }`,
-      render: () => {
-        const [open, setOpen] = createSignal(false);
-        const [source, setSource] = createSignal("-");
-        return (
-          <Space wrap>
-            <Dropdown
-              open={open()}
-              onOpenChange={(next, info) => {
-                setOpen(next);
-                setSource(info?.source ?? "-");
-              }}
-              trigger={["click"]}
-              menu={{
-                items: [
-                  { key: "a", label: t("点击菜单关闭 (source=menu)", "Closes with source=menu") },
-                  { key: "b", label: t("第二个选项", "Second option") },
-                ],
-              }}
-            >
-              <Button>
-                {open()
-                  ? t("已展开（点击切换）", "Open (toggle)")
-                  : t("已收起（点击展开）", "Closed (open)")}
-              </Button>
-            </Dropdown>
-            <Tag color="blue">last source: {source()}</Tag>
-          </Space>
-        );
-      },
+      render: () => (
+        <Dropdown
+          menu={{
+            items: [
+              { key: "1", label: "Item 1" },
+              { key: "2", label: "Item 2" },
+              { key: "3", label: "Item 3" },
+            ],
+            selectable: true,
+            defaultSelectedKeys: ["3"],
+          }}
+        >
+          <Button>Selectable</Button>
+        </Dropdown>
+      ),
     },
     {
-      id: "click-feedback",
-      title: { zh: "菜单点击事件反馈", en: "Menu Click Feedback" },
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic dom styling" },
       description: {
-        zh: "在 menu.onClick 中接收 MenuInfo（含 key 与 keyPath），并在页面内实时反馈操作结果。",
-        en: "Handle menu.onClick to inspect MenuInfo (key and keyPath) and surface instant feedback.",
+        zh: "通过 classes / styles（对象或函数）定制 root、menu、item、itemTitle、itemIcon 等槽位。",
+        en: "Customize root, menu, item, itemTitle, itemIcon slots.",
       },
-      code: `import { createSignal } from "solid-js";
-import { Button, Dropdown, message, Space, Tag } from "sui";
+      code: `import { Button, Dropdown } from "sui";
 
-export function ClickFeedbackDemo() {
-  const [lastKey, setLastKey] = createSignal("none");
-
+export function Demo() {
   return (
-    <Space wrap>
-      <Dropdown
-        trigger={["click"]}
-        menu={{
-          items: [
-            { key: "approve", label: "Approve Request" },
-            { key: "request-changes", label: "Request Changes" },
-            { key: "reject", label: "Reject", danger: true },
-          ],
-          onClick: (info) => {
-            setLastKey(info.key);
-            message.success("Triggered action: " + info.key);
-          },
-        }}
-      >
-        <Button>Review Actions</Button>
-      </Dropdown>
-      <Tag color="green">Last action: {lastKey()}</Tag>
-    </Space>
+    <Dropdown
+      menu={{ items: [{ key: "1", label: "Edit" }, { key: "2", label: "Duplicate" }] }}
+      styles={{
+        menu: { padding: "6px", "min-width": "160px" },
+        item: { "border-radius": "6px" },
+        itemTitle: { "font-weight": "500" },
+      }}
+    >
+      <Button>Styled Menu</Button>
+    </Dropdown>
   );
 }`,
-      render: () => {
-        const [lastKey, setLastKey] = createSignal(t("无", "none"));
-        return (
-          <Space wrap>
-            <Dropdown
-              trigger={["click"]}
-              menu={{
-                items: [
-                  { key: "approve", label: t("批准请求", "Approve Request") },
-                  { key: "request-changes", label: t("要求修改", "Request Changes") },
-                  { key: "reject", label: t("拒绝", "Reject"), danger: true },
-                ],
-                onClick: (info) => {
-                  setLastKey(info.key);
-                  message.success(`${t("已执行：", "Triggered action: ")}${info.key}`);
-                },
-              }}
-            >
-              <Button>{t("审批操作", "Review Actions")}</Button>
-            </Dropdown>
-            <Tag color="green">{`${t("最近操作：", "Last action: ")}${lastKey()}`}</Tag>
-          </Space>
-        );
-      },
+      render: () => (
+        <Flex gap="small">
+          <Dropdown
+            menu={{
+              items: [
+                { key: "1", label: "Edit" },
+                { key: "2", label: "Duplicate" },
+              ],
+            }}
+            styles={({ props }) => ({
+              menu: { padding: "6px", "min-width": props.disabled ? "120px" : "160px" },
+              item: { "border-radius": "6px" },
+              itemTitle: { "font-weight": "500" },
+            })}
+          >
+            <Button>Styled Menu</Button>
+          </Dropdown>
+        </Flex>
+      ),
     },
   ],
   props: [
-    {
-      name: "menu",
-      description: {
-        zh: "菜单配置项（透传至 Menu 组件）",
-        en: "Menu configuration passed to Menu",
-      },
-      type: "MenuProps",
-    },
-    {
-      name: "popupRender",
-      description: {
-        zh: "自定义下拉面板内容渲染函数（别名 dropdownRender）",
-        en: "Customize the rendered popup overlay (alias: dropdownRender)",
-      },
-      type: "(menuNode: JSX.Element) => JSX.Element",
-    },
+    { name: "menu", description: { zh: "菜单配置项", en: "Menu props" }, type: "MenuProps" },
     {
       name: "trigger",
-      description: { zh: "触发下拉的行为", en: "Trigger mode(s) that open the dropdown" },
-      type: "PopupTrigger | PopupTrigger[]",
+      description: { zh: "触发行为", en: "Trigger mode" },
+      type: "DropdownTrigger | DropdownTrigger[]",
       default: '"hover"',
     },
     {
       name: "placement",
-      description: { zh: "菜单弹出位置", en: "Popup placement relative to trigger" },
+      description: { zh: "弹出位置（12 方向）", en: "Popup placement" },
       type: "PopupPlacement",
       default: '"bottomLeft"',
     },
     {
       name: "arrow",
-      description: { zh: "下拉框是否显示指示箭头", en: "Show arrow pointing to trigger" },
-      type: "boolean | { pointAtCenter?: boolean }",
+      description: { zh: "是否显示箭头（支持 pointAtCenter）", en: "Show arrow" },
+      type: "boolean | DropdownArrowOptions",
       default: "false",
     },
     {
       name: "open",
-      description: { zh: "受控控制菜单是否显示", en: "Controlled visible state" },
+      description: { zh: "菜单是否显示（受控）", en: "Whether dropdown is visible" },
       type: "boolean",
     },
     {
       name: "defaultOpen",
-      description: { zh: "默认是否显示", en: "Initial visible state" },
+      description: { zh: "默认是否展开", en: "Initial open state" },
       type: "boolean",
       default: "false",
     },
     {
-      name: "onOpenChange",
-      description: {
-        zh: '展开状态变化时触发，info.source 区分 "trigger" 与 "menu"',
-        en: 'Called when visibility changes with source ("trigger" | "menu")',
-      },
-      type: '(open: boolean, info?: { source: "trigger" | "menu" }) => void',
-    },
-    {
       name: "disabled",
-      description: { zh: "菜单是否禁用", en: "Disable dropdown trigger" },
+      description: { zh: "是否禁用", en: "Disable dropdown" },
       type: "boolean",
       default: "false",
     },
     {
       name: "autoFocus",
-      description: {
-        zh: "类型定义保留字段（当前源码未透传至 Popup / Menu）",
-        en: "Declared prop (not forwarded to Popup or Menu in current source)",
-      },
+      description: { zh: "打开后自动聚焦首个菜单项", en: "Auto focus first item on open" },
       type: "boolean",
+      default: "false",
     },
     {
       name: "destroyOnHidden",
-      description: {
-        zh: "关闭后是否销毁弹层（别名 destroyPopupOnHide）",
-        en: "Destroy popup DOM when hidden (alias: destroyPopupOnHide)",
-      },
+      description: { zh: "关闭后销毁 DOM", en: "Destroy popup when hidden" },
       type: "boolean",
       default: "true",
     },
     {
-      name: "getPopupContainer",
-      description: {
-        zh: "指定弹层挂载父节点",
-        en: "Container element where popup portal mounts",
-      },
-      type: "(triggerNode?: HTMLElement) => HTMLElement",
+      name: "forceRender",
+      description: { zh: "强制渲染下拉菜单", en: "Force render popup" },
+      type: "boolean",
+      default: "false",
     },
     {
-      name: "overlayClassName",
-      description: {
-        zh: "弹层根元素附加类名",
-        en: "Extra class name on overlay root",
-      },
+      name: "mouseEnterDelay",
+      description: { zh: "移入显示延时（秒）", en: "Delay before showing (s)" },
+      type: "number",
+      default: "0.15",
+    },
+    {
+      name: "mouseLeaveDelay",
+      description: { zh: "移出隐藏延时（秒）", en: "Delay before hiding (s)" },
+      type: "number",
+      default: "0.1",
+    },
+    {
+      name: "openClassName",
+      description: { zh: "展开时附加在触发容器上的类名", en: "Class added to trigger when open" },
       type: "string",
     },
     {
-      name: "overlayStyle",
-      description: {
-        zh: "弹层根元素附加行内样式",
-        en: "Extra inline style on overlay root",
-      },
-      type: "JSX.CSSProperties",
+      name: "popupRender",
+      description: { zh: "自定义弹出内容（兼容 dropdownRender）", en: "Customize popup content" },
+      type: "(menuNode: JSX.Element) => JSX.Element",
     },
     {
       name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name map" },
-      type: "SemanticClassNames<DropdownSlots>",
+      description: { zh: "语义化类名（对象或函数）", en: "Semantic class names" },
+      type: "Resolvable<Record<DropdownSlots, string>>",
     },
     {
       name: "styles",
-      description: { zh: "语义化插槽样式映射", en: "Semantic slot inline style map" },
-      type: "SemanticStyles<DropdownSlots>",
+      description: { zh: "语义化样式（对象或函数）", en: "Semantic inline styles" },
+      type: "Resolvable<Record<DropdownSlots, JSX.CSSProperties>>",
+    },
+    {
+      name: "onOpenChange",
+      description: { zh: "显示状态变化回调", en: "Callback when open state changes" },
+      type: '(open: boolean, info?: { source: "trigger" | "menu" }) => void',
+    },
+    {
+      name: "onMenuClick",
+      description: { zh: "点击菜单项回调", en: "Callback when menu item clicked" },
+      type: 'MenuProps["onClick"]',
     },
   ],
   extraTables: [
     {
       id: "dropdown-button",
       title: { zh: "Dropdown.Button", en: "Dropdown.Button" },
-      description: {
-        zh: '继承 DropdownProps（除 children 外），左侧渲染主按钮，右侧默认 trigger="click"、placement="bottomRight"。',
-        en: 'Extends DropdownProps (omitting children) with default trigger="click" and placement="bottomRight".',
-      },
       props: [
-        {
-          name: "type",
-          description: { zh: "按钮类型", en: "Button visual type" },
-          type: "ButtonType",
-        },
+        { name: "type", description: { zh: "按钮类型", en: "Button type" }, type: "ButtonType" },
         {
           name: "danger",
-          description: { zh: "危险按钮状态", en: "Apply danger styling" },
+          description: { zh: "危险按钮样式", en: "Danger style" },
           type: "boolean",
         },
-        {
-          name: "size",
-          description: { zh: "按钮尺寸", en: "Size of both buttons" },
-          type: '"small" | "middle" | "large"',
-        },
-        {
-          name: "loading",
-          description: { zh: "左侧主按钮加载态", en: "Loading state on left primary button" },
-          type: "boolean",
-        },
+        { name: "size", description: { zh: "按钮尺寸", en: "Button size" }, type: "SizeType" },
+        { name: "loading", description: { zh: "加载状态", en: "Loading state" }, type: "boolean" },
         {
           name: "icon",
-          description: { zh: "右侧触发按钮图标", en: "Custom icon on dropdown trigger button" },
+          description: { zh: "右侧下拉触发图标", en: "Right icon" },
           type: "JSX.Element",
-          default: "<EllipsisIcon />",
-        },
-        {
-          name: "htmlType",
-          description: { zh: "左侧主按钮原生 type", en: "Native button type on left button" },
-          type: '"button" | "submit" | "reset"',
         },
         {
           name: "buttonsRender",
-          description: {
-            zh: "自定义左右按钮渲染元组",
-            en: "Customize the rendered [leftButton, rightButton] pair",
-          },
-          type: "(buttons: [JSX.Element, JSX.Element]) => [JSX.Element, JSX.Element]",
+          description: { zh: "自定义左右按钮渲染", en: "Customize rendered buttons" },
+          type: "(buttons) => [JSX.Element, JSX.Element]",
         },
         {
           name: "onClick",
-          description: { zh: "左侧主按钮点击回调", en: "Click handler for left button" },
-          type: "JSX.EventHandler<HTMLButtonElement | HTMLAnchorElement, MouseEvent>",
+          description: { zh: "左侧按钮点击回调", en: "Left button click handler" },
+          type: "MouseEventHandler",
         },
       ],
     },
@@ -703,82 +905,40 @@ export function ClickFeedbackDemo() {
     {
       slot: "root",
       description: {
-        zh: "弹层根元素（Dropdown.Button 中为 SpaceCompact）",
-        en: "Overlay root (SpaceCompact in Dropdown.Button)",
+        zh: "弹出层根容器（Dropdown.Button 中作用于外层 Compact）",
+        en: "Popup root (or Button group root)",
       },
     },
-    {
-      slot: "item",
-      description: {
-        zh: "下拉菜单单项（透传给 Menu.classes.item）",
-        en: "Dropdown menu item (forwarded to Menu)",
-      },
-    },
-    {
-      slot: "itemTitle",
-      description: {
-        zh: "类型联合中声明的插槽（当前源码未向下透传）",
-        en: "Declared in DropdownSlots union (not forwarded in current implementation)",
-      },
-    },
-    {
-      slot: "itemIcon",
-      description: {
-        zh: "菜单项图标容器（透传给 Menu.classes.itemIcon）",
-        en: "Item icon wrapper (forwarded to Menu)",
-      },
-    },
-    {
-      slot: "itemContent",
-      description: {
-        zh: "菜单项内容容器（透传给 Menu.classes.itemContent）",
-        en: "Item content wrapper (forwarded to Menu)",
-      },
-    },
+    { slot: "menu", description: { zh: "内部菜单 ul 容器", en: "Inner menu list" } },
+    { slot: "item", description: { zh: "单个菜单项", en: "Menu item" } },
+    { slot: "itemIcon", description: { zh: "菜单项图标", en: "Menu item icon" } },
+    { slot: "itemTitle", description: { zh: "菜单项标题文本", en: "Menu item title" } },
+    { slot: "itemContent", description: { zh: "菜单项内容文本", en: "Menu item content" } },
   ],
   designTokens: [
     {
       name: "--s-z-dropdown",
-      description: { zh: "下拉弹层 z-index 层级", en: "Dropdown overlay z-index" },
+      description: { zh: "下拉菜单层级", en: "Dropdown z-index" },
       type: "number",
       default: "1050",
     },
     {
       name: "--s-color-bg-elevated",
-      description: { zh: "下拉面板与箭头背景色", en: "Panel and arrow background color" },
+      description: { zh: "弹层背景色", en: "Overlay background" },
       type: "color",
       default: "#ffffff",
     },
+  ],
+  faq: [
     {
-      name: "--s-color-bg-elevated-border",
-      description: { zh: "下拉面板边框色（暗色模式下微亮描边）", en: "Overlay border color" },
-      type: "color",
-      default: "transparent",
-    },
-    {
-      name: "--s-radius-lg",
-      description: { zh: "下拉面板圆角", en: "Overlay panel border radius" },
-      type: "string",
-      default: "8px",
-    },
-    {
-      name: "--s-shadow-secondary",
-      description: { zh: "下拉面板阴影", en: "Overlay elevation shadow" },
-      type: "string",
-      default:
-        "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)",
-    },
-    {
-      name: "--s-primary-bg",
-      description: { zh: "选中菜单项背景色", en: "Selected item background" },
-      type: "color",
-      default: "#e6f4ff",
-    },
-    {
-      name: "--s-error",
-      description: { zh: "危险项文字及悬停背景色", en: "Danger item text and hover fill" },
-      type: "color",
-      default: "#ff4d4f",
+      question: {
+        zh: "trigger 支持小写 contextmenu 吗？",
+        en: "Does trigger accept lowercase contextmenu?",
+      },
+      answer: {
+        zh: "支持，组件内部会自动兼容 'contextmenu' 与 'contextMenu' 两种写法。",
+        en: "Yes. Both 'contextmenu' and 'contextMenu' are supported.",
+      },
     },
   ],
 };

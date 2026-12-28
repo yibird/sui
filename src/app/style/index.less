@@ -1,0 +1,19 @@
+@import "../../style/mixins.less";
+
+.@{prefix}-app {
+  box-sizing: border-box;
+  color: var(--s-color-text);
+  font-size: var(--s-font-size);
+  line-height: var(--s-line-height);
+  font-family: var(--s-font-sans);
+
+  &,
+  &::before,
+  &::after {
+    box-sizing: border-box;
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
+}

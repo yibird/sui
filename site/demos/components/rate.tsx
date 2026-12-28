@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Flex, Rate, Space, Typography } from "@sui";
-import { CheckCircleFilled, SparklesIcon, UserIcon } from "_utils/icons";
+import { Flex, Rate, Space, Typography } from "sui";
+import { CheckCircleFilled, SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -72,7 +72,7 @@ export default function BasicRateDemo() {
       },
     },
     {
-      id: "half-star",
+      id: "half",
       title: { zh: "半星", en: "Half Star" },
       description: {
         zh: "设置 allowHalf 支持选中 0.5 步长评分，并配合 onHoverChange 预览当前悬浮分值。",
@@ -115,7 +115,7 @@ export default function HalfRateDemo() {
       },
     },
     {
-      id: "tooltips",
+      id: "text",
       title: { zh: "文案展现", en: "Show Copywriting" },
       description: {
         zh: "通过 tooltips 为每颗星添加悬浮提示文案，并在右侧同步展示当前等级描述。",
@@ -247,7 +247,7 @@ export default function ClearRateDemo() {
         en: "Pass a string, icon JSX element, or render callback receiving { index, value, disabled, allowHalf }.",
       },
       code: `import { Flex, Rate, Space, Typography } from "sui";
-import { CheckCircleFilled, SparklesIcon, UserIcon } from "_utils/icons";
+import { CheckCircleFilled, SparklesIcon, UserIcon } from "@icons";
 
 export default function CharacterRateDemo() {
   return (
@@ -320,6 +320,70 @@ export default function CharacterRateDemo() {
         </Flex>
       ),
     },
+    {
+      id: "character-function",
+      title: { zh: "自定义字符函数", en: "Custom Character Function" },
+      description: {
+        zh: "character 支持传入函数，根据 index 动态渲染不同数字或字母。",
+        en: "Pass a function to character to render custom glyphs per star index.",
+      },
+      code: `import { Flex, Rate } from "sui";
+
+export default function RateCharFnDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Rate defaultValue={2} character={({ index }) => index + 1} />
+      <Rate defaultValue={3} character={({ index }) => ["A", "B", "C", "D", "E"][index]} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Rate defaultValue={2} character={({ index }) => index + 1} />
+          <Rate defaultValue={3} character={({ index }) => ["A", "B", "C", "D", "E"][index]} />
+        </Flex>
+      ),
+    },
+    {
+      id: "size",
+      title: { zh: "三种尺寸", en: "Sizes" },
+      description: {
+        zh: "支持 small、middle、large 三种尺寸。",
+        en: "Supports small, middle, and large sizes.",
+      },
+      code: `import { Flex, Rate } from "sui";
+
+export default function RateSizeDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Rate size="large" defaultValue={3} />
+      <Rate defaultValue={3} />
+      <Rate size="small" defaultValue={3} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Rate size="large" defaultValue={3} />
+          <Rate defaultValue={3} />
+          <Rate size="small" defaultValue={3} />
+        </Flex>
+      ),
+    },
+    {
+      id: "component-token",
+      title: { zh: "自定义主题变量", en: "Custom Token" },
+      description: {
+        zh: "通过 CSS 变量定制评分星星颜色。",
+        en: "Customize active star color via CSS variable --s-color-rate-star.",
+      },
+      code: `import { Rate } from "sui";
+
+export default function RateTokenDemo() {
+  return <Rate defaultValue={3} style={{ "--s-color-rate-star": "#eb2f96" }} />;
+}`,
+      render: () => <Rate defaultValue={3} style={{ "--s-color-rate-star": "#eb2f96" } as never} />,
+    },
   ],
   props: [
     {
@@ -378,6 +442,12 @@ export default function CharacterRateDemo() {
       description: { zh: "根 ul 元素 id", en: "Native ul element id attribute" },
       type: "string",
       default: "-",
+    },
+    {
+      name: "keyboard",
+      description: { zh: "是否允许键盘方向键操作", en: "Enable keyboard arrow navigation" },
+      type: "boolean",
+      default: "true",
     },
     {
       name: "size",

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Cascader, Flex, message, Space, Typography, type CascaderOption } from "@sui";
+import { Cascader, Divider, Flex, Radio, Space, Typography, type CascaderOption } from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -11,10 +11,7 @@ const regionOptions: CascaderOption[] = [
       {
         value: "hangzhou",
         label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "binjiang", label: "Binjiang" },
-        ],
+        children: [{ value: "xihu", label: "West Lake" }],
       },
       {
         value: "ningbo",
@@ -30,15 +27,7 @@ const regionOptions: CascaderOption[] = [
       {
         value: "nanjing",
         label: "Nanjing",
-        children: [
-          { value: "xuanwu", label: "Xuanwu Lake" },
-          { value: "jianye", label: "Jianye" },
-        ],
-      },
-      {
-        value: "suzhou",
-        label: "Suzhou",
-        children: [{ value: "gusu", label: "Gusu" }],
+        children: [{ value: "zhonghuamen", label: "Zhong Hua Men" }],
       },
     ],
   },
@@ -52,10 +41,7 @@ const disabledRegionOptions: CascaderOption[] = [
       {
         value: "hangzhou",
         label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "xiaoshan", label: "Xiaoshan", disabled: true },
-        ],
+        children: [{ value: "xihu", label: "West Lake" }],
       },
     ],
   },
@@ -73,24 +59,28 @@ const disabledRegionOptions: CascaderOption[] = [
   },
 ];
 
-const multiCategoryOptions: CascaderOption[] = [
+const multiOptions: CascaderOption[] = [
   {
     value: "light",
     label: "Light",
-    children: [
-      { value: "bamboo", label: "Bamboo" },
-      { value: "lotus", label: "Lotus" },
-      { value: "willow", label: "Willow" },
-    ],
+    children: Array.from({ length: 4 }, (_, i) => ({
+      label: `Number ${i}`,
+      value: i,
+    })),
   },
   {
-    value: "nature",
-    label: "Nature",
+    value: "bamboo",
+    label: "Bamboo",
     children: [
-      { value: "mountain", label: "Mountain" },
-      { value: "river", label: "River" },
-      { value: "forest", label: "Forest" },
-      { value: "ocean", label: "Ocean" },
+      {
+        value: "little",
+        label: "Little",
+        children: [
+          { value: "toy fish", label: "Toy Fish" },
+          { value: "toy cards", label: "Toy Cards" },
+          { value: "toy bird", label: "Toy Bird" },
+        ],
+      },
     ],
   },
 ];
@@ -99,126 +89,276 @@ export const cascaderDoc: ComponentDoc = {
   name: "Cascader",
   slug: "cascader",
   category: "data-entry",
+  importName: "Cascader",
   subComponents: ["Cascader.Panel"],
   title: { zh: "级联选择", en: "Cascader" },
   description: {
-    zh: "级联选择框，适用于多层级关联数据（如省市区、组织架构、商品类目）的逐级筛选与选择。",
-    en: "Cascade selection box for drilling down through hierarchical data such as regions, organizations, or product categories.",
+    zh: "级联选择框，用于从多层级关联数据中选择单条或多条路径，支持悬停展开、选择即改变、搜索、动态加载、自定义字段名、前后缀、扩展菜单、面板模式与语义化样式。",
+    en: "A cascading selector for picking one or more paths from hierarchical data, supporting hover expand, change-on-select, search, lazy loading, custom field names, prefix/suffix, popupRender, Panel mode, and semantic styling.",
   },
   whenToUse: {
     zh: [
-      "需要从一组相关联的多层级数据集合中进行选择时，例如省市区、公司层级、事物分类。",
-      "从一个较大的数据集合中选择时，利用多级分类进行分隔，方便用户快速定位。",
-      "比起 Select 组件，级联选择能在同一个浮层中完成多级选择，拥有更好的层级展示体验。",
+      "需要从一组相关联的数据集合进行选择，例如省市区、公司层级、事物分类等。",
+      "从一个较大的数据集合中进行选择时，用多级分类进行分隔，方便选择。",
+      "比起 Select 组件，可以在同一个浮层中完成选择，有较好的体验。",
     ],
     en: [
-      "When you need to select from a set of associated hierarchical data, such as provinces/cities/districts, company departments, or product taxonomies.",
-      "When choosing from a large dataset that benefits from multi-level categorization for faster discovery.",
-      "Compared with Select, Cascader keeps multiple levels visible inside one dropdown panel for a clearer hierarchy.",
+      "When choosing from a set of associated data such as province/city/district or org trees.",
+      "When dividing a large hierarchy into multi-column browsing.",
+      "When completing hierarchical selection inside one unified popup.",
     ],
+  },
+  howToUse: {
+    description: {
+      zh: "通过 options 传入树形选项数组，配合 value / onChange 监听选中路径。",
+      en: "Pass hierarchical options and handle selected path updates via value / onChange.",
+    },
+    code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader options={options} placeholder="Please select" />;
+}`,
   },
   demos: [
     {
       id: "basic",
-      title: { zh: "基本用法", en: "Basic" },
+      title: { zh: "基本", en: "Basic" },
       description: {
-        zh: "通过点击逐级展开菜单并选择省市区路径，配合 allowClear 支持一键清空。",
-        en: "Click through columns to pick a region path, with allowClear enabled for quick reset.",
+        zh: "省市区级联。",
+        en: "Cascade selection box for selecting province/city/district.",
       },
-      code: `import { Cascader, message, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "binjiang", label: "Binjiang" },
-        ],
-      },
-      {
-        value: "ningbo",
-        label: "Ningbo",
-        children: [{ value: "yinzhou", label: "Yinzhou" }],
-      },
-    ],
-  },
-  {
-    value: "jiangsu",
-    label: "Jiangsu",
-    children: [
-      {
-        value: "nanjing",
-        label: "Nanjing",
-        children: [
-          { value: "xuanwu", label: "Xuanwu Lake" },
-          { value: "jianye", label: "Jianye" },
-        ],
-      },
-    ],
-  },
-];
+      code: `import { Cascader } from "sui";
 
 export default function App() {
-  return (
-    <Cascader
-      options={options}
-      allowClear
-      placeholder="Please select"
-      style={{ width: "260px" }}
-      onChange={(val) => {
-        const path = Array.isArray(val) ? val.join(" / ") : "";
-        message.info(path ? \`Selected: \${path}\` : "Cleared");
-      }}
-    />
-  );
+  return <Cascader options={options} placeholder="Please select" />;
 }`,
       render: () => (
         <Cascader
           options={regionOptions}
-          allowClear
-          placeholder={t("请选择省市区", "Please select")}
-          style={{ width: "260px" }}
-          onChange={(val) => {
-            const path = Array.isArray(val) ? val.join(" / ") : "";
-            message.info(path ? t(`已选择：${path}`, `Selected: ${path}`) : t("已清空", "Cleared"));
-          }}
+          placeholder={t("请选择", "Please select")}
+          style={{ width: "240px" }}
         />
       ),
     },
     {
       id: "default-value",
-      title: { zh: "默认值", en: "Default Value" },
+      title: { zh: "默认值", en: "Default value" },
       description: {
-        zh: "通过 defaultValue 传入路径数组指定初始选中项。",
-        en: "Pass a path array to defaultValue to initialize the selected value.",
+        zh: "默认值通过数组的方式指定。",
+        en: "Specify default value as an array path.",
       },
-      code: `import { Cascader, type CascaderOption } from "sui";
+      code: `import { Cascader } from "sui";
 
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [{ value: "xihu", label: "West Lake" }],
+export default function App() {
+  return <Cascader defaultValue={["zhejiang", "hangzhou", "xihu"]} options={options} />;
+}`,
+      render: () => (
+        <Cascader
+          defaultValue={["zhejiang", "hangzhou", "xihu"]}
+          options={regionOptions}
+          style={{ width: "240px" }}
+        />
+      ),
+    },
+    {
+      id: "custom-trigger",
+      title: { zh: "可以自定义显示", en: "Custom trigger" },
+      description: {
+        zh: "切换按钮和结果分开。",
+        en: "Separate the trigger element and displayed result.",
       },
-    ],
-  },
-];
+      code: `import { createSignal } from "solid-js";
+import { Cascader, Typography } from "sui";
+
+export default function App() {
+  const [text, setText] = createSignal("Unselect");
+  return (
+    <span>
+      {text()} &nbsp;
+      <Cascader
+        options={options}
+        onChange={(_, selectedOptions) => {
+          setText((selectedOptions as any[]).map((o) => o.label).join(", "));
+        }}
+      >
+        <Typography.Link>Change city</Typography.Link>
+      </Cascader>
+    </span>
+  );
+}`,
+      render: () => {
+        const [text, setText] = createSignal("Unselect");
+        return (
+          <span>
+            {text()} &nbsp;
+            <Cascader
+              options={regionOptions}
+              onChange={(_, selectedOptions) => {
+                if (Array.isArray(selectedOptions)) {
+                  setText(
+                    (selectedOptions as CascaderOption[]).map((o) => String(o.label)).join(", ")
+                  );
+                }
+              }}
+            >
+              <Typography.Link>{t("切换城市", "Change city")}</Typography.Link>
+            </Cascader>
+          </span>
+        );
+      },
+    },
+    {
+      id: "hover",
+      title: { zh: "移入展开", en: "Hover" },
+      description: {
+        zh: "通过移入展开下级菜单，点击完成选择。",
+        en: "Hover to expand sub menus, click to select.",
+      },
+      code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader options={options} expandTrigger="hover" placeholder="Please select" />;
+}`,
+      render: () => (
+        <Cascader
+          options={regionOptions}
+          expandTrigger="hover"
+          placeholder={t("移入展开下级", "Hover to expand")}
+          style={{ width: "240px" }}
+        />
+      ),
+    },
+    {
+      id: "disabled-option",
+      title: { zh: "禁用选项", en: "Disabled option" },
+      description: {
+        zh: "通过指定 options 里的 disabled 字段。",
+        en: "Disable options via the disabled field.",
+      },
+      code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader options={disabledOptions} placeholder="Please select" />;
+}`,
+      render: () => (
+        <Cascader
+          options={disabledRegionOptions}
+          placeholder={t("请选择", "Please select")}
+          style={{ width: "240px" }}
+        />
+      ),
+    },
+    {
+      id: "change-on-select",
+      title: { zh: "选择即改变", en: "Change on select" },
+      description: {
+        zh: "这种交互允许只选中父级选项。",
+        en: "Allow selecting intermediate parent options.",
+      },
+      code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader options={options} changeOnSelect placeholder="Please select" />;
+}`,
+      render: () => (
+        <Cascader
+          options={regionOptions}
+          changeOnSelect
+          placeholder={t("可选任意层级", "Select any level")}
+          style={{ width: "240px" }}
+        />
+      ),
+    },
+    {
+      id: "multiple",
+      title: { zh: "多选", en: "Multiple" },
+      description: { zh: "一次性选择多个选项。", en: "Select multiple hierarchical paths." },
+      code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader options={multiOptions} multiple maxTagCount="responsive" style={{ width: "100%" }} />;
+}`,
+      render: () => (
+        <Cascader
+          options={multiOptions}
+          multiple
+          placeholder={t("多选", "Multiple")}
+          style={{ width: "100%" }}
+        />
+      ),
+    },
+    {
+      id: "showCheckedStrategy",
+      title: { zh: "自定义回填方式", en: "ShowCheckedStrategy" },
+      description: {
+        zh: "通过 showCheckedStrategy 指定回填父节点还是子节点。",
+        en: "Control checked value strategy: SHOW_PARENT or SHOW_CHILD.",
+      },
+      code: `import { Cascader, Flex } from "sui";
+
+export default function App() {
+  return (
+    <Flex vertical gap="small">
+      <Cascader options={multiOptions} multiple showCheckedStrategy={Cascader.SHOW_PARENT} defaultValue={[["bamboo", "little"]]} />
+      <Cascader options={multiOptions} multiple showCheckedStrategy={Cascader.SHOW_CHILD} defaultValue={[["light", 0]]} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Cascader
+            options={multiOptions}
+            multiple
+            showCheckedStrategy={Cascader.SHOW_PARENT}
+            defaultValue={[["bamboo", "little"]]}
+          />
+          <Cascader
+            options={multiOptions}
+            multiple
+            showCheckedStrategy={Cascader.SHOW_CHILD}
+            defaultValue={[["light", 0]]}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "size",
+      title: { zh: "大小", en: "Size" },
+      description: { zh: "不同大小的级联选择器。", en: "Large, medium, and small sizes." },
+      code: `import { Cascader, Flex } from "sui";
+
+export default function App() {
+  return (
+    <Flex vertical gap="small">
+      <Cascader size="large" options={options} placeholder="Large" />
+      <Cascader size="medium" options={options} placeholder="Medium" />
+      <Cascader size="small" options={options} placeholder="Small" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small" style={{ width: "240px" }}>
+          <Cascader size="large" options={regionOptions} placeholder="Large" />
+          <Cascader size="medium" options={regionOptions} placeholder="Medium" />
+          <Cascader size="small" options={regionOptions} placeholder="Small" />
+        </Flex>
+      ),
+    },
+    {
+      id: "custom-render",
+      title: { zh: "自定义已选项", en: "Custom render" },
+      description: {
+        zh: "例如给最后一项加上邮编链接。",
+        en: "Customize the rendered text of selected options via displayRender.",
+      },
+      code: `import { Cascader } from "sui";
 
 export default function App() {
   return (
     <Cascader
       defaultValue={["zhejiang", "hangzhou", "xihu"]}
       options={options}
-      style={{ width: "260px" }}
+      displayRender={(labels) => labels.join(" > ")}
     />
   );
 }`,
@@ -227,916 +367,627 @@ export default function App() {
           defaultValue={["zhejiang", "hangzhou", "xihu"]}
           options={regionOptions}
           style={{ width: "260px" }}
+          displayRender={(labels) => labels.map(String).join(" > ")}
         />
-      ),
-    },
-    {
-      id: "hover-expand",
-      title: { zh: "移入展开", en: "Hover Expand" },
-      description: {
-        zh: '设置 expandTrigger="hover" 后，鼠标移入即可展开下一级菜单，点击完成选择。',
-        en: 'Set expandTrigger="hover" to expand sub-menus on hover and click to select a leaf option.',
-      },
-      code: `import { Cascader, message, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "binjiang", label: "Binjiang" },
-        ],
-      },
-    ],
-  },
-  {
-    value: "jiangsu",
-    label: "Jiangsu",
-    children: [
-      {
-        value: "nanjing",
-        label: "Nanjing",
-        children: [{ value: "xuanwu", label: "Xuanwu Lake" }],
-      },
-    ],
-  },
-];
-
-export default function App() {
-  return (
-    <Cascader
-      options={options}
-      expandTrigger="hover"
-      placeholder="Hover to expand"
-      style={{ width: "260px" }}
-      onChange={(val) => {
-        const path = Array.isArray(val) ? val.join(" / ") : "";
-        message.success(\`Selected: \${path}\`);
-      }}
-    />
-  );
-}`,
-      render: () => (
-        <Cascader
-          options={regionOptions}
-          expandTrigger="hover"
-          placeholder={t("移入展开下级菜单", "Hover to expand")}
-          style={{ width: "260px" }}
-          onChange={(val) => {
-            const path = Array.isArray(val) ? val.join(" / ") : "";
-            message.success(t(`已选择：${path}`, `Selected: ${path}`));
-          }}
-        />
-      ),
-    },
-    {
-      id: "disabled-option",
-      title: { zh: "禁用选项", en: "Disabled Option" },
-      description: {
-        zh: "在选项对象中设置 disabled: true 可禁用对应父级或叶子节点。",
-        en: "Set disabled: true on an option node to prevent expanding or selecting it.",
-      },
-      code: `import { Cascader, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "xiaoshan", label: "Xiaoshan", disabled: true },
-        ],
-      },
-    ],
-  },
-  {
-    value: "jiangsu",
-    label: "Jiangsu",
-    disabled: true,
-    children: [
-      {
-        value: "nanjing",
-        label: "Nanjing",
-        children: [{ value: "zhonghuamen", label: "Zhong Hua Men" }],
-      },
-    ],
-  },
-];
-
-export default function App() {
-  return <Cascader options={options} placeholder="Please select" style={{ width: "260px" }} />;
-}`,
-      render: () => (
-        <Cascader
-          options={disabledRegionOptions}
-          placeholder={t("请选择（部分禁用）", "Please select")}
-          style={{ width: "260px" }}
-        />
-      ),
-    },
-    {
-      id: "change-on-select",
-      title: { zh: "选择即改变", en: "Change on Select" },
-      description: {
-        zh: "启用 changeOnSelect 后，点击任意非叶子节点即可触发 onChange 并更新当前值。",
-        en: "Enable changeOnSelect so clicking any intermediate level immediately updates the value and fires onChange.",
-      },
-      code: `import { createSignal } from "solid-js";
-import { Cascader, Space, Typography, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [{ value: "xihu", label: "West Lake" }],
-      },
-    ],
-  },
-  {
-    value: "jiangsu",
-    label: "Jiangsu",
-    children: [
-      {
-        value: "nanjing",
-        label: "Nanjing",
-        children: [{ value: "xuanwu", label: "Xuanwu Lake" }],
-      },
-    ],
-  },
-];
-
-export default function App() {
-  const [selected, setSelected] = createSignal<string>("None");
-  return (
-    <Space direction="vertical" size="small">
-      <Cascader
-        options={options}
-        changeOnSelect
-        allowClear
-        placeholder="Select any level"
-        style={{ width: "260px" }}
-        onChange={(val) => {
-          const path = Array.isArray(val) ? val.join(" / ") : "";
-          setSelected(path || "None");
-        }}
-      />
-      <Typography.Text type="secondary">Current: {selected()}</Typography.Text>
-    </Space>
-  );
-}`,
-      render: () => {
-        const [selected, setSelected] = createSignal<string>("");
-        return (
-          <Space direction="vertical" size="small">
-            <Cascader
-              options={regionOptions}
-              changeOnSelect
-              allowClear
-              placeholder={t("选择任意层级", "Select any level")}
-              style={{ width: "260px" }}
-              onChange={(val) => {
-                const path = Array.isArray(val) ? val.join(" / ") : "";
-                setSelected(path);
-              }}
-            />
-            <Typography.Text type="secondary">
-              {t("当前值：", "Current: ")}
-              {selected() || t("未选择", "None")}
-            </Typography.Text>
-          </Space>
-        );
-      },
-    },
-    {
-      id: "multiple",
-      title: { zh: "多选与标签折叠", en: "Multiple & maxTagCount" },
-      description: {
-        zh: "设置 multiple 开启复选框多选，支持父子级联动勾选与 maxTagCount 限制最大展示标签数。",
-        en: "Set multiple to enable checkbox selection with parent-child cascading, and use maxTagCount to cap visible tags.",
-      },
-      code: `import { Cascader, Space, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "light",
-    label: "Light",
-    children: [
-      { value: "bamboo", label: "Bamboo" },
-      { value: "lotus", label: "Lotus" },
-      { value: "willow", label: "Willow" },
-    ],
-  },
-  {
-    value: "nature",
-    label: "Nature",
-    children: [
-      { value: "mountain", label: "Mountain" },
-      { value: "river", label: "River" },
-      { value: "forest", label: "Forest" },
-      { value: "ocean", label: "Ocean" },
-    ],
-  },
-];
-
-export default function App() {
-  return (
-    <Space direction="vertical" size="middle">
-      <Cascader
-        multiple
-        allowClear
-        options={options}
-        defaultValue={[
-          ["light", "bamboo"],
-          ["nature", "mountain"],
-        ]}
-        placeholder="Multiple selection"
-        style={{ width: "360px" }}
-      />
-      <Cascader
-        multiple
-        allowClear
-        maxTagCount={2}
-        options={options}
-        defaultValue={[
-          ["light", "bamboo"],
-          ["light", "lotus"],
-          ["nature", "river"],
-          ["nature", "ocean"],
-        ]}
-        placeholder="maxTagCount={2}"
-        style={{ width: "360px" }}
-      />
-    </Space>
-  );
-}`,
-      render: () => (
-        <Space direction="vertical" size="middle">
-          <Cascader
-            multiple
-            allowClear
-            options={multiCategoryOptions}
-            defaultValue={[
-              ["light", "bamboo"],
-              ["nature", "mountain"],
-            ]}
-            placeholder={t("多选模式", "Multiple selection")}
-            style={{ width: "360px" }}
-          />
-          <Cascader
-            multiple
-            allowClear
-            maxTagCount={2}
-            options={multiCategoryOptions}
-            defaultValue={[
-              ["light", "bamboo"],
-              ["light", "lotus"],
-              ["nature", "river"],
-              ["nature", "ocean"],
-            ]}
-            placeholder="maxTagCount={2}"
-            style={{ width: "360px" }}
-          />
-        </Space>
       ),
     },
     {
       id: "search",
-      title: { zh: "可搜索", en: "Searchable" },
-      description: {
-        zh: "通过 showSearch 属性支持输入关键词实时过滤并直选匹配路径。",
-        en: "Enable showSearch to filter cascading paths by keyword and pick directly from the flattened results.",
-      },
-      code: `import { Cascader, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [
-          { value: "xihu", label: "West Lake" },
-          { value: "binjiang", label: "Binjiang" },
-        ],
-      },
-      {
-        value: "ningbo",
-        label: "Ningbo",
-        children: [{ value: "yinzhou", label: "Yinzhou" }],
-      },
-    ],
-  },
-  {
-    value: "jiangsu",
-    label: "Jiangsu",
-    children: [
-      {
-        value: "nanjing",
-        label: "Nanjing",
-        children: [{ value: "xuanwu", label: "Xuanwu Lake" }],
-      },
-    ],
-  },
-];
+      title: { zh: "搜索", en: "Search" },
+      description: { zh: "可以直接搜索选项并选择。", en: "Search and select options directly." },
+      code: `import { Cascader } from "sui";
 
 export default function App() {
   return (
     <Cascader
       options={options}
-      showSearch
-      allowClear
-      placeholder="Type to search"
-      style={{ width: "280px" }}
+      showSearch={{
+        filter: (input, path) =>
+          path.some((opt) => String(opt.label).toLowerCase().includes(input.toLowerCase())),
+      }}
+      placeholder="Please select"
     />
   );
 }`,
       render: () => (
         <Cascader
           options={regionOptions}
-          showSearch
-          allowClear
-          placeholder={t("输入关键词搜索", "Type to search")}
-          style={{ width: "280px" }}
+          style={{ width: "240px" }}
+          showSearch={{
+            filter: (input, path) =>
+              path.some((opt) => String(opt.label).toLowerCase().includes(input.toLowerCase())),
+          }}
+          placeholder={t("输入关键词搜索", "Search options")}
         />
       ),
     },
     {
-      id: "load-data",
-      title: { zh: "动态加载选项", en: "Lazy Load Options" },
+      id: "lazy",
+      title: { zh: "动态加载选项", en: "Load Options Lazily" },
       description: {
-        zh: "配合 isLeaf: false 与 loadData 异步拉取子级节点数据，加载期间自动显示旋转指示器。",
-        en: "Combine isLeaf: false with loadData to fetch child options on demand with a built-in loading spinner.",
+        zh: "使用 loadData 实现动态加载选项。",
+        en: "Load child options lazily with loadData.",
       },
       code: `import { createSignal } from "solid-js";
 import { Cascader, type CascaderOption } from "sui";
 
 export default function App() {
-  const [options, setOptions] = createSignal<CascaderOption[]>([
-    { value: "zhejiang", label: "Zhejiang", isLeaf: false },
-    { value: "jiangsu", label: "Jiangsu", isLeaf: false },
+  const [opts, setOpts] = createSignal<CascaderOption[]>([
+    { value: "zj", label: "Zhejiang", isLeaf: false },
+    { value: "js", label: "Jiangsu", isLeaf: false },
   ]);
-
-  const loadData = (selectedOptions: CascaderOption[]) => {
-    const targetOption = selectedOptions[selectedOptions.length - 1];
-    const targetVal = targetOption.value;
-    setOptions((prev) =>
-      prev.map((item) => (item.value === targetVal ? { ...item, loading: true } : item))
-    );
-
+  const loadData = (selected: CascaderOption[]) => {
+    const target = selected[selected.length - 1];
+    target.loading = true;
+    setOpts([...opts()]);
     setTimeout(() => {
-      setOptions((prev) =>
-        prev.map((item) => {
-          if (item.value !== targetVal) return item;
-          const baseLabel = typeof item.label === "string" ? item.label : String(targetVal);
-          return {
-            ...item,
-            loading: false,
-            children: [
-              { label: \`\${baseLabel} Dynamic 1\`, value: \`\${String(targetVal)}-1\` },
-              { label: \`\${baseLabel} Dynamic 2\`, value: \`\${String(targetVal)}-2\` },
-            ],
-          };
-        })
-      );
-    }, 800);
+      target.loading = false;
+      target.children = [
+        { label: \`\${target.label} City 1\`, value: \`\${target.value}-1\` },
+        { label: \`\${target.label} City 2\`, value: \`\${target.value}-2\` },
+      ];
+      setOpts([...opts()]);
+    }, 500);
   };
-
-  return (
-    <Cascader
-      options={options()}
-      loadData={loadData}
-      changeOnSelect
-      placeholder="Click to load children"
-      style={{ width: "280px" }}
-    />
-  );
+  return <Cascader options={opts()} loadData={loadData} changeOnSelect />;
 }`,
       render: () => {
-        const [options, setOptions] = createSignal<CascaderOption[]>([
-          { value: "zhejiang", label: "Zhejiang", isLeaf: false },
-          { value: "jiangsu", label: "Jiangsu", isLeaf: false },
+        const [opts, setOpts] = createSignal<CascaderOption[]>([
+          { value: "zj", label: "Zhejiang", isLeaf: false },
+          { value: "js", label: "Jiangsu", isLeaf: false },
         ]);
-        const loadData = (selectedOptions: CascaderOption[]) => {
-          const targetOption = selectedOptions[selectedOptions.length - 1];
-          const targetVal = targetOption.value;
-          setOptions((prev) =>
-            prev.map((item) => (item.value === targetVal ? { ...item, loading: true } : item))
-          );
-          setTimeout(() => {
-            setOptions((prev) =>
-              prev.map((item) => {
-                if (item.value !== targetVal) return item;
-                const baseLabel = typeof item.label === "string" ? item.label : String(targetVal);
-                return {
-                  ...item,
-                  loading: false,
-                  children: [
-                    {
-                      label: `${baseLabel} Dynamic 1`,
-                      value: `${String(targetVal)}-1`,
-                    },
-                    {
-                      label: `${baseLabel} Dynamic 2`,
-                      value: `${String(targetVal)}-2`,
-                    },
-                  ],
-                };
-              })
-            );
-          }, 800);
+        const loadData = (selected: CascaderOption[]) => {
+          const target = selected[selected.length - 1];
+          target.loading = true;
+          setOpts([...opts()]);
+          window.setTimeout(() => {
+            target.loading = false;
+            target.children = [
+              { label: `${target.label} City 1`, value: `${target.value}-1` },
+              { label: `${target.label} City 2`, value: `${target.value}-2` },
+            ];
+            setOpts([...opts()]);
+          }, 500);
         };
         return (
           <Cascader
-            options={options()}
+            options={opts()}
             loadData={loadData}
             changeOnSelect
-            placeholder={t("点击异步加载子级", "Click to load children")}
-            style={{ width: "280px" }}
+            style={{ width: "240px" }}
           />
         );
       },
     },
     {
-      id: "display-render-variants",
-      title: {
-        zh: "自定义展示与尺寸/变体/状态",
-        en: "displayRender & Sizes / Variants / Status",
-      },
+      id: "fields-name",
+      title: { zh: "自定义字段名", en: "Custom Field Names" },
       description: {
-        zh: "通过 displayRender 自定义回填文本，并演示三种尺寸（small/middle/large）、四种变体（outlined/filled/borderless/underlined）、校验状态及禁用态。",
-        en: "Customize the rendered label with displayRender and explore all sizes, variants, validation statuses, and disabled state.",
+        zh: "自定义字段名：name / code / items。",
+        en: "Customize label, value, and children field names.",
       },
-      code: `import { Cascader, Flex, Space, type CascaderOption } from "sui";
-
-const options: CascaderOption[] = [
-  {
-    value: "zhejiang",
-    label: "Zhejiang",
-    children: [
-      {
-        value: "hangzhou",
-        label: "Hangzhou",
-        children: [{ value: "xihu", label: "West Lake" }],
-      },
-    ],
-  },
-];
+      code: `import { Cascader } from "sui";
 
 export default function App() {
   return (
-    <Space direction="vertical" size="middle">
-      <Cascader
-        options={options}
-        defaultValue={["zhejiang", "hangzhou", "xihu"]}
-        displayRender={(labels) => labels[labels.length - 1] ?? ""}
-        style={{ width: "260px" }}
-      />
-      <Flex gap="small" wrap align="center">
-        <Cascader size="small" options={options} placeholder="Small" style={{ width: "160px" }} />
-        <Cascader size="middle" options={options} placeholder="Middle" style={{ width: "160px" }} />
-        <Cascader size="large" options={options} placeholder="Large" style={{ width: "160px" }} />
-      </Flex>
-      <Flex gap="small" wrap>
-        <Cascader variant="outlined" options={options} placeholder="Outlined" style={{ width: "160px" }} />
-        <Cascader variant="filled" options={options} placeholder="Filled" style={{ width: "160px" }} />
-        <Cascader variant="borderless" options={options} placeholder="Borderless" style={{ width: "160px" }} />
-        <Cascader variant="underlined" options={options} placeholder="Underlined" style={{ width: "160px" }} />
-      </Flex>
-      <Flex gap="small" wrap>
-        <Cascader status="error" options={options} placeholder="Error" style={{ width: "160px" }} />
-        <Cascader status="warning" options={options} placeholder="Warning" style={{ width: "160px" }} />
-        <Cascader disabled options={options} placeholder="Disabled" style={{ width: "160px" }} />
-      </Flex>
+    <Cascader
+      fieldNames={{ label: "name", value: "code", children: "items" }}
+      options={[
+        {
+          code: "zj",
+          name: "Zhejiang",
+          items: [{ code: "hz", name: "Hangzhou" }],
+        },
+      ]}
+    />
+  );
+}`,
+      render: () => (
+        <Cascader
+          style={{ width: "240px" }}
+          fieldNames={{ label: "name", value: "code", children: "items" }}
+          options={[
+            {
+              code: "zj",
+              name: "Zhejiang",
+              items: [{ code: "hz", name: "Hangzhou", items: [{ code: "xh", name: "West Lake" }] }],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: "suffix",
+      title: { zh: "前后缀", en: "Prefix and Suffix" },
+      description: {
+        zh: "自定义前缀、后缀及展开图标。",
+        en: "Customize prefix, suffix, and expandIcon.",
+      },
+      code: `import { Cascader, Space } from "sui";
+
+export default function App() {
+  return (
+    <Space wrap>
+      <Cascader prefix="Area" options={options} placeholder="Please select" />
+      <Cascader suffix="▾" expandIcon="▸" options={options} placeholder="Custom icons" />
     </Space>
   );
 }`,
       render: () => (
-        <Space direction="vertical" size="middle">
+        <Space wrap>
+          <Cascader
+            prefix="Area"
+            options={regionOptions}
+            placeholder="Please select"
+            style={{ width: "200px" }}
+          />
+          <Cascader
+            suffix="▾"
+            expandIcon="▸"
+            options={regionOptions}
+            placeholder="Custom icons"
+            style={{ width: "200px" }}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "custom-dropdown",
+      title: { zh: "扩展菜单", en: "Custom dropdown" },
+      description: {
+        zh: "使用 popupRender 对下拉菜单进行自由扩展。",
+        en: "Customize popup content via popupRender.",
+      },
+      code: `import { Cascader, Divider } from "sui";
+
+export default function App() {
+  return (
+    <Cascader
+      options={options}
+      popupRender={(menus) => (
+        <div>
+          {menus}
+          <Divider style={{ margin: 0 }} />
+          <div style={{ padding: "8px 12px" }}>The footer is not very short.</div>
+        </div>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Cascader
+          options={regionOptions}
+          style={{ width: "240px" }}
+          popupRender={(menus) => (
+            <div>
+              {menus}
+              <Divider style={{ margin: 0 }} />
+              <div
+                style={{
+                  padding: "8px 12px",
+                  color: "var(--s-color-text-tertiary)",
+                  "font-size": "12px",
+                }}
+              >
+                {t("自定义底部说明区域", "The footer is not very short.")}
+              </div>
+            </div>
+          )}
+        />
+      ),
+    },
+    {
+      id: "placement",
+      title: { zh: "弹出位置", en: "Placement" },
+      description: { zh: "通过 placement 手动指定弹出的位置。", en: "Specify popup placement." },
+      code: `import { createSignal } from "solid-js";
+import { Cascader, Flex, Radio } from "sui";
+
+export default function App() {
+  const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
+  return (
+    <Flex vertical gap="small">
+      <Radio.Group value={placement()} onChange={(e) => setPlacement(e.target.value as any)}>
+        <Radio.Button value="topLeft">topLeft</Radio.Button>
+        <Radio.Button value="topRight">topRight</Radio.Button>
+        <Radio.Button value="bottomLeft">bottomLeft</Radio.Button>
+        <Radio.Button value="bottomRight">bottomRight</Radio.Button>
+      </Radio.Group>
+      <Cascader options={options} placement={placement()} style={{ width: "200px" }} />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const [placement, setPlacement] = createSignal<
+          "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
+        >("topLeft");
+        return (
+          <Flex vertical gap="small">
+            <Radio.Group
+              value={placement()}
+              onChange={(e) =>
+                setPlacement(
+                  e.target.value as "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
+                )
+              }
+            >
+              <Radio.Button value="topLeft">topLeft</Radio.Button>
+              <Radio.Button value="topRight">topRight</Radio.Button>
+              <Radio.Button value="bottomLeft">bottomLeft</Radio.Button>
+              <Radio.Button value="bottomRight">bottomRight</Radio.Button>
+            </Radio.Group>
+            <Cascader options={regionOptions} placement={placement()} style={{ width: "200px" }} />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "variant",
+      title: { zh: "形态变体", en: "Variants" },
+      description: {
+        zh: "四种形态变体：outlined、filled、borderless、underlined。",
+        en: "Outlined, filled, borderless, and underlined variants.",
+      },
+      code: `import { Cascader, Space } from "sui";
+
+export default function App() {
+  return (
+    <Space wrap>
+      <Cascader variant="outlined" options={options} placeholder="Outlined" />
+      <Cascader variant="filled" options={options} placeholder="Filled" />
+      <Cascader variant="borderless" options={options} placeholder="Borderless" />
+      <Cascader variant="underlined" options={options} placeholder="Underlined" />
+    </Space>
+  );
+}`,
+      render: () => (
+        <Space wrap>
+          <Cascader
+            variant="outlined"
+            options={regionOptions}
+            placeholder="Outlined"
+            style={{ width: "160px" }}
+          />
+          <Cascader
+            variant="filled"
+            options={regionOptions}
+            placeholder="Filled"
+            style={{ width: "160px" }}
+          />
+          <Cascader
+            variant="borderless"
+            options={regionOptions}
+            placeholder="Borderless"
+            style={{ width: "160px" }}
+          />
+          <Cascader
+            variant="underlined"
+            options={regionOptions}
+            placeholder="Underlined"
+            style={{ width: "160px" }}
+          />
+        </Space>
+      ),
+    },
+    {
+      id: "status",
+      title: { zh: "自定义状态", en: "Status" },
+      description: {
+        zh: "使用 status 添加校验状态：error 或 warning。",
+        en: "Add validation status using error or warning.",
+      },
+      code: `import { Cascader, Flex } from "sui";
+
+export default function App() {
+  return (
+    <Flex vertical gap="small" style={{ width: "240px" }}>
+      <Cascader status="error" options={options} placeholder="Error" />
+      <Cascader status="warning" options={options} multiple placeholder="Warning multiple" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small" style={{ width: "240px" }}>
+          <Cascader status="error" options={regionOptions} placeholder="Error" />
+          <Cascader
+            status="warning"
+            options={regionOptions}
+            multiple
+            placeholder="Warning multiple"
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom semantic dom styling" },
+      description: {
+        zh: "通过 classes 和 styles 自定义语义化结构（支持函数与嵌套 popup 插槽）。",
+        en: "Customize semantic DOM slots including nested popup slots via objects or functions.",
+      },
+      code: `import { Cascader, Flex } from "sui";
+
+export default function App() {
+  return (
+    <Flex vertical gap="small" style={{ width: "260px" }}>
+      <Cascader
+        options={options}
+        styles={{
+          root: { "border-color": "#1677ff" },
+          popup: { listItem: { "font-weight": "500" } },
+        }}
+      />
+      <Cascader
+        multiple
+        options={options}
+        styles={({ props }) =>
+          props.multiple ? { root: { "border-style": "dashed" } } : {}
+        }
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small" style={{ width: "260px" }}>
           <Cascader
             options={regionOptions}
-            defaultValue={["zhejiang", "hangzhou", "xihu"]}
-            displayRender={(labels) => labels[labels.length - 1] ?? ""}
-            style={{ width: "260px" }}
+            styles={{
+              root: { "border-color": "#1677ff" },
+              popup: { listItem: { "font-weight": "500" } },
+            }}
           />
-          <Flex gap="small" wrap align="center">
-            <Cascader
-              size="small"
-              options={regionOptions}
-              placeholder="Small"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              size="middle"
-              options={regionOptions}
-              placeholder="Middle"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              size="large"
-              options={regionOptions}
-              placeholder="Large"
-              style={{ width: "160px" }}
-            />
-          </Flex>
-          <Flex gap="small" wrap>
-            <Cascader
-              variant="outlined"
-              options={regionOptions}
-              placeholder="Outlined"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              variant="filled"
-              options={regionOptions}
-              placeholder="Filled"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              variant="borderless"
-              options={regionOptions}
-              placeholder="Borderless"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              variant="underlined"
-              options={regionOptions}
-              placeholder="Underlined"
-              style={{ width: "160px" }}
-            />
-          </Flex>
-          <Flex gap="small" wrap>
-            <Cascader
-              status="error"
-              options={regionOptions}
-              placeholder="Error"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              status="warning"
-              options={regionOptions}
-              placeholder="Warning"
-              style={{ width: "160px" }}
-            />
-            <Cascader
-              disabled
-              options={regionOptions}
-              placeholder="Disabled"
-              style={{ width: "160px" }}
-            />
-          </Flex>
-        </Space>
+          <Cascader
+            multiple
+            options={regionOptions}
+            styles={({ props }) => (props.multiple ? { root: { "border-style": "dashed" } } : {})}
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "panel",
+      title: { zh: "面板使用", en: "Panel" },
+      description: { zh: "独立使用 Cascader.Panel 组件。", en: "Standalone Cascader.Panel usage." },
+      code: `import { Cascader } from "sui";
+
+export default function App() {
+  return <Cascader.Panel options={options} />;
+}`,
+      render: () => (
+        <div
+          style={{
+            border: "1px solid var(--s-color-border)",
+            "border-radius": "8px",
+            display: "inline-block",
+          }}
+        >
+          <Cascader.Panel options={regionOptions} />
+        </div>
+      ),
+    },
+    {
+      id: "component-token",
+      title: { zh: "组件 Token", en: "Component Token" },
+      description: {
+        zh: "通过 CSS 变量定制级联选择器的选中背景与面板样式 Token。",
+        en: "Customize Cascader selected option background and popup tokens via CSS custom properties.",
+      },
+      code: `import { Cascader } from "sui";
+
+export function CascaderTokenDemo() {
+  return (
+    <div
+      style={{
+        "--s-primary-bg": "#fff1f0",
+        "--s-primary-bg-hover": "#ffccc7",
+        "--s-primary": "#cf1322",
+      }}
+    >
+      <Cascader
+        options={options}
+        placeholder="Please select"
+        onChange={(value) => console.log(value)}
+      />
+    </div>
+  );
+}`,
+      render: () => (
+        <div
+          style={{
+            "--s-primary-bg": "#fff1f0",
+            "--s-primary-bg-hover": "#ffccc7",
+            "--s-primary": "#cf1322",
+          }}
+        >
+          <Cascader options={regionOptions} placeholder={t("请选择", "Please select")} />
+        </div>
       ),
     },
   ],
   props: [
     {
-      name: "options",
-      description: { zh: "可选项数据源", en: "Data options for cascade menus" },
-      type: "CascaderOption[]",
-    },
-    {
-      name: "fieldNames",
-      description: {
-        zh: "自定义 options 中 label、value、children 的字段映射",
-        en: "Custom field name mappings for label, value, and children",
-      },
-      type: "CascaderFieldNames",
-      default: '{ label: "label", value: "value", children: "children" }',
-    },
-    {
-      name: "value",
-      description: {
-        zh: "指定选中项（受控）；多选时为路径二维数组",
-        en: "Controlled selected path (or array of paths in multiple mode)",
-      },
-      type: "CascaderValue | CascaderValue[]",
-    },
-    {
-      name: "defaultValue",
-      description: { zh: "默认的选中项", en: "Initial selected path(s)" },
-      type: "CascaderValue | CascaderValue[]",
-      default: "[]",
-    },
-    {
-      name: "multiple",
-      description: { zh: "支持多选节点", en: "Enable multiple selection with checkboxes" },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "expandTrigger",
-      description: {
-        zh: "次级菜单的展开方式",
-        en: "How sub-menus expand when interacting with options",
-      },
-      type: '"click" | "hover"',
-      default: '"click"',
+      name: "allowClear",
+      description: { zh: "是否显示清除按钮或配置对象", en: "Show clear button or config" },
+      type: "boolean | CascaderAllowClearConfig",
+      default: "true",
     },
     {
       name: "changeOnSelect",
-      description: {
-        zh: "点选每级菜单选项值都会发生变化",
-        en: "Change value immediately when selecting any intermediate level",
-      },
+      description: { zh: "选择即改变", en: "Change value on every level click" },
       type: "boolean",
       default: "false",
     },
     {
-      name: "showSearch",
-      description: { zh: "在选择框中显示搜索框", en: "Enable keyword search across paths" },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "allowClear",
-      description: { zh: "支持清除当前值", en: "Show clear button when a value is selected" },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "placeholder",
-      description: { zh: "输入框占位文本", en: "Placeholder text" },
-      type: "JSX.Element",
-    },
-    {
-      name: "size",
-      description: { zh: "输入框尺寸", en: "Control size" },
-      type: '"small" | "middle" | "large"',
-      default: '"middle"',
-    },
-    {
-      name: "variant",
-      description: { zh: "形态变体", en: "Visual variant" },
-      type: '"outlined" | "borderless" | "filled" | "underlined"',
-      default: '"outlined"',
-    },
-    {
-      name: "status",
-      description: { zh: "校验状态", en: "Validation status" },
-      type: '"error" | "warning"',
+      name: "classes",
+      description: { zh: "语义化类名（支持对象/函数及 nested popup）", en: "Semantic class names" },
+      type: "Resolvable<CascaderSemanticClasses>",
+      default: "-",
     },
     {
       name: "disabled",
-      description: { zh: "禁用选择器", en: "Disable the cascader" },
-      type: "boolean",
-      default: "false",
-    },
-    {
-      name: "maxTagCount",
-      description: {
-        zh: "多选时最多显示的标签数量",
-        en: "Maximum number of tags shown in multiple mode",
-      },
-      type: "number",
-    },
-    {
-      name: "placement",
-      description: { zh: "浮层预设位置", en: "Dropdown popup placement" },
-      type: "PopupPlacement",
-      default: '"bottomLeft"',
-    },
-    {
-      name: "open",
-      description: { zh: "控制浮层显隐", en: "Controlled dropdown open state" },
-      type: "boolean",
-    },
-    {
-      name: "defaultOpen",
-      description: { zh: "默认是否展开浮层", en: "Initial dropdown open state" },
+      description: { zh: "是否禁用", en: "Disable cascader" },
       type: "boolean",
       default: "false",
     },
     {
       name: "displayRender",
-      description: {
-        zh: "选择后展示的渲染函数",
-        en: "Custom renderer for the selected path labels",
-      },
-      type: "(labels: JSX.Element[], selectedOptions?: CascaderOption[]) => JSX.Element",
+      description: { zh: "选择后展示渲染函数", en: "Custom display text renderer" },
+      type: "(labels, selectedOptions) => JSX.Element",
+      default: "-",
+    },
+    {
+      name: "expandIcon",
+      description: { zh: "次级菜单展开图标", en: "Submenu expand icon" },
+      type: "JSX.Element",
+      default: "-",
+    },
+    {
+      name: "expandTrigger",
+      description: { zh: "展开方式", en: "Expand trigger" },
+      type: '"click" | "hover"',
+      default: '"click"',
+    },
+    {
+      name: "fieldNames",
+      description: { zh: "自定义字段名", en: "Custom field mappings" },
+      type: "CascaderFieldNames",
+      default: "-",
     },
     {
       name: "loadData",
-      description: {
-        zh: "动态加载选项的回调，仅对 isLeaf === false 的选项触发",
-        en: "Lazy-load callback invoked for options with isLeaf === false",
-      },
-      type: "(selectedOptions: CascaderOption[]) => void",
+      description: { zh: "动态加载选项", en: "Lazy load options" },
+      type: "(selectedOptions) => void",
+      default: "-",
     },
     {
-      name: "onChange",
-      description: {
-        zh: "选择完成后的回调",
-        en: "Callback invoked when the selected value changes",
-      },
-      type: "(value: unknown, selectedOptions?: CascaderOption[] | CascaderOption[][]) => void",
+      name: "loadingIcon",
+      description: { zh: "动态加载图标", en: "Loading spinner icon" },
+      type: "JSX.Element",
+      default: "-",
     },
     {
-      name: "onOpenChange",
-      description: {
-        zh: "浮层显示隐藏时的回调",
-        en: "Callback invoked when the dropdown opens or closes",
-      },
-      type: "(open: boolean) => void",
+      name: "maxTagCount",
+      description: { zh: "最多显示 tag 数", en: "Max visible tags" },
+      type: 'number | "responsive"',
+      default: "-",
     },
     {
-      name: "id",
-      description: { zh: "搜索输入框的 id 属性", en: "HTML id passed to the search input" },
-      type: "string",
+      name: "multiple",
+      description: { zh: "是否多选", en: "Multiple selection" },
+      type: "boolean",
+      default: "false",
     },
     {
-      name: "classes",
-      description: { zh: "语义化插槽类名映射", en: "Semantic slot class name overrides" },
-      type: "Partial<Record<CascaderSlots, string>>",
+      name: "options",
+      description: { zh: "数据源", en: "Options tree" },
+      type: "CascaderOption[]",
+      default: "[]",
+    },
+    {
+      name: "placement",
+      description: { zh: "弹出位置", en: "Popup placement" },
+      type: "PopupPlacement",
+      default: '"bottomLeft"',
+    },
+    {
+      name: "popupRender",
+      description: { zh: "扩展弹出菜单", en: "Custom popup wrapper" },
+      type: "(menus) => JSX.Element",
+      default: "-",
+    },
+    {
+      name: "prefix",
+      description: { zh: "前缀", en: "Prefix slot" },
+      type: "JSX.Element",
+      default: "-",
+    },
+    {
+      name: "showCheckedStrategy",
+      description: { zh: "回填策略", en: "Checked value strategy" },
+      type: '"SHOW_PARENT" | "SHOW_CHILD"',
+      default: '"SHOW_PARENT"',
+    },
+    {
+      name: "showSearch",
+      description: { zh: "搜索配置", en: "Search config" },
+      type: "boolean | CascaderSearchConfig",
+      default: "false",
+    },
+    {
+      name: "size",
+      description: { zh: "尺寸", en: "Size" },
+      type: '"small" | "medium" | "large"',
+      default: '"medium"',
+    },
+    {
+      name: "status",
+      description: { zh: "状态", en: "Validation status" },
+      type: '"error" | "warning"',
+      default: "-",
     },
     {
       name: "styles",
-      description: { zh: "语义化插槽内联样式映射", en: "Semantic slot inline style overrides" },
-      type: "Partial<Record<CascaderSlots, JSX.CSSProperties>>",
-    },
-  ],
-  extraTables: [
-    {
-      id: "cascader-option",
-      title: { zh: "CascaderOption", en: "CascaderOption" },
-      description: {
-        zh: "options 数组中每个节点的数据结构定义。",
-        en: "Shape of each option node in the options array.",
-      },
-      props: [
-        {
-          name: "value",
-          description: { zh: "选项值（唯一标识）", en: "Option value identifier" },
-          type: "string | number",
-        },
-        {
-          name: "label",
-          description: { zh: "选项显示文本", en: "Display label" },
-          type: "JSX.Element",
-        },
-        {
-          name: "disabled",
-          description: { zh: "是否禁用该选项", en: "Disable this option" },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "isLeaf",
-          description: {
-            zh: "是否为叶子节点；配合 loadData 时设为 false 表示仍有子节点待加载",
-            en: "Marks leaf state; set false when children will be loaded via loadData",
-          },
-          type: "boolean",
-        },
-        {
-          name: "loading",
-          description: {
-            zh: "异步加载中状态，显示旋转图标",
-            en: "Shows a spinning loader icon while fetching children",
-          },
-          type: "boolean",
-          default: "false",
-        },
-        {
-          name: "children",
-          description: { zh: "子级选项数组", en: "Nested child option nodes" },
-          type: "CascaderOption[]",
-        },
-      ],
+      description: { zh: "语义化样式（支持对象/函数及 nested popup）", en: "Semantic styles" },
+      type: "Resolvable<CascaderSemanticStyles>",
+      default: "-",
     },
     {
-      id: "cascader-field-names",
-      title: { zh: "CascaderFieldNames", en: "CascaderFieldNames" },
-      description: {
-        zh: "自定义 CascaderOption 字段名称映射。",
-        en: "Custom property key mapping for CascaderOption objects.",
-      },
-      props: [
-        {
-          name: "label",
-          description: { zh: "显示文本对应的字段名", en: "Property key for option label" },
-          type: "string",
-          default: '"label"',
-        },
-        {
-          name: "value",
-          description: { zh: "选项值对应的字段名", en: "Property key for option value" },
-          type: "string",
-          default: '"value"',
-        },
-        {
-          name: "children",
-          description: { zh: "子节点数组对应的字段名", en: "Property key for child nodes" },
-          type: "string",
-          default: '"children"',
-        },
-      ],
+      name: "suffix",
+      description: { zh: "后缀", en: "Suffix element or render function" },
+      type: "JSX.Element | ((info) => JSX.Element)",
+      default: "-",
+    },
+    {
+      name: "variant",
+      description: { zh: "形态变体", en: "Variant" },
+      type: '"outlined" | "filled" | "borderless" | "underlined"',
+      default: '"outlined"',
     },
   ],
   semanticSlots: [
+    { slot: "root", description: { zh: "根容器", en: "Root container" } },
+    { slot: "prefix", description: { zh: "前缀", en: "Prefix" } },
+    { slot: "suffix", description: { zh: "后缀", en: "Suffix" } },
+    { slot: "content", description: { zh: "选择器内容区", en: "Selector content" } },
+    { slot: "input", description: { zh: "搜索输入框", en: "Search input" } },
+    { slot: "placeholder", description: { zh: "占位符", en: "Placeholder" } },
+    { slot: "item", description: { zh: "多选标签项", en: "Selected tag item" } },
+    { slot: "itemContent", description: { zh: "多选标签内容", en: "Selected tag content" } },
     {
-      slot: "root",
-      description: { zh: "选择器根元素容器", en: "Root selector wrapper element" },
+      slot: "itemRemove",
+      description: { zh: "多选标签删除按钮", en: "Selected tag remove button" },
     },
-    {
-      slot: "popup",
-      description: { zh: "下拉级联菜单浮层容器", en: "Dropdown cascade overlay container" },
-    },
-    {
-      slot: "column",
-      description: { zh: "每一级选项列（ul 元素）", en: "Each menu column list (ul element)" },
-    },
-    {
-      slot: "option",
-      description: {
-        zh: "单个选项条目（li 元素）",
-        en: "Individual menu option item (li element)",
-      },
-    },
+    { slot: "clear", description: { zh: "清除按钮", en: "Clear button" } },
+    { slot: "popup.root", description: { zh: "弹窗根容器", en: "Popup root" } },
+    { slot: "popup.list", description: { zh: "菜单列容器", en: "Menu column list" } },
+    { slot: "popup.listItem", description: { zh: "菜单选项", en: "Menu list item" } },
   ],
   designTokens: [
     {
-      name: "--s-color-bg-elevated",
-      description: { zh: "下拉面板背景色", en: "Dropdown panel background" },
+      name: "--s-primary-bg",
+      description: { zh: "选中项背景色", en: "Active item background" },
       type: "color",
-      default: "#ffffff / #1f1f1f",
+      default: "#e6f4ff",
     },
     {
-      name: "--s-radius-lg",
-      description: { zh: "下拉面板与大号输入框圆角", en: "Dropdown and large input border radius" },
-      type: "size",
-      default: "8px",
-    },
-    {
-      name: "--s-shadow-secondary",
-      description: { zh: "下拉面板阴影", en: "Dropdown elevation shadow" },
-      type: "shadow",
-      default: "0 6px 16px rgba(0,0,0,0.08)...",
+      name: "--s-color-bg-elevated",
+      description: { zh: "弹出面板背景色", en: "Popup background" },
+      type: "color",
+      default: "#ffffff",
     },
     {
       name: "--s-color-split",
-      description: { zh: "列间分隔线颜色", en: "Divider color between menu columns" },
+      description: { zh: "列分割线色", en: "Column divider color" },
       type: "color",
       default: "rgba(5,5,5,0.06)",
-    },
-    {
-      name: "--s-primary-bg",
-      description: { zh: "激活选项背景色", en: "Active option background" },
-      type: "color",
-      default: "#e6f4ff / #111a2c",
-    },
-    {
-      name: "--s-primary-bg-hover",
-      description: { zh: "激活选项悬停背景色", en: "Hovered active option background" },
-      type: "color",
-      default: "#bae0ff / #112545",
-    },
-    {
-      name: "--s-color-bg-text-hover",
-      description: { zh: "普通选项悬停背景色", en: "Hovered option background" },
-      type: "color",
-      default: "rgba(0,0,0,0.06)",
-    },
-    {
-      name: "--s-color-text-disabled",
-      description: { zh: "禁用选项文字颜色", en: "Disabled option text color" },
-      type: "color",
-      default: "rgba(0,0,0,0.25)",
     },
   ],
   faq: [
     {
-      question: {
-        zh: "为何点击非叶子节点后 loadData 没有触发？",
-        en: "Why is loadData not triggered when clicking a node?",
-      },
+      question: { zh: "如何自定义触发器？", en: "How to use a custom trigger?" },
       answer: {
-        zh: "loadData 仅在节点没有 children 且显式设置 isLeaf: false、同时 loading 不为 true 时触发。请确保为需要异步展开的节点添加 isLeaf: false。",
-        en: "loadData only fires when the option has no children, explicitly sets isLeaf: false, and is not already loading.",
-      },
-    },
-    {
-      question: {
-        zh: "如何更新 loadData 中的选项列表以触发视图刷新？",
-        en: "How should options be updated inside loadData?",
-      },
-      answer: {
-        zh: "请使用不可变更新（返回新数组和新的选项对象引用）调用 signal 的 setter，避免直接 mutate 原对象，这样 SolidJS 2.0 才能追踪到变更并渲染新列。",
-        en: "Update options immutably via the signal setter (creating new array/object references) rather than mutating in place so SolidJS 2.0 reactively renders the new column.",
+        zh: "在 <Cascader> 内传入子元素（如 Typography.Link 或 Button），点击子元素即可展开级联面板。",
+        en: "Pass children inside <Cascader> such as a link or button to act as the popup trigger.",
       },
     },
   ],

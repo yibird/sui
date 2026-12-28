@@ -1,0 +1,462 @@
+@import "./mixins.less";
+
+// Shared keyframes & helpers for Ant Design v6 / Antdv Next wave, spin, shimmer & transitions
+
+@keyframes s-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes s-ant-spin-rotate {
+  to {
+    transform: rotate(405deg);
+  }
+}
+
+@keyframes s-ant-spin-move {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes s-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes s-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes s-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes s-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes s-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes s-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes s-slide-up-in {
+  0% {
+    transform: scaleY(0.8);
+    transform-origin: 0% 0%;
+    opacity: 0;
+  }
+  100% {
+    transform: scaleY(1);
+    transform-origin: 0% 0%;
+    opacity: 1;
+  }
+}
+
+@keyframes s-slide-up-out {
+  0% {
+    transform: scaleY(1);
+    transform-origin: 0% 0%;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.8);
+    transform-origin: 0% 0%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-slide-down-in {
+  0% {
+    transform: scaleY(0.8);
+    transform-origin: 100% 100%;
+    opacity: 0;
+  }
+  100% {
+    transform: scaleY(1);
+    transform-origin: 100% 100%;
+    opacity: 1;
+  }
+}
+
+@keyframes s-slide-down-out {
+  0% {
+    transform: scaleY(1);
+    transform-origin: 100% 100%;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.8);
+    transform-origin: 100% 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-slide-left-in {
+  0% {
+    transform: scaleX(0.8);
+    transform-origin: 0% 0%;
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: 0% 0%;
+    opacity: 1;
+  }
+}
+
+@keyframes s-slide-left-out {
+  0% {
+    transform: scaleX(1);
+    transform-origin: 0% 0%;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.8);
+    transform-origin: 0% 0%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-slide-right-in {
+  0% {
+    transform: scaleX(0.8);
+    transform-origin: 100% 0%;
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: 100% 0%;
+    opacity: 1;
+  }
+}
+
+@keyframes s-slide-right-out {
+  0% {
+    transform: scaleX(1);
+    transform-origin: 100% 0%;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(0.8);
+    transform-origin: 100% 0%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes s-zoom-out {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes s-zoom-big-in {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes s-zoom-big-out {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+@keyframes s-zoom-up-in {
+  0% {
+    transform: scale(0.8);
+    transform-origin: 50% 0%;
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    transform-origin: 50% 0%;
+  }
+}
+
+@keyframes s-zoom-up-out {
+  0% {
+    transform: scale(1);
+    transform-origin: 50% 0%;
+  }
+  100% {
+    transform: scale(0.8);
+    transform-origin: 50% 0%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-zoom-down-in {
+  0% {
+    transform: scale(0.8);
+    transform-origin: 50% 100%;
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    transform-origin: 50% 100%;
+  }
+}
+
+@keyframes s-zoom-down-out {
+  0% {
+    transform: scale(1);
+    transform-origin: 50% 100%;
+  }
+  100% {
+    transform: scale(0.8);
+    transform-origin: 50% 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes s-move-down-in {
+  0% {
+    transform: translate3d(0, 100%, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes s-move-down-out {
+  0% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+}
+
+@keyframes s-move-up-in {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes s-move-up-out {
+  0% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -100%, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+}
+
+@keyframes s-move-left-in {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes s-move-left-out {
+  0% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-100%, 0, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+}
+
+@keyframes s-move-right-in {
+  0% {
+    transform: translate3d(100%, 0, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes s-move-right-out {
+  0% {
+    transform: translate3d(0, 0, 0);
+    transform-origin: 0 0;
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    transform-origin: 0 0;
+    opacity: 0;
+  }
+}
+
+.@{prefix}-motion-collapse {
+  overflow: hidden;
+  transition:
+    height var(--s-motion-duration-mid) var(--s-motion-ease-in-out),
+    opacity var(--s-motion-duration-mid) var(--s-motion-ease-in-out) !important;
+}
+
+@keyframes s-progress-dot-wave {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.@{prefix}-spin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--s-primary);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: s-spin 1s linear infinite;
+  }
+}
+
+// Exact Antdv Next / Ant Design 6 click wave halo (box-shadow 0 -> 6px, opacity 0.2 -> 0)
+.@{prefix}-wave {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  color: var(--s-wave-color, var(--s-primary));
+  opacity: 0.2;
+  background: transparent;
+  box-shadow: 0 0 0 0 currentColor;
+  z-index: 1;
+}
+
+.@{prefix}-wave-fixed {
+  position: fixed;
+  z-index: 9999;
+}
+
+.@{prefix}-wave-motion-appear {
+  transition:
+    box-shadow 0.4s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1)),
+    opacity 2s var(--s-motion-ease-out-circ, cubic-bezier(0.08, 0.82, 0.17, 1));
+}
+
+.@{prefix}-wave-motion-appear-active {
+  opacity: 0;
+  box-shadow: 0 0 0 6px currentColor;
+}
+
+.@{prefix}-wave-motion-appear.@{prefix}-wave-quick {
+  transition:
+    box-shadow var(--s-motion-duration-slow) var(--s-motion-ease-in-out),
+    opacity var(--s-motion-duration-slow) var(--s-motion-ease-in-out);
+}
+
+// Ant Design v6 global motion: false opt-out (preserves final visible state)
+[data-motion="off"],
+[data-motion="off"] * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+[data-motion="off"] .@{prefix}-wave {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .@{prefix}-wave {
+    display: none !important;
+  }
+}

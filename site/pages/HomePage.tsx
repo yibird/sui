@@ -18,9 +18,9 @@ import {
   Steps,
   Tag,
   Watermark,
-} from "@sui";
-import { BellIcon, CheckIcon, CopyIcon, SparklesIcon } from "_utils/icons";
-import { copyToClipboard } from "_utils/dom";
+} from "sui";
+import { BellIcon, CheckIcon, CopyIcon, SparklesIcon } from "@icons";
+import { copyToClipboard } from "../utils";
 import { navigate, t } from "../state";
 
 export function HomePage() {

@@ -6,8 +6,8 @@ import {
   type SizeType,
   type ThemeAlgorithm,
   type ThemeAlgorithmPreset,
-} from "@sui";
-import { isBrowser, THEME_PRESETS } from "_utils/index";
+} from "sui";
+import { isBrowser, THEME_PRESETS } from "./utils";
 
 export type SiteLang = "zh" | "en";
 export type SiteRoute =

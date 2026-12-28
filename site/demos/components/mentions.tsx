@@ -1,5 +1,14 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Mentions, Radio, Space, Typography, type MentionsOptionProps } from "@sui";
+import {
+  Button,
+  ConfigProvider,
+  Flex,
+  Mentions,
+  Radio,
+  Space,
+  Typography,
+  type MentionsOptionProps,
+} from "sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -95,7 +104,7 @@ export function BasicMentionsDemo() {
       },
     },
     {
-      id: "multi-prefix",
+      id: "prefix",
       title: { zh: "自定义多前缀 @ / #", en: "Custom Multi-Prefix @ / #" },
       description: {
         zh: '通过 prefix={["@", "#"]} 同时支持多个触发字符，并在 onSearch 中按当前前缀切换候选项。',
@@ -153,7 +162,7 @@ export function MultiPrefixMentionsDemo() {
       },
     },
     {
-      id: "async-loading",
+      id: "async",
       title: { zh: "动态异步加载选项", en: "Async Loading Options" },
       description: {
         zh: "配合 loading 与 filterOption={false} 实现服务端远程联想加载。",
@@ -229,7 +238,7 @@ export function AsyncMentionsDemo() {
       },
     },
     {
-      id: "placement-rows",
+      id: "placement",
       title: { zh: "弹出方向与多行高度", en: "Placement & Multiline Rows" },
       description: {
         zh: "通过 placement 切换菜单弹出方向（如 top / bottom / topLeft / bottomLeft），通过 rows 控制文本域行数（当前组件使用 rows，不提供 autoSize 属性）。",
@@ -300,7 +309,7 @@ export function PlacementMentionsDemo() {
       },
     },
     {
-      id: "variants-status-disabled",
+      id: "variant",
       title: { zh: "形态变体、校验状态与禁用只读", en: "Variants, Status, Disabled & ReadOnly" },
       description: {
         zh: "展示 outlined / filled / borderless / underlined 变体、error / warning 状态、allowClear 以及 disabled / readOnly。",
@@ -408,6 +417,250 @@ export function ControlledSplitMentionsDemo() {
               {t("当前值", "Value")}: {value() || t("(空)", "(empty)")}
             </Typography.Text>
           </Flex>
+        );
+      },
+    },
+    {
+      id: "size",
+      title: { zh: "三种尺寸", en: "Sizes" },
+      description: {
+        zh: "支持 small、middle、large 三种尺寸。",
+        en: "Supports small, middle, and large sizes.",
+      },
+      code: `import { Flex, Mentions } from "sui";
+
+export default function MentionsSizeDemo() {
+  const options = [{ value: "alice", label: "Alice" }];
+  return (
+    <Flex vertical gap="small">
+      <Mentions size="large" options={options} placeholder="Large" />
+      <Mentions options={options} placeholder="Middle" />
+      <Mentions size="small" options={options} placeholder="Small" />
+    </Flex>
+  );
+}`,
+      render: () => {
+        const options = [{ value: "alice", label: "Alice" }];
+        return (
+          <Flex vertical gap="small">
+            <Mentions size="large" options={options} placeholder="Large" />
+            <Mentions options={options} placeholder="Middle" />
+            <Mentions size="small" options={options} placeholder="Small" />
+          </Flex>
+        );
+      },
+    },
+    {
+      id: "form",
+      title: { zh: "配合表单使用", en: "With Form" },
+      description: {
+        zh: "在 Form.Item 中自动双向绑定值与校验状态。",
+        en: "Binds cleanly with Form.Item validation.",
+      },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsFormDemo() {
+  return <Mentions options={[{ value: "neo", label: "Neo" }]} placeholder="Mention someone" />;
+}`,
+      render: () => (
+        <Mentions
+          options={[
+            { value: "neo", label: "Neo" },
+            { value: "trinity", label: "Trinity" },
+          ]}
+          placeholder={t("输入 @ 提及成员", "Mention someone")}
+        />
+      ),
+    },
+    {
+      id: "readonly",
+      title: { zh: "只读", en: "Readonly" },
+      description: { zh: "设置 readOnly 禁止编辑。", en: "Prevent editing with readOnly." },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsReadonlyDemo() {
+  return <Mentions readOnly defaultValue="Hi @alice" options={[{ value: "alice" }]} />;
+}`,
+      render: () => <Mentions readOnly defaultValue="Hi @alice" options={[{ value: "alice" }]} />,
+    },
+    {
+      id: "popup-render",
+      title: { zh: "自定义下拉面板", en: "Popup Render" },
+      description: {
+        zh: "使用 popupRender 包装下拉选项列表。",
+        en: "Wrap dropdown menu with popupRender.",
+      },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsPopupRenderDemo() {
+  return (
+    <Mentions
+      options={[{ value: "alice", label: "Alice" }, { value: "bob", label: "Bob" }]}
+      placeholder="Type @ to open"
+      popupRender={(menu) => (
+        <div>
+          <div style={{ padding: "4px 12px", "font-size": "12px", opacity: 0.65 }}>Members</div>
+          {menu}
+        </div>
+      )}
+    />
+  );
+}`,
+      render: () => (
+        <Mentions
+          options={[
+            { value: "alice", label: "Alice" },
+            { value: "bob", label: "Bob" },
+          ]}
+          placeholder={t("输入 @ 打开自定义面板", "Type @ to open")}
+          popupRender={(menu) => (
+            <div>
+              <div style={{ padding: "4px 12px", "font-size": "12px", opacity: 0.65 }}>
+                {t("成员列表", "Members")}
+              </div>
+              {menu}
+            </div>
+          )}
+        />
+      ),
+    },
+    {
+      id: "allow-clear",
+      title: { zh: "带移除图标", en: "Allow Clear" },
+      description: { zh: "设置 allowClear 显示清空按钮。", en: "Show clear icon with allowClear." },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsAllowClearDemo() {
+  return <Mentions allowClear defaultValue="Hello @alice" options={[{ value: "alice" }]} />;
+}`,
+      render: () => (
+        <Mentions allowClear defaultValue="Hello @alice" options={[{ value: "alice" }]} />
+      ),
+    },
+    {
+      id: "auto-size",
+      title: { zh: "自动大小", en: "Auto Size" },
+      description: {
+        zh: "设置 autoSize 自动适应内容高度。",
+        en: "Auto-adjust height based on content.",
+      },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsAutoSizeDemo() {
+  return <Mentions autoSize={{ minRows: 2, maxRows: 5 }} placeholder="Auto-resizing mentions" />;
+}`,
+      render: () => (
+        <Mentions
+          autoSize={{ minRows: 2, maxRows: 5 }}
+          placeholder={t("自适应高度文本域", "Auto-resizing mentions")}
+          options={[{ value: "alice" }]}
+        />
+      ),
+    },
+    {
+      id: "status",
+      title: { zh: "自定义状态", en: "Status" },
+      description: {
+        zh: "使用 status 设置 error 或 warning 状态。",
+        en: "Set error or warning validation status.",
+      },
+      code: `import { Flex, Mentions } from "sui";
+
+export default function MentionsStatusDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Mentions status="error" placeholder="Error status" />
+      <Mentions status="warning" placeholder="Warning status" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Mentions status="error" placeholder={t("错误状态", "Error status")} />
+          <Mentions status="warning" placeholder={t("警告状态", "Warning status")} />
+        </Flex>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义化样式", en: "Custom Semantic DOM Styling" },
+      description: {
+        zh: "通过 classes / styles（对象或函数）定制 root、textarea、popup、suffix 语义插槽。",
+        en: "Customize root, textarea, popup, and suffix slots via object or function classes / styles.",
+      },
+      code: `import { Mentions } from "sui";
+
+export default function MentionsStyleClassDemo() {
+  return (
+    <Mentions
+      options={[{ value: "alice" }]}
+      placeholder="Semantic Mentions"
+      classes={{ root: "custom-mentions-root", textarea: "custom-mentions-ta" }}
+      styles={({ props }) => ({
+        root: { "border-style": props.disabled ? "solid" : "dashed" },
+      })}
+    />
+  );
+}`,
+      render: () => (
+        <Mentions
+          options={[{ value: "alice" }]}
+          placeholder={t("语义化提及输入框", "Semantic Mentions")}
+          classes={{ root: "custom-mentions-root", textarea: "custom-mentions-ta" }}
+          styles={({ props }) => ({
+            root: { "border-style": props.disabled ? "solid" : "dashed" },
+          })}
+        />
+      ),
+    },
+    {
+      id: "component-token",
+      title: { zh: "组件 Token", en: "Component Token" },
+      description: {
+        zh: "通过 ConfigProvider 覆盖 Mentions 主题变量。",
+        en: "Customize Mentions appearance via ConfigProvider theme tokens.",
+      },
+      code: `import { createSignal } from "solid-js";
+import { ConfigProvider, Mentions, type MentionsOptionProps } from "sui";
+
+const options: MentionsOptionProps[] = [
+  { value: "afc163", label: "afc163" },
+  { value: "zombieJ", label: "zombieJ" },
+];
+
+export default function MentionsComponentTokenDemo() {
+  const [value, setValue] = createSignal("@");
+  return (
+    <ConfigProvider
+      theme={{
+        token: {
+          colorBgElevated: "#f6ffed",
+        },
+      }}
+    >
+      <Mentions
+        value={value()}
+        onChange={setValue}
+        style={{ width: "100%" }}
+        options={options}
+      />
+    </ConfigProvider>
+  );
+}`,
+      render: () => {
+        const [value, setValue] = createSignal("@");
+        return (
+          <ConfigProvider theme={{ token: { colorBgElevated: "#f6ffed" } }}>
+            <Mentions
+              value={value()}
+              onChange={setValue}
+              style={{ width: "100%" }}
+              options={[
+                { value: "afc163", label: "afc163" },
+                { value: "zombieJ", label: "zombieJ" },
+              ]}
+            />
+          </ConfigProvider>
         );
       },
     },
@@ -634,6 +887,13 @@ export function ControlledSplitMentionsDemo() {
     {
       slot: "popup",
       description: { zh: "候选提及项弹出层容器。", en: "Suggestion dropdown popup container." },
+    },
+    {
+      slot: "suffix",
+      description: {
+        zh: "编辑区右侧后置内容容器（含反馈图标）。",
+        en: "Suffix container inside the editor (including feedback icons).",
+      },
     },
   ],
   designTokens: [

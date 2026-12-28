@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Progress, Segmented, Slider, Space, Tag, Typography } from "@sui";
-import { MinusIcon, PlusIcon } from "_utils/icons";
+import { Button, Flex, Progress, Segmented, Slider, Space, Tag, Typography } from "sui";
+import { MinusIcon, PlusIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -45,7 +45,7 @@ export function App() {
   },
   demos: [
     {
-      id: "basic-types",
+      id: "line",
       title: { zh: "基础形态：条形、环形与仪表盘", en: "Line, Circle & Dashboard" },
       description: {
         zh: '支持 type="line"（默认）、"circle" 与 "dashboard" 三种形态，并可通过 format 自定义中心或右侧文本。',
@@ -83,6 +83,272 @@ export function BasicProgressDemo() {
             />
             <Progress type="dashboard" percent={72} />
           </Space>
+        </Flex>
+      ),
+    },
+    {
+      id: "circle",
+      title: { zh: "进度圈", en: "Circular Progress Bar" },
+      description: {
+        zh: "圈形的进度。",
+        en: "A circular progress bar.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressCircleDemo() {
+  return (
+    <Flex gap="small" wrap="wrap">
+      <Progress type="circle" percent={75} />
+      <Progress type="circle" percent={70} status="exception" />
+      <Progress type="circle" percent={100} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="small" wrap="wrap">
+          <Progress type="circle" percent={75} />
+          <Progress type="circle" percent={70} status="exception" />
+          <Progress type="circle" percent={100} />
+        </Flex>
+      ),
+    },
+    {
+      id: "line-mini",
+      title: { zh: "小型进度条", en: "Mini Size Progress Bar" },
+      description: {
+        zh: "适合放在较狭窄的区域内。",
+        en: "Appropriate for a narrow area.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressLineMiniDemo() {
+  return (
+    <Flex vertical gap="small" style={{ width: "180px" }}>
+      <Progress percent={30} size="small" />
+      <Progress percent={50} size="small" status="active" />
+      <Progress percent={70} size="small" status="exception" />
+      <Progress percent={100} size="small" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small" style={{ width: "180px" }}>
+          <Progress percent={30} size="small" />
+          <Progress percent={50} size="small" status="active" />
+          <Progress percent={70} size="small" status="exception" />
+          <Progress percent={100} size="small" />
+        </Flex>
+      ),
+    },
+    {
+      id: "circle-micro",
+      title: { zh: "响应式进度圈", en: "Micro Progress Circle" },
+      description: {
+        zh: "极小尺寸进度圈适合嵌入表格行或文字旁。",
+        en: "Compact circular progress suitable for inline or table cells.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressCircleMicroDemo() {
+  return (
+    <Flex align="center" gap="small">
+      <Progress type="circle" trailColor="#e6f4ff" percent={60} strokeWidth={20} size={14} showInfo={false} />
+      <span>60%</span>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex align="center" gap="small">
+          <Progress
+            type="circle"
+            trailColor="#e6f4ff"
+            percent={60}
+            strokeWidth={20}
+            size={14}
+            showInfo={false}
+          />
+          <span>60%</span>
+        </Flex>
+      ),
+    },
+    {
+      id: "circle-mini",
+      title: { zh: "小型进度圈", en: "Mini Circular Progress Bar" },
+      description: {
+        zh: "小一号的圈形进度。",
+        en: "A smaller circular progress bar.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressCircleMiniDemo() {
+  return (
+    <Flex gap="small" wrap="wrap">
+      <Progress type="circle" percent={30} size={80} />
+      <Progress type="circle" percent={70} size={80} status="exception" />
+      <Progress type="circle" percent={100} size={80} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="small" wrap="wrap">
+          <Progress type="circle" percent={30} size={80} />
+          <Progress type="circle" percent={70} size={80} status="exception" />
+          <Progress type="circle" percent={100} size={80} />
+        </Flex>
+      ),
+    },
+    {
+      id: "format",
+      title: { zh: "自定义文字格式", en: "Custom Text Format" },
+      description: {
+        zh: "format 属性指定格式。",
+        en: "You can set a custom text by setting the format prop.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressFormatDemo() {
+  return (
+    <Flex gap="small" wrap="wrap">
+      <Progress type="circle" percent={75} format={(percent) => \`\${percent} Days\`} />
+      <Progress type="circle" percent={100} format={() => "Done"} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="small" wrap="wrap">
+          <Progress
+            type="circle"
+            percent={75}
+            format={(percent) => `${percent} ${t("天", "Days")}`}
+          />
+          <Progress type="circle" percent={100} format={() => t("完成", "Done")} />
+        </Flex>
+      ),
+    },
+    {
+      id: "dashboard",
+      title: { zh: "仪表盘", en: "Dashboard" },
+      description: {
+        zh: '通过设置 type="dashboard"，可以很方便地实现仪表盘样式的进度条。',
+        en: 'By setting type="dashboard", you can get a dashboard style of progress easily.',
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressDashboardDemo() {
+  return (
+    <Flex gap="small" wrap="wrap">
+      <Progress type="dashboard" percent={75} />
+      <Progress type="dashboard" percent={75} gapDegree={30} />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="small" wrap="wrap">
+          <Progress type="dashboard" percent={75} />
+          <Progress type="dashboard" percent={75} gapDegree={30} />
+        </Flex>
+      ),
+    },
+    {
+      id: "linecap",
+      title: { zh: "圆角/方角边缘", en: "Stroke Linecap" },
+      description: {
+        zh: '通过设定 strokeLinecap="butt" 可以调整进度条边缘的形状。',
+        en: 'By setting strokeLinecap="butt", you can change the linecaps from round to square.',
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressLinecapDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Progress strokeLinecap="butt" percent={75} />
+      <Flex gap="small" wrap="wrap">
+        <Progress strokeLinecap="butt" type="circle" percent={75} />
+        <Progress strokeLinecap="butt" type="dashboard" percent={75} />
+      </Flex>
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Progress strokeLinecap="butt" percent={75} />
+          <Flex gap="small" wrap="wrap">
+            <Progress strokeLinecap="butt" type="circle" percent={75} />
+            <Progress strokeLinecap="butt" type="dashboard" percent={75} />
+          </Flex>
+        </Flex>
+      ),
+    },
+    {
+      id: "circle-steps",
+      title: { zh: "步骤环形进度条", en: "Circular Progress with Steps" },
+      description: {
+        zh: "圆形与仪表盘同样支持 steps 分段配置。",
+        en: "Circle and dashboard types also support segmented steps.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressCircleStepsDemo() {
+  return (
+    <Flex gap="small" wrap="wrap">
+      <Progress type="dashboard" steps={{ count: 8, gap: 4 }} percent={62} />
+      <Progress type="circle" steps={{ count: 8, gap: 4 }} percent={75} strokeColor="var(--s-success)" />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex gap="small" wrap="wrap">
+          <Progress type="dashboard" steps={{ count: 8, gap: 4 }} percent={62} />
+          <Progress
+            type="circle"
+            steps={{ count: 8, gap: 4 }}
+            percent={75}
+            strokeColor="var(--s-success)"
+          />
+        </Flex>
+      ),
+    },
+    {
+      id: "style-class",
+      title: { zh: "自定义语义结构的样式和类", en: "Custom Semantic Styles & Classes" },
+      description: {
+        zh: "通过 classes 和 styles 定制进度条各语义结构。",
+        en: "Customize Progress semantic DOM slots with classes and styles.",
+      },
+      code: `import { Flex, Progress } from "sui";
+
+export function ProgressStyleClassDemo() {
+  return (
+    <Flex vertical gap="small">
+      <Progress
+        percent={65}
+        classes={{ root: "demo-progress-root", track: "demo-progress-track" }}
+        styles={{ track: { "background-color": "#722ed1" } }}
+      />
+      <Progress
+        type="circle"
+        percent={80}
+        styles={({ props }) => ({
+          indicator: { color: (props.percent ?? 0) >= 80 ? "#52c41a" : "#1677ff" },
+        })}
+      />
+    </Flex>
+  );
+}`,
+      render: () => (
+        <Flex vertical gap="small">
+          <Progress
+            percent={65}
+            classes={{ root: "demo-progress-root", track: "demo-progress-track" }}
+            styles={{ track: { "background-color": "#722ed1" } }}
+          />
+          <Progress
+            type="circle"
+            percent={80}
+            styles={({ props }) => ({
+              indicator: { color: (props.percent ?? 0) >= 80 ? "#52c41a" : "#1677ff" },
+            })}
+          />
         </Flex>
       ),
     },
@@ -127,7 +393,7 @@ export function StatusProgressDemo() {
       ),
     },
     {
-      id: "sizes",
+      id: "size",
       title: { zh: "多种尺寸", en: "Sizes" },
       description: {
         zh: "size 支持预设（small / middle / large）、数字（条形为高度，环形为直径），或 [宽, 高] 元组；也可通过 strokeWidth 单独指定粗细。",
@@ -173,7 +439,7 @@ export function ProgressSizesDemo() {
       ),
     },
     {
-      id: "dynamic-controls",
+      id: "dynamic",
       title: { zh: "动态交互控制", en: "Dynamic +/- Controls" },
       description: {
         zh: "将 percent 绑定到响应式信号，同步驱动条形、环形与仪表盘实时过渡。",
@@ -181,7 +447,7 @@ export function ProgressSizesDemo() {
       },
       code: `import { createSignal } from "solid-js";
 import { Button, Flex, Progress, Space } from "sui";
-import { MinusIcon, PlusIcon } from "_utils/icons";
+import { MinusIcon, PlusIcon } from "@icons";
 
 export function DynamicProgressDemo() {
   const [percent, setPercent] = createSignal(40);
@@ -235,7 +501,7 @@ export function DynamicProgressDemo() {
       },
     },
     {
-      id: "gradients",
+      id: "gradient-line",
       title: { zh: "渐变色、轨道底色与端点形状", en: "Gradients, Rail Color & Linecap" },
       description: {
         zh: "strokeColor 支持 { from, to, direction } 或百分比色标对象；结合 railColor（兼容别名 trailColor）与 strokeLinecap 定制视觉细节。",
@@ -349,7 +615,7 @@ export function StepsProgressDemo() {
       },
     },
     {
-      id: "success-segment",
+      id: "segment",
       title: { zh: "分段成功进度", en: "Success Segment" },
       description: {
         zh: "通过 success={{ percent, strokeColor }} 在主进度条上叠加已成功子段，适合展示“已下载 / 已校验”双层进度。",
@@ -405,7 +671,7 @@ export function SuccessSegmentDemo() {
       ),
     },
     {
-      id: "percent-position-and-gap",
+      id: "info-position",
       title: { zh: "百分比位置与仪表盘缺口", en: "percentPosition & Gap Angle" },
       description: {
         zh: "条形进度条支持 percentPosition={{ type: 'inner' | 'outer', align: 'start' | 'center' | 'end' }}（内置模式下小于 12% 时自动外置防截断）；环形/仪表盘支持 gapDegree 与 gapPlacement。",

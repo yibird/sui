@@ -11,7 +11,7 @@ import {
   Tour,
   type SubMenuType,
 } from "@sui";
-import { Popup, type PopupPlacement } from "../components/_internal/Popup";
+import { Popup, type PopupPlacement } from "../src/_internal/Popup";
 
 function mount(fn: () => unknown) {
   const container = document.createElement("div");

@@ -1,0 +1,193 @@
+import { createEffect, createMemo, Show, untrack } from "solid-js";
+import { cx, isObject, resolveSemantic } from "_utils/index";
+import { CloseCircleFilled } from "_icon";
+import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useControlledState } from "_hooks/useControlledState";
+import { useFormItemControl } from "../form/useFormItem";
+import { normalizeSize } from "../config-provider/context";
+import type { TextAreaProps } from "./types";
+
+export function TextArea(props: TextAreaProps) {
+  const config = useConfig();
+  const cfgPart = useComponentConfig("textArea");
+  const formItem = useFormItemControl({
+    size: () => props.size,
+    disabled: () => props.disabled,
+    variant: () => props.variant ?? cfgPart()?.variant,
+    status: () => props.status,
+    id: () => props.id,
+  });
+  const semantic = resolveSemantic(cfgPart, () => props);
+  const prefix = () => config().getPrefixCls("input", props.prefixCls);
+
+  const [value, setValue] = useControlledState<string>({
+    value: () => formItem.getValue<string>(props.value),
+    isControlled: () => formItem.isControlled(props.value),
+    defaultValue: untrack(() => props.defaultValue ?? ""),
+  });
+
+  let ref: HTMLTextAreaElement | undefined;
+  let composing = false;
+
+  createEffect(
+    () => value() ?? "",
+    (v) => {
+      if (ref && !composing && ref.value !== v) ref.value = v;
+    }
+  );
+
+  createEffect(
+    () => ({ val: value(), auto: props.autoSize }),
+    ({ auto }) => {
+      if (!auto || !ref) return;
+      ref.style.height = "auto";
+      const cs = typeof getComputedStyle === "function" ? getComputedStyle(ref) : null;
+      const lineHeight = cs ? parseFloat(cs.lineHeight) || 22 : 22;
+      const minH = isObject(auto) && auto.minRows ? auto.minRows * lineHeight + 10 : 32;
+      const maxH = isObject(auto) && auto.maxRows ? auto.maxRows * lineHeight + 10 : Infinity;
+      ref.style.height = `${Math.max(minH, Math.min(ref.scrollHeight, maxH))}px`;
+    }
+  );
+
+  const mergedAllowClear = () => props.allowClear ?? cfgPart()?.allowClear;
+  const isShowCount = () => Boolean(props.showCount || props.count?.show);
+  const countMax = () => props.count?.max ?? props.maxLength;
+  const getCount = (val: string) =>
+    props.count?.strategy ? props.count.strategy(val) : val.length;
+  const applyExceedFormatter = (raw: string) => {
+    const max = props.count?.max;
+    if (max !== undefined && props.count?.exceedFormatter && getCount(raw) > max) {
+      return props.count.exceedFormatter(raw, { max });
+    }
+    return raw;
+  };
+  const resolvedClearIcon = () => {
+    const ac = mergedAllowClear();
+    if (props.clearIcon) return props.clearIcon;
+    if (isObject(ac) && ac.clearIcon) return ac.clearIcon;
+    return <CloseCircleFilled size={13} />;
+  };
+
+  const countText = createMemo(() => {
+    const v = value() ?? "";
+    const cnt = getCount(v);
+    const max = countMax();
+    if (typeof props.count?.show === "function") {
+      return props.count.show({ value: v, count: cnt, maxLength: max });
+    }
+    if (isObject(props.showCount) && props.showCount.formatter) {
+      return props.showCount.formatter({ value: v, count: cnt, maxLength: max });
+    }
+    return max !== undefined ? `${cnt} / ${max}` : `${cnt}`;
+  });
+
+  return (
+    <div
+      class={cx(
+        `${prefix()}-textarea-wrapper`,
+        Boolean(mergedAllowClear()) && `${prefix()}-textarea-allow-clear`,
+        formItem.hasFeedback() && `${prefix()}-textarea-has-feedback`,
+        config().direction === "rtl" && `${prefix()}-rtl`
+      )}
+    >
+      <textarea
+        ref={(el) => {
+          ref = el;
+          props.ref?.(el);
+        }}
+        id={formItem.id()}
+        name={props.name}
+        rows={props.rows ?? 3}
+        tabindex={props.tabIndex}
+        autofocus={props.autoFocus}
+        value={value() ?? ""}
+        placeholder={props.placeholder}
+        disabled={formItem.disabled()}
+        readonly={props.readOnly}
+        maxlength={props.maxLength}
+        aria-invalid={formItem.ariaInvalid()}
+        aria-describedby={formItem.ariaDescribedBy()}
+        class={semantic.cls(
+          "root",
+          semantic.cls("textarea"),
+          prefix(),
+          `${prefix()}-${normalizeSize(formItem.size())}`,
+          `${prefix()}-variant-${formItem.variant()}`,
+          formItem.status() && `${prefix()}-status-${formItem.status()}`,
+          formItem.disabled() && `${prefix()}-disabled`
+        )}
+        style={semantic.sty("root", semantic.sty("textarea"))}
+        onCompositionStart={() => {
+          composing = true;
+        }}
+        onCompositionEnd={(e) => {
+          composing = false;
+          const next = applyExceedFormatter(e.currentTarget.value);
+          if (ref && ref.value !== next) ref.value = next;
+          setValue(next);
+          formItem.emitChange(next);
+        }}
+        onInput={(e) => {
+          const raw = e.currentTarget.value;
+          const next = composing ? raw : applyExceedFormatter(raw);
+          if (next !== raw && ref) ref.value = next;
+          setValue(next);
+          if (!composing) formItem.emitChange(next);
+          props.onInput?.(e);
+          props.onChange?.(e);
+        }}
+        onFocus={(e) => props.onFocus?.(e)}
+        onBlur={(e) => {
+          formItem.emitBlur();
+          props.onBlur?.(e);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            props.onPressEnter?.(e);
+          }
+          props.onKeyDown?.(e);
+        }}
+      />
+      <Show
+        when={
+          Boolean(mergedAllowClear()) && Boolean(value()) && !formItem.disabled() && !props.readOnly
+        }
+      >
+        <button
+          type="button"
+          class={semantic.cls("clear", `${prefix()}-clear-icon`)}
+          style={semantic.sty("clear")}
+          aria-label={config().locale?.locale?.startsWith("zh") ? "清空" : "Clear"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (ref) ref.value = "";
+            setValue("");
+            formItem.emitChange("");
+            props.onClear?.();
+            if (ref) {
+              const ev = new Event("input", { bubbles: true });
+              Object.defineProperty(ev, "currentTarget", { value: ref });
+              Object.defineProperty(ev, "target", { value: ref });
+              props.onChange?.(ev as unknown as Event & { currentTarget: HTMLTextAreaElement });
+              ref.focus();
+            }
+          }}
+        >
+          {resolvedClearIcon()}
+        </button>
+      </Show>
+      <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+        <span class={`${prefix()}-textarea-feedback-icon`}>{formItem.feedbackIcon()}</span>
+      </Show>
+      <Show when={isShowCount()}>
+        <span
+          class={semantic.cls("count", `${prefix()}-textarea-count`)}
+          style={semantic.sty("count")}
+        >
+          {countText()}
+        </span>
+      </Show>
+    </div>
+  );
+}

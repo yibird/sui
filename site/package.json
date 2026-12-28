@@ -1,0 +1,36 @@
+{
+  "name": "sui-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.6",
+    "minisearch": "^7.3.0",
+    "solid-js": "^2.0.6",
+    "sui": "link:..",
+    "sui-icons": "link:../../sui-icons"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^24.0.0",
+    "happy-dom": "^20.0.0",
+    "less": "^4.9.1",
+    "typescript": "^7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "^1.12.0",
+    "vitest": "^5.1.2"
+  }
+}
