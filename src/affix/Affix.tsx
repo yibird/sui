@@ -1,6 +1,12 @@
-import { createEffect, createSignal, onSettled } from "solid-js";
+import { createEffect, createSignal, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { cx, isBrowser, resolveSemantic } from "_utils/index";
+import {
+  cx,
+  isBrowser,
+  observeWindowEvent,
+  resolveSemantic,
+  shallowEqualStyle,
+} from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
@@ -113,8 +119,12 @@ export function Affix(props: AffixProps) {
     }
 
     setAffixed(nextAffixed);
-    setAffixStyle(nextAffixStyle);
-    setPlaceholderStyle(nextPlaceholderStyle);
+    if (!shallowEqualStyle(untrack(affixStyle), nextAffixStyle)) {
+      setAffixStyle(nextAffixStyle);
+    }
+    if (!shallowEqualStyle(untrack(placeholderStyle), nextPlaceholderStyle)) {
+      setPlaceholderStyle(nextPlaceholderStyle);
+    }
 
     if (prevAffixed !== nextAffixed) {
       props.onChange?.(nextAffixed);
@@ -132,11 +142,14 @@ export function Affix(props: AffixProps) {
       if (!isBrowser || !target) return;
 
       const onEvent = () => scheduleUpdate();
-      target.addEventListener("scroll", onEvent, { passive: true });
-      if (target !== window) {
-        window.addEventListener("scroll", onEvent, { passive: true });
+      let unsubWinScroll: (() => void) | undefined;
+      if (target === window) {
+        unsubWinScroll = observeWindowEvent("scroll", onEvent, { passive: true });
+      } else {
+        target.addEventListener("scroll", onEvent, { passive: true });
+        unsubWinScroll = observeWindowEvent("scroll", onEvent, { passive: true });
       }
-      window.addEventListener("resize", onEvent, { passive: true });
+      const unsubWinResize = observeWindowEvent("resize", onEvent, { passive: true });
 
       const unsubFixed = fixedRef ? observeResize(fixedRef, () => scheduleUpdate()) : undefined;
       const unsubPlaceholder = placeholderRef
@@ -147,11 +160,11 @@ export function Affix(props: AffixProps) {
 
       return () => {
         scheduleUpdate.cancel();
-        target.removeEventListener("scroll", onEvent);
         if (target !== window) {
-          window.removeEventListener("scroll", onEvent);
+          target.removeEventListener("scroll", onEvent);
         }
-        window.removeEventListener("resize", onEvent);
+        unsubWinScroll?.();
+        unsubWinResize();
         unsubFixed?.();
         unsubPlaceholder?.();
       };

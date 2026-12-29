@@ -2,13 +2,13 @@ import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from
 import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLOR_HEX,
-  computeContrastForeground,
+  computeOverlayForeground,
   cx,
   isBrowser,
   isFunc,
   isNullish,
   isObject,
-  parseColorToRgb,
+  observeDocumentEvent,
   resolveSemantic,
   type AntdPresetColorKey,
 } from "_utils/index";
@@ -18,24 +18,6 @@ import type { PopoverProps } from "./types";
 import "./style/index.less";
 
 const isValidContent = (v: unknown) => !isNullish(v) && v !== "" && v !== false;
-
-function toLinearChannel(v: number): number {
-  const s = v / 255;
-  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-}
-
-function computePopoverForeground(color: string): string {
-  const trimmed = color.trim();
-  if (trimmed.startsWith("#") || /^(rgba?|hsba?)\(/i.test(trimmed)) {
-    const rgb = parseColorToRgb(trimmed);
-    const lum =
-      0.2126 * toLinearChannel(rgb.r) +
-      0.7152 * toLinearChannel(rgb.g) +
-      0.0722 * toLinearChannel(rgb.b);
-    return lum > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
-  }
-  return computeContrastForeground(trimmed);
-}
 
 function normalizeArrowStyle(raw: JSX.CSSProperties | undefined): JSX.CSSProperties | undefined {
   if (!raw) return undefined;
@@ -160,7 +142,7 @@ export function Popover(props: PopoverProps) {
     const c = props.color;
     if (!c) return { bg: undefined, fg: undefined };
     const hex = c in ANTD_PRESET_COLOR_HEX ? ANTD_PRESET_COLOR_HEX[c as AntdPresetColorKey] : c;
-    const fg = computePopoverForeground(hex);
+    const fg = computeOverlayForeground(hex);
     return { bg: hex, fg };
   });
 
@@ -212,13 +194,17 @@ export function Popover(props: PopoverProps) {
     () => isMultiTrigger() && props.open === undefined && combinedOpen(),
     (active) => {
       if (!isBrowser || !active) return;
-      document.addEventListener("pointerdown", handleOutsidePointerDown, true);
-      document.addEventListener("mousedown", handleOutsidePointerDown, true);
-      document.addEventListener("keydown", handleMultiEscape);
+      const unsubPointerDown = observeDocumentEvent("pointerdown", handleOutsidePointerDown, {
+        capture: true,
+      });
+      const unsubMouseDown = observeDocumentEvent("mousedown", handleOutsidePointerDown, {
+        capture: true,
+      });
+      const unsubKeyDown = observeDocumentEvent("keydown", handleMultiEscape);
       return () => {
-        document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
-        document.removeEventListener("mousedown", handleOutsidePointerDown, true);
-        document.removeEventListener("keydown", handleMultiEscape);
+        unsubPointerDown();
+        unsubMouseDown();
+        unsubKeyDown();
       };
     }
   );

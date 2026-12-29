@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
+  createLruCache,
   isBrowser,
   isFiniteNumber,
   isNullish,
@@ -12,6 +13,9 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
 import type { WatermarkContent, WatermarkFont, WatermarkProps } from "./types";
 import "./style/index.less";
+
+const watermarkTileCache = createLruCache<string, { url: string; width: number }>(32);
+let cachedToDataUrlFn: unknown = null;
 
 function parseFontSizePx(val: number | string | undefined): number {
   if (isNumber(val)) return val;
@@ -94,9 +98,11 @@ export function Watermark(props: WatermarkProps) {
   const drawWatermark = () => {
     if (!isBrowser || typeof document === "undefined" || disposed) return;
     const gen = ++drawGen;
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const currentToDataUrl = HTMLCanvasElement.prototype.toDataURL;
+    if (currentToDataUrl !== cachedToDataUrlFn) {
+      watermarkTileCache.clear();
+      cachedToDataUrlFn = currentToDataUrl;
+    }
 
     const ratio = window.devicePixelRatio || 1;
     const [gapX, gapY] = resolvedGap();
@@ -107,10 +113,31 @@ export function Watermark(props: WatermarkProps) {
     const baseFontWeight = props.font?.fontWeight ?? "normal";
     const baseFontStyle = normalizeFontStyle(props.font?.fontStyle);
     const baseTextAlign = props.font?.textAlign ?? "center";
+    const dark = isDark();
     const baseColor =
-      props.font?.color ?? (isDark() ? "rgba(255, 255, 255, 0.15)" : "rgba(0, 0, 0, 0.15)");
+      props.font?.color ?? (dark ? "rgba(255, 255, 255, 0.15)" : "rgba(0, 0, 0, 0.15)");
 
     const lines = normalizeLines(props.content);
+    let textCacheKey: string | null = null;
+    if (!props.image && lines.length > 0) {
+      let lineSig = "";
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        const f = l.font;
+        const part = `${l.text}|${f?.fontSize ?? ""}|${f?.fontFamily ?? ""}|${f?.fontWeight ?? ""}|${f?.fontStyle ?? ""}|${f?.textAlign ?? ""}|${f?.color ?? ""}`;
+        lineSig = i === 0 ? part : `${lineSig}\n${part}`;
+      }
+      textCacheKey = `${ratio}|${props.width ?? ""}|${props.height ?? ""}|${gapX}|${gapY}|${rotate}|${baseFontSizeCss}|${baseFontFamily}|${baseFontWeight}|${baseFontStyle}|${baseTextAlign}|${baseColor}|${dark ? 1 : 0}|${lineSig}`;
+      const cached = watermarkTileCache.get(textCacheKey);
+      if (cached) {
+        setBgInfo(cached);
+        return;
+      }
+    }
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     const resolveLineStyle = (line: ResolvedLine) => ({
       fontSizeNum: parseFontSizePx(line.font?.fontSize ?? props.font?.fontSize),
@@ -158,11 +185,24 @@ export function Watermark(props: WatermarkProps) {
     ];
 
     const finalize = () => {
-      if (disposed || gen !== drawGen) return;
+      if (disposed || gen !== drawGen) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return;
+      }
       try {
-        setBgInfo({ url: canvas.toDataURL(), width: tileW });
+        const url = canvas.toDataURL();
+        const info = { url, width: tileW };
+        if (textCacheKey && url) {
+          watermarkTileCache.set(textCacheKey, info);
+        }
+        setBgInfo(info);
       } catch {
         setBgInfo({ url: "", width: 0 });
+      } finally {
+        // Release GPU/RAM canvas backing store immediately after encoding tile
+        canvas.width = 0;
+        canvas.height = 0;
       }
     };
 
@@ -253,18 +293,23 @@ export function Watermark(props: WatermarkProps) {
   );
 
   // MutationObserver anti-tamper guard: fires onRemove, remounts deleted layer & restores tampered style
+  // Observes container childList (no subtree) and layer attributes directly so child UI updates never trigger callbacks.
   createEffect(
     () => ({ url: bgInfo().url, key: layerKey() }),
     ({ url }) => {
       if (!isBrowser || !containerRef || typeof MutationObserver === "undefined") return;
-      const observeOptions: MutationObserverInit = {
-        childList: true,
-        attributes: true,
-        subtree: true,
-        attributeFilter: ["style", "class"],
-      };
       let isRestoring = false;
       const targetContainer = containerRef;
+      const observedLayer = layerRef;
+      const observeTargets = () => {
+        observer.observe(targetContainer, { childList: true });
+        if (observedLayer) {
+          observer.observe(observedLayer, {
+            attributes: true,
+            attributeFilter: ["style", "class"],
+          });
+        }
+      };
       const observer = new MutationObserver((mutations) => {
         if (disposed || isRestoring) return;
         for (const m of mutations) {
@@ -314,7 +359,7 @@ export function Watermark(props: WatermarkProps) {
                 layerRef.style.visibility = "";
               } finally {
                 if (!disposed) {
-                  observer.observe(targetContainer, observeOptions);
+                  observeTargets();
                 }
                 isRestoring = false;
               }
@@ -323,7 +368,7 @@ export function Watermark(props: WatermarkProps) {
           }
         }
       });
-      observer.observe(targetContainer, observeOptions);
+      observeTargets();
       return () => observer.disconnect();
     }
   );

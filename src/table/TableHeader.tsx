@@ -11,7 +11,6 @@ import type { useTableSorter } from "./useSorter";
 import { FilterDropdown, type useTableFilter } from "./useFilter";
 import type { useTableSelection } from "./useSelection";
 import type { useTableExpand } from "./useExpand";
-import { fixedStyle } from "./helpers";
 import {
   getColumnKey,
   type ColumnType,
@@ -126,13 +125,44 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
       return <span class={`${p.prefix()}-column-title`}>{titleNode()}</span>;
     };
 
-    const userHeaderProps = (col.onHeaderCell?.(col) ??
-      {}) as JSX.ThHTMLAttributes<HTMLTableCellElement> & {
-      class?: string;
-      style?: JSX.CSSProperties;
-      onClick?: (ev: MouseEvent) => void;
-    };
-    const { class: uhClass, style: uhStyle, onClick: uhClick, ...uhRest } = userHeaderProps;
+    const userHeaderProps = col.onHeaderCell
+      ? (col.onHeaderCell(col) as JSX.ThHTMLAttributes<HTMLTableCellElement> & {
+          class?: string;
+          style?: JSX.CSSProperties;
+          onClick?: (ev: MouseEvent) => void;
+        })
+      : undefined;
+    let uhClass: string | undefined;
+    let uhStyle: JSX.CSSProperties | undefined;
+    let uhClick: ((ev: MouseEvent) => void) | undefined;
+    let uhRest: JSX.ThHTMLAttributes<HTMLTableCellElement> | undefined;
+    if (userHeaderProps) {
+      const { class: c, style: s, onClick: oc, ...rest } = userHeaderProps;
+      uhClass = c;
+      uhStyle = s;
+      uhClick = oc;
+      uhRest = rest;
+    }
+
+    const alignVal = col.align ?? (cell.colSpan > 1 ? "center" : undefined);
+    const baseHeaderStyle =
+      col.width !== undefined ||
+      col.minWidth !== undefined ||
+      alignVal ||
+      cell.fixedStyle ||
+      uhStyle
+        ? mergeStyle(
+            col.width !== undefined || col.minWidth !== undefined || alignVal
+              ? {
+                  width: toPx(col.width),
+                  "min-width": toPx(col.minWidth),
+                  "text-align": alignVal,
+                }
+              : undefined,
+            cell.fixedStyle,
+            uhStyle
+          )
+        : undefined;
 
     return (
       <Dynamic
@@ -163,18 +193,7 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
           cell.fixedRight !== undefined && `${p.prefix()}-cell-fix-right`,
           cell.isFirstFixedRight && `${p.prefix()}-cell-fix-right-first`
         )}
-        style={p.semantic.sty(
-          "header.cell",
-          mergeStyle(
-            {
-              width: toPx(col.width),
-              "min-width": toPx(col.minWidth),
-              "text-align": col.align ?? (cell.colSpan > 1 ? "center" : undefined),
-              ...fixedStyle(cell),
-            },
-            uhStyle
-          )
-        )}
+        style={p.semantic.sty("header.cell", baseHeaderStyle)}
         onClick={(e: MouseEvent) => {
           if (hasSorter) {
             const res = p.sorter.toggleSort(col);
@@ -219,13 +238,15 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
       <For each={p.headerRowEntries()} keyed={(r) => r.key}>
         {(rowEntry, rowIdx) => {
           const hdrRowProps = () =>
-            (p.tableProps.onHeaderRow?.(p.leafCols(), rowIdx()) ?? {}) as Record<string, any>;
+            p.tableProps.onHeaderRow
+              ? (p.tableProps.onHeaderRow(p.leafCols(), rowIdx()) as Record<string, any>)
+              : undefined;
           return (
             <Dynamic
               component={p.tableProps.components?.header?.row ?? "tr"}
               {...hdrRowProps()}
-              class={p.semantic.cls("header.row", hdrRowProps().class)}
-              style={p.semantic.sty("header.row", hdrRowProps().style)}
+              class={p.semantic.cls("header.row", hdrRowProps()?.class)}
+              style={p.semantic.sty("header.row", hdrRowProps()?.style)}
             >
               <Show when={rowIdx() === 0 && p.hasSelection()}>
                 <th

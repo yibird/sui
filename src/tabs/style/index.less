@@ -242,9 +242,9 @@
     height: 2px;
     background: var(--s-primary);
     pointer-events: none;
-    will-change: transform, width, height;
 
     &-animated {
+      will-change: transform;
       transition:
         width var(--s-motion-duration-slow, 0.3s) var(--s-motion-ease-in-out),
         height var(--s-motion-duration-slow, 0.3s) var(--s-motion-ease-in-out),

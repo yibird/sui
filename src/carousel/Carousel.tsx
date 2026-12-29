@@ -19,6 +19,7 @@ import {
 } from "_utils/index";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import type { CarouselProps, DotPlacement } from "./types";
 import "./style/index.less";
@@ -64,6 +65,7 @@ export function Carousel(props: CarouselProps) {
   const [hovered, setHovered] = createSignal(false);
   const [isDragging, setIsDragging] = createSignal(false);
   const [dragOffset, setDragOffset] = createSignal(0);
+  const scheduleDragOffset = useRafFn(setDragOffset, { leading: true });
   const [listEl, setListEl] = createSignal<HTMLDivElement | null>(null);
   const [activeHeight, setActiveHeight] = createSignal<number | undefined>(undefined);
 
@@ -215,6 +217,7 @@ export function Carousel(props: CarouselProps) {
     (draggable) => {
       if (!draggable && activePointerId !== null) {
         activePointerId = null;
+        scheduleDragOffset.cancel();
         setIsDragging(false);
         setDragOffset(0);
       }
@@ -224,6 +227,7 @@ export function Carousel(props: CarouselProps) {
   onSettled(() => {
     measureActiveHeight();
     return () => {
+      scheduleDragOffset.cancel();
       clearAfterTimer();
       activePointerId = null;
       slideRefs.clear();
@@ -236,6 +240,7 @@ export function Carousel(props: CarouselProps) {
     if (isInteractiveTarget(e.target)) return;
     activePointerId = e.pointerId;
     dragStartX = e.clientX;
+    scheduleDragOffset.cancel();
     setDragOffset(0);
   };
 
@@ -251,7 +256,7 @@ export function Carousel(props: CarouselProps) {
       }
     }
     if (isDragging()) {
-      setDragOffset(dx);
+      scheduleDragOffset(dx);
     }
   };
 
@@ -262,6 +267,7 @@ export function Carousel(props: CarouselProps) {
     const width = listEl()?.clientWidth ?? 0;
     const threshold = Math.min(80, Math.max(30, width * 0.2));
 
+    scheduleDragOffset.cancel();
     activePointerId = null;
     setIsDragging(false);
     setDragOffset(0);

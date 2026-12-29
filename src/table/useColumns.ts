@@ -1,4 +1,6 @@
+import type { JSX } from "@solidjs/web";
 import { isArray, isFiniteNumber, isNumber, isString } from "_utils/index";
+import { fixedStyle } from "./helpers";
 import type { ColumnGroupType, ColumnsType, ColumnType, TableKey } from "./types";
 import { getColumnKey } from "./types";
 
@@ -11,6 +13,7 @@ export interface HeaderCell<T> {
   fixedRight?: number;
   isLastFixedLeft?: boolean;
   isFirstFixedRight?: boolean;
+  fixedStyle?: JSX.CSSProperties;
 }
 
 export interface LeafColumnInfo<T> {
@@ -20,6 +23,7 @@ export interface LeafColumnInfo<T> {
   fixedRight?: number;
   isLastFixedLeft?: boolean;
   isFirstFixedRight?: boolean;
+  fixedStyle?: JSX.CSSProperties;
 }
 
 function isGroup<T>(col: ColumnType<T> | ColumnGroupType<T>): col is ColumnGroupType<T> {
@@ -165,8 +169,14 @@ export function buildTableColumns<T>(
       }
     }
   };
+  for (let i = 0; i < leafColumns.length; i++) {
+    leafColumns[i].fixedStyle = fixedStyle(leafColumns[i]);
+  }
   for (const row of headerRows) {
-    for (const cell of row) applyGroupFixed(cell);
+    for (const cell of row) {
+      applyGroupFixed(cell);
+      cell.fixedStyle = fixedStyle(cell);
+    }
   }
 
   return { headerRows, leafColumns };

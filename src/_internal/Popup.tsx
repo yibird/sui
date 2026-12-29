@@ -19,6 +19,8 @@ import {
   isNumber,
   isObject,
   mergeStyle,
+  observeDocumentEvent,
+  observeWindowEvent,
   prefersReducedMotion,
   supportsPopover,
   supportsTopLayerExit,
@@ -26,6 +28,7 @@ import {
 import { useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useClickOutside } from "_hooks/useClickOutside";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { NoFormStyle } from "../form/context";
 import type { PopupPlacement, PopupProps, PopupRef, PopupTrigger } from "./types";
@@ -420,15 +423,27 @@ export function Popup(props: PopupProps) {
       arrowRef.style.top = result.arrowStyle.top != null ? String(result.arrowStyle.top) : "";
     }
     setPlaced(result.placement);
-    setCoords({
-      top: result.top,
-      left: result.left,
-      arrow: result.arrowStyle,
-      arrowX: result.arrowX,
-      arrowY: result.arrowY,
-      width,
-      exactWidth,
-    });
+    const prevCoords = untrack(coords);
+    if (
+      Math.abs(prevCoords.top - result.top) >= 0.5 ||
+      Math.abs(prevCoords.left - result.left) >= 0.5 ||
+      prevCoords.width !== width ||
+      prevCoords.exactWidth !== exactWidth ||
+      prevCoords.arrowX !== result.arrowX ||
+      prevCoords.arrowY !== result.arrowY ||
+      prevCoords.arrow.left !== result.arrowStyle.left ||
+      prevCoords.arrow.top !== result.arrowStyle.top
+    ) {
+      setCoords({
+        top: result.top,
+        left: result.left,
+        arrow: result.arrowStyle,
+        arrowX: result.arrowX,
+        arrowY: result.arrowY,
+        width,
+        exactWidth,
+      });
+    }
     setPositioned(true);
   };
 
@@ -491,25 +506,20 @@ export function Popup(props: PopupProps) {
     containsElement: containsInTree,
   };
 
-  let scrollRafId: number | undefined;
-  let scrollTrailing = false;
-  const scheduleReposition = () => {
-    if (!isBrowser) return;
-    if (scrollRafId !== undefined) {
-      scrollTrailing = true;
-      return;
-    }
-    if (untrack(open)) updatePosition();
-    scrollRafId = window.requestAnimationFrame(() => {
-      scrollRafId = undefined;
-      if (scrollTrailing) {
-        scrollTrailing = false;
-        if (untrack(open)) updatePosition();
-      }
-    });
+  const scheduleReposition = useRafFn(
+    () => {
+      if (untrack(open)) updatePosition();
+    },
+    { leading: true }
+  );
+  const onWindowScroll = (e: Event) => {
+    if (!untrack(open)) return;
+    const target = e.target;
+    if (overlayRef && target instanceof Node && overlayRef.contains(target)) return;
+    scheduleReposition();
   };
-  const onScrollOrResize = () => {
-    if (untrack(open)) updatePosition();
+  const onWindowResize = () => {
+    if (untrack(open)) scheduleReposition();
   };
   const onEscapeKey = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -678,8 +688,11 @@ export function Popup(props: PopupProps) {
         });
       }
 
-      window.addEventListener("scroll", onScrollOrResize, { passive: true, capture: true });
-      window.addEventListener("resize", onScrollOrResize, { passive: true });
+      const unsubScroll = observeWindowEvent("scroll", onWindowScroll, {
+        passive: true,
+        capture: true,
+      });
+      const unsubResize = observeWindowEvent("resize", onWindowResize, { passive: true });
       return () => {
         if (rafId !== undefined) {
           window.cancelAnimationFrame(rafId);
@@ -689,16 +702,13 @@ export function Popup(props: PopupProps) {
           window.cancelAnimationFrame(enterRafId);
           enterRafId = undefined;
         }
-        if (scrollRafId !== undefined) {
-          window.cancelAnimationFrame(scrollRafId);
-          scrollRafId = undefined;
-        }
+        scheduleReposition.cancel();
         for (const unsub of unobserveList) unsub();
         unobserveOverlay?.();
         unobserveOverlay = undefined;
         observedOverlayEl = undefined;
-        window.removeEventListener("scroll", onScrollOrResize, true);
-        window.removeEventListener("resize", onScrollOrResize);
+        unsubScroll();
+        unsubResize();
       };
     }
   );
@@ -731,17 +741,13 @@ export function Popup(props: PopupProps) {
     () => ({ isOpen: open(), esc: props.closeOnEscape !== false }),
     ({ isOpen, esc }) => {
       if (!isBrowser || !isOpen || !esc) return;
-      document.addEventListener("keydown", onEscapeKey);
-      return () => document.removeEventListener("keydown", onEscapeKey);
+      return observeDocumentEvent("keydown", onEscapeKey);
     }
   );
 
   onSettled(() => () => {
     clearTimers();
-    if (scrollRafId !== undefined) {
-      window.cancelAnimationFrame(scrollRafId);
-      scrollRafId = undefined;
-    }
+    scheduleReposition.cancel();
     unobserveOverlay?.();
     unobserveOverlay = undefined;
     observedOverlayEl = undefined;

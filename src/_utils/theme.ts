@@ -1,4 +1,6 @@
 // Ant Design 5.x HSV 10-step palette algorithm + 13 preset colors
+import { parseColorToRgb } from "./color";
+import { createLruCache } from "./lruCache";
 
 export type ThemeAlgorithm = "light" | "dark" | "system";
 export type ThemeAlgorithmPreset = "default" | "dark" | "compact";
@@ -196,8 +198,7 @@ function mixHex(hex1: string, hex2: string, amount: number): string {
  * Generates Ant Design 5.x 10-step color palette (index 0..9 corresponds to color-1..color-10).
  * Primary base is index 5 (color-6).
  */
-const PALETTE_CACHE_MAX = 64;
-const paletteCache = new Map<string, string[]>();
+const paletteCache = createLruCache<string, string[]>(64);
 
 export function generateAntdPalette(hex: string, isDark = false): string[] {
   const cacheKey = `${hex.trim().toLowerCase()}|${isDark ? 1 : 0}`;
@@ -231,10 +232,6 @@ export function generateAntdPalette(hex: string, isDark = false): string[] {
     ? DARK_COLOR_MAP.map(({ index, opacity }) => mixHex("#141414", patterns[index], opacity))
     : patterns;
 
-  if (paletteCache.size >= PALETTE_CACHE_MAX) {
-    const oldest = paletteCache.keys().next().value;
-    if (oldest !== undefined) paletteCache.delete(oldest);
-  }
   paletteCache.set(cacheKey, result);
   return result;
 }
@@ -255,6 +252,20 @@ export function computeContrastForeground(hex: string): string {
   return lum > 0.56 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
 }
 
+/**
+ * Computes readable foreground text color for overlay surfaces (Tooltip / Popover)
+ * supporting hex, rgb/rgba, and hsb/hsba strings with cached RGB parsing.
+ */
+export function computeOverlayForeground(color: string): string {
+  const trimmed = color.trim();
+  if (trimmed.startsWith("#") || /^(rgba?|hsba?)\(/i.test(trimmed)) {
+    const rgb = parseColorToRgb(trimmed);
+    const lum = relativeLuminance(rgb.r, rgb.g, rgb.b);
+    return lum > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
+  }
+  return computeContrastForeground(trimmed);
+}
+
 export function generateThemeCssVars(
   token: ThemeToken | undefined,
   isDark: boolean
@@ -263,12 +274,14 @@ export function generateThemeCssVars(
   const vars: Record<string, string> = {};
 
   if (token.colorPrimary) {
-    const p = generateAntdPalette(token.colorPrimary, isDark);
-    const base = isDark ? p[5] : token.colorPrimary;
+    const lightPal = generateAntdPalette(token.colorPrimary, false);
+    const darkPal = generateAntdPalette(token.colorPrimary, true);
+    const p = isDark ? darkPal : lightPal;
+    const base = isDark ? darkPal[5] : token.colorPrimary;
     const fg = token.colorPrimaryFg ?? computeContrastForeground(base);
     vars["--s-primary"] = base;
-    vars["--s-primary-light"] = generateAntdPalette(token.colorPrimary, false)[5];
-    vars["--s-primary-dark"] = generateAntdPalette(token.colorPrimary, true)[5];
+    vars["--s-primary-light"] = lightPal[5];
+    vars["--s-primary-dark"] = darkPal[5];
     vars["--s-primary-bg"] = token.colorPrimaryBg ?? p[0];
     vars["--s-primary-bg-hover"] = p[1];
     vars["--s-primary-border"] = token.colorPrimaryBorder ?? p[2];
@@ -282,8 +295,6 @@ export function generateThemeCssVars(
     vars["--s-primary-subtle"] = token.colorPrimaryBg ?? p[0];
     vars["--s-ring"] = token.colorPrimaryBorder ?? p[2];
 
-    const lightPal = generateAntdPalette(token.colorPrimary, false);
-    const darkPal = generateAntdPalette(token.colorPrimary, true);
     vars["--s-primary-bg-light"] = lightPal[0];
     vars["--s-primary-bg-dark"] = darkPal[0];
     vars["--s-primary-bg-hover-light"] = lightPal[1];

@@ -10,7 +10,7 @@ import type { LeafColumnInfo } from "./useColumns";
 import type { useTableSorter } from "./useSorter";
 import type { useTableSelection } from "./useSelection";
 import type { useTableExpand } from "./useExpand";
-import { fixedStyle, isRenderedCell, type FlatRow } from "./helpers";
+import { isRenderedCell, type FlatRow } from "./helpers";
 import { getRecordValue, type ExpandableConfig, type TableProps } from "./types";
 
 export interface TableBodySemantic {
@@ -72,12 +72,31 @@ export function TableBody<T>(p: TableBodyProps<T>) {
 
     const showTreeExpander = colIdx === 0 && p.hasTreeData();
     const sortOrder = () => p.sorter.getOrder(col);
-    const userCellProps = (col.onCell?.(row.record, row.index) ??
-      {}) as JSX.TdHTMLAttributes<HTMLTableCellElement> & {
-      class?: string;
-      style?: JSX.CSSProperties;
-    };
-    const { class: ucClass, style: ucStyle, ...ucRest } = userCellProps;
+    const userCellProps = col.onCell
+      ? (col.onCell(row.record, row.index) as JSX.TdHTMLAttributes<HTMLTableCellElement> & {
+          class?: string;
+          style?: JSX.CSSProperties;
+        })
+      : undefined;
+    let ucClass: string | undefined;
+    let ucStyle: JSX.CSSProperties | undefined;
+    let ucRest: JSX.TdHTMLAttributes<HTMLTableCellElement> | undefined;
+    if (userCellProps) {
+      const { class: c, style: s, ...rest } = userCellProps;
+      ucClass = c;
+      ucStyle = s;
+      ucRest = rest;
+    }
+
+    const baseCellStyle =
+      col.align || info.fixedStyle || cellProps?.style || ucStyle
+        ? mergeStyle(
+            col.align ? { "text-align": col.align } : undefined,
+            info.fixedStyle,
+            cellProps?.style,
+            ucStyle
+          )
+        : undefined;
 
     return (
       <Dynamic
@@ -104,20 +123,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
             info.isFirstFixedRight && `${p.prefix()}-cell-fix-right-first`
           )
         )}
-        style={p.semantic.sty(
-          "body.cell",
-          p.semantic.sty(
-            "cell",
-            mergeStyle(
-              {
-                "text-align": col.align,
-                ...fixedStyle(info),
-                ...cellProps?.style,
-              },
-              ucStyle
-            )
-          )
-        )}
+        style={p.semantic.sty("body.cell", p.semantic.sty("cell", baseCellStyle))}
       >
         <Show when={showTreeExpander} fallback={content}>
           <span class={`${p.prefix()}-row-tree-cell`}>
@@ -219,7 +225,8 @@ export function TableBody<T>(p: TableBodyProps<T>) {
               typeof p.tableProps.rowClassName === "function"
                 ? p.tableProps.rowClassName(row().record, row().index)
                 : p.tableProps.rowClassName;
-            const rowEvents = () => p.tableProps.onRow?.(row().record, row().index) ?? {};
+            const getRowEvents = () =>
+              p.tableProps.onRow ? p.tableProps.onRow(row().record, row().index) : undefined;
 
             return (
               <>
@@ -242,12 +249,12 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                     if (p.effectiveExpandable()?.expandRowByClick && canExpand()) {
                       p.expand.toggleExpand(row().record, row().index);
                     }
-                    rowEvents().onClick?.(e);
+                    getRowEvents()?.onClick?.(e);
                   }}
-                  onDblClick={(e: MouseEvent) => rowEvents().onDoubleClick?.(e)}
-                  onContextMenu={(e: MouseEvent) => rowEvents().onContextMenu?.(e)}
-                  onMouseEnter={(e: MouseEvent) => rowEvents().onMouseEnter?.(e)}
-                  onMouseLeave={(e: MouseEvent) => rowEvents().onMouseLeave?.(e)}
+                  onDblClick={(e: MouseEvent) => getRowEvents()?.onDoubleClick?.(e)}
+                  onContextMenu={(e: MouseEvent) => getRowEvents()?.onContextMenu?.(e)}
+                  onMouseEnter={(e: MouseEvent) => getRowEvents()?.onMouseEnter?.(e)}
+                  onMouseLeave={(e: MouseEvent) => getRowEvents()?.onMouseLeave?.(e)}
                 >
                   <Show when={p.hasSelection()}>
                     <td

@@ -72,9 +72,19 @@ export function triggerWave(
   }
 
   let removed = false;
+  let rafId: number | undefined;
+  let fallbackTimer: number | undefined;
   const cleanup = () => {
     if (removed) return;
     removed = true;
+    if (rafId !== undefined) {
+      window.cancelAnimationFrame(rafId);
+      rafId = undefined;
+    }
+    if (fallbackTimer !== undefined) {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = undefined;
+    }
     node.remove();
   };
 
@@ -84,10 +94,11 @@ export function triggerWave(
 
   // Trigger transition from initial opacity: 0.2 / box-shadow: 0 -> opacity: 0 / box-shadow: 6px
   void node.offsetWidth;
-  window.requestAnimationFrame(() => {
+  rafId = window.requestAnimationFrame(() => {
+    rafId = undefined;
     if (!removed) {
       node.classList.add(`${p}-wave-motion-appear-active`);
     }
   });
-  window.setTimeout(cleanup, quick ? 380 : 2100);
+  fallbackTimer = window.setTimeout(cleanup, quick ? 380 : 2100);
 }

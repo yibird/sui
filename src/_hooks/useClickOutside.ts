@@ -1,5 +1,6 @@
 import { createEffect, type Accessor } from "solid-js";
 import { isBrowser } from "_utils/dom";
+import { observeDocumentEvent } from "_utils/eventHub";
 
 export function useClickOutside(
   active: Accessor<boolean>,
@@ -18,9 +19,6 @@ export function useClickOutside(
 
   createEffect(active, (isOpen) => {
     if (!isBrowser || !isOpen) return;
-    document.addEventListener("pointerdown", handler, true);
-    return () => {
-      document.removeEventListener("pointerdown", handler, true);
-    };
+    return observeDocumentEvent("pointerdown", handler, { capture: true });
   });
 }

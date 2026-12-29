@@ -1,4 +1,4 @@
-import { createEffect, createMemo, untrack, useContext } from "solid-js";
+import { createEffect, createMemo, onSettled, untrack, useContext } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   cx,
@@ -126,14 +126,17 @@ function mergeComponentConfigs(
   parent: ComponentConfigMap,
   props: ConfigProviderProps
 ): ComponentConfigMap {
-  const merged: Record<string, unknown> = { ...parent };
+  let merged: Record<string, unknown> | null = null;
   const propsRec = props as Record<string, unknown>;
   const parentRec = parent as Record<string, unknown>;
 
-  for (const key of COMPONENT_CONFIG_KEYS) {
-    const pCfg = parentRec[key] as (ComponentStyleConfig & Record<string, unknown>) | undefined;
+  for (let i = 0; i < COMPONENT_CONFIG_KEYS.length; i++) {
+    const key = COMPONENT_CONFIG_KEYS[i];
     const cCfg = propsRec[key] as (ComponentStyleConfig & Record<string, unknown>) | undefined;
-    if (pCfg && cCfg) {
+    if (!cCfg) continue;
+    if (!merged) merged = { ...parent };
+    const pCfg = parentRec[key] as (ComponentStyleConfig & Record<string, unknown>) | undefined;
+    if (pCfg) {
       merged[key] = {
         ...pCfg,
         ...cCfg,
@@ -142,10 +145,11 @@ function mergeComponentConfigs(
         classes: mergeResolvableSemantic(pCfg.classes, cCfg.classes),
         styles: mergeResolvableSemantic(pCfg.styles, cCfg.styles),
       };
-    } else if (cCfg) {
+    } else {
       merged[key] = cCfg;
     }
   }
+  if (!merged) return parent;
   // Keep `qrcode` (antdv-next) and `qrCode` (sui) aliases synced
   if (merged.qrcode && !merged.qrCode) merged.qrCode = merged.qrcode;
   if (merged.qrCode && !merged.qrcode) merged.qrcode = merged.qrCode;
@@ -230,7 +234,37 @@ function ConfigProviderInner(props: ConfigProviderProps) {
   });
   const compactAttr = createMemo(() => (algos().isCompact ? "true" : undefined));
 
-  // Apply to documentElement when global={true}
+  // Apply to documentElement when global={true}; diff CSS vars in place to avoid churning unchanged tokens
+  let prevAppliedVars: Record<string, string> | null = null;
+  let globalSnapshot: {
+    theme: string | null;
+    compact: string | null;
+    motion: string | null;
+    dir: string | null;
+  } | null = null;
+
+  const restoreGlobalRoot = () => {
+    if (!isBrowser || !globalSnapshot) return;
+    const root = document.documentElement;
+    if (prevAppliedVars) {
+      for (const k in prevAppliedVars) {
+        if (Object.hasOwn(prevAppliedVars, k)) {
+          root.style.removeProperty(k);
+        }
+      }
+      prevAppliedVars = null;
+    }
+    if (globalSnapshot.theme !== null) root.setAttribute("data-theme", globalSnapshot.theme);
+    else root.removeAttribute("data-theme");
+    if (globalSnapshot.compact !== null) root.setAttribute("data-compact", globalSnapshot.compact);
+    else root.removeAttribute("data-compact");
+    if (globalSnapshot.motion !== null) root.setAttribute("data-motion", globalSnapshot.motion);
+    else root.removeAttribute("data-motion");
+    if (globalSnapshot.dir !== null) root.setAttribute("dir", globalSnapshot.dir);
+    else root.removeAttribute("dir");
+    globalSnapshot = null;
+  };
+
   createEffect(
     () => ({
       global: Boolean(props.global),
@@ -241,13 +275,20 @@ function ConfigProviderInner(props: ConfigProviderProps) {
       direction: props.direction,
     }),
     ({ global, mode, compact, motion, vars, direction }) => {
-      if (!isBrowser || !global) return;
+      if (!isBrowser) return;
+      if (!global) {
+        restoreGlobalRoot();
+        return;
+      }
       const root = document.documentElement;
-      const prevTheme = root.getAttribute("data-theme");
-      const prevCompact = root.getAttribute("data-compact");
-      const prevMotion = root.getAttribute("data-motion");
-      const prevDir = root.getAttribute("dir");
-      const appliedKeys: string[] = [];
+      if (!globalSnapshot) {
+        globalSnapshot = {
+          theme: root.getAttribute("data-theme"),
+          compact: root.getAttribute("data-compact"),
+          motion: root.getAttribute("data-motion"),
+          dir: root.getAttribute("dir"),
+        };
+      }
 
       if (mode === "light" || mode === "dark") {
         root.setAttribute("data-theme", mode);
@@ -271,26 +312,28 @@ function ConfigProviderInner(props: ConfigProviderProps) {
         root.setAttribute("dir", direction);
       }
 
-      for (const [k, v] of Object.entries(vars)) {
-        root.style.setProperty(k, v);
-        appliedKeys.push(k);
-      }
-
-      return () => {
-        for (const k of appliedKeys) {
-          root.style.removeProperty(k);
+      const prevVars = prevAppliedVars;
+      if (prevVars) {
+        for (const k in prevVars) {
+          if (Object.hasOwn(prevVars, k) && !Object.hasOwn(vars, k)) {
+            root.style.removeProperty(k);
+          }
         }
-        if (prevTheme !== null) root.setAttribute("data-theme", prevTheme);
-        else root.removeAttribute("data-theme");
-        if (prevCompact !== null) root.setAttribute("data-compact", prevCompact);
-        else root.removeAttribute("data-compact");
-        if (prevMotion !== null) root.setAttribute("data-motion", prevMotion);
-        else root.removeAttribute("data-motion");
-        if (prevDir !== null) root.setAttribute("dir", prevDir);
-        else root.removeAttribute("dir");
-      };
+      }
+      for (const k in vars) {
+        if (!Object.hasOwn(vars, k)) continue;
+        const v = vars[k];
+        if (!prevVars || prevVars[k] !== v) {
+          root.style.setProperty(k, v);
+        }
+      }
+      prevAppliedVars = vars;
     }
   );
+
+  onSettled(() => () => {
+    restoreGlobalRoot();
+  });
 
   const hasCssVars = createMemo(() => {
     const vars = cssVars();

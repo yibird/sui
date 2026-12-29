@@ -16,7 +16,10 @@
   border: 1px solid var(--s-color-border);
   border-radius: var(--s-radius);
   cursor: pointer;
-  transition: all var(--s-transition);
+  transition:
+    border-color var(--s-transition),
+    box-shadow var(--s-transition),
+    background-color var(--s-transition);
 
   &-small {
     width: var(--s-control-height-sm);

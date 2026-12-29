@@ -1,4 +1,5 @@
 // Pure zero-dependency color conversion and gradient utilities for sui
+import { createLruCache } from "./lruCache";
 
 export interface RGB {
   r: number;
@@ -85,6 +86,78 @@ export function isLightColor(rgb: RGB): boolean {
   return lum > 0.6 || rgb.a < 0.35;
 }
 
+const rgbParseCache = createLruCache<string, Readonly<RGB>>(128);
+
+function parseColorStringToRgb(raw: string): RGB {
+  const s = raw.trim().toLowerCase();
+  if (s === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+
+  const cached = rgbParseCache.get(s);
+  if (cached) return { r: cached.r, g: cached.g, b: cached.b, a: cached.a };
+
+  let parsed: RGB | null = null;
+  const hex = s.replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/.test(hex)) {
+    parsed = {
+      r: parseInt(hex[0] + hex[0], 16),
+      g: parseInt(hex[1] + hex[1], 16),
+      b: parseInt(hex[2] + hex[2], 16),
+      a: 1,
+    };
+  } else if (/^[0-9a-f]{4}$/.test(hex)) {
+    parsed = {
+      r: parseInt(hex[0] + hex[0], 16),
+      g: parseInt(hex[1] + hex[1], 16),
+      b: parseInt(hex[2] + hex[2], 16),
+      a: Math.round((parseInt(hex[3] + hex[3], 16) / 255) * 100) / 100,
+    };
+  } else if (/^[0-9a-f]{6}$/.test(hex)) {
+    parsed = {
+      r: parseInt(hex.slice(0, 2), 16),
+      g: parseInt(hex.slice(2, 4), 16),
+      b: parseInt(hex.slice(4, 6), 16),
+      a: 1,
+    };
+  } else if (/^[0-9a-f]{8}$/.test(hex)) {
+    parsed = {
+      r: parseInt(hex.slice(0, 2), 16),
+      g: parseInt(hex.slice(2, 4), 16),
+      b: parseInt(hex.slice(4, 6), 16),
+      a: Math.round((parseInt(hex.slice(6, 8), 16) / 255) * 100) / 100,
+    };
+  } else {
+    const rgbMatch = s.match(
+      /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/
+    );
+    if (rgbMatch) {
+      parsed = {
+        r: clampUnit(parseFloat(rgbMatch[1]), 0, 255),
+        g: clampUnit(parseFloat(rgbMatch[2]), 0, 255),
+        b: clampUnit(parseFloat(rgbMatch[3]), 0, 255),
+        a: rgbMatch[4] !== undefined ? clampUnit(parseFloat(rgbMatch[4]), 0, 1) : 1,
+      };
+    } else {
+      const hsbMatch = s.match(
+        /^hsba?\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*,\s*([\d.]+)%?(?:\s*,\s*([\d.]+))?\s*\)$/
+      );
+      if (hsbMatch) {
+        const sat = parseFloat(hsbMatch[2]);
+        const bri = parseFloat(hsbMatch[3]);
+        parsed = colorHsbToRgb(
+          parseFloat(hsbMatch[1]),
+          sat > 1 ? sat / 100 : sat,
+          bri > 1 ? bri / 100 : bri,
+          hsbMatch[4] !== undefined ? parseFloat(hsbMatch[4]) : 1
+        );
+      }
+    }
+  }
+
+  const result = parsed ?? { r: 22, g: 119, b: 255, a: 1 };
+  rgbParseCache.set(s, result);
+  return { r: result.r, g: result.g, b: result.b, a: result.a };
+}
+
 export function parseColorToRgb(input: string | RGB | HSB | null | undefined): RGB {
   if (!input) return { r: 22, g: 119, b: 255, a: 1 };
   if (typeof input === "object") {
@@ -98,70 +171,7 @@ export function parseColorToRgb(input: string | RGB | HSB | null | undefined): R
     }
     return colorHsbToRgb(input.h, input.s, input.b, input.a ?? 1);
   }
-  const s = input.trim().toLowerCase();
-  if (s === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
-
-  const hex = s.replace(/^#/, "");
-  if (/^[0-9a-f]{3}$/.test(hex)) {
-    return {
-      r: parseInt(hex[0] + hex[0], 16),
-      g: parseInt(hex[1] + hex[1], 16),
-      b: parseInt(hex[2] + hex[2], 16),
-      a: 1,
-    };
-  }
-  if (/^[0-9a-f]{4}$/.test(hex)) {
-    return {
-      r: parseInt(hex[0] + hex[0], 16),
-      g: parseInt(hex[1] + hex[1], 16),
-      b: parseInt(hex[2] + hex[2], 16),
-      a: Math.round((parseInt(hex[3] + hex[3], 16) / 255) * 100) / 100,
-    };
-  }
-  if (/^[0-9a-f]{6}$/.test(hex)) {
-    return {
-      r: parseInt(hex.slice(0, 2), 16),
-      g: parseInt(hex.slice(2, 4), 16),
-      b: parseInt(hex.slice(4, 6), 16),
-      a: 1,
-    };
-  }
-  if (/^[0-9a-f]{8}$/.test(hex)) {
-    return {
-      r: parseInt(hex.slice(0, 2), 16),
-      g: parseInt(hex.slice(2, 4), 16),
-      b: parseInt(hex.slice(4, 6), 16),
-      a: Math.round((parseInt(hex.slice(6, 8), 16) / 255) * 100) / 100,
-    };
-  }
-
-  const rgbMatch = s.match(
-    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/
-  );
-  if (rgbMatch) {
-    return {
-      r: clampUnit(parseFloat(rgbMatch[1]), 0, 255),
-      g: clampUnit(parseFloat(rgbMatch[2]), 0, 255),
-      b: clampUnit(parseFloat(rgbMatch[3]), 0, 255),
-      a: rgbMatch[4] !== undefined ? clampUnit(parseFloat(rgbMatch[4]), 0, 1) : 1,
-    };
-  }
-
-  const hsbMatch = s.match(
-    /^hsba?\(\s*([\d.]+)\s*,\s*([\d.]+)%?\s*,\s*([\d.]+)%?(?:\s*,\s*([\d.]+))?\s*\)$/
-  );
-  if (hsbMatch) {
-    const sat = parseFloat(hsbMatch[2]);
-    const bri = parseFloat(hsbMatch[3]);
-    return colorHsbToRgb(
-      parseFloat(hsbMatch[1]),
-      sat > 1 ? sat / 100 : sat,
-      bri > 1 ? bri / 100 : bri,
-      hsbMatch[4] !== undefined ? parseFloat(hsbMatch[4]) : 1
-    );
-  }
-
-  return { r: 22, g: 119, b: 255, a: 1 };
+  return parseColorStringToRgb(input);
 }
 
 export class SuiColor {

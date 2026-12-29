@@ -9,7 +9,15 @@ import {
   useContext,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { cx, isBrowser, isFunc, isObject, isString, mergeStyle } from "_utils/index";
+import {
+  cx,
+  isBrowser,
+  isFunc,
+  isObject,
+  isString,
+  mergeStyle,
+  observeWindowEvent,
+} from "_utils/index";
 import { ChevronDown, ChevronRight } from "_icon";
 import { useRafFn } from "_hooks/useRafFn";
 import { Popup } from "../_internal/Popup";
@@ -253,10 +261,13 @@ export function SubMenuNode(props: {
     () => isOpen() && !isInline() && ctx().mode === "horizontal",
     (active) => {
       if (!isBrowser || !active) return;
-      window.addEventListener("scroll", handleHorizontalScroll, { passive: true, capture: true });
+      const unsubScroll = observeWindowEvent("scroll", handleHorizontalScroll, {
+        passive: true,
+        capture: true,
+      });
       return () => {
         handleHorizontalScroll.cancel();
-        window.removeEventListener("scroll", handleHorizontalScroll, true);
+        unsubScroll();
       };
     }
   );

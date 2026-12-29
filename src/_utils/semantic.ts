@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { cx, type ClassValue } from "./classNames";
 import { isArray, isFunc, isNullish, isObject, isString } from "./is";
+import { createLruCache } from "./lruCache";
 
 export interface ComponentBaseProps {
   rootClass?: string;
@@ -48,7 +49,11 @@ export interface ComponentStyleConfig<
   styles?: Resolvable<SemanticStyles<Slots> & NestedStyles, P>;
 }
 
-function parseStyleString(style: string): JSX.CSSProperties {
+const styleStringCache = createLruCache<string, Readonly<JSX.CSSProperties>>(256);
+
+function parseStyleString(style: string): Readonly<JSX.CSSProperties> {
+  const cached = styleStringCache.get(style);
+  if (cached) return cached;
   const result: Record<string, string> = {};
   for (const decl of style.split(";")) {
     const idx = decl.indexOf(":");
@@ -59,25 +64,63 @@ function parseStyleString(style: string): JSX.CSSProperties {
       result[key] = val;
     }
   }
-  return result as JSX.CSSProperties;
+  const parsed = result as Readonly<JSX.CSSProperties>;
+  styleStringCache.set(style, parsed);
+  return parsed;
 }
 
 export function mergeStyle(
   ...styles: Array<JSX.CSSProperties | string | undefined | null | false>
 ): JSX.CSSProperties | undefined {
-  let hasAny = false;
-  const out: Record<string, string | number | undefined> = {};
-  for (const s of styles) {
+  let count = 0;
+  let onlyStyle: JSX.CSSProperties | string | undefined;
+  for (let i = 0; i < styles.length; i++) {
+    const s = styles[i];
     if (!s) continue;
-    hasAny = true;
-    const obj = isString(s) ? parseStyleString(s) : s;
-    for (const [k, v] of Object.entries(obj)) {
-      if (!isNullish(v)) {
-        out[k] = v as string | number;
+    onlyStyle = s;
+    count += 1;
+    if (count > 1) break;
+  }
+
+  if (count === 0) return undefined;
+
+  if (count === 1 && onlyStyle) {
+    if (isString(onlyStyle)) {
+      return { ...parseStyleString(onlyStyle) };
+    }
+    let hasNullish = false;
+    const rec = onlyStyle as Record<string, unknown>;
+    for (const k in rec) {
+      if (Object.hasOwn(rec, k) && isNullish(rec[k])) {
+        hasNullish = true;
+        break;
+      }
+    }
+    if (!hasNullish) return onlyStyle;
+    const filtered: Record<string, string | number> = {};
+    for (const k in rec) {
+      if (Object.hasOwn(rec, k) && !isNullish(rec[k])) {
+        filtered[k] = rec[k] as string | number;
+      }
+    }
+    return filtered as JSX.CSSProperties;
+  }
+
+  const out: Record<string, string | number | undefined> = {};
+  for (let i = 0; i < styles.length; i++) {
+    const s = styles[i];
+    if (!s) continue;
+    const obj = (isString(s) ? parseStyleString(s) : s) as Record<string, unknown>;
+    for (const k in obj) {
+      if (Object.hasOwn(obj, k)) {
+        const v = obj[k];
+        if (!isNullish(v)) {
+          out[k] = v as string | number;
+        }
       }
     }
   }
-  return hasAny ? (out as JSX.CSSProperties) : undefined;
+  return out as JSX.CSSProperties;
 }
 
 function resolveMaybeFn<T, P>(
@@ -138,7 +181,9 @@ function readStyleSlot(
         }
         const flat: Record<string, unknown> = {};
         let hasFlat = false;
-        for (const [k, v] of Object.entries(rec)) {
+        for (const k in rec) {
+          if (!Object.hasOwn(rec, k)) continue;
+          const v = rec[k];
           if (v !== null && (!isObject(v) || isArray(v))) {
             flat[k] = v;
             hasFlat = true;
@@ -167,7 +212,9 @@ export function mergeSemanticObjects<T extends Record<string, any>>(
   if (!base) return override;
   if (!override) return base;
   const out: Record<string, unknown> = { ...base };
-  for (const [k, v] of Object.entries(override)) {
+  for (const k in override) {
+    if (!Object.hasOwn(override, k)) continue;
+    const v = override[k];
     const prev = out[k];
     if (isString(prev) && isString(v)) {
       out[k] = cx(prev, v);
@@ -188,9 +235,12 @@ export function resolveSemantic<
     cls(slot: Slots | (string & {}), ...extra: ClassValue[]): string {
       const cfg = configPart();
       const p = props();
-      const cfgClasses = resolveMaybeFn(cfg?.classes, p);
-      const pClasses = resolveMaybeFn(p.classes, p);
       if (slot === "root") {
+        if (!cfg && !p.classes && !p.class && !p.rootClass) {
+          return cx(...extra);
+        }
+        const cfgClasses = cfg?.classes ? resolveMaybeFn(cfg.classes, p) : undefined;
+        const pClasses = p.classes ? resolveMaybeFn(p.classes, p) : undefined;
         return cx(
           ...extra,
           cfg?.class,
@@ -200,6 +250,11 @@ export function resolveSemantic<
           readStringSlot(pClasses, "root")
         );
       }
+      if (!cfg?.classes && !p.classes) {
+        return cx(...extra);
+      }
+      const cfgClasses = cfg?.classes ? resolveMaybeFn(cfg.classes, p) : undefined;
+      const pClasses = p.classes ? resolveMaybeFn(p.classes, p) : undefined;
       return cx(...extra, readStringSlot(cfgClasses, slot), readStringSlot(pClasses, slot));
     },
     sty(
@@ -208,9 +263,12 @@ export function resolveSemantic<
     ): JSX.CSSProperties | undefined {
       const cfg = configPart();
       const p = props();
-      const cfgStyles = resolveMaybeFn(cfg?.styles, p);
-      const pStyles = resolveMaybeFn(p.styles, p);
       if (slot === "root") {
+        if (!cfg && !p.styles && !p.style) {
+          return mergeStyle(...extra);
+        }
+        const cfgStyles = cfg?.styles ? resolveMaybeFn(cfg.styles, p) : undefined;
+        const pStyles = p.styles ? resolveMaybeFn(p.styles, p) : undefined;
         return mergeStyle(
           ...extra,
           cfg?.style,
@@ -219,6 +277,11 @@ export function resolveSemantic<
           readStyleSlot(pStyles, "root")
         );
       }
+      if (!cfg?.styles && !p.styles) {
+        return mergeStyle(...extra);
+      }
+      const cfgStyles = cfg?.styles ? resolveMaybeFn(cfg.styles, p) : undefined;
+      const pStyles = p.styles ? resolveMaybeFn(p.styles, p) : undefined;
       return mergeStyle(...extra, readStyleSlot(cfgStyles, slot), readStyleSlot(pStyles, slot));
     },
   };

@@ -9,7 +9,7 @@ import {
   useContext,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isObject, resolveSemantic } from "_utils/index";
+import { isObject, resolveSemantic, startPointerDrag } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { useResizeObserver } from "_hooks/useResizeObserver";
@@ -264,58 +264,50 @@ function SplitterBase(props: SplitterProps) {
 
     const startPos = layout() === "horizontal" ? e.clientX : e.clientY;
     const startSizes = [...sizes()];
+    const cachedExtent = getContainerExtent();
+    const startIsHoriz = layout() === "horizontal";
+    const startIsRtl = isRtl();
     setDraggingIdx(barIdx);
     setLazyOffset(0);
     props.onResizeStart?.(startSizes);
 
-    const calcDelta = (ev: PointerEvent) => {
-      const currentPos = layout() === "horizontal" ? ev.clientX : ev.clientY;
+    const calcDelta = (ev: PointerEvent | MouseEvent) => {
+      const currentPos = startIsHoriz ? ev.clientX : ev.clientY;
       const raw = currentPos - startPos;
-      return layout() === "horizontal" && isRtl() ? -raw : raw;
-    };
-
-    const cleanupDrag = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-      window.removeEventListener("blur", onCancel);
-      activeDragCleanup = undefined;
-    };
-
-    const onMove = (ev: PointerEvent) => {
-      const delta = calcDelta(ev);
-      const next = applyDelta(barIdx, startSizes, delta);
-      if (props.lazy) {
-        setLazyOffset(next[barIdx] - startSizes[barIdx]);
-      } else {
-        setSizes(next);
-        props.onResize?.(next);
-      }
-    };
-
-    const onUp = (ev: PointerEvent) => {
-      cleanupDrag();
-      const delta = calcDelta(ev);
-      const finalSizes = applyDelta(barIdx, startSizes, delta);
-      setSizes(finalSizes);
-      setDraggingIdx(null);
-      setLazyOffset(0);
-      props.onResize?.(finalSizes);
-      props.onResizeEnd?.(finalSizes);
-    };
-
-    const onCancel = () => {
-      cleanupDrag();
-      setDraggingIdx(null);
-      setLazyOffset(0);
+      return startIsHoriz && startIsRtl ? -raw : raw;
     };
 
     activeDragCleanup?.();
-    activeDragCleanup = cleanupDrag;
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    window.addEventListener("blur", onCancel);
+    const stop = startPointerDrag({
+      event: e,
+      eventMode: "pointer",
+      throttle: true,
+      onMove: (ev) => {
+        const delta = calcDelta(ev);
+        const next = applyPairDelta(barIdx, startSizes, delta, panels(), cachedExtent);
+        if (props.lazy) {
+          setLazyOffset(next[barIdx] - startSizes[barIdx]);
+        } else {
+          setSizes(next);
+          props.onResize?.(next);
+        }
+      },
+      onEnd: (ev, canceled) => {
+        activeDragCleanup = undefined;
+        setDraggingIdx(null);
+        setLazyOffset(0);
+        if (canceled || !ev) return;
+        const delta = calcDelta(ev);
+        const finalSizes = applyPairDelta(barIdx, startSizes, delta, panels(), cachedExtent);
+        setSizes(finalSizes);
+        props.onResize?.(finalSizes);
+        props.onResizeEnd?.(finalSizes);
+      },
+    });
+    activeDragCleanup = () => {
+      activeDragCleanup = undefined;
+      stop();
+    };
   };
 
   onSettled(() => () => {

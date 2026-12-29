@@ -10,19 +10,22 @@ export type ClassValue =
   | Record<string, boolean | null | undefined>;
 
 export function cx(...args: ClassValue[]): string {
-  const out: string[] = [];
-  for (const arg of args) {
+  let out = "";
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
     if (!arg) continue;
     if (isString(arg) || isNumber(arg)) {
-      out.push(String(arg));
+      out = out ? `${out} ${arg}` : String(arg);
     } else if (isArray(arg)) {
       const inner = cx(...(arg as ClassValue[]));
-      if (inner) out.push(inner);
+      if (inner) out = out ? `${out} ${inner}` : inner;
     } else if (isObject(arg)) {
-      for (const [k, v] of Object.entries(arg)) {
-        if (v) out.push(k);
+      for (const k in arg) {
+        if (Object.hasOwn(arg, k) && arg[k]) {
+          out = out ? `${out} ${k}` : k;
+        }
       }
     }
   }
-  return out.join(" ");
+  return out;
 }

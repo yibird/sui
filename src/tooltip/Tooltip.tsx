@@ -11,13 +11,13 @@ import {
 import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLOR_HEX,
-  computeContrastForeground,
+  computeOverlayForeground,
   cx,
   isArray,
   isFunc,
   isNullish,
   isObject,
-  parseColorToRgb,
+  observeDocumentEvent,
   resolveSemantic,
   type AntdPresetColorKey,
 } from "_utils/index";
@@ -40,24 +40,6 @@ interface ActiveTooltipEntry {
 }
 
 let activeTooltip: ActiveTooltipEntry | null = null;
-
-function toLinearChannel(v: number): number {
-  const s = v / 255;
-  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-}
-
-function computeTooltipForeground(color: string): string {
-  const trimmed = color.trim();
-  if (trimmed.startsWith("#") || /^(rgba?|hsba?)\(/i.test(trimmed)) {
-    const rgb = parseColorToRgb(trimmed);
-    const lum =
-      0.2126 * toLinearChannel(rgb.r) +
-      0.7152 * toLinearChannel(rgb.g) +
-      0.0722 * toLinearChannel(rgb.b);
-    return lum > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
-  }
-  return computeContrastForeground(trimmed);
-}
 
 function normalizeArrowStyle(raw: JSX.CSSProperties | undefined): JSX.CSSProperties | undefined {
   if (!raw) return undefined;
@@ -213,11 +195,13 @@ function TooltipBase(props: TooltipProps) {
     () => ({ open: effectiveOpen(), click: hasClickTrigger() }),
     ({ open, click }) => {
       if (!isBrowser || !open || !click) return;
-      document.addEventListener("mousedown", handleOutsideClick, true);
-      document.addEventListener("click", handleOutsideClick, true);
+      const unsubMouseDown = observeDocumentEvent("mousedown", handleOutsideClick, {
+        capture: true,
+      });
+      const unsubClick = observeDocumentEvent("click", handleOutsideClick, { capture: true });
       return () => {
-        document.removeEventListener("mousedown", handleOutsideClick, true);
-        document.removeEventListener("click", handleOutsideClick, true);
+        unsubMouseDown();
+        unsubClick();
       };
     }
   );
@@ -251,7 +235,7 @@ function TooltipBase(props: TooltipProps) {
     const c = props.color;
     if (!c) return { bg: undefined, fg: undefined };
     const hex = c in ANTD_PRESET_COLOR_HEX ? ANTD_PRESET_COLOR_HEX[c as AntdPresetColorKey] : c;
-    const fg = computeTooltipForeground(hex);
+    const fg = computeOverlayForeground(hex);
     return { bg: hex, fg };
   });
 

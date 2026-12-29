@@ -14,6 +14,7 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
 import { useBreakpoint } from "_hooks/useBreakpoint";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { Pagination } from "../pagination";
 import { Spin } from "../spin";
@@ -247,6 +248,14 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     setPingRight(containerRef.scrollLeft + containerRef.clientWidth < containerRef.scrollWidth - 1);
   };
 
+  const scheduleScroll = useRafFn(
+    (top: number) => {
+      updatePing();
+      if (untrack(useVirtual)) setScrollTop(top);
+    },
+    { leading: true }
+  );
+
   onSettled(() => {
     const raf = requestAnimationFrame(updatePing);
     const unsub = containerRef ? observeResize(containerRef, () => updatePing()) : undefined;
@@ -439,8 +448,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
           class={semantic.cls("section", `${prefix()}-container`)}
           style={semantic.sty("section", containerStyle())}
           onScroll={(e) => {
-            updatePing();
-            if (useVirtual()) setScrollTop(e.currentTarget.scrollTop);
+            scheduleScroll(e.currentTarget.scrollTop);
           }}
         >
           <Dynamic

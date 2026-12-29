@@ -34,9 +34,34 @@ export function supportsPopover(): boolean {
   return Object.hasOwn(HTMLElement.prototype, "popover");
 }
 
+let reducedMotionMql: MediaQueryList | null = null;
+let cachedMatchMediaFn: typeof window.matchMedia | null = null;
+let cachedReducedMotion = false;
+
+function onReducedMotionChange(e: MediaQueryListEvent): void {
+  cachedReducedMotion = e.matches;
+}
+
 export function prefersReducedMotion(): boolean {
-  if (!isBrowser || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!isBrowser || !window.matchMedia) {
+    if (reducedMotionMql) {
+      reducedMotionMql.removeEventListener?.("change", onReducedMotionChange);
+      reducedMotionMql = null;
+      cachedMatchMediaFn = null;
+      cachedReducedMotion = false;
+    }
+    return false;
+  }
+  if (cachedMatchMediaFn !== window.matchMedia || !reducedMotionMql) {
+    if (reducedMotionMql) {
+      reducedMotionMql.removeEventListener?.("change", onReducedMotionChange);
+    }
+    cachedMatchMediaFn = window.matchMedia;
+    reducedMotionMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    cachedReducedMotion = Boolean(reducedMotionMql?.matches);
+    reducedMotionMql?.addEventListener?.("change", onReducedMotionChange);
+  }
+  return cachedReducedMotion;
 }
 
 interface CloseState {

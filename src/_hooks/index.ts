@@ -5,6 +5,7 @@ export * from "./useBreakpoint";
 export * from "./useResizeObserver";
 export * from "./useTheme";
 export * from "./useClickOutside";
+export * from "./useGlobalEvent";
 export * from "./useDebounceFn";
 export * from "./useDebouncedValue";
 export * from "./useThrottleFn";

@@ -60,7 +60,10 @@
   line-height: 1;
   cursor: pointer;
   user-select: none;
-  transition: all var(--s-transition);
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition),
+    border-color var(--s-transition);
 
   &:hover:not(:disabled):not(.@{prefix}-pagination-item-active) {
     background: var(--s-color-bg-text-hover);
@@ -182,7 +185,9 @@
     font-size: var(--s-font-size);
     text-align: center;
     outline: none;
-    transition: all var(--s-transition);
+    transition:
+      border-color var(--s-transition),
+      box-shadow var(--s-transition);
 
     &:hover:not(:disabled) {
       border-color: var(--s-primary-hover);

@@ -18,7 +18,11 @@ export function isRenderedCell(val: unknown): val is RenderedCell {
   );
 }
 
-export function fixedStyle(info: { fixedLeft?: number; fixedRight?: number }): JSX.CSSProperties {
+export function fixedStyle(info: {
+  fixedLeft?: number;
+  fixedRight?: number;
+}): JSX.CSSProperties | undefined {
+  if (info.fixedLeft === undefined && info.fixedRight === undefined) return undefined;
   const s: JSX.CSSProperties = {};
   if (info.fixedLeft !== undefined) s["inset-inline-start"] = `${info.fixedLeft}px`;
   if (info.fixedRight !== undefined) s["inset-inline-end"] = `${info.fixedRight}px`;

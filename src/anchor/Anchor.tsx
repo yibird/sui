@@ -6,6 +6,7 @@ import {
   For,
   onSettled,
   Show,
+  untrack,
   useContext,
   type ParentProps,
 } from "solid-js";
@@ -16,8 +17,10 @@ import {
   isBrowser,
   isString,
   mergeStyle,
+  observeWindowEvent,
   prefersReducedMotion,
   resolveSemantic,
+  shallowEqualStyle,
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useRafFn } from "_hooks/useRafFn";
@@ -86,19 +89,23 @@ function AnchorBase(props: AnchorProps) {
     }
     const rRect = rootRef.getBoundingClientRect();
     const lRect = el.getBoundingClientRect();
+    let nextInk: JSX.CSSProperties;
     if (isHorizontal()) {
       const tx = lRect.left - rRect.left;
-      setInkStyle({
+      nextInk = {
         opacity: 1,
         width: `${lRect.width}px`,
         transform: `translateX(${tx}px)`,
-      });
+      };
     } else {
       const ty = lRect.top - rRect.top + (lRect.height - 22) / 2;
-      setInkStyle({
+      nextInk = {
         opacity: 1,
         transform: `translateY(${ty}px)`,
-      });
+      };
+    }
+    if (!shallowEqualStyle(untrack(inkStyle), nextInk)) {
+      setInkStyle(nextInk);
     }
     if (!inkReady()) {
       if (inkReadyRafId !== undefined) window.cancelAnimationFrame(inkReadyRafId);
@@ -176,15 +183,27 @@ function AnchorBase(props: AnchorProps) {
     () => scheduleInk()
   );
 
+  const scheduleScroll = useRafFn(handleScroll, { leading: true });
+  const onContainerScroll = () => scheduleScroll();
+
   // React to dynamic getContainer changes
   createEffect(
     () => (props.getContainer ? props.getContainer() : undefined),
     (containerFromProp) => {
       if (!isBrowser) return;
       const container = containerFromProp ?? window;
-      container.addEventListener("scroll", handleScroll, { passive: true });
+      let unsubScroll: (() => void) | undefined;
+      if (container === window) {
+        unsubScroll = observeWindowEvent("scroll", onContainerScroll, { passive: true });
+      } else {
+        container.addEventListener("scroll", onContainerScroll, { passive: true });
+      }
       scheduleInk();
-      return () => container.removeEventListener("scroll", handleScroll);
+      return () => {
+        scheduleScroll.cancel();
+        if (unsubScroll) unsubScroll();
+        else container.removeEventListener("scroll", onContainerScroll);
+      };
     }
   );
 
@@ -193,15 +212,16 @@ function AnchorBase(props: AnchorProps) {
   onSettled(() => {
     if (!isBrowser) return;
     const unsubResize = rootRef ? observeResize(rootRef, () => scheduleInk()) : undefined;
-    window.addEventListener("resize", onResize, { passive: true });
+    const unsubWinResize = observeWindowEvent("resize", onResize, { passive: true });
     initRafId = window.requestAnimationFrame(() => {
       initRafId = undefined;
       handleScroll();
       updateInk();
     });
     return () => {
+      scheduleScroll.cancel();
       unsubResize?.();
-      window.removeEventListener("resize", onResize);
+      unsubWinResize();
       if (animTimer !== undefined) window.clearTimeout(animTimer);
       if (inkReadyRafId !== undefined) window.cancelAnimationFrame(inkReadyRafId);
       if (initRafId !== undefined) window.cancelAnimationFrame(initRafId);

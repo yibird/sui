@@ -8,7 +8,10 @@
   background: var(--s-color-bg-container);
   border: 1px solid var(--s-color-border);
   border-radius: var(--s-radius);
-  transition: all var(--s-transition);
+  transition:
+    border-color var(--s-transition),
+    box-shadow var(--s-transition),
+    background-color var(--s-transition);
 
   &:hover:not(.@{prefix}-mentions-disabled) {
     border-color: var(--s-primary-hover);

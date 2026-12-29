@@ -5,6 +5,7 @@ import {
   isBrowser,
   isFiniteNumber,
   isObject,
+  observeDocumentEvent,
   resolveSemantic,
   triggerWave,
 } from "_utils/index";
@@ -85,8 +86,7 @@ export function Pagination(props: PaginationProps) {
     () => sizeOpen() && !props.disabled,
     (isOpen) => {
       if (!isBrowser || !isOpen) return;
-      document.addEventListener("keydown", handleSizeEscape, true);
-      return () => document.removeEventListener("keydown", handleSizeEscape, true);
+      return observeDocumentEvent("keydown", handleSizeEscape, { capture: true });
     }
   );
 

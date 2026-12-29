@@ -11,17 +11,15 @@ import type {
 } from "./types";
 import "./style/index.less";
 
-const TIME_UNITS: readonly (readonly [string, number])[] = [
-  ["Y", 1000 * 60 * 60 * 24 * 365],
-  ["M", 1000 * 60 * 60 * 24 * 30],
-  ["D", 1000 * 60 * 60 * 24],
-  ["H", 1000 * 60 * 60],
-  ["m", 1000 * 60],
-  ["s", 1000],
-  ["S", 1],
-];
+const MS_YEAR = 1000 * 60 * 60 * 24 * 365;
+const MS_MONTH = 1000 * 60 * 60 * 24 * 30;
+const MS_DAY = 1000 * 60 * 60 * 24;
+const MS_HOUR = 1000 * 60 * 60;
+const MS_MIN = 1000 * 60;
+const MS_SEC = 1000;
 
 const TOKEN_RE = /\[([^\]]*)\]|Y+|M+|D+|H+|m+|s+|S+/g;
+const ESCAPED_TOKEN_RE = /\[[^\]]*\]/g;
 
 function getTimestamp(val: number | string | Date | undefined): number {
   if (isDate(val)) return val.getTime();
@@ -35,28 +33,66 @@ function getTimestamp(val: number | string | Date | undefined): number {
   return Date.now();
 }
 
-function formatDuration(durationMs: number, format: string): string {
+function formatDuration(durationMs: number, format: string, strippedFormat?: string): string {
   let left = Math.max(0, durationMs);
-  const unitValues = new Map<string, number>();
-  const stripped = format.replace(/\[[^\]]*\]/g, "");
+  const stripped = strippedFormat ?? format.replace(ESCAPED_TOKEN_RE, "");
 
-  for (const [unit, unitMs] of TIME_UNITS) {
-    if (stripped.includes(unit)) {
-      const val = Math.floor(left / unitMs);
-      left -= val * unitMs;
-      unitValues.set(unit, val);
-    }
+  let years = 0;
+  let months = 0;
+  let days = 0;
+  let hours = 0;
+  let mins = 0;
+  let secs = 0;
+  let ms = 0;
+
+  if (stripped.includes("Y")) {
+    years = Math.floor(left / MS_YEAR);
+    left -= years * MS_YEAR;
+  }
+  if (stripped.includes("M")) {
+    months = Math.floor(left / MS_MONTH);
+    left -= months * MS_MONTH;
+  }
+  if (stripped.includes("D")) {
+    days = Math.floor(left / MS_DAY);
+    left -= days * MS_DAY;
+  }
+  if (stripped.includes("H")) {
+    hours = Math.floor(left / MS_HOUR);
+    left -= hours * MS_HOUR;
+  }
+  if (stripped.includes("m")) {
+    mins = Math.floor(left / MS_MIN);
+    left -= mins * MS_MIN;
+  }
+  if (stripped.includes("s")) {
+    secs = Math.floor(left / MS_SEC);
+    left -= secs * MS_SEC;
+  }
+  if (stripped.includes("S")) {
+    ms = Math.floor(left);
   }
 
   return format.replace(TOKEN_RE, (match, escaped: string | undefined) => {
     if (escaped !== undefined) return escaped;
     const ch = match[0];
-    const raw = unitValues.get(ch) ?? 0;
     if (ch === "S") {
-      if (match.length === 1) return String(Math.floor(raw / 100));
-      if (match.length === 2) return String(Math.floor(raw / 10)).padStart(2, "0");
-      return String(raw).padStart(match.length, "0").slice(0, match.length);
+      if (match.length === 1) return String(Math.floor(ms / 100));
+      if (match.length === 2) return String(Math.floor(ms / 10)).padStart(2, "0");
+      return String(ms).padStart(match.length, "0").slice(0, match.length);
     }
+    const raw =
+      ch === "Y"
+        ? years
+        : ch === "M"
+          ? months
+          : ch === "D"
+            ? days
+            : ch === "H"
+              ? hours
+              : ch === "m"
+                ? mins
+                : secs;
     return String(raw).padStart(match.length, "0");
   });
 }
@@ -190,6 +226,7 @@ function computeRemaining(target: number, timerType: StatisticTimerType): number
 export function StatisticTimer(props: StatisticTimerProps) {
   const mode = () => props.type ?? "countdown";
   const format = () => props.format ?? "HH:mm:ss";
+  const strippedFormat = createMemo(() => format().replace(ESCAPED_TOKEN_RE, ""));
   const targetMs = createMemo(() => getTimestamp(props.value));
 
   const [displayMs, setDisplayMs] = createSignal(
@@ -197,11 +234,11 @@ export function StatisticTimer(props: StatisticTimerProps) {
   );
 
   createEffect(
-    () => ({ target: targetMs(), timerType: mode(), fmt: format() }),
-    ({ target, timerType, fmt }) => {
+    () => ({ target: targetMs(), timerType: mode(), stripped: strippedFormat() }),
+    ({ target, timerType, stripped }) => {
       let finished = false;
       let disposed = false;
-      const hasSubSecond = /S/.test(fmt.replace(/\[[^\]]*\]/g, ""));
+      const hasSubSecond = stripped.includes("S");
       const intervalMs = hasSubSecond ? 1000 / 30 : 1000;
 
       const update = () => {
@@ -237,7 +274,7 @@ export function StatisticTimer(props: StatisticTimerProps) {
   const timerFormatter = (value: string | number): JSX.Element => {
     if (props.formatter) return props.formatter(value);
     const ms = isNumber(value) ? value : Number(value) || 0;
-    return formatDuration(ms, format());
+    return formatDuration(ms, format(), strippedFormat());
   };
 
   return (

@@ -254,6 +254,7 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
 
       triggerRect = makeRect(100, 200, 120, 32);
       window.dispatchEvent(new Event("scroll"));
+      advanceFrames();
       flush();
       expect(overlay.style.visibility).toBe("");
       expect(overlay.style.pointerEvents).toBe("");

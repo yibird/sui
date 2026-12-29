@@ -135,7 +135,7 @@ describe("r11 Antdv Next v1.8.7 final parity wave across 12 components", () => {
     expect(less).toMatch(/blockquote\s*\{[\s\S]*?border-inline-start:\s*4px solid/);
     expect(less).toContain("color: var(--s-error-hover);");
     expect(less).toContain("margin-top: 1.2em;");
-    expect(less).toContain("transition: all 0.3s;");
+    expect(less).toContain("transition: color 0.3s;");
 
     const { container } = mount(() => <Typography.Text type="secondary">Note</Typography.Text>);
     expect(container.querySelector(".s-typography-secondary")).toBeTruthy();

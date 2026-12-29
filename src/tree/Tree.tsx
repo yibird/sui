@@ -28,6 +28,7 @@ import { File as FileIcon, Folder, FolderOpen } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
+import { useRafFn } from "_hooks/useRafFn";
 import { Empty } from "../empty";
 import { useVirtualRange } from "../_internal/virtual-list";
 import {
@@ -40,6 +41,10 @@ import {
 import { TreeNodeItem } from "./TreeNodeItem";
 import type { DataNode, TreeInstance, TreeProps, UseTreeConfig } from "./types";
 import "./style/index.less";
+
+const EMPTY_KEY_SET = new Set<TreeKey>();
+const EMPTY_KEY_ARR: TreeKey[] = [];
+const EMPTY_LINE_META = new Map<TreeKey, any>();
 
 export function useTree(config?: UseTreeConfig): TreeInstance {
   const [expandedKeys, setExpandedKeys] = createSignal<TreeKey[]>(
@@ -110,6 +115,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const [dragOverKey, setDragOverKey] = createSignal<TreeKey | null>(null);
   const [focusedKey, setFocusedKey] = createSignal<TreeKey | null>(null);
   const [scrollTop, setScrollTop] = createSignal(0);
+  const scheduleScrollTop = useRafFn((top: number) => setScrollTop(top), { leading: true });
   let rootRef: HTMLDivElement | undefined;
   let holderRef: HTMLDivElement | undefined;
   const itemRefs = new Map<TreeKey, HTMLElement>();
@@ -136,6 +142,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
           if (!holderRef) return;
           if (key === undefined && isNumber(offset)) {
             const clamped = Math.max(0, offset);
+            scheduleScrollTop.cancel();
             holderRef.scrollTop = clamped;
             setScrollTop(clamped);
             return;
@@ -151,6 +158,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
               align ?? "top",
               offset ?? 0
             );
+            scheduleScrollTop.cancel();
             holderRef.scrollTop = top;
             setScrollTop(top);
           } else {
@@ -162,23 +170,31 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   );
 
   const checkState = createMemo(() => {
-    const ck = rawChecked() ?? [];
+    const ck = rawChecked() ?? EMPTY_KEY_ARR;
+    if (ck.length === 0 && !props.checkStrictly) {
+      return {
+        checkedSet: EMPTY_KEY_SET,
+        halfCheckedSet: EMPTY_KEY_SET,
+        checkedKeys: EMPTY_KEY_ARR,
+        halfCheckedKeys: EMPTY_KEY_ARR,
+      };
+    }
     if (props.checkStrictly) {
       const half =
         !isArray(props.checkedKeys) && props.checkedKeys?.halfChecked
           ? props.checkedKeys.halfChecked
-          : [];
+          : EMPTY_KEY_ARR;
       return {
-        checkedSet: new Set(ck),
-        halfCheckedSet: new Set(half),
+        checkedSet: ck.length > 0 ? new Set(ck) : EMPTY_KEY_SET,
+        halfCheckedSet: half.length > 0 ? new Set(half) : EMPTY_KEY_SET,
         checkedKeys: ck,
         halfCheckedKeys: half,
       };
     }
     const res = conductCheck(ck, maps());
     return {
-      checkedSet: new Set(res.checkedKeys),
-      halfCheckedSet: new Set(res.halfCheckedKeys),
+      checkedSet: res.checkedKeys.length > 0 ? new Set(res.checkedKeys) : EMPTY_KEY_SET,
+      halfCheckedSet: res.halfCheckedKeys.length > 0 ? new Set(res.halfCheckedKeys) : EMPTY_KEY_SET,
       checkedKeys: res.checkedKeys,
       halfCheckedKeys: res.halfCheckedKeys,
     };
@@ -239,7 +255,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   });
 
   const lineMeta = createMemo(() => {
-    if (!hasShowLine()) return new Map();
+    if (!hasShowLine()) return EMPTY_LINE_META;
     return buildLineMeta(props.treeData ?? [], expandedSet(), props.fieldNames);
   });
 
@@ -540,7 +556,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
           class={`${prefix()}-list-holder`}
           style={props.height ? { "max-height": `${props.height}px` } : undefined}
           onScroll={(e) => {
-            if (useVirtual()) setScrollTop(e.currentTarget.scrollTop);
+            if (useVirtual()) scheduleScrollTop(e.currentTarget.scrollTop);
           }}
         >
           <Show

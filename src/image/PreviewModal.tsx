@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
+  acquireBodyOverflowLock,
   cancelTopLayerClose,
   closeTopLayer,
   cx,
@@ -9,6 +10,8 @@ import {
   isNode,
   isObject,
   mergeStyle,
+  observeDocumentEvent,
+  observeWindowEvent,
 } from "_utils/index";
 import {
   ChevronLeft,
@@ -23,10 +26,8 @@ import {
 } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { useRafFn } from "_hooks/useRafFn";
 import type { ImagePreviewConfig, ImageTransformAction } from "./types";
-
-let imageScrollLocks = 0;
-let prevImgOverflow = "";
 
 export interface LightboxProps {
   open: boolean;
@@ -87,22 +88,24 @@ export function PreviewLightbox(props: LightboxProps) {
   const [flipX, setFlipX] = createSignal(false);
   const [flipY, setFlipY] = createSignal(false);
   const [offset, setOffset] = createSignal({ x: 0, y: 0 });
+  const scheduleOffset = useRafFn(setOffset, { leading: true });
   const [dragging, setDragging] = createSignal(false);
   const [dialogEl, setDialogEl] = createSignal<HTMLDialogElement | undefined>();
 
   let dragStart = { x: 0, y: 0, ox: 0, oy: 0 };
-  let lockedScroll = false;
+  let releaseScrollLock: (() => void) | null = null;
   let disposed = false;
 
   const unlockScroll = () => {
-    if (!lockedScroll || !isBrowser) return;
-    lockedScroll = false;
-    imageScrollLocks = Math.max(0, imageScrollLocks - 1);
-    if (imageScrollLocks === 0) document.body.style.overflow = prevImgOverflow;
+    if (!releaseScrollLock) return;
+    const release = releaseScrollLock;
+    releaseScrollLock = null;
+    release();
   };
 
   onSettled(() => () => {
     disposed = true;
+    scheduleOffset.cancel();
     unlockScroll();
     const el = untrack(dialogEl);
     if (el && el.open) {
@@ -142,11 +145,8 @@ export function PreviewLightbox(props: LightboxProps) {
     ({ open, el }) => {
       if (!isBrowser) return;
       if (open) {
-        if (!lockedScroll) {
-          if (imageScrollLocks === 0) prevImgOverflow = document.body.style.overflow;
-          imageScrollLocks++;
-          document.body.style.overflow = "hidden";
-          lockedScroll = true;
+        if (!releaseScrollLock) {
+          releaseScrollLock = acquireBodyOverflowLock();
         }
         setMounted(true);
         resetTransform(true);
@@ -239,11 +239,11 @@ export function PreviewLightbox(props: LightboxProps) {
     () => props.open,
     (open) => {
       if (!isBrowser || !open) return;
-      document.addEventListener("keydown", onKey);
-      window.addEventListener("blur", onWinBlur);
+      const unsubKey = observeDocumentEvent("keydown", onKey);
+      const unsubBlur = observeWindowEvent("blur", onWinBlur);
       return () => {
-        document.removeEventListener("keydown", onKey);
-        window.removeEventListener("blur", onWinBlur);
+        unsubKey();
+        unsubBlur();
       };
     }
   );
@@ -359,18 +359,22 @@ export function PreviewLightbox(props: LightboxProps) {
       onPointerMove={(e) => {
         if (!dragging()) return;
         const maxPan = Math.max(240, window.innerWidth * scale() * 0.5);
-        setOffset({
+        scheduleOffset({
           x: Math.max(-maxPan, Math.min(maxPan, dragStart.ox + (e.clientX - dragStart.x))),
           y: Math.max(-maxPan, Math.min(maxPan, dragStart.oy + (e.clientY - dragStart.y))),
         });
       }}
       onPointerUp={() => {
         if (dragging()) {
+          scheduleOffset.flush();
           setDragging(false);
           emitTransform("move");
         }
       }}
-      onPointerCancel={() => setDragging(false)}
+      onPointerCancel={() => {
+        scheduleOffset.cancel();
+        setDragging(false);
+      }}
     />
   );
 

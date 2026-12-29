@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
+  acquireBodyOverflowLock,
   cancelTopLayerClose,
   closeTopLayer,
   cx,
@@ -18,6 +19,8 @@ import {
   isNumber,
   isObject,
   isString,
+  observeDocumentEvent,
+  observeWindowEvent,
   prefersReducedMotion,
   resolveSemantic,
   toPx,
@@ -48,8 +51,6 @@ interface MousePosition {
 }
 
 const openModalStack: string[] = [];
-let bodyLockCount = 0;
-let prevBodyOverflow = "";
 let mousePosition: MousePosition | null = null;
 let mousePosTimer: number | undefined;
 
@@ -178,7 +179,7 @@ export function ModalBase(props: ModalProps) {
   let wrapperRef: HTMLDivElement | undefined;
   let containerRef: HTMLDivElement | undefined;
   let lastFocused: HTMLElement | null = null;
-  let lockedScroll = false;
+  let releaseScrollLock: (() => void) | null = null;
   let mouseDownOnBackdrop = false;
   let enterRaf1: number | undefined;
   let enterRaf2: number | undefined;
@@ -209,20 +210,17 @@ export function ModalBase(props: ModalProps) {
       if (!isBrowser || !responsive) return;
       const onResize = () => setViewportWidth(window.innerWidth);
       setViewportWidth(window.innerWidth);
-      window.addEventListener("resize", onResize, { passive: true });
-      return () => window.removeEventListener("resize", onResize);
+      return observeWindowEvent("resize", onResize, { passive: true });
     }
   );
 
   const resolvedWidth = createMemo(() => resolveResponsiveWidth(props.width, viewportWidth()));
 
   const unlockScroll = () => {
-    if (!lockedScroll || !isBrowser) return;
-    lockedScroll = false;
-    bodyLockCount = Math.max(0, bodyLockCount - 1);
-    if (bodyLockCount === 0) {
-      document.body.style.overflow = prevBodyOverflow;
-    }
+    if (!releaseScrollLock) return;
+    const release = releaseScrollLock;
+    releaseScrollLock = null;
+    release();
   };
 
   onSettled(() => () => {
@@ -263,11 +261,8 @@ export function ModalBase(props: ModalProps) {
         const propClickPos = untrack(() => props.mousePosition);
         const clickPos = propClickPos !== undefined ? propClickPos : mousePosition;
         if (!openModalStack.includes(modalId)) openModalStack.push(modalId);
-        if (lock && !lockedScroll) {
-          if (bodyLockCount === 0) prevBodyOverflow = document.body.style.overflow;
-          bodyLockCount++;
-          document.body.style.overflow = "hidden";
-          lockedScroll = true;
+        if (lock && !releaseScrollLock) {
+          releaseScrollLock = acquireBodyOverflowLock();
         }
         if (!lastFocused) {
           lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
@@ -368,8 +363,7 @@ export function ModalBase(props: ModalProps) {
     () => ({ open: Boolean(props.open), native: useNativeDialog(), kb: keyboard() }),
     ({ open, native, kb }) => {
       if (!isBrowser || !open || native || !kb) return;
-      document.addEventListener("keydown", onEscapeKey, true);
-      return () => document.removeEventListener("keydown", onEscapeKey, true);
+      return observeDocumentEvent("keydown", onEscapeKey, { capture: true });
     }
   );
 

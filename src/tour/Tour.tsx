@@ -15,8 +15,11 @@ import {
   isObject,
   mergeStyle,
   nextFrame,
+  observeDocumentEvent,
+  observeWindowEvent,
   prefersReducedMotion,
   resolveSemantic,
+  shallowEqualStyle,
 } from "_utils/index";
 import { Close as CloseIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -121,19 +124,55 @@ export function Tour(props: TourProps) {
     };
   };
 
+  const setTargetRectDedup = (next: DOMRect | null) => {
+    const prev = untrack(targetRect);
+    if (prev === next) return;
+    if (
+      prev &&
+      next &&
+      Math.abs(prev.left - next.left) < 0.5 &&
+      Math.abs(prev.top - next.top) < 0.5 &&
+      Math.abs(prev.width - next.width) < 0.5 &&
+      Math.abs(prev.height - next.height) < 0.5
+    ) {
+      return;
+    }
+    setTargetRect(next);
+  };
+
+  const setPanelPosDedup = (next: {
+    top: number;
+    left: number;
+    centered: boolean;
+    side: "top" | "bottom" | "left" | "right";
+    arrowStyle: JSX.CSSProperties;
+  }) => {
+    const prev = untrack(panelPos);
+    if (
+      prev.centered === next.centered &&
+      prev.side === next.side &&
+      Math.abs(prev.top - next.top) < 0.5 &&
+      Math.abs(prev.left - next.left) < 0.5 &&
+      shallowEqualStyle(prev.arrowStyle, next.arrowStyle)
+    ) {
+      return;
+    }
+    setPanelPos(next);
+  };
+
   const updateRect = (markReady = true) => {
     if (!isBrowser || !props.open) return;
     const s = activeStep();
     const el = s?.target ? s.target() : null;
     if (!el) {
-      setTargetRect(null);
-      setPanelPos(centerPanelPos());
+      setTargetRectDedup(null);
+      setPanelPosDedup(centerPanelPos());
       if (markReady) setPositioned(true);
       return;
     }
 
     const rect = el.getBoundingClientRect();
-    setTargetRect(rect);
+    setTargetRectDedup(rect);
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -145,7 +184,7 @@ export function Tour(props: TourProps) {
     const gap = gapOffset() + 10;
 
     if (placement === "center") {
-      setPanelPos(centerPanelPos());
+      setPanelPosDedup(centerPanelPos());
       if (markReady) setPositioned(true);
       return;
     }
@@ -207,7 +246,7 @@ export function Tour(props: TourProps) {
       arrowStyle.top = `${arrowTop}px`;
     }
 
-    setPanelPos({ top, left, centered: false, side, arrowStyle });
+    setPanelPosDedup({ top, left, centered: false, side, arrowStyle });
     if (markReady && hasPanelBox) setPositioned(true);
   };
 
@@ -310,9 +349,12 @@ export function Tour(props: TourProps) {
           setCurrent(current() - 1);
         }
       };
-      window.addEventListener("resize", handleWindowResize, { passive: true });
-      window.addEventListener("scroll", handleWindowResize, { capture: true, passive: true });
-      document.addEventListener("keydown", onKey);
+      const unsubWinResize = observeWindowEvent("resize", handleWindowResize, { passive: true });
+      const unsubWinScroll = observeWindowEvent("scroll", handleWindowResize, {
+        capture: true,
+        passive: true,
+      });
+      const unsubKey = observeDocumentEvent("keydown", onKey);
       return () => {
         cancelFrames();
         scheduleUpdateRect.cancel();
@@ -321,9 +363,9 @@ export function Tour(props: TourProps) {
         unsubTarget = undefined;
         unsubPanel = undefined;
         observedPanel = null;
-        window.removeEventListener("resize", handleWindowResize);
-        window.removeEventListener("scroll", handleWindowResize, true);
-        document.removeEventListener("keydown", onKey);
+        unsubWinResize();
+        unsubWinScroll();
+        unsubKey();
       };
     }
   );

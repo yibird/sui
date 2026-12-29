@@ -1,4 +1,4 @@
-import { clamp, isFunc, isString } from "_utils/index";
+import { clamp, isString, startPointerDrag } from "_utils/index";
 import type { GradientStop } from "./types";
 
 export function parseGradientInput(raw: unknown): GradientStop[] | null {
@@ -24,56 +24,41 @@ export function bindColorPickerDrag(
 ) {
   let lastPointerTime = 0;
   let activeCleanup: (() => void) | undefined;
-  const calc = (e: PointerEvent | MouseEvent) => {
-    const rect = el.getBoundingClientRect();
-    const xr = rect.width > 0 ? clamp((e.clientX - rect.left) / rect.width, 0, 1) : 0;
-    const yr = rect.height > 0 ? clamp((e.clientY - rect.top) / rect.height, 0, 1) : 0;
+  const calc = (e: PointerEvent | MouseEvent, rect: DOMRect | undefined) => {
+    const r = rect ?? el.getBoundingClientRect();
+    const xr = r.width > 0 ? clamp((e.clientX - r.left) / r.width, 0, 1) : 0;
+    const yr = r.height > 0 ? clamp((e.clientY - r.top) / r.height, 0, 1) : 0;
     onMove(xr, yr);
   };
   const startDrag = (e: PointerEvent | MouseEvent, isPointer: boolean) => {
     e.preventDefault();
     el.focus({ preventScroll: true });
-    const pointerId = isPointer && "pointerId" in e ? e.pointerId : undefined;
-    if (pointerId !== undefined && isFunc(el.setPointerCapture)) {
-      try {
-        el.setPointerCapture(pointerId);
-      } catch {
-        // Ignore capture errors in synthetic test environments
-      }
-    }
-    calc(e);
-    let ended = false;
-    const moveEvent = isPointer ? "pointermove" : "mousemove";
-    const upEvent = isPointer ? "pointerup" : "mouseup";
-    const move = (ev: Event) => calc(ev as PointerEvent | MouseEvent);
+    activeCleanup?.();
+    let stop: (() => void) | undefined;
     const cleanup = () => {
-      window.removeEventListener(moveEvent, move);
-      window.removeEventListener(upEvent, finish);
-      window.removeEventListener("pointercancel", finish);
-      window.removeEventListener("blur", finish);
+      stop?.();
       cleanups.delete(cleanup);
       if (activeCleanup === cleanup) activeCleanup = undefined;
     };
-    const finish = () => {
-      if (ended) return;
-      ended = true;
-      if (pointerId !== undefined && isFunc(el.releasePointerCapture)) {
-        try {
-          el.releasePointerCapture(pointerId);
-        } catch {
-          // Ignore release errors
-        }
-      }
-      cleanup();
-      onEnd();
-    };
-    activeCleanup?.();
     activeCleanup = cleanup;
-    window.addEventListener(moveEvent, move, { passive: true });
-    window.addEventListener(upEvent, finish);
-    if (isPointer) window.addEventListener("pointercancel", finish);
-    window.addEventListener("blur", finish);
     cleanups.add(cleanup);
+    stop = startPointerDrag({
+      event: e,
+      target: el,
+      eventMode: isPointer ? "pointer" : "mouse",
+      capturePointer: isPointer,
+      measureRect: true,
+      throttle: true,
+      onMove: (ev, rect) => calc(ev, rect),
+      onEnd: (ev, canceled, rect) => {
+        cleanups.delete(cleanup);
+        if (activeCleanup === cleanup) activeCleanup = undefined;
+        if (!canceled && ev) calc(ev, rect);
+        onEnd();
+      },
+    });
+    // Emit initial down position using cached rect from drag start
+    calc(e, undefined);
   };
   const handlePointerDown = (e: PointerEvent) => {
     lastPointerTime = Date.now();

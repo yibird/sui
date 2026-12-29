@@ -11,13 +11,16 @@ import {
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
+  acquireBodyStyleScrollLock,
   cx,
   isBrowser,
   isHTMLElement,
   isNumber,
   isObject,
+  observeDocumentEvent,
   prefersReducedMotion,
   resolveSemantic,
+  startPointerDrag,
   toPx,
 } from "_utils/index";
 import { Close } from "_icon";
@@ -37,39 +40,6 @@ interface DrawerContextValue {
 
 const DrawerContext = createContext<DrawerContextValue | null>(null);
 const openDrawerStack: string[] = [];
-
-// Ref-counted <style> body scroll lock matching Antdv Next (never mutates body.style.overflow)
-let scrollLockCount = 0;
-let scrollLockStyleEl: HTMLStyleElement | null = null;
-
-function acquireBodyScrollLock() {
-  if (!isBrowser) return;
-  scrollLockCount++;
-  if (scrollLockCount === 1) {
-    const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-    const style = document.createElement("style");
-    style.setAttribute("data-s-drawer-scroll-lock", "true");
-    style.textContent =
-      sbw > 0
-        ? `html body { overflow-y: hidden; width: calc(100% - ${sbw}px); }`
-        : `html body { overflow-y: hidden; }`;
-    document.head.appendChild(style);
-    scrollLockStyleEl = style;
-  }
-}
-
-function releaseBodyScrollLock() {
-  if (!isBrowser) return;
-  if (scrollLockCount <= 0) {
-    scrollLockCount = 0;
-    return;
-  }
-  scrollLockCount--;
-  if (scrollLockCount === 0 && scrollLockStyleEl) {
-    scrollLockStyleEl.remove();
-    scrollLockStyleEl = null;
-  }
-}
 
 const FOCUSABLE_SELECTOR = [
   'a[href]:not([tabindex="-1"])',
@@ -188,20 +158,20 @@ export function Drawer(props: DrawerProps) {
   let closeTimer: number | undefined;
   let disposed = false;
   let closeGen = 0;
-  let holdsScrollLock = false;
+  let releaseScrollLock: (() => void) | null = null;
   let holdsParentPush = false;
   let wasOpen = false;
 
   const lockScroll = () => {
-    if (holdsScrollLock || !maskEnabled() || isInlineContainer()) return;
-    holdsScrollLock = true;
-    acquireBodyScrollLock();
+    if (releaseScrollLock || !maskEnabled() || isInlineContainer()) return;
+    releaseScrollLock = acquireBodyStyleScrollLock("data-s-drawer-scroll-lock");
   };
 
   const unlockScroll = () => {
-    if (!holdsScrollLock) return;
-    holdsScrollLock = false;
-    releaseBodyScrollLock();
+    if (!releaseScrollLock) return;
+    const release = releaseScrollLock;
+    releaseScrollLock = null;
+    release();
   };
 
   const pushParent = () => {
@@ -297,30 +267,47 @@ export function Drawer(props: DrawerProps) {
     setDragging(true);
     resizableCfg?.onResizeStart?.();
 
-    const onMove = (ev: PointerEvent) => {
+    const calcClamped = (ev: PointerEvent | MouseEvent) => {
       let next = startDim;
       if (p === "right") next = startDim + (startX - ev.clientX);
       else if (p === "left") next = startDim + (ev.clientX - startX);
       else if (p === "bottom") next = startDim + (startY - ev.clientY);
       else next = startDim + (ev.clientY - startY);
-      const clamped = Math.min(maxDim, Math.max(minDim, Math.round(next)));
-      setDraggedSize(clamped);
-      resizableCfg?.onResize?.(clamped);
+      return Math.min(maxDim, Math.max(minDim, Math.round(next)));
     };
 
-    const onEnd = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onEnd);
-      window.removeEventListener("pointercancel", onEnd);
+    let resizeEnded = false;
+    const finishResize = () => {
+      if (resizeEnded) return;
+      resizeEnded = true;
       setDragging(false);
       resizableCfg?.onResizeEnd?.();
-      cleanupDrag = null;
     };
 
-    cleanupDrag = onEnd;
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onEnd);
-    window.addEventListener("pointercancel", onEnd);
+    const stop = startPointerDrag({
+      event: e,
+      eventMode: "pointer",
+      throttle: true,
+      onMove: (ev) => {
+        const clamped = calcClamped(ev);
+        setDraggedSize(clamped);
+        resizableCfg?.onResize?.(clamped);
+      },
+      onEnd: (ev, canceled) => {
+        cleanupDrag = null;
+        if (!canceled && ev) {
+          const clamped = calcClamped(ev);
+          setDraggedSize(clamped);
+          resizableCfg?.onResize?.(clamped);
+        }
+        finishResize();
+      },
+    });
+    cleanupDrag = () => {
+      cleanupDrag = null;
+      stop();
+      finishResize();
+    };
   };
 
   // Authentic Ant Design 6 / Antdv Next sizes: 378px default, 736px large, or custom width/height/size/defaultSize
@@ -518,8 +505,7 @@ export function Drawer(props: DrawerProps) {
     () => Boolean(props.open),
     (open) => {
       if (!isBrowser || !open) return;
-      document.addEventListener("keydown", onDocumentKeyDown, true);
-      return () => document.removeEventListener("keydown", onDocumentKeyDown, true);
+      return observeDocumentEvent("keydown", onDocumentKeyDown, { capture: true });
     }
   );
 

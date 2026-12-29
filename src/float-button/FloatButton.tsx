@@ -22,6 +22,8 @@ import {
   isNullish,
   isObject,
   isString,
+  observeDocumentEvent,
+  observeWindowEvent,
   prefersReducedMotion,
   resolveSemantic,
   scrollToTarget,
@@ -31,6 +33,7 @@ import { ArrowUp, Close, FileText, Plus } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
+import { useRafFn } from "_hooks/useRafFn";
 import { Popup } from "../_internal/Popup";
 import type { JSX } from "@solidjs/web";
 import type {
@@ -289,11 +292,11 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
           setOpen(false);
         }
       };
-      document.addEventListener("mousedown", onDocClick);
-      document.addEventListener("keydown", onKey);
+      const unsubMouseDown = observeDocumentEvent("mousedown", onDocClick);
+      const unsubKeyDown = observeDocumentEvent("keydown", onKey);
       return () => {
-        document.removeEventListener("mousedown", onDocClick);
-        document.removeEventListener("keydown", onKey);
+        unsubMouseDown();
+        unsubKeyDown();
       };
     }
   );
@@ -472,6 +475,23 @@ function BackTop(props: BackTopProps) {
     "style"
   );
 
+  let activeScrollTarget: HTMLElement | Window | Document | undefined;
+  let activeThreshold = 400;
+  let activeShowProg = false;
+  const updateBackTopScroll = () => {
+    const target = activeScrollTarget;
+    if (!target) return;
+    const top = getScrollTop(target);
+    setVisible(top >= activeThreshold);
+    if (activeShowProg) {
+      const max = getMaxScroll(target);
+      const raw = max > 0 ? clamp(top / max, 0, 1) : 0;
+      setProgress(Math.round(raw * 10000) / 10000);
+    }
+  };
+  const scheduleScrollUpdate = useRafFn(updateBackTopScroll, { leading: true });
+  const onBackTopScroll = () => scheduleScrollUpdate();
+
   const bindScroll = (
     threshold: number,
     showProg: boolean,
@@ -479,21 +499,26 @@ function BackTop(props: BackTopProps) {
   ) => {
     if (!isBrowser) return;
     if (!target) {
+      activeScrollTarget = undefined;
       setVisible(false);
       setProgress(0);
       return;
     }
-    const onScroll = () => {
-      const top = getScrollTop(target);
-      setVisible(top >= threshold);
-      if (showProg) {
-        const max = getMaxScroll(target);
-        setProgress(max > 0 ? clamp(top / max, 0, 1) : 0);
-      }
+    activeScrollTarget = target;
+    activeThreshold = threshold;
+    activeShowProg = showProg;
+    updateBackTopScroll();
+    let unsubWin: (() => void) | undefined;
+    if (target === window) {
+      unsubWin = observeWindowEvent("scroll", onBackTopScroll, { passive: true });
+    } else {
+      target.addEventListener("scroll", onBackTopScroll, { passive: true });
+    }
+    return () => {
+      scheduleScrollUpdate.cancel();
+      if (unsubWin) unsubWin();
+      else target.removeEventListener("scroll", onBackTopScroll);
     };
-    onScroll();
-    target.addEventListener("scroll", onScroll, { passive: true });
-    return () => target.removeEventListener("scroll", onScroll);
   };
 
   createEffect(

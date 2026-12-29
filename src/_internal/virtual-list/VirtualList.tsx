@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isNumber, mergeStyle, toPx } from "_utils/index";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { resolveVirtualScrollTop, useVirtualRange } from "./useVirtualRange";
 import type { VirtualKey, VirtualListProps, VirtualListRef, VirtualScrollAlign } from "./types";
@@ -13,6 +14,7 @@ function readElementHeight(el: HTMLElement): number {
 
 export function VirtualList<T>(props: VirtualListProps<T>) {
   const [scrollTop, setScrollTop] = createSignal(0);
+  const scheduleScrollTop = useRafFn((top: number) => setScrollTop(top), { leading: true });
   const [measuredViewportHeight, setMeasuredViewportHeight] = createSignal(0);
   let holderRef: HTMLDivElement | undefined;
   let innerRef: HTMLDivElement | undefined;
@@ -79,6 +81,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
   };
 
   const attachRow = (key: VirtualKey, el: HTMLElement | undefined) => {
+    if (!props.measure && untrack(vr.isVirtual)) return;
     const prevEl = rowElements.get(key);
     if (prevEl === el) return;
     if (prevEl) detachRow(key);
@@ -115,6 +118,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
   );
 
   onSettled(() => () => {
+    scheduleScrollTop.cancel();
     holderResizeUnsub?.();
     holderResizeUnsub = undefined;
     for (const unsub of resizeUnsubs.values()) unsub();
@@ -152,6 +156,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
       align,
       offset
     );
+    scheduleScrollTop.cancel();
     holderRef.scrollTop = nextTop;
     setScrollTop(nextTop);
   };
@@ -163,6 +168,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
       if (!holderRef || target === undefined) return;
       if (isNumber(target)) {
         const clamped = Math.max(0, target);
+        scheduleScrollTop.cancel();
         holderRef.scrollTop = clamped;
         setScrollTop(clamped);
         return;
@@ -184,6 +190,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
       }
       if (target.top !== undefined) {
         const clamped = Math.max(0, target.top);
+        scheduleScrollTop.cancel();
         holderRef.scrollTop = clamped;
         setScrollTop(clamped);
       }
@@ -198,7 +205,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
   const handleScroll = (e: Event) => {
     const el = e.currentTarget as HTMLDivElement | null;
     const nextTop = el ? el.scrollTop : 0;
-    setScrollTop(nextTop);
+    scheduleScrollTop(nextTop);
     props.onScroll?.(e, nextTop);
   };
 
@@ -230,6 +237,7 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
 
   const innerStyle = (): JSX.CSSProperties | undefined => {
     const r = vr.range();
+    if (r.totalHeight === undefined && !props.innerStyle) return undefined;
     const base: JSX.CSSProperties | undefined =
       r.totalHeight !== undefined
         ? {

@@ -12,7 +12,10 @@
   border-radius: var(--s-radius);
   padding: 0 11px;
   gap: 8px;
-  transition: all var(--s-transition);
+  transition:
+    border-color var(--s-transition),
+    box-shadow var(--s-transition),
+    background-color var(--s-transition);
 
   &-small {
     height: var(--s-control-height-sm);
@@ -206,7 +209,13 @@
   background: var(--s-primary);
   opacity: 0;
   pointer-events: none;
-  transition: all 0.3s ease-out;
+  transition:
+    transform 0.3s ease-out,
+    left 0.3s ease-out,
+    inset-inline-start 0.3s ease-out,
+    width 0.3s ease-out,
+    opacity 0.3s ease-out,
+    background-color 0.3s ease-out;
 }
 
 .@{prefix}-picker-focused .@{prefix}-picker-active-bar {

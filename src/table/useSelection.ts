@@ -16,6 +16,32 @@ interface RowTreeInfo<T> {
   hasTree: boolean;
 }
 
+const EMPTY_KEY_SET = new Set<TableKey>();
+const EMPTY_KEY_ARRAY: TableKey[] = [];
+const EMPTY_RECORD_INDEX_MAP = new Map<unknown, number>();
+const EMPTY_ROW_TREE: RowTreeInfo<unknown> = {
+  maps: {
+    nodeMap: new Map<TreeKey, Record<string, unknown>>(),
+    parentMap: new Map<TreeKey, TreeKey | null>(),
+    childrenMap: new Map<TreeKey, TreeKey[]>(),
+    disabledMap: new Map<TreeKey, boolean>(),
+    allKeys: [],
+  },
+  rowByKey: new Map<TableKey, unknown>(),
+  hasTree: false,
+};
+const EMPTY_CHECK_STATE = {
+  checkedKeys: EMPTY_KEY_ARRAY,
+  halfCheckedKeys: EMPTY_KEY_ARRAY,
+  checkedSet: EMPTY_KEY_SET,
+  halfCheckedSet: EMPTY_KEY_SET,
+};
+const EMPTY_HEADER_STATE = {
+  allChecked: false,
+  indeterminate: false,
+  selectableKeys: EMPTY_KEY_ARRAY,
+};
+
 function buildRowTreeInfo<T>(
   data: T[],
   rowKey: string | ((record: T, index?: number) => TableKey) | undefined,
@@ -72,14 +98,11 @@ export function useTableSelection<T>(
     defaultValue: untrack(() => getConfig()?.defaultSelectedRowKeys ?? []),
   });
 
-  const rowTree = createMemo(() =>
-    buildRowTreeInfo(
-      getAllData(),
-      getRowKeyProp(),
-      getChildColName(),
-      getConfig()?.getCheckboxProps
-    )
-  );
+  const rowTree = createMemo<RowTreeInfo<T>>(() => {
+    const cfg = getConfig();
+    if (!cfg) return EMPTY_ROW_TREE as RowTreeInfo<T>;
+    return buildRowTreeInfo(getAllData(), getRowKeyProp(), getChildColName(), cfg.getCheckboxProps);
+  });
 
   const shouldCascade = () => {
     const cfg = getConfig();
@@ -87,13 +110,17 @@ export function useTableSelection<T>(
   };
 
   const checkState = createMemo(() => {
-    const ck = selectedKeys() ?? [];
+    if (!getConfig()) return EMPTY_CHECK_STATE;
+    const ck = selectedKeys() ?? EMPTY_KEY_ARRAY;
+    if (ck.length === 0 && !shouldCascade()) {
+      return EMPTY_CHECK_STATE;
+    }
     if (!shouldCascade()) {
       return {
         checkedKeys: ck,
-        halfCheckedKeys: [] as TableKey[],
+        halfCheckedKeys: EMPTY_KEY_ARRAY,
         checkedSet: new Set<TableKey>(ck),
-        halfCheckedSet: new Set<TableKey>(),
+        halfCheckedSet: EMPTY_KEY_SET,
       };
     }
     const res = conductCheck(ck, rowTree().maps);
@@ -126,6 +153,7 @@ export function useTableSelection<T>(
   };
 
   const recordIndexMap = createMemo(() => {
+    if (!getConfig()) return EMPTY_RECORD_INDEX_MAP as Map<T, number>;
     const map = new Map<T, number>();
     const all = getAllData();
     for (let i = 0; i < all.length; i++) {
@@ -254,6 +282,7 @@ export function useTableSelection<T>(
   const clearAll = () => commit([]);
 
   const headerState = createMemo(() => {
+    if (!getConfig()) return EMPTY_HEADER_STATE;
     const { keys } = getSelectablePageKeys();
     const set = selectedSet();
     const half = indeterminateSet();

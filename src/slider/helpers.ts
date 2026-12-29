@@ -94,10 +94,11 @@ export function clientPosToSliderValue(
     marks: SliderMarks | undefined;
     isVertical: boolean;
     reverse: boolean;
-  }
+  },
+  cachedRect?: DOMRect
 ): number {
-  if (!railEl) return opts.min;
-  const rect = railEl.getBoundingClientRect();
+  if (!railEl && !cachedRect) return opts.min;
+  const rect = cachedRect ?? railEl!.getBoundingClientRect();
   let ratio: number;
   if (opts.isVertical) {
     ratio = rect.height > 0 ? (rect.bottom - e.clientY) / rect.height : 0;
@@ -119,10 +120,11 @@ export function isOutOfSliderDeleteRange(
   e: PointerEvent | MouseEvent,
   railEl: HTMLDivElement | undefined,
   isEditable: boolean,
-  isVertical: boolean
+  isVertical: boolean,
+  cachedRect?: DOMRect
 ): boolean {
-  if (!railEl || !isEditable) return false;
-  const rect = railEl.getBoundingClientRect();
+  if ((!railEl && !cachedRect) || !isEditable) return false;
+  const rect = cachedRect ?? railEl!.getBoundingClientRect();
   if (isVertical) {
     const cx = rect.left + rect.width / 2;
     return Math.abs(e.clientX - cx) > 50;

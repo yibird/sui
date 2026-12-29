@@ -96,7 +96,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(/&-bg-inner\s*\{[\s\S]*?padding-inline:\s*4px;/);
     expect(less).toMatch(/&-steps-outer\s*\{[\s\S]*?gap:\s*2px;/);
     expect(less).toMatch(
-      /&-steps-item\s*\{[\s\S]*?min-width:\s*2px;[\s\S]*?border-radius:\s*0;[\s\S]*?transition:\s*all var\(--s-motion-duration-slow\);/
+      /&-steps-item\s*\{[\s\S]*?min-width:\s*2px;[\s\S]*?border-radius:\s*0;[\s\S]*?transition:\s*background-color var\(--s-motion-duration-slow\);/
     );
     expect(less).toContain("font-size: 1.1666666666666667em;");
 
@@ -129,7 +129,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toContain("transition: transform 0.2s;");
     expect(less).toContain("outline: 1px dashed var(--s-color-rate-star);");
     expect(less).toMatch(/\.s-rate-disabled &\s*\{\s*cursor:\s*default;/s);
-    expect(less).toContain("transition: all 0.2s;");
+    expect(less).toMatch(/transition:\s*color 0\.2s,\s*transform 0\.2s;/);
 
     const { container } = mount(() => <Rate size="small" disabled value={3} />);
     expect(container.querySelector(".s-rate-small.s-rate-disabled")).toBeTruthy();
@@ -213,7 +213,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
       /\.s-anchor-wrapper\s*\{[^}]*margin-block-start:\s*-4px;[^}]*padding-block-start:\s*4px;/s
     );
     expect(less).toContain("transform 0.3s ease-in-out");
-    expect(less).toContain("transition: all 0.3s;");
+    expect(less).toContain("transition: color 0.3s;");
     expect(less).toMatch(
       /\.s-anchor-link-active > \.s-anchor-link-title\s*\{\s*color:\s*var\(--s-primary\);\s*\}/s
     );

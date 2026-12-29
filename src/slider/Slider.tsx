@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { clamp, isObject, resolveSemantic } from "_utils/index";
+import { clamp, isObject, resolveSemantic, startPointerDrag } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
@@ -88,17 +88,22 @@ export function Slider(props: SliderProps) {
 
   const toPct = (num: number) => valueToPct(num, min(), max(), effectiveReverse());
   const snapValue = (raw: number) => snapSliderValue(raw, min(), max(), step(), props.marks);
-  const clientPosToValue = (e: PointerEvent | MouseEvent) =>
-    clientPosToSliderValue(e, railRef, {
-      min: min(),
-      max: max(),
-      step: step(),
-      marks: props.marks,
-      isVertical: isVertical(),
-      reverse: effectiveReverse(),
-    });
-  const isOutOfDeleteRange = (e: PointerEvent | MouseEvent) =>
-    isOutOfSliderDeleteRange(e, railRef, isEditable(), isVertical());
+  const clientPosToValue = (e: PointerEvent | MouseEvent, cachedRect?: DOMRect) =>
+    clientPosToSliderValue(
+      e,
+      railRef,
+      {
+        min: min(),
+        max: max(),
+        step: step(),
+        marks: props.marks,
+        isVertical: isVertical(),
+        reverse: effectiveReverse(),
+      },
+      cachedRect
+    );
+  const isOutOfDeleteRange = (e: PointerEvent | MouseEvent, cachedRect?: DOMRect) =>
+    isOutOfSliderDeleteRange(e, railRef, isEditable(), isVertical(), cachedRect);
 
   const emitVal = (nextArr: number[], complete = false, activeIdx?: number): number => {
     let trackedIdx = activeIdx ?? 0;
@@ -128,24 +133,6 @@ export function Slider(props: SliderProps) {
     return trackedIdx;
   };
 
-  const attachDragListeners = (
-    onMove: (ev: PointerEvent) => void,
-    onUp: (ev: PointerEvent) => void
-  ) => {
-    const cleanup = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      dragCleanup = undefined;
-    };
-    dragCleanup?.();
-    dragCleanup = cleanup;
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    return cleanup;
-  };
-
   const startHandleDrag = (e: PointerEvent, initialIdx: number, seedArr?: number[]) => {
     let trackedIdx = initialIdx;
     let workingArr = seedArr ? [...seedArr] : [...vals()];
@@ -153,14 +140,20 @@ export function Slider(props: SliderProps) {
     setActiveHandle(trackedIdx);
     setDraggingDelete(false);
 
-    const cleanup = attachDragListeners(
-      (ev) => {
-        if (canDelete() && isOutOfDeleteRange(ev)) {
+    dragCleanup?.();
+    const stop = startPointerDrag({
+      event: e,
+      target: railRef,
+      eventMode: "pointer",
+      measureRect: true,
+      throttle: true,
+      onMove: (ev, rect) => {
+        if (canDelete() && isOutOfDeleteRange(ev, rect)) {
           setDraggingDelete(true);
           return;
         }
         setDraggingDelete(false);
-        const nextVal = clientPosToValue(ev);
+        const nextVal = clientPosToValue(ev, rect);
         const next = [...workingArr];
         next[trackedIdx] = nextVal;
         const newIdx = emitVal(next, false, trackedIdx);
@@ -168,9 +161,10 @@ export function Slider(props: SliderProps) {
         trackedIdx = newIdx;
         setActiveHandle(trackedIdx);
       },
-      (ev) => {
-        cleanup();
-        const shouldDelete = canDelete() && isOutOfDeleteRange(ev);
+      onEnd: (ev, canceled, rect) => {
+        dragCleanup = undefined;
+        const shouldDelete =
+          !canceled && ev !== undefined && canDelete() && isOutOfDeleteRange(ev, rect);
         setDraggingDelete(false);
         setActiveHandle(null);
         if (shouldDelete) {
@@ -179,10 +173,21 @@ export function Slider(props: SliderProps) {
             true
           );
         } else {
-          emitVal(vals(), true);
+          if (!canceled && ev !== undefined) {
+            const nextVal = clientPosToValue(ev, rect);
+            const next = [...workingArr];
+            next[trackedIdx] = nextVal;
+            emitVal(next, true, trackedIdx);
+          } else {
+            emitVal(vals(), true);
+          }
         }
-      }
-    );
+      },
+    });
+    dragCleanup = () => {
+      dragCleanup = undefined;
+      stop();
+    };
   };
 
   const handlePointerDown = (e: PointerEvent) => {
@@ -226,26 +231,45 @@ export function Slider(props: SliderProps) {
     if (!isRange() || !isDraggableTrack() || hasAnyHandleDisabled()) return;
     e.preventDefault();
     e.stopPropagation();
-    const startVal = clientPosToValue(e);
+    const cachedRect = railRef?.getBoundingClientRect();
+    const startVal = clientPosToValue(e, cachedRect);
     const startArr = [...vals()];
     const minV = Math.min(...startArr);
     const maxV = Math.max(...startArr);
     setDraggingTrack(true);
 
-    const cleanup = attachDragListeners(
-      (ev) => {
-        const delta = clamp(clientPosToValue(ev) - startVal, min() - minV, max() - maxV);
+    dragCleanup?.();
+    const stop = startPointerDrag({
+      event: e,
+      target: railRef,
+      eventMode: "pointer",
+      measureRect: true,
+      throttle: true,
+      onMove: (ev, rect) => {
+        const delta = clamp(clientPosToValue(ev, rect) - startVal, min() - minV, max() - maxV);
         emitVal(
           startArr.map((v) => snapValue(v + delta)),
           false
         );
       },
-      () => {
-        cleanup();
+      onEnd: (ev, canceled, rect) => {
+        dragCleanup = undefined;
         setDraggingTrack(false);
-        emitVal(vals(), true);
-      }
-    );
+        if (!canceled && ev !== undefined) {
+          const delta = clamp(clientPosToValue(ev, rect) - startVal, min() - minV, max() - maxV);
+          emitVal(
+            startArr.map((v) => snapValue(v + delta)),
+            true
+          );
+        } else {
+          emitVal(vals(), true);
+        }
+      },
+    });
+    dragCleanup = () => {
+      dragCleanup = undefined;
+      stop();
+    };
   };
 
   const markKeys = createMemo(() => getSortedMarkKeys(props.marks));

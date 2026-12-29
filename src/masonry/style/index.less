@@ -18,10 +18,10 @@
   box-sizing: border-box;
   opacity: 0;
   transition: none;
-  will-change: transform, opacity;
 
   &-entering {
     opacity: 0;
+    will-change: transform, opacity;
     transition: none;
   }
 
@@ -34,6 +34,7 @@
 
   &-exiting {
     opacity: 0;
+    will-change: transform, opacity;
     pointer-events: none;
     transition: opacity 0.1s cubic-bezier(0.215, 0.61, 0.355, 1);
   }

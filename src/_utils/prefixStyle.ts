@@ -13,9 +13,19 @@ interface PrefixStyleBucket {
 
 const runtimeBuckets = new Map<string, PrefixStyleBucket>();
 let headObserver: MutationObserver | null = null;
+let syncScheduled = false;
 
 function resyncAllBuckets(): void {
   for (const bucket of runtimeBuckets.values()) bucket.sync();
+}
+
+function scheduleResyncAllBuckets(): void {
+  if (syncScheduled) return;
+  syncScheduled = true;
+  queueMicrotask(() => {
+    syncScheduled = false;
+    resyncAllBuckets();
+  });
 }
 
 function ensureHeadObserver(): void {
@@ -35,11 +45,11 @@ function ensureHeadObserver(): void {
           (node as HTMLLinkElement).rel.toLowerCase().includes("stylesheet")
         ) {
           shouldSync = true;
-          node.addEventListener("load", () => resyncAllBuckets(), { once: true });
+          node.addEventListener("load", () => scheduleResyncAllBuckets(), { once: true });
         }
       }
     }
-    if (shouldSync) resyncAllBuckets();
+    if (shouldSync) scheduleResyncAllBuckets();
   });
   headObserver.observe(document.head, { childList: true });
 }
@@ -298,7 +308,8 @@ function syncBucket(
   }
 
   if (chunks.length > 0) {
-    bucket.styleEl.textContent = (bucket.styleEl.textContent ?? "") + chunks.join("\n");
+    const prefix = bucket.styleEl.childNodes.length > 0 ? "\n" : "";
+    bucket.styleEl.appendChild(document.createTextNode(prefix + chunks.join("\n")));
   }
 }
 
@@ -328,6 +339,7 @@ export function ensureRuntimePrefixStyles(
 
 /** Removes all runtime-generated prefix stylesheets (useful for tests/cleanup). */
 export function clearRuntimePrefixStyles(): void {
+  syncScheduled = false;
   if (headObserver) {
     headObserver.disconnect();
     headObserver = null;
