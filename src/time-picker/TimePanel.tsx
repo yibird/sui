@@ -3,6 +3,8 @@ import { cx, isFunc, prefersReducedMotion } from "_utils/index";
 import { useConfig } from "_hooks/useConfig";
 import type { TimePanelProps } from "./types";
 
+const EMPTY_TIME_DATE = new Date(2000, 0, 1, 0, 0, 0, 0);
+
 function buildRange(max: number, step = 1): number[] {
   const out: number[] = [];
   for (let i = 0; i < max; i += Math.max(1, step)) out.push(i);
@@ -12,7 +14,7 @@ function buildRange(max: number, step = 1): number[] {
 export function TimePanel(props: TimePanelProps) {
   const config = useConfig();
   const pickerPrefix = () => config().getPrefixCls("picker");
-  const baseDate = () => props.value ?? new Date(new Date().setHours(0, 0, 0, 0));
+  const baseDate = () => props.value ?? EMPTY_TIME_DATE;
   const curHour = () => baseDate().getHours();
   const curMin = () => baseDate().getMinutes();
   const curSec = () => baseDate().getSeconds();
@@ -108,7 +110,7 @@ export function TimePanel(props: TimePanelProps) {
 
   const setPart = (h: number, m: number, s: number) => {
     isUserSelection = true;
-    const d = new Date(baseDate().getTime());
+    const d = props.value ? new Date(props.value.getTime()) : new Date();
     d.setHours(h, m, s, 0);
     props.onChange(d);
   };
@@ -153,26 +155,28 @@ export function TimePanel(props: TimePanelProps) {
     subType: "hour" | "minute" | "second",
     onSelect: () => void
   ) => {
+    const isSelected = createMemo(selected);
+    const isDisabled = createMemo(disabled);
     const origin = () => (
       <li
         role="option"
         data-value={String(displayValue)}
-        aria-selected={selected() ? "true" : "false"}
-        aria-disabled={disabled() ? "true" : undefined}
+        aria-selected={isSelected() ? "true" : "false"}
+        aria-disabled={isDisabled() ? "true" : undefined}
         class={cx(
           `${pickerPrefix()}-time-cell`,
-          selected() && `${pickerPrefix()}-time-cell-selected`,
-          disabled() && `${pickerPrefix()}-time-cell-disabled`,
+          isSelected() && `${pickerPrefix()}-time-cell-selected`,
+          isDisabled() && `${pickerPrefix()}-time-cell-disabled`,
           props.itemCls
         )}
         style={props.itemSty}
-        onClick={() => !disabled() && onSelect()}
+        onClick={() => !isDisabled() && onSelect()}
       >
         {String(displayValue).padStart(2, "0")}
       </li>
     );
     return (
-      <Show when={!props.hideDisabledOptions || !disabled()}>
+      <Show when={!props.hideDisabledOptions || !isDisabled()}>
         {props.cellRender
           ? props.cellRender(displayValue, { originNode: origin(), subType })
           : origin()}

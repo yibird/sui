@@ -1,4 +1,5 @@
-export { Watermark } from "./Watermark";
+export { Watermark, WatermarkContext } from "./Watermark";
+export type { WatermarkContextValue } from "./Watermark";
 export type {
   WatermarkProps,
   WatermarkFont,

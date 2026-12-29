@@ -67,7 +67,15 @@
     }
   }
 
+  &-inner-percent {
+    .@{prefix}-progress-inner {
+      display: flex;
+      align-items: center;
+    }
+  }
+
   &-inner {
+    box-sizing: border-box;
     position: relative;
     display: inline-block;
     width: 100%;
@@ -90,6 +98,7 @@
   }
 
   &-bg-inner {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     padding-inline: 4px;
@@ -140,9 +149,10 @@
 
   &-text-inner-outer {
     position: absolute;
-    top: 50%;
+    inset-block: 0;
     inset-inline-start: 6px;
-    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
     color: var(--s-color-text);
     transition: inset-inline-start var(--s-motion-duration-slow)
       cubic-bezier(0.78, 0.14, 0.15, 0.86);

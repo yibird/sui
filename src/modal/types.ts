@@ -96,6 +96,7 @@ export type ModalConfigUpdate = ModalFuncProps | ((prevConfig: ModalFuncProps) =
 export interface ModalInstance {
   destroy: () => void;
   update: (configUpdate: ModalConfigUpdate) => void;
+  then: Promise<boolean>["then"];
 }
 
 export type ModalStaticFunc = (props: ModalFuncProps) => ModalInstance;

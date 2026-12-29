@@ -107,7 +107,6 @@ interface RowEntry {
 function DescriptionsBase(props: DescriptionsProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("descriptions");
-  const screens = useBreakpoint();
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("descriptions", props.prefixCls);
 
@@ -128,6 +127,10 @@ function DescriptionsBase(props: DescriptionsProps) {
 
   const resolvedItems = createMemo<DescriptionsItemType[]>(() =>
     props.items !== undefined ? props.items : childItems().map((c) => c.item)
+  );
+
+  const screens = useBreakpoint(
+    () => !isNumber(props.column) || resolvedItems().some((it) => isObject(it.span))
   );
 
   const colCount = createMemo(() => resolveColumn(props.column, screens()));

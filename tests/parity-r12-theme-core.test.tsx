@@ -85,11 +85,13 @@ describe("r12 Antdv Next v1.8.7 dark mode, compact mode, App, ConfigProvider, an
     expect(container.querySelector(".s-app")).toBeTruthy();
   });
 
-  it("Drawer defines dark-mode directional shadows and compact-mode spacing/close-button overrides", () => {
+  it("Drawer uses semantic directional shadow tokens and compact-mode spacing/close-button overrides", () => {
     const less = readLess("src/drawer/style/index.less");
-    expect(less).toMatch(
-      /\[data-theme="dark"\]\s*\{[\s\S]*?-6px 0 16px 0 rgba\(255, 255, 255, 0\.016\)[\s\S]*?6px 0 16px 0 rgba\(255, 255, 255, 0\.016\)[\s\S]*?0 6px 16px 0 rgba\(255, 255, 255, 0\.016\)[\s\S]*?0 -6px 16px 0 rgba\(255, 255, 255, 0\.016\)/
-    );
+    expect(less).toContain("var(--s-drawer-shadow-right)");
+    expect(less).toContain("var(--s-drawer-shadow-left)");
+    expect(less).toContain("var(--s-drawer-shadow-top)");
+    expect(less).toContain("var(--s-drawer-shadow-bottom)");
+    expect(less).not.toContain('[data-theme="dark"]');
     expect(less).toMatch(
       /\[data-compact="true"\]\s*\{[\s\S]*?\.s-drawer-header\s*\{[\s\S]*?padding:\s*8px 16px;[\s\S]*?\.s-drawer-close\s*\{[\s\S]*?width:\s*18px;\s*height:\s*18px;[\s\S]*?\.s-drawer-body\s*\{\s*padding:\s*16px;[\s\S]*?\.s-drawer-footer\s*\{\s*padding:\s*4px 8px;/
     );

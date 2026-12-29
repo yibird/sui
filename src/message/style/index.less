@@ -35,6 +35,16 @@
   &[popover]:not(:is(:popover-open, .\:popover-open)) {
     display: none;
   }
+
+  &[data-empty="true"] {
+    display: none;
+    top: var(--s-message-top, 8px);
+    padding: 0;
+  }
+
+  &[popover][data-empty="true"] {
+    inset: var(--s-message-top, 8px) auto auto 50%;
+  }
 }
 
 .@{prefix}-message-list-content {
@@ -90,10 +100,6 @@
   background: var(--s-color-bg-elevated);
   color: var(--s-color-text);
   box-shadow: var(--s-shadow-secondary);
-
-  [data-theme="dark"] & {
-    border: 1px solid var(--s-color-bg-elevated-border);
-  }
 
   // Invisible 16px hover bridge matching Antdv Next so moving between stacked notices keeps pauseOnHover
   &::after {

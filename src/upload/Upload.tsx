@@ -39,6 +39,7 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
 
   const [fileList, setFileList] = useControlledState<UploadFile[]>({
     value: () => formItem.getValue<UploadFile[]>(props.fileList),
+    isControlled: () => formItem.isControlled(props.fileList),
     defaultValue: untrack(() => props.defaultFileList ?? []),
   });
 
@@ -229,8 +230,7 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
               name: rawFile.name,
               size: rawFile.size,
               type: rawFile.type,
-              status: "done",
-              percent: 100,
+              status: undefined,
               originFileObj: rawFile,
               thumbUrl: createThumbUrl(rawFile),
             };
@@ -473,9 +473,11 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
         }
       >
         <div
-          role="button"
-          tabindex={formItem.disabled() ? -1 : 0}
-          aria-disabled={formItem.disabled() ? "true" : undefined}
+          role={props.isDragger || !props.children ? "button" : undefined}
+          tabindex={props.isDragger || !props.children ? (formItem.disabled() ? -1 : 0) : undefined}
+          aria-disabled={
+            (props.isDragger || !props.children) && formItem.disabled() ? "true" : undefined
+          }
           class={semantic.cls(
             "trigger",
             props.isDragger ? `${prefix()}-drag` : `${prefix()}-select`,
@@ -485,7 +487,11 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
           style={semantic.sty("trigger")}
           onClick={triggerOpen}
           onKeyDown={(e) => {
-            if (!formItem.disabled() && (e.key === "Enter" || e.key === " ")) {
+            if (
+              (props.isDragger || !props.children) &&
+              !formItem.disabled() &&
+              (e.key === "Enter" || e.key === " ")
+            ) {
               e.preventDefault();
               triggerOpen();
             }

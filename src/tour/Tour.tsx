@@ -11,13 +11,16 @@ import {
 import { Portal, type JSX } from "@solidjs/web";
 import {
   clamp,
+  hasActivePopupOverlay,
   isBrowser,
   isObject,
+  isTopOverlayLayer,
   mergeStyle,
   nextFrame,
   observeDocumentEvent,
   observeWindowEvent,
   prefersReducedMotion,
+  registerOverlayLayer,
   resolveSemantic,
   shallowEqualStyle,
 } from "_utils/index";
@@ -28,6 +31,7 @@ import { useLocale } from "_hooks/useLocale";
 import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { Button } from "../button";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { TourMask } from "./TourMask";
 import type { TourProps, TourSlots, TourStepProps } from "./types";
 import "./style/index.less";
@@ -69,11 +73,23 @@ export function Tour(props: TourProps) {
   let rootRef: HTMLDivElement | undefined;
   let panelRef: HTMLDivElement | undefined;
   let exitTimer: number | undefined;
+  let openerEl: HTMLElement | null = null;
+  let wasOpen = false;
 
   onSettled(() => () => {
     if (exitTimer !== undefined) {
       window.clearTimeout(exitTimer);
       exitTimer = undefined;
+    }
+    if (wasOpen) {
+      wasOpen = false;
+      const toRestore = openerEl;
+      openerEl = null;
+      if (toRestore?.isConnected) {
+        toRestore.focus({ preventScroll: true });
+      }
+    } else {
+      openerEl = null;
     }
   });
 
@@ -269,6 +285,14 @@ export function Tour(props: TourProps) {
       }
       if (!isBrowser) return;
       if (!open) {
+        if (wasOpen) {
+          wasOpen = false;
+          const toRestore = openerEl;
+          openerEl = null;
+          if (toRestore?.isConnected) {
+            toRestore.focus({ preventScroll: true });
+          }
+        }
         if (untrack(mounted)) {
           setClosing(true);
           setEntered(false);
@@ -289,6 +313,13 @@ export function Tour(props: TourProps) {
         return;
       }
 
+      const shouldFocusPanel = !wasOpen;
+      if (shouldFocusPanel) {
+        wasOpen = true;
+        openerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+
+      const unregisterLayer = registerOverlayLayer(maskId, "tour");
       setLastStep(untrack(activeStep));
       setClosing(false);
       setMounted(true);
@@ -319,9 +350,15 @@ export function Tour(props: TourProps) {
       let cancelFrames: () => void;
       if (alreadyPositioned) {
         untrack(() => updateRect(true));
+        if (shouldFocusPanel) {
+          panelRef?.focus({ preventScroll: true });
+        }
         cancelFrames = nextFrame(() => {
           ensureObserve();
           untrack(() => updateRect(true));
+          if (shouldFocusPanel && document.activeElement !== panelRef) {
+            panelRef?.focus({ preventScroll: true });
+          }
         }, 1);
       } else {
         untrack(() => updateRect(false));
@@ -332,6 +369,9 @@ export function Tour(props: TourProps) {
             ensureObserve();
             untrack(() => updateRect(true));
             setEntered(true);
+            if (shouldFocusPanel) {
+              panelRef?.focus({ preventScroll: true });
+            }
           }, 1);
         }, 1);
         cancelFrames = cancel1;
@@ -339,12 +379,27 @@ export function Tour(props: TourProps) {
       const onKey = (e: KeyboardEvent) => {
         if (props.keyboard === false) return;
         if (e.key === "Escape") {
+          if (e.defaultPrevented || hasActivePopupOverlay() || !isTopOverlayLayer(maskId)) {
+            return;
+          }
           e.preventDefault();
           props.onClose?.(current());
-        } else if (e.key === "ArrowRight" && current() < total() - 1) {
+          return;
+        }
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const target = e.target;
+        if (
+          target instanceof Element &&
+          target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")
+        ) {
+          return;
+        }
+        const isRtl = config().direction === "rtl";
+        const moveNext = isRtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
+        if (moveNext && current() < total() - 1) {
           e.preventDefault();
           setCurrent(current() + 1);
-        } else if (e.key === "ArrowLeft" && current() > 0) {
+        } else if (!moveNext && current() > 0) {
           e.preventDefault();
           setCurrent(current() - 1);
         }
@@ -356,6 +411,7 @@ export function Tour(props: TourProps) {
       });
       const unsubKey = observeDocumentEvent("keydown", onKey);
       return () => {
+        unregisterLayer();
         cancelFrames();
         scheduleUpdateRect.cancel();
         unsubTarget?.();
@@ -432,6 +488,7 @@ export function Tour(props: TourProps) {
       {(s) => (
         <Portal mount={portalMount()}>
           <div
+            {...getPortalScopeAttrs(config())}
             ref={(el) => {
               rootRef = el;
             }}
@@ -442,9 +499,9 @@ export function Tour(props: TourProps) {
               entered() && !closing() && `${prefix()}-open`,
               closing() && `${prefix()}-closing`
             )}
-            style={stepSty(
-              "root",
-              props.zIndex !== undefined ? { "z-index": props.zIndex } : undefined
+            style={mergePortalScopeStyle(
+              config(),
+              stepSty("root", props.zIndex !== undefined ? { "z-index": props.zIndex } : undefined)
             )}
             role="dialog"
             aria-modal={resolvedMask() ? "true" : undefined}
@@ -472,6 +529,7 @@ export function Tour(props: TourProps) {
               ref={(el) => {
                 panelRef = el;
               }}
+              tabindex={-1}
               class={stepCls(
                 "section",
                 `${prefix()}-panel`,

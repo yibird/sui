@@ -9,9 +9,10 @@ import {
   resolveSemantic,
   type DateInput,
 } from "_utils/index";
-import { ArrowRight, Clock, CloseCircleFilled } from "_icon";
+import { ArrowLeft, ArrowRight, Clock, CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
@@ -79,8 +80,15 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
   const updateActiveBar = (active = untrack(activeInput)) => {
     const target = active === 1 ? endWrapRef : startWrapRef;
     if (!target || !rootRef) return;
-    setBarStyle({ left: target.offsetLeft, width: target.offsetWidth });
+    const nextLeft = target.offsetLeft;
+    const nextWidth = target.offsetWidth;
+    setBarStyle((prev) =>
+      prev.left === nextLeft && prev.width === nextWidth
+        ? prev
+        : { left: nextLeft, width: nextWidth }
+    );
   };
+  const scheduleActiveBar = useRafFn(() => updateActiveBar(), { leading: true });
 
   createEffect(
     () => ({ isOpen: open(), active: activeInput(), sz: size() }),
@@ -92,8 +100,13 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
   );
 
   onSettled(() => {
-    if (!rootRef) return;
-    return observeResize(rootRef, () => updateActiveBar());
+    const unsub = rootRef ? observeResize(rootRef, scheduleActiveBar) : undefined;
+    return () => {
+      unsub?.();
+      rootRef = undefined;
+      startWrapRef = undefined;
+      endWrapRef = undefined;
+    };
   });
 
   const allowClearCfg = () => {
@@ -190,8 +203,9 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
               minuteStep={props.minuteStep}
               secondStep={props.secondStep}
               hideDisabledOptions={props.hideDisabledOptions}
+              changeOnScroll={props.changeOnScroll}
               cellRender={props.cellRender}
-              disabledTime={props.disabledTime}
+              disabledTime={props.disabledTime ? () => props.disabledTime!("start") : undefined}
               itemCls={semantic.cls("popup.item")}
               itemSty={semantic.sty("popup.item")}
               onChange={(d) => {
@@ -211,8 +225,9 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
               minuteStep={props.minuteStep}
               secondStep={props.secondStep}
               hideDisabledOptions={props.hideDisabledOptions}
+              changeOnScroll={props.changeOnScroll}
               cellRender={props.cellRender}
-              disabledTime={props.disabledTime}
+              disabledTime={props.disabledTime ? () => props.disabledTime!("end") : undefined}
               itemCls={semantic.cls("popup.item")}
               itemSty={semantic.sty("popup.item")}
               onChange={(d) => {
@@ -264,6 +279,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
           `${prefix()}-${size()}`,
           `${prefix()}-variant-${formItem.variant()}`,
           canClear() && `${prefix()}-has-clear`,
+          formItem.hasFeedback() && `${prefix()}-has-feedback`,
           open() && `${prefix()}-focused`,
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
           formItem.disabled() && `${prefix()}-disabled`,
@@ -300,7 +316,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
           />
         </div>
         <span class={`${prefix()}-range-separator`}>
-          <ArrowRight size={14} />
+          {props.separator ??
+            (config().direction === "rtl" ? <ArrowLeft size={14} /> : <ArrowRight size={14} />)}
         </span>
         <div
           ref={(el) => {
@@ -326,6 +343,9 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
           />
         </div>
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
+          <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+            {formItem.feedbackIcon()}
+          </Show>
           <span class={`${prefix()}-suffix-icon`}>
             <span class={`${prefix()}-suffix-glyph`}>
               {props.suffixIcon ?? props.suffix ?? cfgPart()?.suffix ?? cfgPart()?.suffixIcon ?? (

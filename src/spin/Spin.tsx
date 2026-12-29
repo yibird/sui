@@ -12,6 +12,7 @@ import {
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import type { SpinProps } from "./types";
 import "./style/index.less";
 
@@ -34,6 +35,7 @@ function SpinComponent(props: SpinProps) {
     untrack(() => Boolean(props.spinning ?? true) && !props.delay)
   );
   const [autoPercent, setAutoPercent] = createSignal(0);
+  let rootRef: HTMLDivElement | undefined;
   let unmountTimer: number | undefined;
 
   const clearUnmountTimer = () => {
@@ -52,7 +54,7 @@ function SpinComponent(props: SpinProps) {
         setActive(false);
         if (untrack(() => mounted())) {
           clearUnmountTimer();
-          if (prefersReducedMotion()) {
+          if (prefersReducedMotion() || Boolean(rootRef?.closest('[data-motion="off"]'))) {
             setMounted(false);
             return;
           }
@@ -179,50 +181,57 @@ function SpinComponent(props: SpinProps) {
     </Show>
   );
 
-  const spinElement = () => (
-    <div
-      ref={(el) => props.ref?.({ nativeElement: el })}
-      class={cx(
-        semantic.cls(
-          "root",
-          prefix(),
-          `${prefix()}-${size()}`,
-          active() && `${prefix()}-spinning`,
-          props.fullscreen && `${prefix()}-fullscreen`,
-          config().direction === "rtl" && `${prefix()}-rtl`
-        ),
-        semantic.cls("mask")
-      )}
-      style={{ ...semantic.sty("root"), ...semantic.sty("mask") }}
-      role="status"
-      aria-live="polite"
-      aria-busy={active() ? "true" : "false"}
-      aria-label={isString(description()) ? (description() as string) : locale().loading}
-    >
+  const spinElement = () => {
+    const baseStyle = { ...semantic.sty("root"), ...semantic.sty("mask") };
+    return (
       <div
-        class={cx(semantic.cls("section", `${prefix()}-section`))}
-        style={semantic.sty("section")}
+        ref={(el) => {
+          rootRef = el;
+          props.ref?.({ nativeElement: el });
+        }}
+        {...(props.fullscreen ? getPortalScopeAttrs(config()) : {})}
+        class={cx(
+          semantic.cls(
+            "root",
+            prefix(),
+            `${prefix()}-${size()}`,
+            active() && `${prefix()}-spinning`,
+            props.fullscreen && `${prefix()}-fullscreen`,
+            config().direction === "rtl" && `${prefix()}-rtl`
+          ),
+          semantic.cls("mask")
+        )}
+        style={props.fullscreen ? mergePortalScopeStyle(config(), baseStyle) : baseStyle}
+        role="status"
+        aria-live="polite"
+        aria-busy={active() ? "true" : "false"}
+        aria-label={isString(description()) ? (description() as string) : locale().loading}
       >
-        <span
-          class={semantic.cls("indicator", `${prefix()}-indicator`)}
-          style={semantic.sty("indicator")}
+        <div
+          class={cx(semantic.cls("section", `${prefix()}-section`))}
+          style={semantic.sty("section")}
         >
-          <span class={`${prefix()}-dot-holder`}>{renderIndicator()}</span>
-        </span>
-        <Show when={description() !== undefined}>
-          <div
-            class={cx(
-              semantic.cls("tip", `${prefix()}-description`, `${prefix()}-text`),
-              semantic.cls("description")
-            )}
-            style={{ ...semantic.sty("tip"), ...semantic.sty("description") }}
+          <span
+            class={semantic.cls("indicator", `${prefix()}-indicator`)}
+            style={semantic.sty("indicator")}
           >
-            {description()}
-          </div>
-        </Show>
+            <span class={`${prefix()}-dot-holder`}>{renderIndicator()}</span>
+          </span>
+          <Show when={description() !== undefined}>
+            <div
+              class={cx(
+                semantic.cls("tip", `${prefix()}-description`, `${prefix()}-text`),
+                semantic.cls("description")
+              )}
+              style={{ ...semantic.sty("tip"), ...semantic.sty("description") }}
+            >
+              {description()}
+            </div>
+          </Show>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <Show
@@ -233,7 +242,7 @@ function SpinComponent(props: SpinProps) {
         </Show>
       }
     >
-      <Show when={hasChildren()} fallback={<Show when={active()}>{spinElement()}</Show>}>
+      <Show when={hasChildren()} fallback={<Show when={mounted()}>{spinElement()}</Show>}>
         <div
           class={semantic.cls("wrapper", `${prefix()}-nested-loading`, props.wrapperClassName)}
           style={semantic.sty("wrapper")}
@@ -250,6 +259,7 @@ function SpinComponent(props: SpinProps) {
               active() && `${prefix()}-blur`
             )}
             style={semantic.sty("container")}
+            inert={active() || undefined}
           >
             {props.children}
           </div>

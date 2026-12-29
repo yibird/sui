@@ -14,8 +14,20 @@ import {
 } from "_utils/index";
 import { CaretRight, File as FileIcon, GripVertical, Loader, Minus, Plus } from "_icon";
 import { Checkbox } from "../checkbox";
+import { NoFormStyle } from "../form/context";
 import { isNodeDraggable, type TreeLineMeta } from "./helpers";
 import type { DataNode, TreeProps, TreeSlots } from "./types";
+
+function getDropPosition(e: DragEvent): -1 | 0 | 1 {
+  const el = e.currentTarget as HTMLElement | null;
+  if (!el) return 0;
+  const rect = el.getBoundingClientRect();
+  if (rect.height <= 0) return 0;
+  const ratio = (e.clientY - rect.top) / rect.height;
+  if (ratio < 0.25) return -1;
+  if (ratio > 0.75) return 1;
+  return 0;
+}
 
 export interface TreeNodeItemProps<T extends TreeNodeBase = DataNode> {
   node: FlatTreeNode<T>;
@@ -30,6 +42,8 @@ export interface TreeNodeItemProps<T extends TreeNodeBase = DataNode> {
   isLoading: boolean;
   isFiltered: boolean;
   isDragOver: boolean;
+  dropPosition: -1 | 0 | 1 | null;
+  isRtl: boolean;
   hasShowLine: boolean;
   showLeafIcon: boolean;
   lineMeta?: TreeLineMeta;
@@ -43,6 +57,7 @@ export interface TreeNodeItemProps<T extends TreeNodeBase = DataNode> {
   dragKey: () => TreeKey | null;
   setDragKey: (key: TreeKey | null) => void;
   setDragOverKey: (key: TreeKey | null) => void;
+  setDropPosition: (pos: -1 | 0 | 1 | null) => void;
   setFocusedKey: (key: TreeKey | null) => void;
   isDescendant: (ancestorKey: TreeKey, targetKey: TreeKey) => boolean;
   focusNode: (key: TreeKey | undefined) => void;
@@ -109,7 +124,12 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
         props.isSelected && `${props.prefix}-treenode-selected`,
         isDisabled() && `${props.prefix}-treenode-disabled`,
         props.isFiltered && `${props.prefix}-treenode-filter`,
-        props.isDragOver && `${props.prefix}-treenode-drag-over`
+        props.isDragOver &&
+          (props.dropPosition === -1
+            ? `${props.prefix}-treenode-drag-over-gap-top`
+            : props.dropPosition === 1
+              ? `${props.prefix}-treenode-drag-over-gap-bottom`
+              : `${props.prefix}-treenode-drag-over`)
       )}
       style={props.semantic.sty("item")}
       onFocus={() => props.setFocusedKey(props.node.key)}
@@ -160,14 +180,16 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
           return;
         }
         if (isDisabled()) return;
-        if (e.key === "ArrowRight") {
+        const expandKey = props.isRtl ? "ArrowLeft" : "ArrowRight";
+        const collapseKey = props.isRtl ? "ArrowRight" : "ArrowLeft";
+        if (e.key === expandKey) {
           e.preventDefault();
           if (!cur.isLeaf && !props.isExpanded) {
             void props.onToggleExpand(cur);
           } else if (props.isExpanded && cur.childKeys.length > 0) {
             props.focusNode(cur.childKeys[0]);
           }
-        } else if (e.key === "ArrowLeft") {
+        } else if (e.key === collapseKey) {
           e.preventDefault();
           if (props.isExpanded) {
             void props.onToggleExpand(cur);
@@ -218,24 +240,33 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
           dk !== curKey &&
           !props.isDescendant(dk, curKey)
         ) {
+          const pos = getDropPosition(e);
           const dragNode = props.nodeMap().get(dk);
           const allowed =
             !props.treeProps.allowDrop ||
             !dragNode ||
-            props.treeProps.allowDrop({ dragNode, dropNode: props.node.data, dropPosition: 0 });
+            props.treeProps.allowDrop({ dragNode, dropNode: props.node.data, dropPosition: pos });
           if (allowed) {
             e.preventDefault();
             props.setDragOverKey(curKey);
+            props.setDropPosition(pos);
             props.treeProps.onDragOver?.({ event: e, node: props.node.data });
+          } else if (props.isDragOver) {
+            props.setDragOverKey(null);
+            props.setDropPosition(null);
           }
         }
       }}
       onDragLeave={(e) => {
-        if (props.isDragOver) props.setDragOverKey(null);
+        if (props.isDragOver) {
+          props.setDragOverKey(null);
+          props.setDropPosition(null);
+        }
         props.treeProps.onDragLeave?.({ event: e, node: props.node.data });
       }}
       onDragEnd={(e) => {
         props.setDragOverKey(null);
+        props.setDropPosition(null);
         props.setDragKey(null);
         props.treeProps.onDragEnd?.({ event: e, node: props.node.data });
       }}
@@ -243,16 +274,18 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
         e.preventDefault();
         const dk = props.dragKey();
         const cur = props.node;
+        const pos = getDropPosition(e);
         props.setDragOverKey(null);
+        props.setDropPosition(null);
         props.setDragKey(null);
         if (dk !== null && dk !== cur.key && !props.isDescendant(dk, cur.key)) {
           const dragNode = props.nodeMap().get(dk);
           if (
             dragNode &&
             (!props.treeProps.allowDrop ||
-              props.treeProps.allowDrop({ dragNode, dropNode: cur.data, dropPosition: 0 }))
+              props.treeProps.allowDrop({ dragNode, dropNode: cur.data, dropPosition: pos }))
           ) {
-            props.treeProps.onDrop?.({ node: cur.data, dragNode, dropPosition: 0 });
+            props.treeProps.onDrop?.({ node: cur.data, dragNode, dropPosition: pos });
           }
         }
       }}
@@ -373,12 +406,14 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
 
       <Show when={canCheck()}>
         <span class={`${props.prefix}-checkbox-wrap`} onClick={(e) => e.stopPropagation()}>
-          <Checkbox
-            checked={props.isChecked}
-            indeterminate={props.isHalfChecked}
-            disabled={isDisabled() || props.node.disableCheckbox}
-            onChange={(ev) => props.onCheckNode(props.node, ev.target.checked)}
-          />
+          <NoFormStyle override status>
+            <Checkbox
+              checked={props.isChecked}
+              indeterminate={props.isHalfChecked}
+              disabled={isDisabled() || props.node.disableCheckbox}
+              onChange={(ev) => props.onCheckNode(props.node, ev.target.checked)}
+            />
+          </NoFormStyle>
         </span>
       </Show>
 

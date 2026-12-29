@@ -164,7 +164,7 @@ describe("r23 Antdv Next v1.9.0 behavioral and visual UI parity fixes", () => {
     expect(removeBtn?.querySelector("svg")).not.toBeNull();
   });
 
-  it("Collapse uses role='tab' in accordion mode and 12px default arrow icon", () => {
+  it("Collapse uses accessible role='button' in accordion mode and 12px default arrow icon", () => {
     const { container } = mount(() => (
       <Collapse
         accordion
@@ -177,8 +177,8 @@ describe("r23 Antdv Next v1.9.0 behavioral and visual UI parity fixes", () => {
     ));
 
     const headers = container.querySelectorAll(".s-collapse-header");
-    expect(headers[0].getAttribute("role")).toBe("tab");
-    expect(headers[1].getAttribute("role")).toBe("tab");
+    expect(headers[0].getAttribute("role")).toBe("button");
+    expect(headers[1].getAttribute("role")).toBe("button");
     const svg = headers[0].querySelector(".s-collapse-expand-icon svg");
     expect(svg?.getAttribute("width")).toBe("12");
   });

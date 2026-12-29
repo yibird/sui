@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { SemanticProps, SuiColor } from "_utils/index";
 import type { SizeType } from "../config-provider/types";
+import type { InputStatus } from "../form/useFormItem";
 import type { PopupPlacement, PopupTrigger } from "../_internal/types";
 
 export type ColorPickerSlots = "root" | "trigger" | "body" | "content" | "description";
@@ -33,6 +34,7 @@ export interface ColorPickerProps extends SemanticProps<
   defaultFormat?: ColorFormat;
   valueFormat?: ColorFormat;
   size?: SizeType;
+  status?: InputStatus;
   disabled?: boolean;
   disabledAlpha?: boolean;
   disabledFormat?: boolean;

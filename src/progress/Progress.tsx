@@ -284,6 +284,7 @@ export function Progress(props: ProgressProps) {
       width: `${validPercent()}%`,
       height: `${lineDims().height}px`,
       "border-radius": barRadius(),
+      ...(isInnerPercent() && validPercent() < 12 ? { "padding-inline": "0px" } : {}),
       ...solidLineBackground(),
     });
 
@@ -408,7 +409,7 @@ export function Progress(props: ProgressProps) {
       const gapCount = isOpen ? Math.max(0, count - 1) : count;
       const dashLen = Math.max(0.5, (arcLength() - gapLen * gapCount) / count);
       const stride = dashLen + gapLen;
-      const activeCount = Math.round(count * (validPercent() / 100));
+      const activeCount = (props.rounding ?? Math.round)(count * (validPercent() / 100));
       return { dashLen, stride, activeCount };
     });
 

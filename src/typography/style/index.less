@@ -68,29 +68,6 @@
     opacity: 0.85;
   }
 
-  a&,
-  &.@{prefix}-typography-link {
-    .s-focus-ring();
-    color: var(--s-primary-text);
-    text-decoration: none;
-    cursor: pointer;
-    border-radius: var(--s-radius-xs);
-    transition: color 0.3s;
-
-    &:hover:not(.@{prefix}-typography-disabled) {
-      color: var(--s-primary-text-hover);
-    }
-    &:active:not(.@{prefix}-typography-disabled) {
-      color: var(--s-primary-text-active);
-    }
-    &.@{prefix}-typography-danger:hover:not(.@{prefix}-typography-disabled) {
-      color: var(--s-error-hover);
-    }
-    &.@{prefix}-typography-danger:active:not(.@{prefix}-typography-disabled) {
-      color: var(--s-error-active);
-    }
-  }
-
   &-shimmer:not(&-disabled) {
     --s-typography-shimmer-color: var(--s-color-text);
     background: linear-gradient(
@@ -130,6 +107,29 @@
     .@{prefix}-typography-collapse {
       -webkit-text-fill-color: var(--s-primary-text);
     }
+  }
+}
+
+a.@{prefix}-typography,
+.@{prefix}-typography.@{prefix}-typography-link {
+  .s-focus-ring();
+  color: var(--s-primary-text);
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: var(--s-radius-xs);
+  transition: color 0.3s;
+
+  &:hover:not(.@{prefix}-typography-disabled) {
+    color: var(--s-primary-text-hover);
+  }
+  &:active:not(.@{prefix}-typography-disabled) {
+    color: var(--s-primary-text-active);
+  }
+  &.@{prefix}-typography-danger:hover:not(.@{prefix}-typography-disabled) {
+    color: var(--s-error-hover);
+  }
+  &.@{prefix}-typography-danger:active:not(.@{prefix}-typography-disabled) {
+    color: var(--s-error-active);
   }
 }
 
@@ -296,6 +296,23 @@ div.@{prefix}-typography {
   }
 }
 
+[data-motion="off"] {
+  .@{prefix}-typography-link,
+  .@{prefix}-typography-copy,
+  .@{prefix}-typography-edit,
+  .@{prefix}-typography-expand,
+  .@{prefix}-typography-collapse {
+    transition: none;
+  }
+
+  .@{prefix}-typography-shimmer:not(.@{prefix}-typography-disabled) {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: inherit;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-typography-link,
   .@{prefix}-typography-copy,
@@ -323,7 +340,8 @@ div.@{prefix}-typography {
   .s-reset();
   width: 100%;
   min-height: 32px;
-  padding: 4px 28px 4px 11px;
+  padding-block: 4px;
+  padding-inline: 11px 28px;
   background: var(--s-color-bg-container);
   border: 1px solid var(--s-primary);
   border-radius: var(--s-radius);

@@ -63,6 +63,7 @@ export function Search(props: SearchProps) {
         }}
         onPressEnter={(e) => {
           props.onPressEnter?.(e);
+          if (props.loading) return;
           props.onSearch?.(e.currentTarget.value, e, { source: "input" });
         }}
       />

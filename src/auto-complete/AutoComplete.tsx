@@ -7,9 +7,18 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { cx, isNumber, isObject, isString, mergeStyle, resolveSemantic } from "_utils/index";
+import {
+  cx,
+  isNumber,
+  isObject,
+  isString,
+  markOverlayEscapeHandled,
+  mergeStyle,
+  resolveSemantic,
+} from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";
 import { Popup } from "../_internal/Popup";
@@ -57,18 +66,17 @@ function AutoCompleteBase(props: AutoCompleteProps) {
   const baseId = createUniqueId();
   const listboxId = `${baseId}-listbox`;
   const optionId = (i: number) => `${baseId}-opt-${i}`;
-  let inputEl: HTMLInputElement | undefined;
   let contentEl: HTMLDivElement | undefined;
   let listRef: VirtualListRef | undefined;
 
   onSettled(() => () => {
-    inputEl = undefined;
     contentEl = undefined;
     listRef = undefined;
   });
 
   const inputPrefix = () => config().getPrefixCls("input");
-  const hasPlaceholderOverlay = () => props.placeholder !== undefined && !(value() ?? "");
+  const hasPlaceholderOverlay = () =>
+    !props.children && props.placeholder !== undefined && !(value() ?? "");
 
   createEffect(
     () => ({ hasPrefix: props.prefix !== undefined, showPh: hasPlaceholderOverlay() }),
@@ -212,6 +220,47 @@ function AutoCompleteBase(props: AutoCompleteProps) {
     return pr ? pr(listNode) : listNode;
   };
 
+  const handleInputKeyDown = (e: KeyboardEvent) => {
+    props.onInputKeyDown?.(e);
+    props.onKeyDown?.(e);
+    const list = filtered();
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      const next = findEnabled(activeIdx() + 1, 1);
+      if (next !== -1) {
+        setActiveIdx(next);
+        listRef?.scrollTo({ index: next, align: "auto" });
+        if (props.backfill && list[next]) {
+          setValue(list[next].value);
+          formItem.emitChange(list[next].value);
+        }
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = findEnabled(activeIdx() - 1, -1);
+      if (next !== -1) {
+        setActiveIdx(next);
+        listRef?.scrollTo({ index: next, align: "auto" });
+        if (props.backfill && list[next]) {
+          setValue(list[next].value);
+          formItem.emitChange(list[next].value);
+        }
+      }
+    } else if (e.key === "Enter" && !e.isComposing && open()) {
+      const idx = Math.min(activeIdx(), list.length - 1);
+      if (idx >= 0 && list[idx] && !list[idx].disabled) {
+        e.preventDefault();
+        selectOption(list[idx]);
+      }
+    } else if (e.key === "Escape" && open()) {
+      e.preventDefault();
+      e.stopPropagation();
+      markOverlayEscapeHandled();
+      setOpen(false);
+    }
+  };
+
   const mergedSuffix = () => props.suffix ?? props.suffixIcon;
 
   return (
@@ -249,103 +298,99 @@ function AutoCompleteBase(props: AutoCompleteProps) {
           class={semantic.cls("content", `${prefix()}-content`)}
           style={semantic.sty("content")}
         >
-          <Input
-            ref={(el) => {
-              inputEl = el;
-              props.ref?.({
-                focus: () => el.focus(),
-                blur: () => el.blur(),
-              });
-            }}
-            id={formItem.id()}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-haspopup="listbox"
-            aria-controls={isPopupOpen() ? listboxId : undefined}
-            aria-activedescendant={
-              isPopupOpen() && activeIdx() >= 0 && filtered()[activeIdx()]
-                ? optionId(activeIdx())
-                : undefined
+          <Show
+            when={!props.children}
+            fallback={
+              <div
+                style={{ width: "100%", display: "contents" }}
+                onFocusIn={(e) => props.onFocus?.(e)}
+                onFocusOut={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    formItem.emitBlur();
+                    props.onBlur?.(e);
+                  }
+                }}
+                onInput={(e) => {
+                  const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
+                  if (target && "value" in target) {
+                    const next = target.value;
+                    setValue(next);
+                    resolvedOnSearch(next);
+                    setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
+                    if (!open()) setOpen(true);
+                  }
+                }}
+                onKeyDown={handleInputKeyDown}
+                onKeyUp={(e) => props.onKeyUp?.(e)}
+              >
+                <NoFormStyle override status>
+                  {props.children}
+                </NoFormStyle>
+              </div>
             }
-            aria-expanded={open() && !formItem.disabled() ? "true" : "false"}
-            value={value() ?? ""}
-            placeholder={props.placeholder}
-            size={normalizeSize(formItem.size())}
-            variant={formItem.variant()}
-            status={formItem.status()}
-            disabled={formItem.disabled()}
-            allowClear={resolvedAllowClear()}
-            prefix={props.prefix}
-            suffix={mergedSuffix()}
-            tabindex={props.tabIndex}
-            autoFocus={props.autoFocus}
-            classes={{
-              input: semantic.cls("input"),
-              prefix: semantic.cls("prefix"),
-              clear: semantic.cls("clear"),
-            }}
-            styles={{
-              input: semantic.sty("input"),
-              prefix: semantic.sty("prefix"),
-              clear: semantic.sty("clear"),
-            }}
-            onFocus={(e) => props.onFocus?.(e)}
-            onBlur={(e) => {
-              formItem.emitBlur();
-              props.onBlur?.(e);
-            }}
-            onInput={(e) => {
-              const next = e.currentTarget.value;
-              setValue(next);
-              resolvedOnSearch(next);
-              setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
-              if (!open()) setOpen(true);
-            }}
-            onClear={() => {
-              setValue("");
-              resolvedOnSearch("");
-              props.onClear?.();
-            }}
-            onKeyUp={(e) => props.onKeyUp?.(e)}
-            onKeyDown={(e) => {
-              props.onInputKeyDown?.(e);
-              props.onKeyDown?.(e);
-              const list = filtered();
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setOpen(true);
-                const next = findEnabled(activeIdx() + 1, 1);
-                if (next !== -1) {
-                  setActiveIdx(next);
-                  listRef?.scrollTo({ index: next, align: "auto" });
-                  if (props.backfill && list[next]) {
-                    setValue(list[next].value);
-                    formItem.emitChange(list[next].value);
-                  }
+          >
+            <NoFormStyle override status>
+              <Input
+                ref={(el) => {
+                  props.ref?.({
+                    focus: () => el.focus(),
+                    blur: () => el.blur(),
+                  });
+                }}
+                id={formItem.id()}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
+                aria-controls={isPopupOpen() ? listboxId : undefined}
+                aria-activedescendant={
+                  isPopupOpen() && activeIdx() >= 0 && filtered()[activeIdx()]
+                    ? optionId(activeIdx())
+                    : undefined
                 }
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                const next = findEnabled(activeIdx() - 1, -1);
-                if (next !== -1) {
-                  setActiveIdx(next);
-                  listRef?.scrollTo({ index: next, align: "auto" });
-                  if (props.backfill && list[next]) {
-                    setValue(list[next].value);
-                    formItem.emitChange(list[next].value);
-                  }
-                }
-              } else if (e.key === "Enter" && !e.isComposing && open()) {
-                const idx = Math.min(activeIdx(), list.length - 1);
-                if (idx >= 0 && list[idx] && !list[idx].disabled) {
-                  e.preventDefault();
-                  selectOption(list[idx]);
-                }
-              } else if (e.key === "Escape") {
-                setOpen(false);
-                inputEl?.blur();
-              }
-            }}
-          />
+                aria-expanded={open() && !formItem.disabled() ? "true" : "false"}
+                value={value() ?? ""}
+                placeholder={props.placeholder}
+                size={normalizeSize(formItem.size())}
+                variant={formItem.variant()}
+                status={formItem.status()}
+                disabled={formItem.disabled()}
+                allowClear={resolvedAllowClear()}
+                prefix={props.prefix}
+                suffix={mergedSuffix()}
+                tabindex={props.tabIndex}
+                autoFocus={props.autoFocus}
+                classes={{
+                  input: semantic.cls("input"),
+                  prefix: semantic.cls("prefix"),
+                  clear: semantic.cls("clear"),
+                }}
+                styles={{
+                  input: semantic.sty("input"),
+                  prefix: semantic.sty("prefix"),
+                  clear: semantic.sty("clear"),
+                }}
+                onFocus={(e) => props.onFocus?.(e)}
+                onBlur={(e) => {
+                  formItem.emitBlur();
+                  props.onBlur?.(e);
+                }}
+                onInput={(e) => {
+                  const next = e.currentTarget.value;
+                  setValue(next);
+                  resolvedOnSearch(next);
+                  setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
+                  if (!open()) setOpen(true);
+                }}
+                onClear={() => {
+                  setValue("");
+                  resolvedOnSearch("");
+                  props.onClear?.();
+                }}
+                onKeyUp={(e) => props.onKeyUp?.(e)}
+                onKeyDown={handleInputKeyDown}
+              />
+            </NoFormStyle>
+          </Show>
           <Show when={hasPlaceholderOverlay()}>
             <span
               aria-hidden="true"

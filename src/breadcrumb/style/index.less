@@ -122,7 +122,9 @@
     border-radius: var(--s-radius-lg);
     background: var(--s-color-bg-elevated);
     border: 0;
-    box-shadow: var(--s-shadow-secondary);
+    box-shadow:
+      0 0 0 1px var(--s-color-bg-elevated-border),
+      var(--s-shadow-secondary);
   }
 
   &-dropdown-item {
@@ -174,8 +176,4 @@
   .@{prefix}-breadcrumb-dropdown-item {
     transition: none;
   }
-}
-
-[data-theme="dark"] .@{prefix}-breadcrumb-dropdown {
-  border: 1px solid var(--s-color-bg-elevated-border);
 }

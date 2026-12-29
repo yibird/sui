@@ -1,4 +1,4 @@
-import { Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Download, Eye, Loader, Paperclip, Trash } from "_icon";
 import { Tooltip } from "../tooltip";
@@ -311,7 +311,9 @@ export function UploadListItem(props: UploadListItemProps) {
     </Show>
   );
 
-  return props.itemRender
-    ? props.itemRender(originNode, untrack(file), untrack(props.fileList), actions)
-    : originNode;
+  return (
+    <Show when={props.itemRender} fallback={originNode}>
+      {(ir) => <>{() => ir()(originNode, file(), props.fileList(), actions)}</>}
+    </Show>
+  );
 }

@@ -37,6 +37,7 @@ import {
   FormListPrefixContext,
   INTERNAL_HOOK_KEY,
   toArrayPath,
+  type FormInstance,
   type FormItemInputContextValue,
   type NamePath,
   type Rule,
@@ -57,7 +58,15 @@ export type FeedbackIcons = (itemStatus: {
   warnings?: JSX.Element[];
 }) => Partial<Record<"success" | "warning" | "error", JSX.Element | false>>;
 
-export interface FormItemProps extends SemanticProps<FormItemSlots, FormItemProps> {
+export interface FormItemControlProps {
+  id: string;
+  value: unknown;
+  onChange: (val: unknown) => void;
+  onBlur: () => void;
+  status: ValidateStatus;
+}
+
+interface FormItemCommonProps extends SemanticProps<FormItemSlots, FormItemCommonProps> {
   name?: NamePath;
   label?: JSX.Element;
   layout?: "horizontal" | "vertical";
@@ -82,22 +91,29 @@ export interface FormItemProps extends SemanticProps<FormItemSlots, FormItemProp
   normalize?: (value: unknown, prevValue: unknown) => unknown;
   getValueProps?: (value: unknown) => Record<string, unknown>;
   dependencies?: NamePath[];
-  shouldUpdate?:
-    | boolean
-    | ((prevValues: Record<string, unknown>, nextValues: Record<string, unknown>) => boolean);
   noStyle?: boolean;
   hidden?: boolean;
   preserve?: boolean;
   htmlFor?: string;
-  children?:
-    | JSX.Element
-    | ((control: {
-        id: string;
-        value: unknown;
-        onChange: (val: unknown) => void;
-        onBlur: () => void;
-        status: ValidateStatus;
-      }) => JSX.Element);
+}
+
+export type FormItemProps =
+  | (FormItemCommonProps & {
+      shouldUpdate:
+        | true
+        | ((prevValues: Record<string, unknown>, nextValues: Record<string, unknown>) => boolean);
+      children?: JSX.Element | ((form: FormInstance) => JSX.Element);
+    })
+  | (FormItemCommonProps & {
+      shouldUpdate?: false | undefined;
+      children?: JSX.Element | ((control: FormItemControlProps) => JSX.Element);
+    });
+
+function depValSig(v: unknown): string {
+  if (v === null) return "null";
+  const t = typeof v;
+  if (t === "object") return JSON.stringify(v);
+  return `${t}:${String(v)}`;
 }
 
 function getColStyle(col?: FormItemColProps): JSX.CSSProperties | undefined {
@@ -131,7 +147,7 @@ function FormItemBase(props: FormItemProps) {
   const formCtx = useContext(FormContext);
   const listPrefix = useContext(FormListPrefixContext);
   const locale = useLocale("Form");
-  const itemCfgPart = () => {
+  const itemCfgPart = createMemo(() => {
     const cfg = cfgPart();
     const formCls = formCtx?.().itemClasses;
     const formSty = formCtx?.().itemStyles;
@@ -158,7 +174,7 @@ function FormItemBase(props: FormItemProps) {
           rs?.helpItem || formSty?.helpItem ? { ...rs?.helpItem, ...formSty?.helpItem } : undefined,
       },
     };
-  };
+  });
   const semantic = resolveSemantic(itemCfgPart, () => props);
   const prefix = () => config().getPrefixCls("form");
   const fieldUid = `s-field-${createUniqueId()}`;
@@ -254,7 +270,7 @@ function FormItemBase(props: FormItemProps) {
         };
       }
       return {
-        sig: deps.map((d) => JSON.stringify(hooks.getFieldValueReactive(d))).join("|"),
+        sig: deps.map((d) => depValSig(hooks.getFieldValueReactive(d))).join("|"),
         form,
         path: fullNamePath(),
         hasN,
@@ -473,12 +489,54 @@ function FormItemBase(props: FormItemProps) {
     );
   };
 
+  let prevUpdateValues: Record<string, unknown> | undefined = untrack(() => {
+    const form = formCtx?.().form;
+    return props.shouldUpdate && form
+      ? (form.getFieldsValue(true) as Record<string, unknown>)
+      : undefined;
+  });
+  const [updateTick, setUpdateTick] = createSignal(0);
+
+  createEffect(
+    () => {
+      const su = props.shouldUpdate;
+      const form = formCtx?.().form;
+      if (!su || !form) return null;
+      const hooks = form.getInternalHooks(INTERNAL_HOOK_KEY);
+      hooks?.getStoreVersion();
+      return { su, form, values: form.getFieldsValue(true) as Record<string, unknown> };
+    },
+    (next) => {
+      if (!next) {
+        prevUpdateValues = undefined;
+        return;
+      }
+      const prev = prevUpdateValues;
+      prevUpdateValues = next.values;
+      if (!prev) return;
+      if (isFunc(next.su)) {
+        if (next.su(prev, next.values)) {
+          setUpdateTick((t) => t + 1);
+        }
+      } else {
+        setUpdateTick((t) => t + 1);
+      }
+    }
+  );
+
   const renderedChildren = () => {
     const child = props.children;
-    if (isFunc(child) && child.length > 0) {
+    if (isFunc(child)) {
       if (props.shouldUpdate) {
-        const hooks = formCtx?.().form.getInternalHooks(INTERNAL_HOOK_KEY);
-        hooks?.getStoreVersion();
+        updateTick();
+        return untrack(() => {
+          const form = formCtx?.().form;
+          if (child.length === 0) return (child as () => JSX.Element)();
+          return form ? (child as (f: FormInstance) => JSX.Element)(form) : null;
+        });
+      }
+      if (child.length === 0) {
+        return (child as () => JSX.Element)();
       }
       return untrack(() =>
         (

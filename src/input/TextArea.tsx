@@ -1,5 +1,5 @@
 import { createEffect, createMemo, Show, untrack } from "solid-js";
-import { cx, isObject, resolveSemantic } from "_utils/index";
+import { cx, getTextareaMetrics, isObject, resolveSemantic } from "_utils/index";
 import { CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -37,15 +37,24 @@ export function TextArea(props: TextAreaProps) {
   );
 
   createEffect(
-    () => ({ val: value(), auto: props.autoSize }),
-    ({ auto }) => {
+    () => ({ val: value(), auto: props.autoSize, sz: normalizeSize(formItem.size()) }),
+    ({ auto, sz }) => {
       if (!auto || !ref) return;
       ref.style.height = "auto";
-      const cs = typeof getComputedStyle === "function" ? getComputedStyle(ref) : null;
-      const lineHeight = cs ? parseFloat(cs.lineHeight) || 22 : 22;
-      const minH = isObject(auto) && auto.minRows ? auto.minRows * lineHeight + 10 : 32;
-      const maxH = isObject(auto) && auto.maxRows ? auto.maxRows * lineHeight + 10 : Infinity;
-      ref.style.height = `${Math.max(minH, Math.min(ref.scrollHeight, maxH))}px`;
+      const { lineHeight, padY, borderY, isBorderBox, hasComputedStyle } = getTextareaMetrics(
+        ref,
+        sz
+      );
+      const extra = hasComputedStyle ? (isBorderBox ? padY + borderY : 0) : 10;
+      const minH =
+        isObject(auto) && auto.minRows
+          ? auto.minRows * lineHeight + extra
+          : hasComputedStyle
+            ? lineHeight + extra
+            : 32;
+      const maxH = isObject(auto) && auto.maxRows ? auto.maxRows * lineHeight + extra : Infinity;
+      const contentH = ref.scrollHeight + (isBorderBox ? borderY : 0);
+      ref.style.height = `${Math.max(minH, Math.min(contentH, maxH))}px`;
     }
   );
 
@@ -54,6 +63,10 @@ export function TextArea(props: TextAreaProps) {
   const countMax = () => props.count?.max ?? props.maxLength;
   const getCount = (val: string) =>
     props.count?.strategy ? props.count.strategy(val) : val.length;
+  const isOutOfCount = () => {
+    const max = countMax();
+    return max !== undefined && getCount(value() ?? "") > max;
+  };
   const applyExceedFormatter = (raw: string) => {
     const max = props.count?.max;
     if (max !== undefined && props.count?.exceedFormatter && getCount(raw) > max) {
@@ -87,6 +100,7 @@ export function TextArea(props: TextAreaProps) {
         `${prefix()}-textarea-wrapper`,
         Boolean(mergedAllowClear()) && `${prefix()}-textarea-allow-clear`,
         formItem.hasFeedback() && `${prefix()}-textarea-has-feedback`,
+        isOutOfCount() && `${prefix()}-out-of-range`,
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
     >

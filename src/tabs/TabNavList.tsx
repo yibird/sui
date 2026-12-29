@@ -122,7 +122,7 @@ export function TabNavList(p: TabNavListProps) {
         >
           <For each={p.items()} keyed={(item) => item.key}>
             {(item, index) => {
-              const isActive = () => item().key === p.activeKey();
+              const isActive = createMemo(() => item().key === p.activeKey());
               const isClosable = () =>
                 p.tabType() === "editable-card" &&
                 item().closable !== false &&
@@ -258,23 +258,59 @@ export function TabNavList(p: TabNavListProps) {
                 <For each={moreMenuItems()} keyed={(item) => item.key}>
                   {(item) => {
                     const isActive = () => item().key === p.activeKey();
+                    const isClosable = () =>
+                      p.tabType() === "editable-card" &&
+                      item().closable !== false &&
+                      item().closeIcon !== null &&
+                      item().closeIcon !== false;
                     return (
-                      <button
-                        type="button"
+                      <div
                         role="menuitem"
-                        disabled={item().disabled}
+                        tabindex={item().disabled ? -1 : 0}
+                        aria-disabled={item().disabled ? "true" : undefined}
                         class={`${p.prefix()}-dropdown-menu-item ${isActive() ? `${p.prefix()}-dropdown-menu-item-active` : ""} ${item().disabled ? `${p.prefix()}-dropdown-menu-item-disabled` : ""}`}
                         onClick={(e) => {
                           if (item().disabled) return;
                           p.onTabClick(item().key, e);
                           p.setMoreOpen(false);
                         }}
+                        onKeyDown={(e) => {
+                          if (item().disabled) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            p.onTabClick(item().key, e);
+                            p.setMoreOpen(false);
+                          }
+                        }}
                       >
                         <Show when={item().icon !== undefined}>
                           <span class={`${p.prefix()}-tab-icon`}>{item().icon}</span>
                         </Show>
                         <span class={`${p.prefix()}-dropdown-menu-label`}>{item().label}</span>
-                      </button>
+                        <Show when={isClosable()}>
+                          <button
+                            type="button"
+                            class={`${p.prefix()}-dropdown-menu-remove`}
+                            disabled={item().disabled}
+                            aria-label="Remove tab"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!item().disabled) p.tabsProps.onEdit?.(item().key, "remove");
+                            }}
+                          >
+                            <Show
+                              when={
+                                item().closeIcon !== undefined ||
+                                p.tabsProps.removeIcon !== undefined ||
+                                p.cfgRemoveIcon() !== undefined
+                              }
+                              fallback={<Close size={12} />}
+                            >
+                              {item().closeIcon ?? p.tabsProps.removeIcon ?? p.cfgRemoveIcon()}
+                            </Show>
+                          </button>
+                        </Show>
+                      </div>
                     );
                   }}
                 </For>

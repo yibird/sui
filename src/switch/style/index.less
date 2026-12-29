@@ -181,9 +181,15 @@
 .@{prefix}-switch-inner-checked,
 .@{prefix}-switch-inner-unchecked {
   display: block;
+  min-height: 22px;
   transition:
     margin-inline-start 0.2s var(--s-motion-ease-in-out),
     margin-inline-end 0.2s var(--s-motion-ease-in-out);
+}
+
+.@{prefix}-switch-small .@{prefix}-switch-inner-checked,
+.@{prefix}-switch-small .@{prefix}-switch-inner-unchecked {
+  min-height: 16px;
 }
 
 .@{prefix}-switch-inner-checked {

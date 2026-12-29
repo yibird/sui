@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import {
   isBrowser,
   isNumber,
+  isObject,
   nextFrame,
   prefersReducedMotion,
   resolveSemantic,
@@ -47,7 +48,12 @@ function resolveResponsiveValue(
 export function Masonry<T = unknown>(props: MasonryProps<T>) {
   const config = useConfig();
   const cfgPart = useComponentConfig("masonry");
-  const screens = useBreakpoint();
+  const hasResponsive = () =>
+    isObject(props.columns) ||
+    (Array.isArray(props.gutter)
+      ? isObject(props.gutter[0]) || isObject(props.gutter[1])
+      : isObject(props.gutter));
+  const screens = useBreakpoint(hasResponsive);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("masonry", props.prefixCls);
 

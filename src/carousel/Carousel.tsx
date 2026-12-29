@@ -15,6 +15,8 @@ import {
   isHTMLElement,
   isNullish,
   isObject,
+  observeDocumentEvent,
+  prefersReducedMotion,
   resolveSemantic,
 } from "_utils/index";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "_icon";
@@ -40,6 +42,20 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest("button, a, input, textarea, select, [contenteditable='true']"));
 }
 
+function measureSlideContentHeight(el: HTMLDivElement): number {
+  if (el.childElementCount === 1) {
+    const childH = (el.firstElementChild as HTMLElement).getBoundingClientRect().height;
+    if (childH > 0) return childH;
+  }
+  if (typeof document !== "undefined" && document.createRange) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rect = range.getBoundingClientRect();
+    if (rect.height > 0) return rect.height;
+  }
+  return el.scrollHeight;
+}
+
 export function Carousel(props: CarouselProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("carousel");
@@ -63,6 +79,11 @@ export function Carousel(props: CarouselProps) {
   );
   const [noAnim, setNoAnim] = createSignal(false);
   const [hovered, setHovered] = createSignal(false);
+  const [focused, setFocused] = createSignal(false);
+  const [docHidden, setDocHidden] = createSignal(
+    untrack(() => (isBrowser ? Boolean(document.hidden) : false))
+  );
+  const [reducedMotion, setReducedMotion] = createSignal(untrack(() => prefersReducedMotion()));
   const [isDragging, setIsDragging] = createSignal(false);
   const [dragOffset, setDragOffset] = createSignal(0);
   const scheduleDragOffset = useRafFn(setDragOffset, { leading: true });
@@ -74,7 +95,7 @@ export function Carousel(props: CarouselProps) {
   let isAnimating = false;
   let afterTimer: number | undefined;
   let activePointerId: number | null = null;
-  let dragStartX = 0;
+  let dragStartPos = 0;
 
   const effect = () => props.effect ?? "scrollx";
   const speed = () => Math.max(0, props.speed ?? 500);
@@ -85,7 +106,7 @@ export function Carousel(props: CarouselProps) {
   const showDots = () => props.dots !== false && slideCount() > 1;
   const dotsExtraClass = () =>
     isObject(props.dots) ? (props.dots.class ?? props.dots.className) : undefined;
-  const autoplayEnabled = () => Boolean(props.autoplay) && slideCount() > 1;
+  const autoplayEnabled = () => Boolean(props.autoplay) && slideCount() > 1 && !reducedMotion();
   const autoplaySpeed = () => Math.max(100, props.autoplaySpeed ?? 3000);
   const showDotDuration = () =>
     isObject(props.autoplay) && Boolean(props.autoplay.dotDuration) && autoplayEnabled();
@@ -167,11 +188,11 @@ export function Carousel(props: CarouselProps) {
     }
   );
 
-  // Autoplay loop, paused on pointer hover or dragging
+  // Autoplay loop, paused on pointer hover, focus, hidden tab, or dragging
   createEffect(
     () => ({
       enabled: autoplayEnabled(),
-      paused: hovered() || isDragging(),
+      paused: hovered() || focused() || docHidden() || isDragging(),
       delay: autoplaySpeed(),
       idx: current(),
     }),
@@ -185,29 +206,50 @@ export function Carousel(props: CarouselProps) {
   );
 
   const measureActiveHeight = () => {
-    if (!untrack(() => Boolean(props.adaptiveHeight))) {
+    const adaptive = untrack(() => Boolean(props.adaptiveHeight));
+    const verticalTrack = untrack(() => isVerticalDots() && effect() !== "fade");
+    if (!adaptive && !verticalTrack) {
       setActiveHeight(undefined);
       return;
     }
-    const el = slideRefs.get(untrack(current));
-    setActiveHeight(el ? el.offsetHeight : undefined);
+    if (adaptive) {
+      const el = slideRefs.get(untrack(current));
+      const h = el ? (verticalTrack ? measureSlideContentHeight(el) : el.offsetHeight) : 0;
+      setActiveHeight(h > 0 ? Math.ceil(h) : undefined);
+      return;
+    }
+    let maxH = 0;
+    for (const el of slideRefs.values()) {
+      const h = measureSlideContentHeight(el);
+      if (h > maxH) maxH = h;
+    }
+    setActiveHeight(maxH > 0 ? Math.ceil(maxH) : undefined);
   };
 
   createEffect(
     () => ({
       adaptive: Boolean(props.adaptiveHeight),
+      verticalTrack: isVerticalDots() && effect() !== "fade",
       idx: current(),
       count: slideCount(),
     }),
-    ({ adaptive }) => {
-      if (!adaptive) {
+    ({ adaptive, verticalTrack }) => {
+      if (!adaptive && !verticalTrack) {
         setActiveHeight(undefined);
         return;
       }
       measureActiveHeight();
-      const el = slideRefs.get(untrack(current));
-      if (!el) return;
-      return observeResize(el, () => measureActiveHeight());
+      if (adaptive) {
+        const el = slideRefs.get(untrack(current));
+        if (!el) return;
+        return observeResize(el, () => measureActiveHeight());
+      }
+      const unsubs = Array.from(slideRefs.values(), (el) =>
+        observeResize(el, () => measureActiveHeight())
+      );
+      return () => {
+        for (const unsub of unsubs) unsub();
+      };
     }
   );
 
@@ -224,9 +266,22 @@ export function Carousel(props: CarouselProps) {
     }
   );
 
+  const onMotionChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+
   onSettled(() => {
     measureActiveHeight();
+    const unsubVis = isBrowser
+      ? observeDocumentEvent("visibilitychange", () => setDocHidden(Boolean(document.hidden)))
+      : undefined;
+    let mql: MediaQueryList | undefined;
+    if (isBrowser && window.matchMedia) {
+      mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+      setReducedMotion(Boolean(mql.matches));
+      mql.addEventListener?.("change", onMotionChange);
+    }
     return () => {
+      unsubVis?.();
+      mql?.removeEventListener?.("change", onMotionChange);
       scheduleDragOffset.cancel();
       clearAfterTimer();
       activePointerId = null;
@@ -239,15 +294,15 @@ export function Carousel(props: CarouselProps) {
     if (!props.draggable || slideCount() <= 1 || e.button !== 0) return;
     if (isInteractiveTarget(e.target)) return;
     activePointerId = e.pointerId;
-    dragStartX = e.clientX;
+    dragStartPos = isVerticalDots() ? e.clientY : e.clientX;
     scheduleDragOffset.cancel();
     setDragOffset(0);
   };
 
   const handlePointerMove = (e: PointerEvent) => {
     if (activePointerId === null || e.pointerId !== activePointerId) return;
-    const dx = e.clientX - dragStartX;
-    if (!isDragging() && Math.abs(dx) > 4) {
+    const delta = (isVerticalDots() ? e.clientY : e.clientX) - dragStartPos;
+    if (!isDragging() && Math.abs(delta) > 4) {
       setIsDragging(true);
       try {
         listEl()?.setPointerCapture?.(e.pointerId);
@@ -256,24 +311,25 @@ export function Carousel(props: CarouselProps) {
       }
     }
     if (isDragging()) {
-      scheduleDragOffset(dx);
+      scheduleDragOffset(delta);
     }
   };
 
   const handlePointerEnd = (e: PointerEvent) => {
     if (activePointerId === null || e.pointerId !== activePointerId) return;
     const wasDragging = isDragging();
-    const dx = e.clientX - dragStartX;
-    const width = listEl()?.clientWidth ?? 0;
-    const threshold = Math.min(80, Math.max(30, width * 0.2));
+    const isVert = isVerticalDots();
+    const delta = (isVert ? e.clientY : e.clientX) - dragStartPos;
+    const size = (isVert ? listEl()?.clientHeight : listEl()?.clientWidth) ?? 0;
+    const threshold = Math.min(80, Math.max(30, size * 0.2));
 
     scheduleDragOffset.cancel();
     activePointerId = null;
     setIsDragging(false);
     setDragOffset(0);
 
-    if (wasDragging && Math.abs(dx) >= threshold) {
-      const goNext = isRtl() ? dx > 0 : dx < 0;
+    if (wasDragging && Math.abs(delta) >= threshold) {
+      const goNext = !isVert && isRtl() ? delta > 0 : delta < 0;
       if (goNext) {
         next();
       } else {
@@ -307,11 +363,15 @@ export function Carousel(props: CarouselProps) {
 
   const trackStyle = createMemo<JSX.CSSProperties>(() => {
     if (effect() === "fade") return {};
-    const sign = isRtl() ? 1 : -1;
+    const isVert = isVerticalDots();
+    const sign = !isVert && isRtl() ? 1 : -1;
     const base = `${sign * current() * 100}%`;
     const offset = isDragging() ? dragOffset() : 0;
-    const transform =
-      offset !== 0
+    const transform = isVert
+      ? offset !== 0
+        ? `translate3d(0, calc(${base} + ${offset}px), 0)`
+        : `translate3d(0, ${base}, 0)`
+      : offset !== 0
         ? `translate3d(calc(${base} + ${offset}px), 0, 0)`
         : `translate3d(${base}, 0, 0)`;
     const transition =
@@ -322,10 +382,13 @@ export function Carousel(props: CarouselProps) {
   });
 
   const listStyle = createMemo<JSX.CSSProperties>(() => {
-    if (!props.adaptiveHeight || activeHeight() === undefined) return {};
+    const h = activeHeight();
+    const useVerticalHeight = isVerticalDots() && effect() !== "fade";
+    if ((!props.adaptiveHeight && !useVerticalHeight) || h === undefined) return {};
     return {
-      height: `${activeHeight()}px`,
-      transition: noAnim() ? "none" : `height ${speed()}ms var(--s-motion-ease-out)`,
+      height: `${h}px`,
+      transition:
+        !props.adaptiveHeight || noAnim() ? "none" : `height ${speed()}ms var(--s-motion-ease-out)`,
     };
   });
 
@@ -353,12 +416,19 @@ export function Carousel(props: CarouselProps) {
         isVerticalDots() && `${prefix()}-vertical`,
         props.draggable && `${prefix()}-draggable`,
         isDragging() && `${prefix()}-dragging`,
-        (hovered() || isDragging()) && `${prefix()}-paused`,
+        (hovered() || focused() || docHidden() || isDragging()) && `${prefix()}-paused`,
         isRtl() && `${prefix()}-rtl`
       )}
       style={semantic.sty("root", rootStyle())}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
+      onFocusIn={() => setFocused(true)}
+      onFocusOut={(e) => {
+        const nextTarget = e.relatedTarget as Node | null;
+        if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
+          setFocused(false);
+        }
+      }}
       onKeyDown={handleKeyDown}
     >
       <div

@@ -165,20 +165,6 @@
 }
 
 // Ant Design v6 flush 16x16 rounded-tip arrow (zero seam, crisp drop shadow matching elevated cards)
-.@{prefix}-popup {
-  --s-shadow-arrow: 2px 2px 5px rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="dark"] .@{prefix}-popup {
-  --s-shadow-arrow: 2px 2px 5px rgba(0, 0, 0, 0.35);
-}
-
-@supports (color: light-dark(white, black)) {
-  .@{prefix}-popup {
-    --s-shadow-arrow: 2px 2px 5px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.35));
-  }
-}
-
 .@{prefix}-popup-arrow {
   position: absolute;
   pointer-events: none;
@@ -292,6 +278,22 @@
     left: -15px;
     transform: rotate(-90deg);
   }
+}
+
+[data-motion="off"] {
+  :where(.@{prefix}-popup),
+  .@{prefix}-popup[data-entering],
+  .@{prefix}-popup[data-closing] {
+    transition-duration: 0.01s;
+    transform: none;
+  }
+}
+
+:where(.@{prefix}-popup[data-motion="off"]),
+.@{prefix}-popup[data-motion="off"][data-entering],
+.@{prefix}-popup[data-motion="off"][data-closing] {
+  transition-duration: 0.01s;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

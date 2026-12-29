@@ -3,14 +3,10 @@
 .@{prefix}-cascader-dropdown {
   .s-reset();
   background: var(--s-color-bg-elevated);
-  border: 0;
+  border: 1px solid var(--s-color-bg-elevated-border);
   border-radius: var(--s-radius-lg);
   box-shadow: var(--s-shadow-secondary);
   overflow: hidden;
-}
-
-[data-theme="dark"] .@{prefix}-cascader-dropdown {
-  border: 1px solid var(--s-color-bg-elevated-border);
 }
 
 .@{prefix}-cascader-menus {
@@ -29,6 +25,7 @@
   margin: 0;
   padding: 4px;
   overflow-y: auto;
+  contain: style;
   list-style: none;
   border-inline-end: 1px solid var(--s-color-split);
   .s-scrollbar();

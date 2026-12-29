@@ -47,7 +47,13 @@ export function Row(props: RowProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("grid");
   const semantic = resolveSemantic(cfgPart, () => props);
-  const screens = useBreakpoint();
+  const hasResponsive = () =>
+    isObject(props.align) ||
+    isObject(props.justify) ||
+    (Array.isArray(props.gutter)
+      ? isObject(props.gutter[0]) || isObject(props.gutter[1])
+      : isObject(props.gutter));
+  const screens = useBreakpoint(hasResponsive);
   const prefix = () => config().getPrefixCls("row", props.prefixCls);
 
   const gutterPair = createMemo<[number | string, number | string]>(() => {

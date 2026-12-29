@@ -4,6 +4,7 @@ import { isObject, resolveSemantic } from "_utils/index";
 import { CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";
 import type { InputProps } from "./types";
@@ -385,13 +386,31 @@ export function InputBase(props: InputProps) {
       when={props.addonBefore !== undefined || props.addonAfter !== undefined}
       fallback={renderInput()}
     >
-      <span class={`${prefix()}-group-wrapper`}>
+      <span
+        class={semantic.cls(
+          "root",
+          `${prefix()}-group-wrapper`,
+          `${prefix()}-group-wrapper-${normalizeSize(formItem.size())}`,
+          `${prefix()}-group-wrapper-${formItem.variant()}`,
+          formItem.status() && `${prefix()}-group-wrapper-status-${formItem.status()}`,
+          formItem.disabled() && `${prefix()}-group-wrapper-disabled`,
+          config().direction === "rtl" && `${prefix()}-group-wrapper-rtl`
+        )}
+      >
         <Show when={props.addonBefore !== undefined}>
-          <span class={`${prefix()}-addon`}>{props.addonBefore}</span>
+          <span class={`${prefix()}-addon`}>
+            <NoFormStyle override status>
+              {props.addonBefore}
+            </NoFormStyle>
+          </span>
         </Show>
         {renderInput()}
         <Show when={props.addonAfter !== undefined}>
-          <span class={`${prefix()}-addon`}>{props.addonAfter}</span>
+          <span class={`${prefix()}-addon`}>
+            <NoFormStyle override status>
+              {props.addonAfter}
+            </NoFormStyle>
+          </span>
         </Show>
       </span>
     </Show>

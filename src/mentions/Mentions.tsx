@@ -1,5 +1,12 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
-import { cx, isObject, isString, resolveSemantic } from "_utils/index";
+import {
+  cx,
+  getTextareaMetrics,
+  isObject,
+  isString,
+  markOverlayEscapeHandled,
+  resolveSemantic,
+} from "_utils/index";
 import { CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -66,6 +73,7 @@ function MentionsBase(props: MentionsProps) {
 
   let rootRef: HTMLDivElement | undefined;
   let textareaRef: HTMLTextAreaElement | undefined;
+  let listboxRef: HTMLDivElement | undefined;
   let selectRaf: number | undefined;
   let blurTimer: number | undefined;
   const size = () => normalizeSize(formItem.size());
@@ -84,27 +92,29 @@ function MentionsBase(props: MentionsProps) {
     }
   };
 
-  onSettled(() => {
-    const unobserve = textareaRef
-      ? (() => {
-          let lastW = 0;
-          let lastH = 0;
-          return observeResize(textareaRef, (entry) => {
-            const w = entry.contentRect.width;
-            const h = entry.contentRect.height;
-            if (w !== lastW || h !== lastH) {
-              lastW = w;
-              lastH = h;
-              props.onResize?.({ width: w, height: h });
-            }
-          });
-        })()
-      : undefined;
-    return () => {
-      unobserve?.();
-      cancelSelectRaf();
-      clearBlurTimer();
-    };
+  createEffect(
+    () => Boolean(props.onResize),
+    (hasOnResize) => {
+      if (!hasOnResize || !textareaRef) return;
+      let lastW = 0;
+      let lastH = 0;
+      return observeResize(textareaRef, (entry) => {
+        const w = entry.contentRect.width;
+        const h = entry.contentRect.height;
+        if (w !== lastW || h !== lastH) {
+          lastW = w;
+          lastH = h;
+          props.onResize?.({ width: w, height: h });
+        }
+      });
+    }
+  );
+
+  onSettled(() => () => {
+    cancelSelectRaf();
+    clearBlurTimer();
+    rootRef = undefined;
+    textareaRef = undefined;
   });
 
   createEffect(
@@ -116,9 +126,9 @@ function MentionsBase(props: MentionsProps) {
         return;
       }
       textareaRef.style.height = "auto";
-      const cs = typeof getComputedStyle === "function" ? getComputedStyle(textareaRef) : null;
-      const lineHeight = cs ? parseFloat(cs.lineHeight) || 22 : 22;
-      const padV = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 8;
+      const metrics = getTextareaMetrics(textareaRef, sz);
+      const lineHeight = metrics.lineHeight;
+      const padV = metrics.hasComputedStyle ? metrics.padY : 8;
       const baseMinH = sz === "small" ? 22 : sz === "large" ? 38 : 30;
       const minH = isObject(auto) && auto.minRows ? auto.minRows * lineHeight + padV : baseMinH;
       const maxH = isObject(auto) && auto.maxRows ? auto.maxRows * lineHeight + padV : Infinity;
@@ -175,6 +185,7 @@ function MentionsBase(props: MentionsProps) {
   };
 
   const checkTrigger = (text: string, cursor: number) => {
+    if (props.readOnly || formItem.disabled()) return;
     const before = text.slice(0, cursor);
     const sp = splitChar();
     let foundIdx = -1;
@@ -208,7 +219,7 @@ function MentionsBase(props: MentionsProps) {
   };
 
   const selectOption = (opt: MentionsOptionProps) => {
-    if (opt.disabled) return;
+    if (opt.disabled || props.readOnly || formItem.disabled()) return;
     const cur = value() ?? "";
     const start = measureStart();
     const prefixStr = activePrefix();
@@ -255,11 +266,18 @@ function MentionsBase(props: MentionsProps) {
             </div>
           }
         >
-          <div role="listbox" onScroll={(e) => props.onPopupScroll?.(e)}>
+          <div
+            ref={(el) => {
+              listboxRef = el;
+            }}
+            role="listbox"
+            onScroll={(e) => props.onPopupScroll?.(e)}
+          >
             <For each={filteredOptions()}>
               {(opt, idx) => (
                 <div
                   role="option"
+                  data-mention-idx={idx()}
                   aria-selected={idx() === activeIdx() ? "true" : "false"}
                   aria-disabled={opt.disabled ? "true" : undefined}
                   class={cx(
@@ -397,11 +415,21 @@ function MentionsBase(props: MentionsProps) {
             if (e.key === "ArrowDown") {
               e.preventDefault();
               const next = findEnabled(activeIdx() + 1, 1);
-              if (next !== -1) setActiveIdx(next);
+              if (next !== -1) {
+                setActiveIdx(next);
+                listboxRef
+                  ?.querySelector<HTMLElement>(`[data-mention-idx="${next}"]`)
+                  ?.scrollIntoView?.({ block: "nearest" });
+              }
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               const next = findEnabled(activeIdx() - 1, -1);
-              if (next !== -1) setActiveIdx(next);
+              if (next !== -1) {
+                setActiveIdx(next);
+                listboxRef
+                  ?.querySelector<HTMLElement>(`[data-mention-idx="${next}"]`)
+                  ?.scrollIntoView?.({ block: "nearest" });
+              }
             } else if (
               e.key === "Enter" &&
               activeIdx() >= 0 &&
@@ -410,7 +438,10 @@ function MentionsBase(props: MentionsProps) {
             ) {
               e.preventDefault();
               selectOption(list[activeIdx()]);
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && measuring()) {
+              e.preventDefault();
+              e.stopPropagation();
+              markOverlayEscapeHandled();
               setMeasuring(false);
             }
           }}

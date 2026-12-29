@@ -40,20 +40,26 @@ describe("r13 CSS spec fix and dark-mode polish", () => {
     expect(vars["--s-success-bg-hover"]).toBeTruthy();
   });
 
-  it("uses #303030 for Table dark-mode sorted header background", () => {
+  it("uses #303030 for Table dark-mode sorted header background via tokens.less", () => {
     const less = readLess("src/table/style/index.less");
-    expect(less).toContain("light-dark(#f0f0f0, #303030)");
-    expect(less).toContain("--s-table-header-sort-active-bg: #303030;");
+    const tokens = readLess("src/style/tokens.less");
+    expect(less).toContain("var(--s-table-border-color)");
+    expect(tokens).toContain("#303030");
+    expect(tokens).toContain("#f0f0f0");
     expect(less).not.toContain("#262626");
   });
 
-  it("applies --s-shadow-tertiary-dark on Card, Segmented, and Tour in dark mode", () => {
+  it("applies semantic shadow tokens on Card, Segmented, and Tour across light and OS/explicit dark mode", () => {
     const card = readLess("src/card/style/index.less");
     const segmented = readLess("src/segmented/style/index.less");
     const tour = readLess("src/tour/style/index.less");
-    expect(card).toContain('[data-theme="dark"] .s-card-borderless');
-    expect(card).toContain("box-shadow: var(--s-shadow-tertiary-dark);");
-    expect(segmented).toContain("box-shadow: var(--s-shadow-tertiary-dark);");
-    expect(tour).toContain("box-shadow: var(--s-shadow-tertiary-dark);");
+    expect(card).toContain("box-shadow: var(--s-shadow-tertiary);");
+    expect(card).toContain("var(--s-shadow-card-hover)");
+    expect(card).not.toContain('[data-theme="dark"]');
+    expect(segmented).toContain("box-shadow: var(--s-shadow-tertiary);");
+    expect(segmented).toContain("var(--s-segmented-thumb-bg)");
+    expect(segmented).not.toContain('[data-theme="dark"]');
+    expect(tour).toContain("box-shadow: var(--s-shadow-tertiary);");
+    expect(tour).not.toContain('[data-theme="dark"]');
   });
 });

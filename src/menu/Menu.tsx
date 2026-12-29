@@ -17,7 +17,9 @@ import {
 import { Ellipsis } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
+import { useLayoutSider } from "../layout";
 import { MenuContext, MenuOverrideContext, type MenuContextValue } from "./context";
 import { getMenuItemKey, getNextMenuFocusIndex } from "./helpers";
 import {
@@ -38,6 +40,7 @@ function MenuBase(props: MenuProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("menu");
   const override = useContext(MenuOverrideContext);
+  const siderCtx = useLayoutSider();
   const semantic = resolveSemantic<MenuSlots>(
     () => cfgPart() as ComponentStyleConfig<MenuSlots> | undefined,
     () => props
@@ -45,6 +48,11 @@ function MenuBase(props: MenuProps) {
   const prefix = () => config().getPrefixCls("menu", props.prefixCls ?? override?.().prefixCls);
 
   const resolvedMode = (): MenuMode => props.mode ?? override?.().mode ?? "vertical";
+  const resolvedInlineCollapsed = () => {
+    if (resolvedMode() === "horizontal" || override?.()) return false;
+    if (props.inlineCollapsed !== undefined) return Boolean(props.inlineCollapsed);
+    return resolvedMode() === "inline" ? siderCtx.siderCollapsed() : false;
+  };
   const resolvedSelectable = () =>
     props.selectable !== undefined
       ? props.selectable
@@ -157,11 +165,13 @@ function MenuBase(props: MenuProps) {
     }
   );
 
+  const scheduleMeasureOverflow = useRafFn(measureOverflow, { leading: true });
+
   createEffect(
     () => (overflowEnabled() ? rootEl() : null),
     (el) => {
       if (!el || !isBrowser) return;
-      return observeResize(el, measureOverflow);
+      return observeResize(el, scheduleMeasureOverflow);
     }
   );
 
@@ -169,23 +179,24 @@ function MenuBase(props: MenuProps) {
     props.ref?.({
       focus: (options?: FocusOptions) => untrack(rootEl)?.focus(options),
     });
+    return () => {
+      scheduleMeasureOverflow.cancel();
+      itemWidths.clear();
+    };
   });
 
   // Close open inline submenus when collapsing so they don't immediately pop out as floating overlays
-  let prevCollapsed = untrack(() => Boolean(props.inlineCollapsed));
-  createEffect(
-    () => Boolean(props.inlineCollapsed && resolvedMode() !== "horizontal"),
-    (collapsed) => {
-      if (collapsed && !prevCollapsed) {
-        savedOpenKeys = untrack(openKeys);
-        if (savedOpenKeys.length > 0) untrack(() => setOpenKeys([]));
-      } else if (!collapsed && prevCollapsed && savedOpenKeys.length > 0) {
-        untrack(() => setOpenKeys(savedOpenKeys));
-        savedOpenKeys = [];
-      }
-      prevCollapsed = collapsed;
+  let prevCollapsed = untrack(resolvedInlineCollapsed);
+  createEffect(resolvedInlineCollapsed, (collapsed) => {
+    if (collapsed && !prevCollapsed) {
+      savedOpenKeys = untrack(openKeys);
+      if (savedOpenKeys.length > 0) untrack(() => setOpenKeys([]));
+    } else if (!collapsed && prevCollapsed && savedOpenKeys.length > 0) {
+      untrack(() => setOpenKeys(savedOpenKeys));
+      savedOpenKeys = [];
     }
-  );
+    prevCollapsed = collapsed;
+  });
 
   const handleKeyDown = (e: KeyboardEvent) => {
     const el = untrack(rootEl);
@@ -212,7 +223,7 @@ function MenuBase(props: MenuProps) {
 
     if (resolvedSelectable()) {
       const cur = selectedKeys();
-      const exists = cur.includes(info.key);
+      const exists = selectedKeySet().has(info.key);
       if (props.multiple) {
         const next = exists ? cur.filter((k) => k !== info.key) : [...cur, info.key];
         setSelectedKeys(next);
@@ -226,7 +237,7 @@ function MenuBase(props: MenuProps) {
     }
 
     // Close popup submenus after leaf click in vertical/horizontal/collapsed modes
-    if (resolvedMode() !== "inline" || props.inlineCollapsed) {
+    if (resolvedMode() !== "inline" || resolvedInlineCollapsed()) {
       if (openKeys().length > 0) setOpenKeys([]);
       if (overflowOpen()) setOverflowOpen(false);
     }
@@ -238,7 +249,7 @@ function MenuBase(props: MenuProps) {
       return;
     }
     const cur = openKeys();
-    const exists = cur.includes(key);
+    const exists = openKeySet().has(key);
     const shouldOpen = force !== undefined ? force : !exists;
     if (shouldOpen && !exists) {
       setOpenKeys([...cur, key]);
@@ -271,7 +282,7 @@ function MenuBase(props: MenuProps) {
   const overflowSubMenu = createMemo<SubMenuType>(() => ({
     key: OVERFLOW_KEY,
     label: props.overflowedIndicator ?? <Ellipsis size={16} />,
-    class: `${prefix()}-overflowed-submenu`,
+    class: cx(`${prefix()}-overflowed-submenu`, `${prefix()}-overflow-item-rest`),
     children: overflowedItems(),
   }));
 
@@ -279,11 +290,14 @@ function MenuBase(props: MenuProps) {
     prefixCls: prefix(),
     mode: resolvedMode(),
     theme: resolvedTheme(),
+    isRtl: config().direction === "rtl",
+    inPopup: false,
+    depth: 0,
     selectedKeys: selectedKeys(),
     selectedKeySet: selectedKeySet(),
     openKeys: openKeys(),
     openKeySet: openKeySet(),
-    inlineCollapsed: Boolean(props.inlineCollapsed && resolvedMode() !== "horizontal"),
+    inlineCollapsed: resolvedInlineCollapsed(),
     inlineIndent: props.inlineIndent ?? 24,
     selectable: resolvedSelectable(),
     triggerSubMenuAction: props.triggerSubMenuAction ?? "hover",
@@ -358,9 +372,7 @@ function MenuBase(props: MenuProps) {
           prefix(),
           `${prefix()}-${resolvedMode()}`,
           `${prefix()}-${resolvedTheme()}`,
-          props.inlineCollapsed &&
-            resolvedMode() !== "horizontal" &&
-            `${prefix()}-inline-collapsed`,
+          resolvedInlineCollapsed() && `${prefix()}-inline-collapsed`,
           config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={mergeStyle(semantic.sty("list"), semantic.sty("root"))}

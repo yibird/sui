@@ -37,6 +37,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
 
   const [targetKeys, setTargetKeys] = useControlledState<string[]>({
     value: () => formItem.getValue<string[]>(props.targetKeys),
+    isControlled: () => formItem.isControlled(props.targetKeys),
     defaultValue: untrack(() => []),
   });
 
@@ -61,12 +62,20 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
     return map;
   });
 
-  const sourceItems = createMemo(() =>
-    props.dataSource.filter((it) => !targetSet().has(getKey(it)))
-  );
-  const targetItems = createMemo(() =>
-    props.dataSource.filter((it) => targetSet().has(getKey(it)))
-  );
+  const partitioned = createMemo(() => {
+    const source: T[] = [];
+    const target: T[] = [];
+    const set = targetSet();
+    const list = props.dataSource;
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (set.has(getKey(it))) target.push(it);
+      else source.push(it);
+    }
+    return { source, target };
+  });
+  const sourceItems = () => partitioned().source;
+  const targetItems = () => partitioned().target;
 
   const filterList = (list: T[], q: string, dir: TransferDirection) => {
     const trimmed = q.trim();
@@ -185,26 +194,33 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
       return list().slice((safePage() - 1) * ps, safePage() * ps);
     });
 
-    const enabledInList = createMemo(() => list().filter((it) => !it.disabled));
-    const filteredSelectedCount = createMemo(() => {
+    const paneStats = createMemo(() => {
+      const enabledKeys: string[] = [];
+      let filteredSelectedCount = 0;
+      let enabledSelectedCount = 0;
       const sel = selectedSet();
-      let count = 0;
-      for (const it of list()) {
-        if (sel.has(getKey(it))) count++;
+      const curList = list();
+      for (let i = 0; i < curList.length; i++) {
+        const it = curList[i];
+        const k = getKey(it);
+        const isSel = sel.has(k);
+        if (isSel) filteredSelectedCount += 1;
+        if (!it.disabled) {
+          enabledKeys.push(k);
+          if (isSel) enabledSelectedCount += 1;
+        }
       }
-      return count;
+      const allChecked = enabledKeys.length > 0 && enabledSelectedCount === enabledKeys.length;
+      return {
+        enabledKeys,
+        filteredSelectedCount,
+        allChecked,
+        someChecked: !allChecked && enabledSelectedCount > 0,
+      };
     });
-    const allChecked = createMemo(() => {
-      const enabled = enabledInList();
-      if (enabled.length === 0) return false;
-      const sel = selectedSet();
-      return enabled.every((it) => sel.has(getKey(it)));
-    });
-    const someChecked = createMemo(() => {
-      if (allChecked()) return false;
-      const sel = selectedSet();
-      return enabledInList().some((it) => sel.has(getKey(it)));
-    });
+    const filteredSelectedCount = () => paneStats().filteredSelectedCount;
+    const allChecked = () => paneStats().allChecked;
+    const someChecked = () => paneStats().someChecked;
 
     const onItemSelect = (key: string, selected: boolean) => {
       if (formItem.disabled()) return;
@@ -240,7 +256,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
     };
 
     const toggleAll = (checked: boolean) => {
-      onItemSelectAll(enabledInList().map(getKey), checked);
+      onItemSelectAll(paneStats().enabledKeys, checked);
     };
 
     const invertCurrent = () => {
@@ -259,7 +275,22 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
 
     const removeAllTarget = () => {
       if (formItem.disabled()) return;
-      moveKeysToLeft(enabledInList().map(getKey));
+      moveKeysToLeft(paneStats().enabledKeys);
+    };
+
+    const pageEnabledKeys = () =>
+      pagedList()
+        .filter((it) => !it.disabled)
+        .map(getKey);
+
+    const selectCurrentPage = () => {
+      if (formItem.disabled()) return;
+      onItemSelectAll(pageEnabledKeys(), true);
+    };
+
+    const removeCurrentPage = () => {
+      if (formItem.disabled()) return;
+      moveKeysToLeft(pageEnabledKeys());
     };
 
     const title = () =>
@@ -298,18 +329,29 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
         >
           <div class={`${prefix()}-list-header-left`}>
             <Show when={props.showSelectAll !== false && !isOneWayTarget()}>
-              <Checkbox
-                checked={allChecked()}
-                indeterminate={someChecked()}
-                disabled={formItem.disabled() || enabledInList().length === 0}
-                onChange={(e) => toggleAll(e.target.checked)}
-              />
+              <NoFormStyle override status>
+                <Checkbox
+                  checked={allChecked()}
+                  indeterminate={someChecked()}
+                  disabled={formItem.disabled() || paneStats().enabledKeys.length === 0}
+                  onChange={(e) => toggleAll(e.target.checked)}
+                />
+              </NoFormStyle>
               <Dropdown
                 disabled={formItem.disabled()}
                 trigger="click"
                 menu={{
                   items: [
                     { key: "all", label: locale().selectAll, onClick: () => toggleAll(true) },
+                    ...(props.pagination && !props.children
+                      ? [
+                          {
+                            key: "page",
+                            label: locale().selectCurrent ?? "Select current page",
+                            onClick: selectCurrentPage,
+                          },
+                        ]
+                      : []),
                     { key: "invert", label: locale().selectInvert, onClick: invertCurrent },
                     {
                       key: "none",
@@ -332,10 +374,19 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
             </Show>
             <Show when={isOneWayTarget() && props.showSelectAll !== false}>
               <Dropdown
-                disabled={formItem.disabled() || enabledInList().length === 0}
+                disabled={formItem.disabled() || paneStats().enabledKeys.length === 0}
                 trigger="click"
                 menu={{
                   items: [
+                    ...(props.pagination && !props.children
+                      ? [
+                          {
+                            key: "removeCurrent",
+                            label: locale().removeCurrent ?? "Remove current page",
+                            onClick: removeCurrentPage,
+                          },
+                        ]
+                      : []),
                     {
                       key: "removeAll",
                       label: locale().removeAll ?? "Remove all",
@@ -426,11 +477,13 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                               style={semantic.sty("itemIcon")}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <Checkbox
-                                checked={checked()}
-                                disabled={disabled()}
-                                onChange={() => toggleOne(item())}
-                              />
+                              <NoFormStyle override status>
+                                <Checkbox
+                                  checked={checked()}
+                                  disabled={disabled()}
+                                  onChange={() => toggleOne(item())}
+                                />
+                              </NoFormStyle>
                             </span>
                           </Show>
                           <span

@@ -274,7 +274,8 @@
 }
 
 .@{prefix}-image-preview-mask-blur {
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(var(--s-mask-blur, 4px));
+  backdrop-filter: blur(var(--s-mask-blur, 4px));
 }
 
 .@{prefix}-image-rtl {

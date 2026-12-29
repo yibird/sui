@@ -33,6 +33,16 @@ export interface FormListProps {
   ) => JSX.Element;
 }
 
+const EMPTY_LIST_META: { errors: string[]; warnings: string[] } = { errors: [], warnings: [] };
+
+function arraysStrEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function FormList(props: FormListProps) {
   const formCtx = useContext(FormContext);
   const parentPrefix = useContext(FormListPrefixContext);
@@ -147,20 +157,21 @@ export function FormList(props: FormListProps) {
     });
   });
 
-  const listMetaSig = createMemo(() => {
-    metaTick();
-    const hooks = formCtx?.().form.getInternalHooks(INTERNAL_HOOK_KEY);
-    if (!hooks) return "";
-    const m = hooks.getFieldMeta(listPath());
-    if (m.errors.length === 0 && m.warnings.length === 0) return "";
-    return JSON.stringify({ errors: m.errors, warnings: m.warnings });
-  });
-
-  const listMeta = createMemo(() => {
-    const sig = listMetaSig();
-    if (!sig) return { errors: [] as string[], warnings: [] as string[] };
-    return JSON.parse(sig) as { errors: string[]; warnings: string[] };
-  });
+  const listMeta = createMemo(
+    () => {
+      metaTick();
+      const hooks = formCtx?.().form.getInternalHooks(INTERNAL_HOOK_KEY);
+      if (!hooks) return EMPTY_LIST_META;
+      const m = hooks.getFieldMeta(listPath());
+      if (m.errors.length === 0 && m.warnings.length === 0) return EMPTY_LIST_META;
+      return { errors: m.errors, warnings: m.warnings };
+    },
+    {
+      equals: (prev, next) =>
+        prev === next ||
+        (arraysStrEqual(prev.errors, next.errors) && arraysStrEqual(prev.warnings, next.warnings)),
+    }
+  );
 
   const meta = {
     get errors() {
@@ -194,11 +205,18 @@ export function FormList(props: FormListProps) {
       syncList(arr, curKeys);
     },
     remove: (index) => {
-      const toRemove = new Set(Array.isArray(index) ? index : [index]);
       const arr = getListValues();
+      const validIndexes = (Array.isArray(index) ? index : [index]).filter(
+        (i) => i >= 0 && i < arr.length
+      );
+      if (validIndexes.length === 0) return;
+      const toRemove = new Set(validIndexes);
       const curKeys = arr.map((_, i) => keys()[i] ?? keyPool[i] ?? keyCounter++);
       const nextArr = arr.filter((_, i) => !toRemove.has(i));
       const nextKeys = curKeys.filter((_, i) => !toRemove.has(i));
+      formCtx?.()
+        .form.getInternalHooks(INTERNAL_HOOK_KEY)
+        ?.shiftListMeta(listPath(), { type: "remove", indexes: validIndexes });
       syncList(nextArr, nextKeys);
     },
     move: (from, to) => {
@@ -209,6 +227,9 @@ export function FormList(props: FormListProps) {
       const [k] = curKeys.splice(from, 1);
       arr.splice(to, 0, item);
       curKeys.splice(to, 0, k);
+      formCtx?.()
+        .form.getInternalHooks(INTERNAL_HOOK_KEY)
+        ?.shiftListMeta(listPath(), { type: "move", from, to });
       syncList(arr, curKeys);
     },
   };

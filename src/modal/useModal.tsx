@@ -1,5 +1,6 @@
 import { createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { getModalMousePosition } from "./Modal";
 import {
   ConfirmDialog,
   withConfirm,
@@ -18,6 +19,7 @@ interface HookModalEntry {
   config: () => ModalFuncProps;
   open: () => boolean;
   setOpen: (v: boolean) => void;
+  settle: (confirmed: boolean) => void;
 }
 
 let hookSeed = 0;
@@ -47,20 +49,37 @@ export function useModal(): [ModalStaticFunctions, () => JSX.Element] {
 
   const openModal = (initial: ModalFuncProps): ModalInstance => {
     const id = ++hookSeed;
-    const [config, setConfig] = createSignal<ModalFuncProps>({ ...initial });
+    const initialMousePosition =
+      initial.mousePosition !== undefined ? initial.mousePosition : getModalMousePosition();
+    const [config, setConfig] = createSignal<ModalFuncProps>({
+      ...initial,
+      mousePosition: initialMousePosition,
+    });
     const [open, setOpen] = createSignal(true);
+    let settled = false;
+    let resolveResult!: (confirmed: boolean) => void;
+    const promise = new Promise<boolean>((resolve) => {
+      resolveResult = resolve;
+    });
+    const settle = (confirmed: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolveResult(confirmed);
+    };
 
     const entry: HookModalEntry = {
       id,
       config,
       open,
       setOpen,
+      settle,
     };
 
     setEntries((prev) => [...prev, entry]);
 
     return {
       destroy: () => {
+        settle(false);
         setOpen(false);
         clearDestroyTimer(id);
         destroyTimers.set(
@@ -73,6 +92,7 @@ export function useModal(): [ModalStaticFunctions, () => JSX.Element] {
           typeof configUpdate === "function" ? configUpdate(prev) : { ...prev, ...configUpdate }
         );
       },
+      then: promise.then.bind(promise),
     };
   };
 
@@ -93,8 +113,14 @@ export function useModal(): [ModalStaticFunctions, () => JSX.Element] {
           <ConfirmDialog
             config={entry.config}
             open={entry.open}
-            onClose={() => entry.setOpen(false)}
-            afterClose={() => removeEntry(entry.id)}
+            onClose={(confirmed = false) => {
+              entry.settle(confirmed);
+              entry.setOpen(false);
+            }}
+            afterClose={() => {
+              entry.settle(false);
+              removeEntry(entry.id);
+            }}
           />
         );
       }}

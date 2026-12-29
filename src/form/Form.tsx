@@ -2,7 +2,7 @@ import { createEffect, createMemo, onSettled, untrack, useContext } from "solid-
 import type { JSX } from "@solidjs/web";
 import { isObject, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
-import { normalizeSize } from "../config-provider/context";
+import { ConfigContext, normalizeSize } from "../config-provider/context";
 import {
   FormContext,
   FormProviderContext,
@@ -132,6 +132,15 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
 
   const resolvedSize = () => normalizeSize(props.size ?? config().componentSize);
 
+  const nestedConfig = createMemo(() => {
+    const p = config();
+    return {
+      ...p,
+      componentDisabled: props.disabled ?? p.componentDisabled,
+      componentSize: props.size ?? p.componentSize,
+    };
+  });
+
   const ctx = createMemo<FormContextValue>(() => {
     const rawClasses =
       typeof props.classes === "function" ? props.classes({ props }) : props.classes;
@@ -144,12 +153,7 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
       wrapperCol: props.wrapperCol,
       labelAlign: normalizeLabelAlign(props.labelAlign ?? cfgPart()?.labelAlign ?? "right"),
       labelWrap: props.labelWrap ?? cfgPart()?.labelWrap,
-      colon:
-        props.colon !== undefined
-          ? props.colon
-          : cfgPart()?.colon !== undefined
-            ? cfgPart()!.colon!
-            : (props.layout ?? "horizontal") !== "vertical",
+      colon: props.colon !== undefined ? props.colon : (cfgPart()?.colon ?? true),
       requiredMark:
         props.requiredMark !== undefined ? props.requiredMark : (cfgPart()?.requiredMark ?? true),
       size: resolvedSize(),
@@ -218,7 +222,7 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
           props.onReset?.(e);
         }}
       >
-        {props.children}
+        <ConfigContext value={nestedConfig}>{props.children}</ConfigContext>
       </form>
     </FormContext>
   );

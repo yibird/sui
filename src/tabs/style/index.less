@@ -244,7 +244,6 @@
     pointer-events: none;
 
     &-animated {
-      will-change: transform;
       transition:
         width var(--s-motion-duration-slow, 0.3s) var(--s-motion-ease-in-out),
         height var(--s-motion-duration-slow, 0.3s) var(--s-motion-ease-in-out),
@@ -399,7 +398,10 @@
 
     &.@{prefix}-tabs-start > .@{prefix}-tabs-nav {
       .@{prefix}-tabs-tab {
-        border-radius: var(--s-radius-lg) 0 0 var(--s-radius-lg);
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
 
         &-active {
           border-inline-end-color: var(--s-color-bg-container);
@@ -409,7 +411,10 @@
       .@{prefix}-tabs-nav-add {
         margin-inline-start: 0;
         margin-top: 2px;
-        border-radius: var(--s-radius-lg) 0 0 var(--s-radius-lg);
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
       }
 
       .@{prefix}-tabs-nav-list .@{prefix}-tabs-nav-add {
@@ -419,7 +424,10 @@
 
     &.@{prefix}-tabs-end > .@{prefix}-tabs-nav {
       .@{prefix}-tabs-tab {
-        border-radius: 0 var(--s-radius-lg) var(--s-radius-lg) 0;
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
 
         &-active {
           border-inline-start-color: var(--s-color-bg-container);
@@ -429,7 +437,10 @@
       .@{prefix}-tabs-nav-add {
         margin-inline-start: 0;
         margin-top: 2px;
-        border-radius: 0 var(--s-radius-lg) var(--s-radius-lg) 0;
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+        border-start-end-radius: var(--s-radius-lg);
+        border-end-end-radius: var(--s-radius-lg);
       }
 
       .@{prefix}-tabs-nav-list .@{prefix}-tabs-nav-add {
@@ -470,6 +481,7 @@
     > .@{prefix}-tabs-nav .@{prefix}-tabs-tab {
       padding: 16px 0;
       font-size: var(--s-font-size-lg);
+      line-height: var(--s-line-height-lg);
     }
 
     &.@{prefix}-tabs-card > .@{prefix}-tabs-nav .@{prefix}-tabs-tab,
@@ -488,6 +500,7 @@
     flex: auto;
     min-width: 0;
     min-height: 0;
+    contain: style;
   }
 
   &-content {
@@ -575,7 +588,37 @@
 }
 
 .@{prefix}-tabs-dropdown-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
   .s-ellipsis();
+}
+
+.@{prefix}-tabs-dropdown-menu-remove {
+  .s-focus-ring();
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--s-radius-xs);
+  background: transparent;
+  color: var(--s-color-text-tertiary);
+  cursor: pointer;
+  transition:
+    color var(--s-transition),
+    background-color var(--s-transition);
+
+  &:hover:not(:disabled) {
+    color: var(--s-color-text);
+    background: var(--s-color-bg-text-hover);
+  }
+
+  &:disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
+  }
 }
 
 [data-motion="off"] {
@@ -586,7 +629,8 @@
   .@{prefix}-tabs-nav-scroll-btn,
   .@{prefix}-tabs-nav-more,
   .@{prefix}-tabs-nav-add,
-  .@{prefix}-tabs-dropdown-menu-item {
+  .@{prefix}-tabs-dropdown-menu-item,
+  .@{prefix}-tabs-dropdown-menu-remove {
     transition: none;
   }
 
@@ -603,7 +647,8 @@
   .@{prefix}-tabs-nav-scroll-btn,
   .@{prefix}-tabs-nav-more,
   .@{prefix}-tabs-nav-add,
-  .@{prefix}-tabs-dropdown-menu-item {
+  .@{prefix}-tabs-dropdown-menu-item,
+  .@{prefix}-tabs-dropdown-menu-remove {
     transition: none;
   }
 

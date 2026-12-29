@@ -39,6 +39,18 @@ function resolveIconDims(iconSize: QRCodeProps["iconSize"]): { width: number; he
   return { width: 40, height: 40 };
 }
 
+function isDarkModuleVisible(
+  row: number,
+  col: number,
+  margin: number,
+  cut: { x: number; y: number; w: number; h: number } | null
+): boolean {
+  if (!cut) return true;
+  const cx = col + margin;
+  const cy = row + margin;
+  return !(cx + 1 > cut.x && cx < cut.x + cut.w && cy + 1 > cut.y && cy < cut.y + cut.h);
+}
+
 export function QRCode(props: QRCodeProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("qrcode");
@@ -107,32 +119,34 @@ export function QRCode(props: QRCodeProps) {
     return { x, y, w: wCells, h: hCells };
   });
 
-  const isInsideCutout = (row: number, col: number, m: number): boolean => {
-    const cut = iconCutout();
-    if (!cut) return false;
-    const cx = col + m;
-    const cy = row + m;
-    return cx + 1 > cut.x && cx < cut.x + cut.w && cy + 1 > cut.y && cy < cut.y + cut.h;
-  };
-
-  // Single SVG <path> string for all dark modules
+  // Single SVG <path> string merging horizontal runs of dark modules
   const svgPath = createMemo(() => {
+    if (renderType() !== "svg") return "";
     const mod = matrix();
-    const m = margin();
     if (mod.length === 0) return "";
+    const m = margin();
+    const cut = iconCutout();
     const parts: string[] = [];
     for (let r = 0; r < mod.length; r++) {
       const row = mod[r];
-      for (let c = 0; c < row.length; c++) {
-        if (row[c] && !isInsideCutout(r, c, m)) {
-          parts.push(`M${c + m},${r + m}h1v1h-1z`);
+      let c = 0;
+      while (c < row.length) {
+        if (!row[c] || !isDarkModuleVisible(r, c, m, cut)) {
+          c += 1;
+          continue;
         }
+        const start = c;
+        while (c < row.length && row[c] && isDarkModuleVisible(r, c, m, cut)) {
+          c += 1;
+        }
+        const runLen = c - start;
+        parts.push(`M${start + m},${r + m}h${runLen}v1h-${runLen}z`);
       }
     }
     return parts.join("");
   });
 
-  // Draw crisp HiDPI canvas when in canvas mode (guarded safely for happy-dom)
+  // Draw crisp HiDPI canvas merging horizontal dark module runs (guarded safely for happy-dom)
   createEffect(
     () => ({
       type: renderType(),
@@ -169,22 +183,22 @@ export function QRCode(props: QRCodeProps) {
 
       for (let r = 0; r < mod.length; r++) {
         const row = mod[r];
-        for (let c = 0; c < row.length; c++) {
-          if (!row[c]) continue;
-          if (cut) {
-            const cx = c + m;
-            const cy = r + m;
-            if (cx + 1 > cut.x && cx < cut.x + cut.w && cy + 1 > cut.y && cy < cut.y + cut.h) {
-              continue;
-            }
+        const y0 = Math.floor((r + m) * cellSize * dpr) / dpr;
+        const y1 = Math.ceil((r + m + 1) * cellSize * dpr) / dpr;
+        const runH = y1 - y0;
+        let c = 0;
+        while (c < row.length) {
+          if (!row[c] || !isDarkModuleVisible(r, c, m, cut)) {
+            c += 1;
+            continue;
           }
-          const x = (c + m) * cellSize;
-          const y = (r + m) * cellSize;
-          const x0 = Math.floor(x * dpr) / dpr;
-          const y0 = Math.floor(y * dpr) / dpr;
-          const x1 = Math.ceil((x + cellSize) * dpr) / dpr;
-          const y1 = Math.ceil((y + cellSize) * dpr) / dpr;
-          ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+          const start = c;
+          while (c < row.length && row[c] && isDarkModuleVisible(r, c, m, cut)) {
+            c += 1;
+          }
+          const x0 = Math.floor((start + m) * cellSize * dpr) / dpr;
+          const x1 = Math.ceil((c + m) * cellSize * dpr) / dpr;
+          ctx.fillRect(x0, y0, x1 - x0, runH);
         }
       }
     }

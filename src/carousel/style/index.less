@@ -207,19 +207,34 @@
   }
 
   &-vertical {
+    &:not(.@{prefix}-carousel-effect-fade) {
+      .@{prefix}-carousel-track {
+        flex-direction: column;
+        height: 100%;
+      }
+
+      .@{prefix}-carousel-slide {
+        height: 100%;
+      }
+    }
+
+    &.@{prefix}-carousel-draggable .@{prefix}-carousel-list {
+      touch-action: pan-x;
+    }
+
     > .@{prefix}-carousel-prev {
       top: 8px;
       bottom: auto;
-      inset-inline-start: 50%;
-      inset-inline-end: auto;
+      left: 50%;
+      right: auto;
       transform: translateX(-50%);
     }
 
     > .@{prefix}-carousel-next {
       top: auto;
       bottom: 8px;
-      inset-inline-start: 50%;
-      inset-inline-end: auto;
+      left: 50%;
+      right: auto;
       transform: translateX(-50%);
     }
 
@@ -276,7 +291,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-carousel-arrow,
-  .@{prefix}-carousel-dot > button {
+  .@{prefix}-carousel-dot > button,
+  .@{prefix}-carousel-track,
+  .@{prefix}-carousel-slide {
     transition: none;
   }
 

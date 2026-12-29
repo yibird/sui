@@ -194,7 +194,7 @@ describe("r6 Antdv Next parity: Notification, Table, TimePicker, Form, Upload", 
       expect(less).toMatch(
         /&-variant-underlined\s*\{[^}]*background:\s*var\(--s-color-bg-container\);/s
       );
-      expect(less).toMatch(/&-selected\s*\{[^}]*font-weight:\s*400;/s);
+      expect(less).toMatch(/&-selected\s*\{[^}]*font-weight:\s*600;/s);
       expect(less).toMatch(/\.s-picker-footer\s*\{[^}]*min-height:\s*42px;/s);
 
       const { container } = mount(() => <TimePicker.RangePicker />);

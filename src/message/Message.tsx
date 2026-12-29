@@ -13,6 +13,11 @@ import {
 } from "_utils/index";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import {
+  getPortalScopeAttrs,
+  mergePortalScopeStyle,
+  type ConfigContextValue,
+} from "../config-provider/context";
 import { MessageItem, resolveMessageMap, type InternalMessageNotice } from "./MessageItem";
 import type {
   MessageArgsProps,
@@ -65,6 +70,7 @@ function createMessageController(
     configStyles?: MessageArgsProps["styles"];
     getContainer?: () => HTMLElement;
     usePortal?: boolean;
+    config?: ConfigContextValue;
   },
   onEmpty?: () => void
 ) {
@@ -200,7 +206,16 @@ function createMessageController(
   };
 
   const promotePopover = () => {
-    if (!isBrowser || !hostEl || !hostEl.isConnected || !supportsPopover()) return;
+    if (
+      disposed ||
+      noticeMap.size === 0 ||
+      !isBrowser ||
+      !hostEl ||
+      !hostEl.isConnected ||
+      !supportsPopover()
+    ) {
+      return;
+    }
     try {
       hostEl.setAttribute("popover", "manual");
       if (isFunc(hostEl.showPopover) && !hostEl.matches(":popover-open")) {
@@ -437,6 +452,8 @@ function createMessageController(
               queueMicrotask(promotePopover);
             }
           }}
+          {...(opts().config ? getPortalScopeAttrs(opts().config!) : {})}
+          data-empty={notices().length === 0 ? "true" : undefined}
           popover={supportsPopover() ? "manual" : undefined}
           role="region"
           aria-label={opts().regionLabel}
@@ -446,12 +463,24 @@ function createMessageController(
             opts().rtl && `${opts().prefixCls}-rtl`,
             cfgCls().list
           )}
-          style={mergeStyle(
-            {
-              "--s-message-top": toPx(opts().top) ?? "8px",
-            } as JSX.CSSProperties,
-            cfgSty().list
-          )}
+          style={
+            opts().config
+              ? mergePortalScopeStyle(
+                  opts().config!,
+                  mergeStyle(
+                    {
+                      "--s-message-top": toPx(opts().top) ?? "8px",
+                    } as JSX.CSSProperties,
+                    cfgSty().list
+                  )
+                )
+              : mergeStyle(
+                  {
+                    "--s-message-top": toPx(opts().top) ?? "8px",
+                  } as JSX.CSSProperties,
+                  cfgSty().list
+                )
+          }
         >
           <div
             class={cx(
@@ -537,6 +566,7 @@ export function useMessage(
       configStyles: resolvedOpts?.styles ?? staticConfig.styles ?? cfgPart?.styles,
       getContainer: resolvedOpts?.getContainer ?? staticConfig.getContainer,
       usePortal: true,
+      config: cfg,
     };
   };
 

@@ -13,6 +13,10 @@
   border-inline-end: 1px solid var(--s-color-split);
   transition: width 0.2s cubic-bezier(0.2, 0, 0, 1);
 
+  &-rtl {
+    direction: rtl;
+  }
+
   &-vertical,
   &-inline {
     padding: 4px;
@@ -94,7 +98,8 @@
       }
     }
 
-    > .@{prefix}-menu-overflowed-submenu {
+    > .@{prefix}-menu-overflowed-submenu,
+    > .@{prefix}-menu-overflow-item-rest {
       .@{prefix}-menu-submenu-arrow {
         display: none;
       }
@@ -190,6 +195,16 @@
   &:hover:not(.@{prefix}-menu-item-disabled) {
     background: var(--s-error) !important;
     color: #ffffff !important;
+  }
+
+  &.@{prefix}-menu-item-selected {
+    background: var(--s-error-bg) !important;
+    color: var(--s-error-fg) !important;
+
+    &:hover:not(.@{prefix}-menu-item-disabled) {
+      background: var(--s-error) !important;
+      color: #ffffff !important;
+    }
   }
 }
 
@@ -330,7 +345,9 @@
   list-style: none;
   background: var(--s-color-bg-elevated);
   border-radius: var(--s-radius-lg);
-  box-shadow: var(--s-shadow-secondary);
+  box-shadow:
+    0 0 0 1px var(--s-color-bg-elevated-border),
+    var(--s-shadow-secondary);
 
   .@{prefix}-menu-item,
   .@{prefix}-menu-submenu-title {
@@ -366,6 +383,11 @@
       background: var(--s-primary-hover);
       color: #ffffff;
     }
+  }
+
+  .@{prefix}-menu-item-danger.@{prefix}-menu-item-selected {
+    background: var(--s-error) !important;
+    color: #ffffff !important;
   }
 
   .@{prefix}-menu-submenu-selected > .@{prefix}-menu-submenu-title,

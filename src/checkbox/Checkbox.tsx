@@ -58,13 +58,14 @@ function CheckboxBase(props: CheckboxProps) {
     defaultValue: untrack(() => Boolean(props.defaultChecked)),
   });
 
+  const isChecked = createMemo(() => Boolean(innerChecked()));
   const isDisabled = () =>
     Boolean(props.disabled ?? activeGroup()?.().disabled ?? formItem.disabled());
   let innerRef: HTMLSpanElement | undefined;
   let inputRef: HTMLInputElement | undefined;
 
   createEffect(
-    () => ({ chk: Boolean(innerChecked()), ind: Boolean(props.indeterminate) }),
+    () => ({ chk: isChecked(), ind: Boolean(props.indeterminate) }),
     ({ chk, ind }) => {
       if (inputRef) {
         if (inputRef.checked !== chk) inputRef.checked = chk;
@@ -113,7 +114,7 @@ function CheckboxBase(props: CheckboxProps) {
         "root",
         `${prefix()}-wrapper`,
         isDisabled() && `${prefix()}-wrapper-disabled`,
-        innerChecked() && `${prefix()}-wrapper-checked`,
+        isChecked() && `${prefix()}-wrapper-checked`,
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
       style={semantic.sty("root")}
@@ -123,7 +124,7 @@ function CheckboxBase(props: CheckboxProps) {
       <span
         class={cx(
           prefix(),
-          innerChecked() && `${prefix()}-checked`,
+          isChecked() && `${prefix()}-checked`,
           props.indeterminate && `${prefix()}-indeterminate`,
           isDisabled() && `${prefix()}-disabled`
         )}
@@ -144,10 +145,10 @@ function CheckboxBase(props: CheckboxProps) {
           tabindex={props.tabIndex}
           required={props.required}
           class={`${prefix()}-input`}
-          checked={Boolean(innerChecked())}
+          checked={isChecked()}
           disabled={isDisabled()}
           autofocus={props.autoFocus}
-          aria-checked={props.indeterminate ? "mixed" : innerChecked() ? "true" : "false"}
+          aria-checked={props.indeterminate ? "mixed" : isChecked() ? "true" : "false"}
           aria-invalid={activeGroup() ? undefined : formItem.ariaInvalid()}
           aria-describedby={activeGroup() ? undefined : formItem.ariaDescribedBy()}
           onChange={handleChange}
@@ -167,7 +168,7 @@ function CheckboxBase(props: CheckboxProps) {
           class={semantic.cls("icon", `${prefix()}-inner`)}
           style={semantic.sty("icon")}
         >
-          <Show when={innerChecked() && !props.indeterminate}>
+          <Show when={isChecked() && !props.indeterminate}>
             <Check size={12} class={`${prefix()}-check-icon`} />
           </Show>
         </span>
@@ -227,6 +228,11 @@ function CheckboxGroup(props: CheckboxGroupProps) {
         role={(props.role ?? "group") as "group"}
         aria-invalid={formItem.ariaInvalid()}
         aria-describedby={formItem.ariaDescribedBy()}
+        onFocusOut={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            formItem.emitBlur();
+          }
+        }}
       >
         <Show when={props.options && props.options.length > 0} fallback={props.children}>
           <For

@@ -46,11 +46,18 @@ export interface TableBodyProps<T> {
   effectiveExpandable: () => ExpandableConfig<T> | undefined;
 }
 
+const EMPTY_CB_PROPS: { disabled?: boolean; name?: string } = {};
+
 export function TableBody<T>(p: TableBodyProps<T>) {
   const bodyCompObj = () =>
     typeof p.tableProps.components?.body === "object" ? p.tableProps.components.body : undefined;
 
-  const renderDataCell = (info: LeafColumnInfo<T>, row: FlatRow<T>, colIdx: number) => {
+  const renderDataCell = (
+    info: LeafColumnInfo<T>,
+    row: FlatRow<T>,
+    colIdx: number,
+    isRowExpanded: () => boolean
+  ) => {
     const col = info.column;
     const rawVal = getRecordValue(row.record, col.dataIndex);
     const rendered = col.render
@@ -147,7 +154,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   type="row"
                   prefixCls={p.prefix()}
                   record={row.record}
-                  expanded={p.expand.expandedSet().has(row.key)}
+                  expanded={isRowExpanded()}
                   expandable={true}
                   onClick={(e: MouseEvent) => {
                     e.stopPropagation();
@@ -159,20 +166,18 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   type="button"
                   class={cx(
                     `${p.prefix()}-row-expand-icon`,
-                    p.expand.expandedSet().has(row.key)
+                    isRowExpanded()
                       ? `${p.prefix()}-row-expand-icon-expanded`
                       : `${p.prefix()}-row-expand-icon-collapsed`
                   )}
-                  aria-expanded={p.expand.expandedSet().has(row.key) ? "true" : "false"}
-                  aria-label={
-                    p.expand.expandedSet().has(row.key) ? p.locale().collapse : p.locale().expand
-                  }
+                  aria-expanded={isRowExpanded() ? "true" : "false"}
+                  aria-label={isRowExpanded() ? p.locale().collapse : p.locale().expand}
                   onClick={(e) => {
                     e.stopPropagation();
                     p.expand.toggleExpand(row.record, row.index);
                   }}
                 >
-                  {p.expand.expandedSet().has(row.key) ? <Minus size={10} /> : <Plus size={10} />}
+                  {isRowExpanded() ? <Minus size={10} /> : <Plus size={10} />}
                 </button>
               )}
             </Show>
@@ -220,7 +225,9 @@ export function TableBody<T>(p: TableBodyProps<T>) {
               (p.effectiveExpandable()?.rowExpandable
                 ? p.effectiveExpandable()!.rowExpandable!(row().record)
                 : true);
-            const cbProps = () => p.tableProps.rowSelection?.getCheckboxProps?.(row().record) ?? {};
+            const cbProps = createMemo(() =>
+              p.hasSelection() ? p.selection.getRowCheckboxProps(row().key) : EMPTY_CB_PROPS
+            );
             const extraCls = () =>
               typeof p.tableProps.rowClassName === "function"
                 ? p.tableProps.rowClassName(row().record, row().index)
@@ -246,7 +253,10 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   )}
                   style={p.semantic.sty("body.row", p.semantic.sty("row"))}
                   onClick={(e: MouseEvent) => {
-                    if (p.effectiveExpandable()?.expandRowByClick && canExpand()) {
+                    if (
+                      p.effectiveExpandable()?.expandRowByClick &&
+                      (canExpand() || row().hasChildren)
+                    ) {
                       p.expand.toggleExpand(row().record, row().index);
                     }
                     getRowEvents()?.onClick?.(e);
@@ -385,7 +395,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   </Show>
 
                   <For each={p.builtLeafColumns()} keyed={(info) => info.key}>
-                    {(info, colIdx) => <>{renderDataCell(info(), row(), colIdx())}</>}
+                    {(info, colIdx) => <>{renderDataCell(info(), row(), colIdx(), isExpanded)}</>}
                   </For>
                 </Dynamic>
 

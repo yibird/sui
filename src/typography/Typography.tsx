@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, omit, onSettled, Show, untrack 
 import { Dynamic, type JSX } from "@solidjs/web";
 import {
   copyToClipboard,
+  getTextareaMetrics,
   isArray,
   isFunc,
   isNode,
@@ -15,6 +16,7 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
 import { observeResize } from "_hooks/useResizeObserver";
+import { useRafFn } from "_hooks/useRafFn";
 import { Tooltip } from "../tooltip";
 import type { TooltipProps } from "../tooltip/types";
 import type {
@@ -41,6 +43,9 @@ function resolveEllipsisTooltip(
   }
   return tt === true ? {} : { title: tt as JSX.Element };
 }
+
+const isBlockTag = (tag: string) =>
+  tag === "div" || tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4" || tag === "h5";
 
 function wrapDecorations(content: JSX.Element, props: BaseTypographyProps): JSX.Element {
   let node = content;
@@ -187,12 +192,11 @@ function BaseBlock(
         return;
       }
 
-      const cs = window.getComputedStyle(textareaRef);
-      const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 14) * 1.5714;
-      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-      const borderY =
-        (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-      const boxExtra = cs.boxSizing === "border-box" ? padY + borderY : 0;
+      const { lineHeight, borderY, boxExtra, isBorderBox } = getTextareaMetrics(
+        textareaRef,
+        undefined,
+        true
+      );
 
       const minRows = isObject(autoSize) ? autoSize.minRows : undefined;
       const maxRows = isObject(autoSize) ? autoSize.maxRows : undefined;
@@ -203,7 +207,7 @@ function BaseBlock(
 
       textareaRef.style.height = "auto";
       let nextHeight = textareaRef.scrollHeight;
-      if (cs.boxSizing === "border-box") {
+      if (isBorderBox) {
         nextHeight += borderY;
       }
       if (minHeight !== undefined) {
@@ -244,6 +248,8 @@ function BaseBlock(
     }
   };
 
+  const scheduleMeasureOverflow = useRafFn(measureOverflow, { leading: true });
+
   createEffect(
     () => ({
       el: Boolean(props.ellipsis),
@@ -252,25 +258,29 @@ function BaseBlock(
       rows: isObject(props.ellipsis) ? (props.ellipsis.rows ?? 1) : 1,
       suffix: isObject(props.ellipsis) ? props.ellipsis.suffix : undefined,
     }),
-    ({ el }) => {
+    ({ el, exp }) => {
       latestEllipsis = el;
+      if (!el || exp) return;
       const raf = requestAnimationFrame(measureOverflow);
       return () => cancelAnimationFrame(raf);
     }
   );
 
   createEffect(
-    () => (isEditing() ? null : rootEl()),
+    () => (props.ellipsis && !isEditing() && !expanded() ? rootEl() : null),
     (el) => {
       if (!el) return;
-      return observeResize(el, measureOverflow);
+      return observeResize(el, scheduleMeasureOverflow);
     }
   );
 
   onSettled(() => {
-    measureOverflow();
+    if (untrack(() => Boolean(props.ellipsis))) {
+      measureOverflow();
+    }
     return () => {
       disposed = true;
+      scheduleMeasureOverflow.cancel();
       if (focusRafId !== undefined) {
         window.cancelAnimationFrame(focusRafId);
         focusRafId = undefined;
@@ -493,7 +503,7 @@ function BaseBlock(
           props.shimmer && `${prefix()}-shimmer`,
           isSingleLineEllipsis() && `${prefix()}-ellipsis-single`,
           isMultiLineEllipsis() && `${prefix()}-ellipsis-multi`,
-          props.tag === "div" && `${prefix()}-block`,
+          isBlockTag(props.tag) && `${prefix()}-block`,
           dir() === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root", shimmerStyle())}
@@ -513,7 +523,7 @@ function BaseBlock(
   const tooltipObj = createMemo(() => resolveEllipsisTooltip(ellipsisCfg().tooltip));
   const tooltipTitle = createMemo(() => {
     const obj = tooltipObj();
-    if (!hasEllipsis() || !obj) return undefined;
+    if (!hasEllipsis() || !isOverflowing() || !obj) return undefined;
     if (obj.title !== undefined) return obj.title;
     const ch = props.children;
     return isString(ch) ? ch : getPlainText();
@@ -526,7 +536,7 @@ function BaseBlock(
         {...tooltipObj()}
         title={tooltipTitle()}
         wrapperStyle={
-          props.tag === "div"
+          isBlockTag(props.tag)
             ? { display: "flex", width: "100%", ...tooltipObj()?.wrapperStyle }
             : tooltipObj()?.wrapperStyle
         }

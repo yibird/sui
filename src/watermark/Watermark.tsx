@@ -1,4 +1,12 @@
-import { createEffect, createSignal, For, onSettled, untrack } from "solid-js";
+import {
+  createContext,
+  createEffect,
+  createSignal,
+  For,
+  onSettled,
+  untrack,
+  type Accessor,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   createLruCache,
@@ -13,6 +21,20 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
 import type { WatermarkContent, WatermarkFont, WatermarkProps } from "./types";
 import "./style/index.less";
+
+export interface WatermarkContextValue {
+  content?: WatermarkContent | WatermarkContent[];
+  image?: string;
+  width?: number;
+  height?: number;
+  rotate?: number;
+  zIndex?: number;
+  font?: WatermarkFont;
+  gap?: [number, number];
+  offset?: [number, number];
+}
+
+export const WatermarkContext = createContext<Accessor<WatermarkContextValue | null>>(() => null);
 
 const watermarkTileCache = createLruCache<string, { url: string; width: number }>(32);
 let cachedToDataUrlFn: unknown = null;
@@ -55,6 +77,17 @@ function normalizeLines(
 function normalizeFontStyle(style: WatermarkFont["fontStyle"]): string {
   if (!style || style === "none") return "normal";
   return style;
+}
+
+function buildLinesSignature(lines: ResolvedLine[]): string {
+  let lineSig = "";
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const f = l.font;
+    const part = `${l.text}|${f?.fontSize ?? ""}|${f?.fontFamily ?? ""}|${f?.fontWeight ?? ""}|${f?.fontStyle ?? ""}|${f?.textAlign ?? ""}|${f?.color ?? ""}`;
+    lineSig = i === 0 ? part : `${lineSig}\n${part}`;
+  }
+  return lineSig;
 }
 
 export function Watermark(props: WatermarkProps) {
@@ -120,13 +153,7 @@ export function Watermark(props: WatermarkProps) {
     const lines = normalizeLines(props.content);
     let textCacheKey: string | null = null;
     if (!props.image && lines.length > 0) {
-      let lineSig = "";
-      for (let i = 0; i < lines.length; i++) {
-        const l = lines[i];
-        const f = l.font;
-        const part = `${l.text}|${f?.fontSize ?? ""}|${f?.fontFamily ?? ""}|${f?.fontWeight ?? ""}|${f?.fontStyle ?? ""}|${f?.textAlign ?? ""}|${f?.color ?? ""}`;
-        lineSig = i === 0 ? part : `${lineSig}\n${part}`;
-      }
+      const lineSig = buildLinesSignature(lines);
       textCacheKey = `${ratio}|${props.width ?? ""}|${props.height ?? ""}|${gapX}|${gapY}|${rotate}|${baseFontSizeCss}|${baseFontFamily}|${baseFontWeight}|${baseFontStyle}|${baseTextAlign}|${baseColor}|${dark ? 1 : 0}|${lineSig}`;
       const cached = watermarkTileCache.get(textCacheKey);
       if (cached) {
@@ -267,9 +294,7 @@ export function Watermark(props: WatermarkProps) {
 
   createEffect(
     () => ({
-      content: normalizeLines(props.content)
-        .map((l) => `${l.text}:${JSON.stringify(l.font ?? {})}`)
-        .join("\n"),
+      content: buildLinesSignature(normalizeLines(props.content)),
       image: props.image,
       width: props.width,
       height: props.height,
@@ -386,22 +411,43 @@ export function Watermark(props: WatermarkProps) {
     };
   };
 
+  const contextValue = (): WatermarkContextValue | null => {
+    if (props.inherit === false) return null;
+    return {
+      content: props.content,
+      image: props.image,
+      width: props.width,
+      height: props.height,
+      rotate: props.rotate,
+      zIndex: props.zIndex,
+      font: props.font,
+      gap: props.gap,
+      offset: props.offset,
+    };
+  };
+
   return (
-    <div ref={setContainerRef} class={semantic.cls("root", prefix())} style={semantic.sty("root")}>
-      {props.children}
-      <For each={[layerKey()]}>
-        {() => (
-          <div
-            ref={(el) => {
-              layerRef = el;
-            }}
-            class={semantic.cls("layer", `${prefix()}-layer`)}
-            style={semantic.sty("layer", layerStyle())}
-            aria-hidden="true"
-          />
-        )}
-      </For>
-    </div>
+    <WatermarkContext value={contextValue}>
+      <div
+        ref={setContainerRef}
+        class={semantic.cls("root", prefix())}
+        style={semantic.sty("root")}
+      >
+        {props.children}
+        <For each={[layerKey()]}>
+          {() => (
+            <div
+              ref={(el) => {
+                layerRef = el;
+              }}
+              class={semantic.cls("layer", `${prefix()}-layer`)}
+              style={semantic.sty("layer", layerStyle())}
+              aria-hidden="true"
+            />
+          )}
+        </For>
+      </div>
+    </WatermarkContext>
   );
 }
 

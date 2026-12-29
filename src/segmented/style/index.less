@@ -68,11 +68,8 @@
     left: 0;
     z-index: 0;
     border-radius: var(--s-radius-sm);
-    background: var(--s-color-bg-container);
-    box-shadow:
-      0 1px 2px 0 rgba(0, 0, 0, 0.05),
-      0 1px 6px -1px rgba(0, 0, 0, 0.03),
-      0 2px 4px 0 rgba(0, 0, 0, 0.03);
+    background: var(--s-segmented-thumb-bg);
+    box-shadow: var(--s-shadow-tertiary);
     pointer-events: none;
     transition:
       transform 0.3s cubic-bezier(0.645, 0.045, 0.355, 1),
@@ -195,12 +192,6 @@
   &-rtl {
     direction: rtl;
   }
-}
-
-[data-theme="dark"] .@{prefix}-segmented-thumb,
-.@{prefix}-segmented-dark .@{prefix}-segmented-thumb {
-  background: var(--s-color-bg-elevated);
-  box-shadow: var(--s-shadow-tertiary-dark);
 }
 
 [data-motion="off"] {

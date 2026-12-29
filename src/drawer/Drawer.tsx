@@ -11,14 +11,17 @@ import {
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
-  acquireBodyStyleScrollLock,
+  acquireUnifiedScrollLock,
   cx,
+  hasActivePopupOverlay,
   isBrowser,
   isHTMLElement,
   isNumber,
   isObject,
+  isTopOverlayLayer,
   observeDocumentEvent,
   prefersReducedMotion,
+  registerOverlayLayer,
   resolveSemantic,
   startPointerDrag,
   toPx,
@@ -26,8 +29,10 @@ import {
 import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { NoFormStyle } from "../form/context";
 import { Skeleton } from "../skeleton";
+import { Watermark, WatermarkContext } from "../watermark";
 import type { DrawerPlacement, DrawerProps } from "./types";
 import "./style/index.less";
 
@@ -39,7 +44,6 @@ interface DrawerContextValue {
 }
 
 const DrawerContext = createContext<DrawerContextValue | null>(null);
-const openDrawerStack: string[] = [];
 
 const FOCUSABLE_SELECTOR = [
   'a[href]:not([tabindex="-1"])',
@@ -63,6 +67,7 @@ export function Drawer(props: DrawerProps) {
   const cfgPart = useComponentConfig("drawer");
   const locale = useLocale("Drawer");
   const parentDrawer = useContext(DrawerContext);
+  const watermarkCtx = useContext(WatermarkContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("drawer", props.prefixCls);
   const drawerId = createUniqueId();
@@ -164,7 +169,7 @@ export function Drawer(props: DrawerProps) {
 
   const lockScroll = () => {
     if (releaseScrollLock || !maskEnabled() || isInlineContainer()) return;
-    releaseScrollLock = acquireBodyStyleScrollLock("data-s-drawer-scroll-lock");
+    releaseScrollLock = acquireUnifiedScrollLock("data-s-drawer-scroll-lock");
   };
 
   const unlockScroll = () => {
@@ -248,8 +253,6 @@ export function Drawer(props: DrawerProps) {
     pullParent();
     unlockScroll();
     lastFocused = null;
-    const idx = openDrawerStack.indexOf(drawerId);
-    if (idx >= 0) openDrawerStack.splice(idx, 1);
   });
 
   const startResize = (e: PointerEvent) => {
@@ -365,7 +368,6 @@ export function Drawer(props: DrawerProps) {
         closeGen++;
         cancelEnterRafs();
         cancelCloseTimer();
-        if (!openDrawerStack.includes(drawerId)) openDrawerStack.push(drawerId);
         pushParent();
         lockScroll();
         lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
@@ -413,8 +415,6 @@ export function Drawer(props: DrawerProps) {
         cancelEnterRafs();
         cancelCloseTimer();
         setEntering(false);
-        const idx = openDrawerStack.indexOf(drawerId);
-        if (idx >= 0) openDrawerStack.splice(idx, 1);
         pullParent();
 
         if (!untrack(() => rendered())) {
@@ -470,13 +470,16 @@ export function Drawer(props: DrawerProps) {
     }
   );
 
-  // Global keyboard handler: Escape closes topmost drawer; Tab/Shift+Tab cycles within topmost masked drawer
+  // Global keyboard handler: Escape closes topmost drawer (after popups); Tab cycles within topmost masked drawer
   const onDocumentKeyDown = (e: KeyboardEvent) => {
-    if (openDrawerStack[openDrawerStack.length - 1] !== drawerId) return;
-    if (e.key === "Escape" && keyboard()) {
-      e.preventDefault();
-      e.stopPropagation();
-      props.onClose?.(e);
+    if (!isTopOverlayLayer(drawerId)) return;
+    if (e.key === "Escape") {
+      if (e.defaultPrevented || hasActivePopupOverlay()) return;
+      if (keyboard()) {
+        e.preventDefault();
+        e.stopPropagation();
+        props.onClose?.(e);
+      }
       return;
     }
     if (e.key === "Tab" && maskEnabled() && shouldTrapFocus() && sectionRef) {
@@ -505,7 +508,12 @@ export function Drawer(props: DrawerProps) {
     () => Boolean(props.open),
     (open) => {
       if (!isBrowser || !open) return;
-      return observeDocumentEvent("keydown", onDocumentKeyDown, { capture: true });
+      const unregister = registerOverlayLayer(drawerId, "drawer");
+      const stopKey = observeDocumentEvent("keydown", onDocumentKeyDown);
+      return () => {
+        stopKey();
+        unregister();
+      };
     }
   );
 
@@ -566,149 +574,167 @@ export function Drawer(props: DrawerProps) {
     return config().getPopupContainer?.() ?? document.body;
   };
 
-  const renderDrawerTree = () => (
-    <div
-      ref={(el) => {
-        rootRef = el;
-      }}
-      tabindex={-1}
-      data-entering={entering() ? "" : undefined}
-      data-closing={closing() ? "" : undefined}
-      class={semantic.cls(
-        "root",
-        prefix(),
-        `${prefix()}-${placement()}`,
-        isVisible() && `${prefix()}-open`,
-        !isVisible() && `${prefix()}-hidden`,
-        isInlineContainer() && `${prefix()}-inline`,
-        !maskEnabled() && `${prefix()}-no-mask`,
-        parentDrawer && `${prefix()}-nested`,
-        maskBlur() && `${prefix()}-mask-blur`,
-        isRtl() && `${prefix()}-rtl`,
-        props.rootClass
-      )}
-      style={semantic.sty("root", rootZStyle(), props.rootStyle)}
-      inert={!props.open && !closing() ? true : undefined}
-    >
-      <Show when={maskEnabled() && isVisible()}>
-        <div
-          class={semantic.cls("mask", `${prefix()}-mask`, maskBlur() && `${prefix()}-mask-blur`)}
-          style={semantic.sty("mask")}
-          onMouseDown={handleMaskMouseDown}
-          onClick={handleMaskClick}
-        />
-      </Show>
+  const renderDrawerTree = () => {
+    const panelInner = () => (
+      <>
+        <Show when={props.title !== undefined || props.extra !== undefined || closable()}>
+          <div class={semantic.cls("header", `${prefix()}-header`)} style={semantic.sty("header")}>
+            <div class={`${prefix()}-header-title`}>
+              <Show when={closePlacement() === "start"}>{renderCloseBtn()}</Show>
+              <Show when={props.title !== undefined}>
+                <h2
+                  id={titleId}
+                  class={semantic.cls("title", `${prefix()}-title`)}
+                  style={semantic.sty("title")}
+                >
+                  {props.title}
+                </h2>
+              </Show>
+            </div>
+            <Show when={props.extra !== undefined}>
+              <div class={semantic.cls("extra", `${prefix()}-extra`)} style={semantic.sty("extra")}>
+                {props.extra}
+              </div>
+            </Show>
+            <Show when={closePlacement() === "end"}>{renderCloseBtn()}</Show>
+          </div>
+        </Show>
 
+        <div class={semantic.cls("body", `${prefix()}-body`)} style={semantic.sty("body")}>
+          <Show
+            when={!props.loading}
+            fallback={
+              <Skeleton
+                active
+                title={false}
+                paragraph={{ rows: 5 }}
+                class={`${prefix()}-body-skeleton`}
+              />
+            }
+          >
+            {!shouldDestroy() || rendered() ? props.children : null}
+          </Show>
+        </div>
+
+        <Show when={props.footer !== undefined}>
+          <div class={semantic.cls("footer", `${prefix()}-footer`)} style={semantic.sty("footer")}>
+            {props.footer}
+          </div>
+        </Show>
+      </>
+    );
+
+    const rootStyle = () => {
+      const base = semantic.sty("root", rootZStyle(), props.rootStyle);
+      return !isInlineContainer() ? mergePortalScopeStyle(config(), base) : base;
+    };
+
+    return (
       <div
         ref={(el) => {
-          wrapperRef = el;
+          rootRef = el;
         }}
+        {...(!isInlineContainer() ? getPortalScopeAttrs(config()) : {})}
+        tabindex={-1}
+        data-entering={entering() ? "" : undefined}
+        data-closing={closing() ? "" : undefined}
         class={semantic.cls(
-          "wrapper",
-          `${prefix()}-content-wrapper`,
-          dragging() && `${prefix()}-content-wrapper-dragging`,
-          !isVisible() && `${prefix()}-content-wrapper-hidden`
+          "root",
+          prefix(),
+          `${prefix()}-${placement()}`,
+          isVisible() && `${prefix()}-open`,
+          !isVisible() && `${prefix()}-hidden`,
+          isInlineContainer() && `${prefix()}-inline`,
+          !maskEnabled() && `${prefix()}-no-mask`,
+          parentDrawer && `${prefix()}-nested`,
+          maskBlur() && `${prefix()}-mask-blur`,
+          isRtl() && `${prefix()}-rtl`,
+          props.rootClass
         )}
-        style={semantic.sty("wrapper", wrapperStyle())}
+        style={rootStyle()}
+        inert={!props.open && !closing() ? true : undefined}
       >
-        <Show when={props.resizable}>
+        <Show when={maskEnabled() && isVisible()}>
           <div
-            role="separator"
-            aria-orientation={isHorizontal() ? "vertical" : "horizontal"}
-            aria-label="Resize drawer"
-            class={semantic.cls(
-              "dragger",
-              `${prefix()}-dragger`,
-              `${prefix()}-resizable-dragger`,
-              `${prefix()}-resizable-dragger-${placement()}`,
-              `${prefix()}-resizable-dragger-${isHorizontal() ? "horizontal" : "vertical"}`,
-              dragging() && `${prefix()}-dragger-dragging`,
-              dragging() && `${prefix()}-resizable-dragger-dragging`
-            )}
-            style={semantic.sty("dragger")}
-            onPointerDown={startResize}
+            class={semantic.cls("mask", `${prefix()}-mask`, maskBlur() && `${prefix()}-mask-blur`)}
+            style={semantic.sty("mask")}
+            onMouseDown={handleMaskMouseDown}
+            onClick={handleMaskClick}
           />
         </Show>
 
-        <NoFormStyle override status>
-          <div
-            ref={(el) => {
-              sectionRef = el;
-            }}
-            role="dialog"
-            aria-modal={maskEnabled() ? "true" : undefined}
-            aria-labelledby={props.title !== undefined ? titleId : undefined}
-            aria-label={props.title === undefined ? locale().ariaLabel : undefined}
-            class={cx(
-              semantic.cls(
-                "content",
-                `${prefix()}-section`,
-                `${prefix()}-content`,
-                `${prefix()}-content-${placement()}`
-              ),
-              semantic.cls("section")
-            )}
-            style={{ ...semantic.sty("content"), ...semantic.sty("section") }}
-            onMouseDown={handlePanelMouseDown}
-          >
-            <Show when={props.title !== undefined || props.extra !== undefined || closable()}>
-              <div
-                class={semantic.cls("header", `${prefix()}-header`)}
-                style={semantic.sty("header")}
-              >
-                <div class={`${prefix()}-header-title`}>
-                  <Show when={closePlacement() === "start"}>{renderCloseBtn()}</Show>
-                  <Show when={props.title !== undefined}>
-                    <h2
-                      id={titleId}
-                      class={semantic.cls("title", `${prefix()}-title`)}
-                      style={semantic.sty("title")}
-                    >
-                      {props.title}
-                    </h2>
-                  </Show>
-                </div>
-                <Show when={props.extra !== undefined}>
-                  <div
-                    class={semantic.cls("extra", `${prefix()}-extra`)}
-                    style={semantic.sty("extra")}
-                  >
-                    {props.extra}
-                  </div>
-                </Show>
-                <Show when={closePlacement() === "end"}>{renderCloseBtn()}</Show>
-              </div>
-            </Show>
+        <div
+          ref={(el) => {
+            wrapperRef = el;
+          }}
+          class={semantic.cls(
+            "wrapper",
+            `${prefix()}-content-wrapper`,
+            dragging() && `${prefix()}-content-wrapper-dragging`,
+            !isVisible() && `${prefix()}-content-wrapper-hidden`
+          )}
+          style={semantic.sty("wrapper", wrapperStyle())}
+        >
+          <Show when={props.resizable}>
+            <div
+              role="separator"
+              aria-orientation={isHorizontal() ? "vertical" : "horizontal"}
+              aria-label="Resize drawer"
+              class={semantic.cls(
+                "dragger",
+                `${prefix()}-dragger`,
+                `${prefix()}-resizable-dragger`,
+                `${prefix()}-resizable-dragger-${placement()}`,
+                `${prefix()}-resizable-dragger-${isHorizontal() ? "horizontal" : "vertical"}`,
+                dragging() && `${prefix()}-dragger-dragging`,
+                dragging() && `${prefix()}-resizable-dragger-dragging`
+              )}
+              style={semantic.sty("dragger")}
+              onPointerDown={startResize}
+            />
+          </Show>
 
-            <div class={semantic.cls("body", `${prefix()}-body`)} style={semantic.sty("body")}>
-              <Show
-                when={!props.loading}
-                fallback={
-                  <Skeleton
-                    active
-                    title={false}
-                    paragraph={{ rows: 5 }}
-                    class={`${prefix()}-body-skeleton`}
+          <NoFormStyle override status>
+            <div
+              ref={(el) => {
+                sectionRef = el;
+              }}
+              role="dialog"
+              aria-modal={maskEnabled() ? "true" : undefined}
+              aria-labelledby={props.title !== undefined ? titleId : undefined}
+              aria-label={props.title === undefined ? locale().ariaLabel : undefined}
+              class={cx(
+                semantic.cls(
+                  "content",
+                  `${prefix()}-section`,
+                  `${prefix()}-content`,
+                  `${prefix()}-content-${placement()}`
+                ),
+                semantic.cls("section")
+              )}
+              style={{ ...semantic.sty("content"), ...semantic.sty("section") }}
+              onMouseDown={handlePanelMouseDown}
+            >
+              {panelInner()}
+              <Show when={watermarkCtx()}>
+                {(wm) => (
+                  <Watermark
+                    {...wm()}
+                    inherit={false}
+                    style={{
+                      position: "absolute",
+                      inset: "0",
+                      "pointer-events": "none",
+                    }}
                   />
-                }
-              >
-                {!shouldDestroy() || rendered() ? props.children : null}
+                )}
               </Show>
             </div>
-
-            <Show when={props.footer !== undefined}>
-              <div
-                class={semantic.cls("footer", `${prefix()}-footer`)}
-                style={semantic.sty("footer")}
-              >
-                {props.footer}
-              </div>
-            </Show>
-          </div>
-        </NoFormStyle>
+          </NoFormStyle>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <DrawerContext value={drawerCtx}>

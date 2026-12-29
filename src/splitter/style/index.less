@@ -11,6 +11,10 @@
   background: var(--s-color-bg-container);
   box-sizing: border-box;
 
+  &-rtl {
+    direction: rtl;
+  }
+
   &-horizontal {
     flex-direction: row;
   }
@@ -284,6 +288,16 @@
       top: auto;
       bottom: 3px;
     }
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-splitter-panel-transition,
+  .@{prefix}-splitter-collapsing > .@{prefix}-splitter-bar,
+  .@{prefix}-splitter-bar-dragger,
+  .@{prefix}-splitter-bar-grip,
+  .@{prefix}-splitter-bar-collapse {
+    transition: none;
   }
 }
 

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, untrack } from "solid-js";
-import { isNumber, isObject } from "_utils/index";
+import { isObject } from "_utils/index";
 import type { ColumnType, CompareFn, SorterResult, SortOrder, TableKey } from "./types";
-import { getColumnKey, getRecordValue } from "./types";
+import { getColumnKey } from "./types";
 
 export interface SortState<T> {
   columnKey: TableKey;
@@ -13,14 +13,6 @@ export interface SortState<T> {
 function getCompare<T>(col: ColumnType<T>): CompareFn<T> | null {
   if (typeof col.sorter === "function") return col.sorter;
   if (isObject(col.sorter) && col.sorter?.compare) return col.sorter.compare;
-  if (col.sorter === true) {
-    return (a, b) => {
-      const av = getRecordValue(a, col.dataIndex);
-      const bv = getRecordValue(b, col.dataIndex);
-      if (isNumber(av) && isNumber(bv)) return av - bv;
-      return String(av ?? "").localeCompare(String(bv ?? ""));
-    };
-  }
   return null;
 }
 

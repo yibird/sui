@@ -10,7 +10,7 @@ import {
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Button } from "../button";
-import { ModalBase } from "./Modal";
+import { getModalMousePosition, ModalBase } from "./Modal";
 import type {
   ModalConfigUpdate,
   ModalConfirmType,
@@ -55,7 +55,7 @@ function callHandler(fn: unknown, e: MouseEvent) {
 export function ConfirmDialog(props: {
   config: () => ModalFuncProps;
   open: () => boolean;
-  onClose: () => void;
+  onClose: (confirmed?: boolean) => void;
   afterClose: () => void;
 }) {
   const globalConfig = useConfig();
@@ -63,12 +63,18 @@ export function ConfirmDialog(props: {
   const locale = useLocale("Modal");
   const confirmTitleId = `${createUniqueId()}-confirm-title`;
   const [confirmLoading, setConfirmLoading] = createSignal(false);
+  const [cancelLoading, setCancelLoading] = createSignal(false);
   let disposed = false;
+  let focusRaf: number | undefined;
   let okBtnEl: HTMLButtonElement | HTMLAnchorElement | undefined;
   let cancelBtnEl: HTMLButtonElement | HTMLAnchorElement | undefined;
 
   onSettled(() => () => {
     disposed = true;
+    if (focusRaf !== undefined) {
+      window.cancelAnimationFrame(focusRaf);
+      focusRaf = undefined;
+    }
     okBtnEl = undefined;
     cancelBtnEl = undefined;
   });
@@ -85,20 +91,32 @@ export function ConfirmDialog(props: {
       target: cfg().autoFocusButton === undefined ? "ok" : cfg().autoFocusButton,
     }),
     ({ open, target }) => {
+      if (focusRaf !== undefined) {
+        window.cancelAnimationFrame(focusRaf);
+        focusRaf = undefined;
+      }
       if (!isBrowser || !open || target === null) return;
-      queueMicrotask(() => {
+      const focusTarget = () => {
         if (disposed || !props.open()) return;
-        if (target === "cancel") cancelBtnEl?.focus?.();
-        else okBtnEl?.focus?.();
+        const el = target === "cancel" ? cancelBtnEl : okBtnEl;
+        if (el && document.activeElement !== el) {
+          el.focus?.();
+        }
+      };
+      queueMicrotask(focusTarget);
+      // Re-apply after native dialog showModal() on the next frame
+      focusRaf = window.requestAnimationFrame(() => {
+        focusRaf = undefined;
+        focusTarget();
       });
     }
   );
 
   const handleOk = (e: MouseEvent) => {
-    if (confirmLoading()) return;
+    if (confirmLoading() || cancelLoading()) return;
     const onOk = cfg().onOk;
     if (!onOk) {
-      props.onClose();
+      props.onClose(true);
       return;
     }
     const ret = onOk(e);
@@ -108,7 +126,7 @@ export function ConfirmDialog(props: {
         () => {
           if (disposed) return;
           setConfirmLoading(false);
-          props.onClose();
+          props.onClose(true);
         },
         () => {
           if (disposed) return;
@@ -117,13 +135,33 @@ export function ConfirmDialog(props: {
       );
       return;
     }
-    props.onClose();
+    props.onClose(true);
   };
 
   const handleCancel = (e: MouseEvent | KeyboardEvent) => {
-    if (confirmLoading()) return;
-    cfg().onCancel?.(e);
-    props.onClose();
+    if (confirmLoading() || cancelLoading()) return;
+    const onCancel = cfg().onCancel;
+    if (!onCancel) {
+      props.onClose(false);
+      return;
+    }
+    const ret: unknown = onCancel(e);
+    if (isPromiseLike(ret)) {
+      setCancelLoading(true);
+      ret.then(
+        () => {
+          if (disposed) return;
+          setCancelLoading(false);
+          props.onClose(false);
+        },
+        () => {
+          if (disposed) return;
+          setCancelLoading(false);
+        }
+      );
+      return;
+    }
+    props.onClose(false);
   };
 
   const renderIcon = () => {
@@ -152,6 +190,7 @@ export function ConfirmDialog(props: {
           cancelBtnEl = el;
           cfg().cancelButtonProps?.ref?.(el);
         }}
+        loading={cancelLoading() || Boolean(cfg().cancelButtonProps?.loading)}
         onClick={(e) => {
           callHandler(cfg().cancelButtonProps?.onClick, e);
           handleCancel(e);
@@ -212,6 +251,7 @@ export function ConfirmDialog(props: {
       wrapClassName: c.wrapClassName,
       rootClass: cx(`${prefix()}-confirm`, `${prefix()}-confirm-${confirmType()}`, c.rootClass),
       rootStyle: c.rootStyle,
+      mousePosition: c.mousePosition,
       class: c.class,
       style: c.style,
       classes: c.classes,
@@ -256,18 +296,35 @@ export function ConfirmDialog(props: {
 
 export function confirm(config: ModalFuncProps): ModalInstance {
   if (!isBrowser) {
+    const resolved = Promise.resolve(false);
     return {
       destroy: () => {},
       update: () => {},
+      then: resolved.then.bind(resolved),
     };
   }
 
+  const initialMousePosition =
+    config.mousePosition !== undefined ? config.mousePosition : getModalMousePosition();
   const container = document.createElement("div");
   container.setAttribute("data-s-modal-root", "");
   document.body.appendChild(container);
-  const [cfg, setCfg] = createSignal<ModalFuncProps>({ ...config });
+  const [cfg, setCfg] = createSignal<ModalFuncProps>({
+    ...config,
+    mousePosition: initialMousePosition,
+  });
   const [open, setOpen] = createSignal(true);
   let disposed = false;
+  let settled = false;
+  let resolveResult!: (confirmed: boolean) => void;
+  const promise = new Promise<boolean>((resolve) => {
+    resolveResult = resolve;
+  });
+  const settleResult = (confirmed: boolean) => {
+    if (settled) return;
+    settled = true;
+    resolveResult(confirmed);
+  };
   let destroyTimer: number | undefined;
 
   let disposeRender: (() => void) | undefined;
@@ -275,6 +332,7 @@ export function confirm(config: ModalFuncProps): ModalInstance {
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
+    settleResult(false);
     if (destroyTimer !== undefined) {
       window.clearTimeout(destroyTimer);
       destroyTimer = undefined;
@@ -285,12 +343,14 @@ export function confirm(config: ModalFuncProps): ModalInstance {
     container.remove();
   };
 
-  const close = () => {
+  const close = (confirmed = false) => {
+    settleResult(confirmed);
     setOpen(false);
   };
 
   const destroy = () => {
     if (disposed) return;
+    settleResult(false);
     setOpen(false);
     destroyTimer = window.setTimeout(cleanup, 300);
   };
@@ -309,7 +369,7 @@ export function confirm(config: ModalFuncProps): ModalInstance {
     container
   );
 
-  return { destroy, update };
+  return { destroy, update, then: promise.then.bind(promise) };
 }
 
 export function withWarn(props: ModalFuncProps): ModalFuncProps {

@@ -3,6 +3,7 @@ import { clamp, cx, isNullish, isNumber, isObject, resolveSemantic } from "_util
 import { ChevronDown, ChevronUp, CloseCircleFilled, Minus, Plus } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { NoFormStyle } from "../form/context";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";
 import type { InputNumberProps } from "./types";
@@ -303,19 +304,29 @@ export function InputNumber(props: InputNumberProps) {
   const size = () => normalizeSize(formItem.size());
   const isSpinner = () => props.mode === "spinner";
   const hasValue = () => !isNullish(value()) && value() !== "";
-  const isOutOfRange = () => {
-    if (!hasValue()) return false;
-    if (props.stringMode) {
-      const curStr = String(value());
-      if (minRaw() !== undefined) {
-        const cmpMin = compareDecimalStrings(curStr, String(minRaw()));
-        if (cmpMin !== null && cmpMin < 0) return true;
-      }
-      if (maxRaw() !== undefined) {
-        const cmpMax = compareDecimalStrings(curStr, String(maxRaw()));
-        if (cmpMax !== null && cmpMax > 0) return true;
-      }
+  const isDecimalOutOfRange = (s: string) => {
+    if (minRaw() !== undefined) {
+      const cmpMin = compareDecimalStrings(s, String(minRaw()));
+      if (cmpMin !== null && cmpMin < 0) return true;
     }
+    if (maxRaw() !== undefined) {
+      const cmpMax = compareDecimalStrings(s, String(maxRaw()));
+      if (cmpMax !== null && cmpMax > 0) return true;
+    }
+    return false;
+  };
+  const isOutOfRange = () => {
+    if (typing()) {
+      const rawText = draft();
+      if (props.stringMode) {
+        const parsedStr = parseDraftString(rawText);
+        return parsedStr !== null && isDecimalOutOfRange(parsedStr);
+      }
+      const parsed = parseDraft(rawText);
+      return parsed !== null && Number.isFinite(parsed) && (parsed < min() || parsed > max());
+    }
+    if (!hasValue()) return false;
+    if (props.stringMode && isDecimalOutOfRange(String(value()))) return true;
     const n = Number(value());
     return Number.isFinite(n) && (n < min() || n > max());
   };
@@ -505,6 +516,7 @@ export function InputNumber(props: InputNumberProps) {
               doStep("down");
             } else if (e.key === "Home" && Number.isFinite(min())) {
               e.preventDefault();
+              if (props.readOnly || formItem.disabled()) return;
               if (props.stringMode) {
                 const nextStr = formatDecimalPrecision(String(minRaw()), props.precision);
                 setValue(nextStr);
@@ -520,6 +532,7 @@ export function InputNumber(props: InputNumberProps) {
               }
             } else if (e.key === "End" && Number.isFinite(max())) {
               e.preventDefault();
+              if (props.readOnly || formItem.disabled()) return;
               if (props.stringMode) {
                 const nextStr = formatDecimalPrecision(String(maxRaw()), props.precision);
                 setValue(nextStr);
@@ -536,11 +549,13 @@ export function InputNumber(props: InputNumberProps) {
             }
           }
           if (e.key === "Enter") {
-            const nextVal = commitValue(draft());
-            const display = formatVal(nextVal, false);
-            setDraft(display);
-            if (inputRef) inputRef.value = display;
-            setTyping(false);
+            if (!props.readOnly && !formItem.disabled()) {
+              const nextVal = commitValue(draft());
+              const display = formatVal(nextVal, false);
+              setDraft(display);
+              if (inputRef) inputRef.value = display;
+              setTyping(false);
+            }
             props.onPressEnter?.(e);
           }
         }}
@@ -648,11 +663,19 @@ export function InputNumber(props: InputNumberProps) {
         )}
       >
         <Show when={props.addonBefore !== undefined}>
-          <span class={`${prefix()}-addon`}>{props.addonBefore}</span>
+          <span class={`${prefix()}-addon`}>
+            <NoFormStyle override status>
+              {props.addonBefore}
+            </NoFormStyle>
+          </span>
         </Show>
         {renderInputNumber()}
         <Show when={props.addonAfter !== undefined}>
-          <span class={`${prefix()}-addon`}>{props.addonAfter}</span>
+          <span class={`${prefix()}-addon`}>
+            <NoFormStyle override status>
+              {props.addonAfter}
+            </NoFormStyle>
+          </span>
         </Show>
       </span>
     </Show>

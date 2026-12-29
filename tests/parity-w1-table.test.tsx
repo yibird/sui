@@ -95,12 +95,15 @@ describe("W1-1 Table Parity vs antdv-next.com", () => {
     expect(allThs[1].classList.contains("s-table-column-sort")).toBe(true);
     expect(container.querySelectorAll("tbody tr td.s-table-column-sort").length).toBe(2);
 
-    // Verify LESS defines light/dark sorted tokens (#f0f0f0 / #303030 for th, #fafafa / #1d1d1d for td)
+    // Verify LESS references semantic tokens backed by light/dark definitions in tokens.less
     const less = readTableLess();
-    expect(less).toContain("--s-table-header-sort-active-bg: #f0f0f0;");
-    expect(less).toContain("--s-table-body-sort-bg: #fafafa;");
-    expect(less).toContain("--s-table-header-sort-active-bg: #303030;");
-    expect(less).toContain("--s-table-body-sort-bg: #1d1d1d;");
+    const tokens = fs.readFileSync(path.join(ROOT_DIR, "src", "style", "tokens.less"), "utf8");
+    expect(less).toContain("--s-table-header-sort-active-bg: var(--s-table-border-color);");
+    expect(less).toContain("--s-table-body-sort-bg: var(--s-table-header-bg);");
+    expect(tokens).toContain("#f0f0f0");
+    expect(tokens).toContain("#303030");
+    expect(tokens).toContain("#fafafa");
+    expect(tokens).toContain("#1d1d1d");
     expect(less).toContain(".s-table-tbody > tr > td.s-table-column-sort");
     expect(less).toContain("background: var(--s-table-body-sort-bg);");
     expect(less).toContain("background: var(--s-table-header-sort-active-bg);");

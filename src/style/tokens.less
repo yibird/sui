@@ -40,9 +40,9 @@
   --s-success-bg-hover-light: #d9f7be;
   --s-success-bg-hover-dark: #1d3712;
   --s-success-border-light: #b7eb8f;
-  --s-success-border-dark: #274916;
+  --s-success-border-dark: #38661f;
   --s-success-fg-light: #52c41a;
-  --s-success-fg-dark: #49aa19;
+  --s-success-fg-dark: #6abe39;
 
   // Warning
   --s-warning-light: #faad14;
@@ -152,7 +152,7 @@
 
   // Ant Design v6 dark elevation, rate star, checkerboard & surface helpers
   --s-color-bg-elevated-border-light: transparent;
-  --s-color-bg-elevated-border-dark: rgba(255, 255, 255, 0.08);
+  --s-color-bg-elevated-border-dark: transparent;
   --s-color-rate-star-light: #fadb14;
   --s-color-rate-star-dark: #d89614;
   --s-color-checkerboard-light: rgba(0, 0, 0, 0.06);
@@ -169,7 +169,43 @@
   --s-shadow-tertiary-dark:
     0 1px 2px 0 rgba(255, 255, 255, 0.01), 0 1px 6px -1px rgba(255, 255, 255, 0.006),
     0 2px 4px 0 rgba(255, 255, 255, 0.006);
+  --s-shadow-card-hover-light:
+    0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12),
+    0 5px 12px 4px rgba(0, 0, 0, 0.09);
+  --s-shadow-card-hover-dark:
+    0 1px 2px -2px rgba(0, 0, 0, 0.64), 0 3px 6px 0 rgba(0, 0, 0, 0.48),
+    0 5px 12px 4px rgba(0, 0, 0, 0.36);
+  --s-drawer-shadow-right-light:
+    -6px 0 16px 0 rgba(0, 0, 0, 0.08), -3px 0 6px -4px rgba(0, 0, 0, 0.12),
+    -9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  --s-drawer-shadow-right-dark:
+    -6px 0 16px 0 rgba(0, 0, 0, 0.45), -3px 0 6px -4px rgba(0, 0, 0, 0.56),
+    -9px 0 28px 8px rgba(0, 0, 0, 0.28);
+  --s-drawer-shadow-left-light:
+    6px 0 16px 0 rgba(0, 0, 0, 0.08), 3px 0 6px -4px rgba(0, 0, 0, 0.12),
+    9px 0 28px 8px rgba(0, 0, 0, 0.05);
+  --s-drawer-shadow-left-dark:
+    6px 0 16px 0 rgba(0, 0, 0, 0.45), 3px 0 6px -4px rgba(0, 0, 0, 0.56),
+    9px 0 28px 8px rgba(0, 0, 0, 0.28);
+  --s-drawer-shadow-top-light:
+    0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12),
+    0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  --s-drawer-shadow-top-dark:
+    0 6px 16px 0 rgba(0, 0, 0, 0.45), 0 3px 6px -4px rgba(0, 0, 0, 0.56),
+    0 9px 28px 8px rgba(0, 0, 0, 0.28);
+  --s-drawer-shadow-bottom-light:
+    0 -6px 16px 0 rgba(0, 0, 0, 0.08), 0 -3px 6px -4px rgba(0, 0, 0, 0.12),
+    0 -9px 28px 8px rgba(0, 0, 0, 0.05);
+  --s-drawer-shadow-bottom-dark:
+    0 -6px 16px 0 rgba(0, 0, 0, 0.45), 0 -3px 6px -4px rgba(0, 0, 0, 0.56),
+    0 -9px 28px 8px rgba(0, 0, 0, 0.28);
+  --s-shadow-arrow-light: 2px 2px 5px rgba(0, 0, 0, 0.08);
+  --s-shadow-arrow-dark: 2px 2px 5px rgba(0, 0, 0, 0.35);
 
+  --s-segmented-thumb-bg-light: #ffffff;
+  --s-segmented-thumb-bg-dark: #1f1f1f;
+  --s-table-bg-light: #ffffff;
+  --s-table-bg-dark: #141414;
   --s-table-header-bg-light: #fafafa;
   --s-table-header-bg-dark: #1d1d1d;
   --s-table-row-hover-bg-light: #fafafa;
@@ -269,6 +305,14 @@
   --s-color-checkerboard: var(--s-color-checkerboard-light);
   --s-shadow-secondary: var(--s-shadow-secondary-light);
   --s-shadow-tertiary: var(--s-shadow-tertiary-light);
+  --s-shadow-card-hover: var(--s-shadow-card-hover-light);
+  --s-drawer-shadow-right: var(--s-drawer-shadow-right-light);
+  --s-drawer-shadow-left: var(--s-drawer-shadow-left-light);
+  --s-drawer-shadow-top: var(--s-drawer-shadow-top-light);
+  --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-light);
+  --s-shadow-arrow: var(--s-shadow-arrow-light);
+  --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-light);
+  --s-table-bg: var(--s-table-bg-light);
   --s-table-header-bg: var(--s-table-header-bg-light);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-light);
   --s-table-selected-row-bg: var(--s-table-selected-row-bg-light);
@@ -369,6 +413,14 @@
     --s-color-checkerboard: var(--s-color-checkerboard-dark);
     --s-shadow-secondary: var(--s-shadow-secondary-dark);
     --s-shadow-tertiary: var(--s-shadow-tertiary-dark);
+    --s-shadow-card-hover: var(--s-shadow-card-hover-dark);
+    --s-drawer-shadow-right: var(--s-drawer-shadow-right-dark);
+    --s-drawer-shadow-left: var(--s-drawer-shadow-left-dark);
+    --s-drawer-shadow-top: var(--s-drawer-shadow-top-dark);
+    --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-dark);
+    --s-shadow-arrow: var(--s-shadow-arrow-dark);
+    --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-dark);
+    --s-table-bg: var(--s-table-bg-dark);
     --s-table-header-bg: var(--s-table-header-bg-dark);
     --s-table-row-hover-bg: var(--s-table-row-hover-bg-dark);
     --s-table-selected-row-bg: var(--s-table-selected-row-bg-dark);
@@ -534,6 +586,11 @@
       var(--s-color-checkerboard-light),
       var(--s-color-checkerboard-dark)
     );
+    --s-segmented-thumb-bg: light-dark(
+      var(--s-segmented-thumb-bg-light),
+      var(--s-segmented-thumb-bg-dark)
+    );
+    --s-table-bg: light-dark(var(--s-table-bg-light), var(--s-table-bg-dark));
     --s-table-header-bg: light-dark(var(--s-table-header-bg-light), var(--s-table-header-bg-dark));
     --s-table-row-hover-bg: light-dark(
       var(--s-table-row-hover-bg-light),
@@ -704,6 +761,14 @@
   --s-color-checkerboard: var(--s-color-checkerboard-light);
   --s-shadow-secondary: var(--s-shadow-secondary-light);
   --s-shadow-tertiary: var(--s-shadow-tertiary-light);
+  --s-shadow-card-hover: var(--s-shadow-card-hover-light);
+  --s-drawer-shadow-right: var(--s-drawer-shadow-right-light);
+  --s-drawer-shadow-left: var(--s-drawer-shadow-left-light);
+  --s-drawer-shadow-top: var(--s-drawer-shadow-top-light);
+  --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-light);
+  --s-shadow-arrow: var(--s-shadow-arrow-light);
+  --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-light);
+  --s-table-bg: var(--s-table-bg-light);
   --s-table-header-bg: var(--s-table-header-bg-light);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-light);
   --s-table-selected-row-bg: var(--s-table-selected-row-bg-light);
@@ -793,6 +858,14 @@
   --s-color-checkerboard: var(--s-color-checkerboard-dark);
   --s-shadow-secondary: var(--s-shadow-secondary-dark);
   --s-shadow-tertiary: var(--s-shadow-tertiary-dark);
+  --s-shadow-card-hover: var(--s-shadow-card-hover-dark);
+  --s-drawer-shadow-right: var(--s-drawer-shadow-right-dark);
+  --s-drawer-shadow-left: var(--s-drawer-shadow-left-dark);
+  --s-drawer-shadow-top: var(--s-drawer-shadow-top-dark);
+  --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-dark);
+  --s-shadow-arrow: var(--s-shadow-arrow-dark);
+  --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-dark);
+  --s-table-bg: var(--s-table-bg-dark);
   --s-table-header-bg: var(--s-table-header-bg-dark);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-dark);
   --s-table-selected-row-bg: var(--s-table-selected-row-bg-dark);

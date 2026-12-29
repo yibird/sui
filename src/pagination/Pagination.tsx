@@ -26,7 +26,7 @@ export function Pagination(props: PaginationProps) {
   const locale = createMemo(() =>
     props.locale ? { ...baseLocale(), ...props.locale } : baseLocale()
   );
-  const screens = useBreakpoint();
+  const screens = useBreakpoint(() => Boolean(props.responsive && !props.size));
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("pagination", props.prefixCls);
 
@@ -188,6 +188,8 @@ export function Pagination(props: PaginationProps) {
     if (simpleInputRef) simpleInputRef.value = synced;
   };
 
+  const isRtl = () => config().direction === "rtl";
+
   return (
     <Show when={!(props.hideOnSinglePage && totalPages() <= 1)}>
       <NoFormStyle override status>
@@ -200,7 +202,7 @@ export function Pagination(props: PaginationProps) {
             normalizedSize() === "large" && `${prefix()}-large`,
             isSimple() && `${prefix()}-simple`,
             props.disabled && `${prefix()}-disabled`,
-            config().direction === "rtl" && `${prefix()}-rtl`
+            isRtl() && `${prefix()}-rtl`
           )}
           style={semantic.sty("root")}
         >
@@ -217,13 +219,17 @@ export function Pagination(props: PaginationProps) {
               aria-label={locale().prevPage}
               title={props.showTitle !== false ? locale().prevPage : undefined}
               onClick={(e) => {
-                if (!props.disabled && safeCurrent() > 1) {
+                if (!props.disabled && safeCurrent() > 1 && !config().wave?.disabled) {
                   triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                 }
                 goPage(safeCurrent() - 1);
               }}
             >
-              {renderItem(safeCurrent() - 1, "prev", props.prevIcon ?? <ChevronLeft size={14} />)}
+              {renderItem(
+                safeCurrent() - 1,
+                "prev",
+                props.prevIcon ?? (isRtl() ? <ChevronRight size={14} /> : <ChevronLeft size={14} />)
+              )}
             </button>
           </li>
 
@@ -282,7 +288,7 @@ export function Pagination(props: PaginationProps) {
                         onFocus={() => setHoverPrev5(true)}
                         onBlur={() => setHoverPrev5(false)}
                         onClick={(e) => {
-                          if (!props.disabled) {
+                          if (!props.disabled && !config().wave?.disabled) {
                             triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                           }
                           goPage(safeCurrent() - 5);
@@ -292,7 +298,8 @@ export function Pagination(props: PaginationProps) {
                           Math.max(1, safeCurrent() - 5),
                           "jump-prev",
                           hoverPrev5() ? (
-                            (props.jumpPrevIcon ?? <DoubleLeft size={14} />)
+                            (props.jumpPrevIcon ??
+                              (isRtl() ? <DoubleRight size={14} /> : <DoubleLeft size={14} />))
                           ) : (
                             <Ellipsis size={14} />
                           )
@@ -316,7 +323,7 @@ export function Pagination(props: PaginationProps) {
                         onFocus={() => setHoverNext5(true)}
                         onBlur={() => setHoverNext5(false)}
                         onClick={(e) => {
-                          if (!props.disabled) {
+                          if (!props.disabled && !config().wave?.disabled) {
                             triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                           }
                           goPage(safeCurrent() + 5);
@@ -326,7 +333,8 @@ export function Pagination(props: PaginationProps) {
                           Math.min(totalPages(), safeCurrent() + 5),
                           "jump-next",
                           hoverNext5() ? (
-                            (props.jumpNextIcon ?? <DoubleRight size={14} />)
+                            (props.jumpNextIcon ??
+                              (isRtl() ? <DoubleLeft size={14} /> : <DoubleRight size={14} />))
                           ) : (
                             <Ellipsis size={14} />
                           )
@@ -350,7 +358,7 @@ export function Pagination(props: PaginationProps) {
                       title={props.showTitle !== false ? String(tok) : undefined}
                       aria-current={active() ? "page" : undefined}
                       onClick={(e) => {
-                        if (!props.disabled) {
+                        if (!props.disabled && !config().wave?.disabled) {
                           triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                         }
                         goPage(tok);
@@ -373,13 +381,17 @@ export function Pagination(props: PaginationProps) {
               aria-label={locale().nextPage}
               title={props.showTitle !== false ? locale().nextPage : undefined}
               onClick={(e) => {
-                if (!props.disabled && safeCurrent() < totalPages()) {
+                if (!props.disabled && safeCurrent() < totalPages() && !config().wave?.disabled) {
                   triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                 }
                 goPage(safeCurrent() + 1);
               }}
             >
-              {renderItem(safeCurrent() + 1, "next", props.nextIcon ?? <ChevronRight size={14} />)}
+              {renderItem(
+                safeCurrent() + 1,
+                "next",
+                props.nextIcon ?? (isRtl() ? <ChevronLeft size={14} /> : <ChevronRight size={14} />)
+              )}
             </button>
           </li>
 

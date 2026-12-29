@@ -55,6 +55,20 @@ export interface DatePickerAllowClearConfig {
   tabIndex?: number;
 }
 
+export interface DatePickerShowTimeOptions {
+  defaultOpenValue?: DateInput;
+  defaultValue?: DateInput;
+  format?: string;
+  hourStep?: number;
+  minuteStep?: number;
+  secondStep?: number;
+  use12Hours?: boolean;
+  showHour?: boolean;
+  showMinute?: boolean;
+  showSecond?: boolean;
+  hideDisabledOptions?: boolean;
+}
+
 export interface DatePickerProps extends SemanticProps<
   DatePickerSlots,
   DatePickerProps,
@@ -74,7 +88,7 @@ export interface DatePickerProps extends SemanticProps<
   minDate?: DateInput;
   maxDate?: DateInput;
   order?: boolean;
-  showTime?: boolean | { defaultOpenValue?: DateInput; defaultValue?: DateInput };
+  showTime?: boolean | DatePickerShowTimeOptions;
   showToday?: boolean;
   showNow?: boolean;
   showWeek?: boolean;
@@ -138,8 +152,10 @@ export interface RangePickerProps extends Omit<
   | "onCalendarChange"
   | "multiple"
   | "mode"
+  | "disabled"
 > {
   id?: string | { start?: string; end?: string };
+  disabled?: boolean | [boolean, boolean];
   value?: [DateInput, DateInput] | null;
   defaultValue?: [DateInput, DateInput] | null;
   pickerValue?: [DateInput, DateInput];

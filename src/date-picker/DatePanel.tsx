@@ -1,8 +1,8 @@
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
-  compareDates,
   cx,
+  dayOrdinal,
   getCalendarCells,
   getISOWeek,
   getQuarter,
@@ -16,7 +16,15 @@ import {
 import { ChevronLeft, ChevronRight, DoubleLeft, DoubleRight } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
-import { buildDayKey, getDateRangeBounds, resolvePickerPanelModeShift } from "./helpers";
+import {
+  getDateRangeOrdinals,
+  getPeriodOrdinal,
+  getPeriodRangeOrdinals,
+  isMonthCellDisabled,
+  isQuarterCellDisabled,
+  isYearCellDisabled,
+  resolvePickerPanelModeShift,
+} from "./helpers";
 import type { DatePickerLocale, DatePickerPanelMode, DatePickerProps, PickerMode } from "./types";
 
 export interface CalendarPanelInternalProps {
@@ -88,32 +96,48 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
     return [d[1], d[2], d[3], d[4], d[5], d[6], d[0]];
   });
 
-  const rangeBounds = createMemo(() =>
-    getDateRangeBounds(props.rangeStart, props.rangeEnd, props.hoverDate)
+  const rangeOrdinals = createMemo(() =>
+    getDateRangeOrdinals(props.rangeStart, props.rangeEnd, props.hoverDate)
   );
 
-  const selectedDateKeySet = createMemo(() => {
+  const selectedDateOrdSet = createMemo(() => {
     const list = props.selectedDates;
     if (!list || list.length === 0) return null;
-    const set = new Set<string>();
-    for (const d of list) set.add(buildDayKey(d));
+    const set = new Set<number>();
+    for (let i = 0; i < list.length; i++) set.add(dayOrdinal(list[i]));
     return set;
   });
 
   const inRange = (d: Date) => {
-    const bounds = rangeBounds();
+    const bounds = rangeOrdinals();
     if (!bounds) return false;
-    return compareDates(d, bounds[0], "day") > 0 && compareDates(d, bounds[1], "day") < 0;
+    const ord = dayOrdinal(d);
+    return ord > bounds[0] && ord < bounds[1];
   };
 
   const isRangeStart = (d: Date) => {
-    const bounds = rangeBounds();
-    return Boolean(bounds && isSameDay(d, bounds[0]));
+    const bounds = rangeOrdinals();
+    return Boolean(bounds && dayOrdinal(d) === bounds[0]);
   };
 
   const isRangeEnd = (d: Date) => {
-    const bounds = rangeBounds();
-    return Boolean(bounds && isSameDay(d, bounds[1]));
+    const bounds = rangeOrdinals();
+    return Boolean(bounds && dayOrdinal(d) === bounds[1]);
+  };
+
+  const periodRangeMeta = (d: Date, mode: "month" | "quarter" | "year") => {
+    const bounds = getPeriodRangeOrdinals(props.rangeStart, props.rangeEnd, props.hoverDate, mode);
+    const ord = getPeriodOrdinal(d, mode);
+    const isStart = Boolean(bounds && ord === bounds[0]);
+    const isEnd = Boolean(bounds && ord === bounds[1]);
+    const inPeriodRange = Boolean(bounds && ord > bounds[0] && ord < bounds[1]);
+    const isHover = Boolean(
+      props.hoverDate && !props.rangeEnd && ord === getPeriodOrdinal(props.hoverDate, mode)
+    );
+    const isEndpointSelected =
+      (props.rangeStart != null && ord === getPeriodOrdinal(props.rangeStart, mode)) ||
+      (props.rangeEnd != null && ord === getPeriodOrdinal(props.rangeEnd, mode));
+    return { isStart, isEnd, inPeriodRange, isHover, isEndpointSelected };
   };
 
   const handleHeaderShift = (dir: -1 | 1, superShift: boolean) => {
@@ -215,8 +239,8 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                     (isSameWeek(row[0].date, props.selectedDate) ||
                       isSameWeek(row[0].date, props.rangeStart) ||
                       isSameWeek(row[0].date, props.rangeEnd));
-                  const firstEnabledDay = createMemo(
-                    () => row.find((c) => !props.disabledDate?.(c.date))?.date
+                  const firstEnabledDay = createMemo(() =>
+                    showWeekCol() ? row.find((c) => !props.disabledDate?.(c.date))?.date : undefined
                   );
                   return (
                     <tr
@@ -248,12 +272,14 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                       </Show>
                       <For each={row}>
                         {(cell) => {
-                          const disabled = () => Boolean(props.disabledDate?.(cell.date));
+                          const disabled = createMemo(() =>
+                            Boolean(props.disabledDate?.(cell.date))
+                          );
                           const selected = () => {
-                            const selSet = selectedDateKeySet();
+                            const selSet = selectedDateOrdSet();
                             return (
                               isSameDay(cell.date, props.selectedDate) ||
-                              Boolean(selSet?.has(buildDayKey(cell.date))) ||
+                              Boolean(selSet?.has(dayOrdinal(cell.date))) ||
                               isSameDay(cell.date, props.rangeStart) ||
                               isSameDay(cell.date, props.rangeEnd)
                             );
@@ -309,18 +335,26 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             <For each={locale().shortMonths}>
               {(label, idx) => {
                 const d = () => new Date(year(), idx(), 1);
-                const selected = () => isSameMonth(d(), props.selectedDate);
-                const disabled = () => Boolean(props.disabledDate?.(d()));
+                const meta = () => periodRangeMeta(d(), "month");
+                const selected = () =>
+                  isSameMonth(d(), props.selectedDate) || meta().isEndpointSelected;
+                const disabled = () =>
+                  isMonthCellDisabled(year(), idx(), props.picker, props.disabledDate);
                 return (
                   <div
                     class={cx(
                       `${pickerPrefix()}-grid-cell`,
                       selected() && "selected",
+                      meta().inPeriodRange && `${pickerPrefix()}-grid-cell-in-range`,
+                      meta().isStart && `${pickerPrefix()}-grid-cell-range-start`,
+                      meta().isEnd && `${pickerPrefix()}-grid-cell-range-end`,
+                      meta().isHover && `${pickerPrefix()}-grid-cell-range-hover`,
                       disabled() && "disabled",
                       props.itemCls
                     )}
                     style={props.itemSty}
                     aria-disabled={disabled() ? "true" : undefined}
+                    onMouseEnter={() => props.picker === "month" && props.onHoverDate?.(d())}
                     onClick={() => {
                       if (disabled()) return;
                       if (props.picker === "month") props.onSelect(d());
@@ -346,21 +380,29 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             <For each={[1, 2, 3, 4]}>
               {(q) => {
                 const d = () => new Date(year(), (q - 1) * 3, 1);
+                const meta = () => periodRangeMeta(d(), "quarter");
                 const selected = () =>
-                  props.selectedDate !== null &&
-                  isSameQuarter(d(), props.selectedDate) &&
-                  getQuarter(props.selectedDate) === q;
-                const disabled = () => Boolean(props.disabledDate?.(d()));
+                  (props.selectedDate !== null &&
+                    isSameQuarter(d(), props.selectedDate) &&
+                    getQuarter(props.selectedDate) === q) ||
+                  meta().isEndpointSelected;
+                const disabled = () =>
+                  isQuarterCellDisabled(year(), q, props.picker, props.disabledDate);
                 return (
                   <div
                     class={cx(
                       `${pickerPrefix()}-grid-cell`,
                       selected() && "selected",
+                      meta().inPeriodRange && `${pickerPrefix()}-grid-cell-in-range`,
+                      meta().isStart && `${pickerPrefix()}-grid-cell-range-start`,
+                      meta().isEnd && `${pickerPrefix()}-grid-cell-range-end`,
+                      meta().isHover && `${pickerPrefix()}-grid-cell-range-hover`,
                       disabled() && "disabled",
                       props.itemCls
                     )}
                     style={props.itemSty}
                     aria-disabled={disabled() ? "true" : undefined}
+                    onMouseEnter={() => props.picker === "quarter" && props.onHoverDate?.(d())}
                     onClick={() => !disabled() && props.onSelect(d())}
                   >
                     Q{q}
@@ -376,13 +418,19 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             <For each={decadeYears()}>
               {(y) => {
                 const d = () => new Date(y, 0, 1);
-                const selected = () => isSameYear(d(), props.selectedDate);
-                const disabled = () => Boolean(props.disabledDate?.(d()));
+                const meta = () => periodRangeMeta(d(), "year");
+                const selected = () =>
+                  isSameYear(d(), props.selectedDate) || meta().isEndpointSelected;
+                const disabled = () => isYearCellDisabled(y, props.picker, props.disabledDate);
                 return (
                   <div
                     class={cx(
                       `${pickerPrefix()}-grid-cell`,
                       selected() && "selected",
+                      meta().inPeriodRange && `${pickerPrefix()}-grid-cell-in-range`,
+                      meta().isStart && `${pickerPrefix()}-grid-cell-range-start`,
+                      meta().isEnd && `${pickerPrefix()}-grid-cell-range-end`,
+                      meta().isHover && `${pickerPrefix()}-grid-cell-range-hover`,
                       disabled() && "disabled",
                       props.itemCls
                     )}
@@ -391,6 +439,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                       props.itemSty
                     )}
                     aria-disabled={disabled() ? "true" : undefined}
+                    onMouseEnter={() => props.picker === "year" && props.onHoverDate?.(d())}
                     onClick={() => {
                       if (disabled()) return;
                       if (props.picker === "year") props.onSelect(d());

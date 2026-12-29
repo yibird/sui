@@ -9,6 +9,8 @@ export {
   defaultPrefixCls,
   createGetPrefixCls,
   normalizeSize,
+  getPortalScopeAttrs,
+  mergePortalScopeStyle,
 } from "./context";
 export type {
   AlertGlobalConfig,

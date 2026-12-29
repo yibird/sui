@@ -147,7 +147,7 @@ function CollapseBase(props: CollapseProps) {
       >
         <For each={resolvedItems()} keyed={(item) => String(item.key)}>
           {(item, index) => {
-            const isActive = () => activeKeySet().has(String(item().key));
+            const isActive = createMemo(() => activeKeySet().has(String(item().key)));
             const collapsible = () => item().collapsible ?? props.collapsible;
             const isDisabled = () => collapsible() === "disabled";
             const isIconOnly = () => collapsible() === "icon";
@@ -226,6 +226,7 @@ function CollapseBase(props: CollapseProps) {
                   class={semantic.cls(
                     "icon",
                     `${prefix()}-expand-icon`,
+                    !effectiveExpandIcon() && `${prefix()}-expand-icon-default`,
                     !effectiveExpandIcon() && isActive() && `${prefix()}-expand-icon-open`,
                     isIconToggle() && `${prefix()}-expand-icon-clickable`
                   )}
@@ -274,7 +275,7 @@ function CollapseBase(props: CollapseProps) {
               >
                 <div
                   id={headerId()}
-                  role={isHeaderTextOnly() ? undefined : props.accordion ? "tab" : "button"}
+                  role={isHeaderTextOnly() ? undefined : "button"}
                   tabindex={isHeaderTextOnly() ? undefined : isDisabled() || isIconOnly() ? -1 : 0}
                   class={semantic.cls("header", `${prefix()}-header`, item().classes?.header)}
                   style={semantic.sty("header", item().styles?.header)}

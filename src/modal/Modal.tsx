@@ -6,32 +6,39 @@ import {
   onSettled,
   Show,
   untrack,
+  useContext,
 } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
 import {
-  acquireBodyOverflowLock,
+  acquireUnifiedScrollLock,
   cancelTopLayerClose,
   closeTopLayer,
   cx,
+  hasActivePopupOverlay,
   isBrowser,
   isFunc,
   isHTMLElement,
   isNumber,
   isObject,
   isString,
+  isTopOverlayLayer,
   observeDocumentEvent,
   observeWindowEvent,
   prefersReducedMotion,
+  registerOverlayLayer,
   resolveSemantic,
   toPx,
+  wasOverlayEscapeRecentlyHandled,
 } from "_utils/index";
 import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { Button } from "../button";
 import type { ButtonProps } from "../button/types";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { NoFormStyle } from "../form/context";
 import { Skeleton } from "../skeleton";
+import { Watermark, WatermarkContext } from "../watermark";
 import type { ModalBreakpoint, ModalProps, ModalWidth } from "./types";
 import "./style/index.less";
 
@@ -50,9 +57,27 @@ interface MousePosition {
   y: number;
 }
 
-const openModalStack: string[] = [];
+const FOCUSABLE_SELECTOR = [
+  'a[href]:not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
+  'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute("inert") && el.getAttribute("aria-hidden") !== "true"
+  );
+}
+
 let mousePosition: MousePosition | null = null;
 let mousePosTimer: number | undefined;
+
+export function getModalMousePosition(): MousePosition | null {
+  return mousePosition;
+}
 
 if (isBrowser) {
   document.addEventListener(
@@ -110,6 +135,7 @@ export function ModalBase(props: ModalProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("modal");
   const locale = useLocale("Modal");
+  const watermarkCtx = useContext(WatermarkContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("modal", props.prefixCls);
   const modalId = createUniqueId();
@@ -167,6 +193,10 @@ export function ModalBase(props: ModalProps) {
   const useNativeDialog = () => maskEnabled() && !isInlineContainer() && !isCustomContainer();
   const shouldScrollLock = () =>
     props.scrollLock !== false && maskEnabled() && !isInlineContainer() && !isCustomContainer();
+  const shouldTrapFocus = () =>
+    props.focusable?.trap ??
+    (cfgPart()?.focusable as { trap?: boolean } | undefined)?.trap ??
+    maskEnabled();
 
   const [rendered, setRendered] = createSignal(
     untrack(() => Boolean(props.open || props.forceRender))
@@ -229,8 +259,6 @@ export function ModalBase(props: ModalProps) {
     cancelEnterTimers();
     unlockScroll();
     lastFocused = null;
-    const idx = openModalStack.indexOf(modalId);
-    if (idx >= 0) openModalStack.splice(idx, 1);
   });
 
   const finishClose = () => {
@@ -260,9 +288,10 @@ export function ModalBase(props: ModalProps) {
         cancelEnterTimers();
         const propClickPos = untrack(() => props.mousePosition);
         const clickPos = propClickPos !== undefined ? propClickPos : mousePosition;
-        if (!openModalStack.includes(modalId)) openModalStack.push(modalId);
         if (lock && !releaseScrollLock) {
-          releaseScrollLock = acquireBodyOverflowLock();
+          releaseScrollLock = acquireUnifiedScrollLock("data-s-modal-scroll-lock", {
+            inlineOverflow: true,
+          });
         }
         if (!lastFocused) {
           lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
@@ -288,6 +317,10 @@ export function ModalBase(props: ModalProps) {
           if (!untrack(() => Boolean(props.open))) return;
           if (native && dialogRef && !dialogRef.open) {
             openNativeDialog(dialogRef);
+          } else if (!native && containerRef && !containerRef.contains(document.activeElement)) {
+            const autoEl = containerRef.querySelector<HTMLElement>("[autofocus]");
+            if (autoEl) autoEl.focus({ preventScroll: true });
+            else containerRef.focus({ preventScroll: true });
           }
           if (clickPos && containerRef && containerRef.offsetWidth > 0) {
             const rect = containerRef.getBoundingClientRect();
@@ -328,8 +361,6 @@ export function ModalBase(props: ModalProps) {
 
       cancelEnterTimers();
       setEntering(false);
-      const idx = openModalStack.indexOf(modalId);
-      if (idx >= 0) openModalStack.splice(idx, 1);
       unlockScroll();
 
       if (native && dialogRef && dialogRef.open) {
@@ -350,27 +381,73 @@ export function ModalBase(props: ModalProps) {
     }
   );
 
-  const onEscapeKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && openModalStack[openModalStack.length - 1] === modalId) {
-      e.preventDefault();
-      e.stopPropagation();
-      props.onCancel?.(e);
+  // Shared overlay stack registration so Escape only closes the topmost overlay (popups win over modals)
+  createEffect(
+    () => Boolean(props.open),
+    (open) => {
+      if (!isBrowser || !open) return;
+      return registerOverlayLayer(modalId, "modal");
+    }
+  );
+
+  const onNonNativeKeyDown = (e: KeyboardEvent) => {
+    if (!isTopOverlayLayer(modalId)) return;
+    if (e.key === "Escape") {
+      if (e.defaultPrevented || hasActivePopupOverlay()) return;
+      if (keyboard()) {
+        e.preventDefault();
+        e.stopPropagation();
+        props.onCancel?.(e);
+      }
+      return;
+    }
+    if (e.key === "Tab" && shouldTrapFocus() && containerRef) {
+      const focusables = getFocusableElements(containerRef);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        containerRef.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (
+          !active ||
+          active === containerRef ||
+          active === first ||
+          !containerRef.contains(active)
+        ) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !containerRef.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
-  // Escape handler for non-native (inline / custom container / maskless) modals
+  // Bubble-phase Escape & focus-trap handler for non-native (inline / custom container / maskless) modals
   createEffect(
-    () => ({ open: Boolean(props.open), native: useNativeDialog(), kb: keyboard() }),
-    ({ open, native, kb }) => {
-      if (!isBrowser || !open || native || !kb) return;
-      return observeDocumentEvent("keydown", onEscapeKey, { capture: true });
+    () => ({ open: Boolean(props.open), native: useNativeDialog() }),
+    ({ open, native }) => {
+      if (!isBrowser || !open || native) return;
+      return observeDocumentEvent("keydown", onNonNativeKeyDown);
     }
   );
 
   const handleDialogCancel = (e: Event) => {
+    if (
+      hasActivePopupOverlay() ||
+      wasOverlayEscapeRecentlyHandled() ||
+      !isTopOverlayLayer(modalId)
+    ) {
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
     if (!keyboard()) return;
-    if (openModalStack[openModalStack.length - 1] !== modalId) return;
     props.onCancel?.(e as KeyboardEvent);
   };
 
@@ -430,17 +507,8 @@ export function ModalBase(props: ModalProps) {
   };
 
   const renderContainer = () => {
-    const node = (
-      <div
-        ref={(el) => {
-          containerRef = el;
-        }}
-        class={semantic.cls("container", `${prefix()}-container`)}
-        style={semantic.sty("container", {
-          width: resolvedWidth(),
-          ...(transformOrigin() ? { "transform-origin": transformOrigin() } : {}),
-        })}
-      >
+    const innerContent = () => (
+      <>
         <Show when={closable()}>
           <button
             type="button"
@@ -489,6 +557,36 @@ export function ModalBase(props: ModalProps) {
           <div class={semantic.cls("footer", `${prefix()}-footer`)} style={semantic.sty("footer")}>
             {renderedFooter()}
           </div>
+        </Show>
+      </>
+    );
+
+    const node = (
+      <div
+        ref={(el) => {
+          containerRef = el;
+        }}
+        tabindex={-1}
+        class={semantic.cls("container", `${prefix()}-container`)}
+        style={semantic.sty("container", {
+          width: resolvedWidth(),
+          ...(transformOrigin() ? { "transform-origin": transformOrigin() } : {}),
+        })}
+      >
+        {innerContent()}
+        <Show when={watermarkCtx()}>
+          {(wm) => (
+            <Watermark
+              {...wm()}
+              inherit={false}
+              style={{
+                position: "absolute",
+                inset: "0",
+                "pointer-events": "none",
+                "border-radius": "inherit",
+              }}
+            />
+          )}
         </Show>
       </div>
     );
@@ -584,6 +682,7 @@ export function ModalBase(props: ModalProps) {
           >
             <Portal mount={portalMount()}>
               <div
+                {...getPortalScopeAttrs(config())}
                 data-entering={entering() ? "" : undefined}
                 class={semantic.cls(
                   "root",
@@ -595,7 +694,10 @@ export function ModalBase(props: ModalProps) {
                   isRtl() && `${prefix()}-rtl`,
                   props.rootClass
                 )}
-                style={semantic.sty("root", zStyle(), props.rootStyle)}
+                style={mergePortalScopeStyle(
+                  config(),
+                  semantic.sty("root", zStyle(), props.rootStyle)
+                )}
                 role="dialog"
                 aria-modal={maskEnabled() ? "true" : undefined}
                 aria-label={props["aria-label"]}
@@ -614,6 +716,7 @@ export function ModalBase(props: ModalProps) {
           ref={(el) => {
             dialogRef = el;
           }}
+          {...getPortalScopeAttrs(config())}
           data-entering={entering() ? "" : undefined}
           role="dialog"
           aria-modal="true"
@@ -625,7 +728,7 @@ export function ModalBase(props: ModalProps) {
             isRtl() && `${prefix()}-rtl`,
             props.rootClass
           )}
-          style={semantic.sty("root", zStyle(), props.rootStyle)}
+          style={mergePortalScopeStyle(config(), semantic.sty("root", zStyle(), props.rootStyle))}
           aria-label={props["aria-label"]}
           aria-labelledby={
             props["aria-labelledby"] ?? (props.title !== undefined ? titleId : undefined)

@@ -1,10 +1,14 @@
-import { createEffect, createMemo, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { isString, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
 import { normalizeSize } from "../config-provider/context";
 import type { OTPProps } from "./types";
+
+function toFixedSlots(raw: string, length: number): string[] {
+  return Array.from({ length }, (_, i) => raw[i] ?? "");
+}
 
 export function OTP(props: OTPProps) {
   const config = useConfig();
@@ -29,6 +33,21 @@ export function OTP(props: OTPProps) {
     onChange: (next) => props.onChange?.(next),
   });
 
+  const [slots, setSlots] = createSignal<string[]>(
+    untrack(() => toFixedSlots(value() ?? "", len()))
+  );
+  let lastEmitted: string | null = untrack(() => value() ?? "");
+
+  createEffect(
+    () => ({ v: value() ?? "", n: len() }),
+    ({ v, n }) => {
+      const cur = untrack(slots);
+      if (cur.length === n && (v === lastEmitted || cur.join("") === v)) return;
+      lastEmitted = v;
+      setSlots(toFixedSlots(v, n));
+    }
+  );
+
   let rootRef: HTMLDivElement | undefined;
   const refs: HTMLInputElement[] = [];
   let otpComposing = false;
@@ -40,9 +59,10 @@ export function OTP(props: OTPProps) {
   );
 
   const updateAt = (index: number, raw: string, inputEl?: HTMLInputElement) => {
+    if (props.readOnly || formItem.disabled()) return;
     const formatted = props.formatter ? props.formatter(raw) : raw;
-    const prevChars = (value() ?? "").split("");
-    while (prevChars.length < len()) prevChars.push("");
+    const curSlots = slots();
+    const prevChars = Array.from({ length: len() }, (_, i) => curSlots[i] ?? "");
     const nextChar = raw === "" ? "" : formatted.slice(-1);
     if (raw !== "" && nextChar === "") {
       if (inputEl) {
@@ -52,10 +72,13 @@ export function OTP(props: OTPProps) {
       return;
     }
     prevChars[index] = nextChar;
-    const next = prevChars.join("").slice(0, len());
+    const nextSlots = prevChars.slice(0, len());
+    const next = nextSlots.join("").slice(0, len());
+    lastEmitted = next;
+    setSlots(nextSlots);
     setValue(next);
     formItem.emitChange(next);
-    props.onInput?.(prevChars.slice(0, len()));
+    props.onInput?.(nextSlots);
     if (inputEl) {
       inputEl.value = props.mask && isString(props.mask) && nextChar ? props.mask : nextChar;
     }
@@ -78,6 +101,11 @@ export function OTP(props: OTPProps) {
       role="group"
       class={semantic.cls("root", prefix(), config().direction === "rtl" && `${prefix()}-rtl`)}
       style={semantic.sty("root")}
+      onFocusOut={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          formItem.emitBlur();
+        }
+      }}
     >
       <For each={indices()}>
         {(idx) => (
@@ -94,9 +122,9 @@ export function OTP(props: OTPProps) {
               readonly={props.readOnly}
               disabled={formItem.disabled()}
               value={
-                props.mask && isString(props.mask) && (value() ?? "")[idx]
+                props.mask && isString(props.mask) && slots()[idx]
                   ? props.mask
-                  : ((value() ?? "")[idx] ?? "")
+                  : (slots()[idx] ?? "")
               }
               aria-label={`Character ${idx + 1}`}
               aria-invalid={formItem.ariaInvalid()}
@@ -127,29 +155,36 @@ export function OTP(props: OTPProps) {
                 updateAt(idx, e.currentTarget.value, e.currentTarget);
               }}
               onPaste={(e) => {
+                if (props.readOnly || formItem.disabled()) return;
                 e.preventDefault();
                 const text = e.clipboardData?.getData("text") ?? "";
                 const formatted = props.formatter ? props.formatter(text) : text;
                 const next = formatted.slice(0, len());
-                const chars = next.split("");
-                while (chars.length < len()) chars.push("");
+                const chars = toFixedSlots(next, len());
+                lastEmitted = next;
+                setSlots(chars);
                 setValue(next);
                 formItem.emitChange(next);
-                props.onInput?.(chars.slice(0, len()));
+                props.onInput?.(chars);
                 refs[Math.min(next.length, len() - 1)]?.focus();
               }}
               onKeyDown={(e) => {
+                const isRtl = config().direction === "rtl";
+                const prevKey = isRtl ? "ArrowRight" : "ArrowLeft";
+                const nextKey = isRtl ? "ArrowLeft" : "ArrowRight";
                 if (e.key === "Backspace") {
-                  if ((value() ?? "")[idx]) {
+                  if (props.readOnly || formItem.disabled()) return;
+                  if (slots()[idx]) {
                     e.preventDefault();
                     updateAt(idx, "", e.currentTarget);
                   } else if (idx > 0) {
                     e.preventDefault();
+                    updateAt(idx - 1, "", refs[idx - 1]);
                     refs[idx - 1]?.focus();
                   }
-                } else if (e.key === "ArrowLeft" && idx > 0) {
+                } else if (e.key === prevKey && idx > 0) {
                   refs[idx - 1]?.focus();
-                } else if (e.key === "ArrowRight" && idx < len() - 1) {
+                } else if (e.key === nextKey && idx < len() - 1) {
                   refs[idx + 1]?.focus();
                 }
               }}

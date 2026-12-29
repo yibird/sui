@@ -1,10 +1,12 @@
-import { createSignal, For, Show, untrack } from "solid-js";
+import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import {
   cx,
+  dayOrdinal,
   formatDate,
   getDefaultFormat,
   isObject,
   isSameDay,
+  markOverlayEscapeHandled,
   mergeStyle,
   parseDate,
   resolveSemantic,
@@ -21,7 +23,7 @@ import { TimePanel } from "../time-picker";
 import { Button } from "../button";
 import { Tag } from "../tag";
 import { DatePanelInternal } from "./DatePanel";
-import { getDatePickerPlaceholder, isDateDisabledByBounds } from "./helpers";
+import { getDatePickerPlaceholder, isDateDisabledByBounds, resolveShowTimeConfig } from "./helpers";
 import { RangePicker } from "./RangePicker";
 import type { DatePickerProps, PickerMode } from "./types";
 import "./style/index.less";
@@ -44,14 +46,27 @@ function DatePickerBase(props: DatePickerProps) {
 
   const picker = (): PickerMode => props.picker ?? "date";
   const fmt = () => props.format ?? getDefaultFormat(picker(), Boolean(props.showTime));
+  const showTimeCfg = () => resolveShowTimeConfig(props.showTime);
+  const showTimeDefault = () => {
+    const raw = showTimeCfg().defaultValue ?? showTimeCfg().defaultOpenValue;
+    return raw !== undefined ? parseDate(raw, fmt()) : null;
+  };
   const localeCode = () => config().locale.locale;
   const formatVal = (d: Date) => formatDate(d, fmt(), localeCode());
+  const minOrdinal = createMemo(() => {
+    const parsed = parseDate(props.minDate, fmt());
+    return parsed ? dayOrdinal(parsed) : null;
+  });
+  const maxOrdinal = createMemo(() => {
+    const parsed = parseDate(props.maxDate, fmt());
+    return parsed ? dayOrdinal(parsed) : null;
+  });
   const effectiveDisabledDate = (d: Date): boolean =>
     isDateDisabledByBounds(d, {
       fmt: fmt(),
       disabledDate: props.disabledDate,
-      minDate: props.minDate,
-      maxDate: props.maxDate,
+      minOrdinal: minOrdinal(),
+      maxOrdinal: maxOrdinal(),
     });
 
   const [open, setOpen] = useControlledState<boolean>({
@@ -247,7 +262,7 @@ function DatePickerBase(props: DatePickerProps) {
                     emitMultiDates(exists ? cur.filter((x) => !isSameDay(x, d)) : [...cur, d]);
                     return;
                   }
-                  const cur = panelValue();
+                  const cur = panelValue() ?? showTimeDefault();
                   const merged = new Date(d.getTime());
                   if (props.showTime && cur) {
                     merged.setHours(cur.getHours(), cur.getMinutes(), cur.getSeconds());
@@ -264,7 +279,15 @@ function DatePickerBase(props: DatePickerProps) {
               <Show when={props.showTime && picker() === "date" && !props.multiple}>
                 <div style={{ "border-inline-start": "1px solid var(--s-color-split)" }}>
                   <TimePanel
-                    value={panelValue()}
+                    value={panelValue() ?? showTimeDefault()}
+                    hourStep={showTimeCfg().hourStep}
+                    minuteStep={showTimeCfg().minuteStep}
+                    secondStep={showTimeCfg().secondStep}
+                    use12Hours={showTimeCfg().use12Hours}
+                    showHour={showTimeCfg().showHour}
+                    showMinute={showTimeCfg().showMinute}
+                    showSecond={showTimeCfg().showSecond}
+                    hideDisabledOptions={showTimeCfg().hideDisabledOptions}
                     disabledTime={
                       props.disabledTime ? () => props.disabledTime!(panelValue()) : undefined
                     }
@@ -433,6 +456,8 @@ function DatePickerBase(props: DatePickerProps) {
               onKeyDown={(e) => {
                 if (e.key === "Escape" && open()) {
                   e.preventDefault();
+                  e.stopPropagation();
+                  markOverlayEscapeHandled();
                   setOpen(false);
                   return;
                 }

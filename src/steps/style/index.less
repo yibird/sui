@@ -6,6 +6,10 @@
   display: flex;
   width: 100%;
 
+  &-rtl {
+    direction: rtl;
+  }
+
   &-horizontal {
     flex-direction: row;
     align-items: flex-start;
@@ -355,11 +359,16 @@
   // Progress dot mode (Ant Design 6: 8px dots, 10px active dot, balanced spacing)
   &-dot-mode {
     .@{prefix}-steps-item-icon {
-      width: 16px;
-      height: 16px;
+      width: 8px;
+      height: 8px;
       margin-top: 8px;
       border: 0;
       background: transparent;
+    }
+
+    .@{prefix}-steps-item-process .@{prefix}-steps-item-icon {
+      width: 10px;
+      height: 10px;
     }
 
     &.@{prefix}-steps-label-vertical .@{prefix}-steps-item-icon {
@@ -368,8 +377,8 @@
 
     &.@{prefix}-steps-label-vertical .@{prefix}-steps-item-rail {
       top: 50%;
-      inset-inline-start: calc(50% + 14px);
-      width: calc(100% - 28px);
+      inset-inline-start: calc(50% + 10px);
+      width: calc(100% - 20px);
       transform: translateY(-50%);
     }
 
@@ -432,7 +441,8 @@
       min-width: 0;
       justify-content: center;
       align-items: flex-start;
-      padding: 12px 24px 12px 16px;
+      padding-block: 12px;
+      padding-inline: 16px 24px;
       margin-bottom: -1px;
       border-bottom: 2px solid transparent;
 
@@ -570,7 +580,8 @@
     .@{prefix}-steps-item {
       position: relative;
       align-items: center;
-      padding: 12px 16px 12px 28px;
+      padding-block: 12px;
+      padding-inline: 28px 16px;
       border-radius: 0;
       background: transparent;
       transition: background-color 0.2s;
@@ -629,7 +640,8 @@
     }
 
     &.@{prefix}-steps-small .@{prefix}-steps-item {
-      padding: 8px 12px 8px 22px;
+      padding-block: 8px;
+      padding-inline: 22px 12px;
 
       &:first-child {
         padding-inline-start: 12px;
@@ -647,7 +659,7 @@
     }
 
     &.@{prefix}-steps-rtl .@{prefix}-steps-item:not(:last-child)::after {
-      transform: translateY(-50%) rotate(-135deg);
+      transform: translateY(-50%) rotate(-45deg);
     }
 
     &.@{prefix}-steps-vertical .@{prefix}-steps-item {

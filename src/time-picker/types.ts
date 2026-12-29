@@ -23,7 +23,7 @@ export interface TimePanelProps {
   ) => JSX.Element;
   itemCls?: string;
   itemSty?: JSX.CSSProperties;
-  disabledTime?: () => {
+  disabledTime?: (type?: "start" | "end") => {
     disabledHours?: () => number[];
     disabledMinutes?: (hour: number) => number[];
     disabledSeconds?: (hour: number, minute: number) => number[];
@@ -120,6 +120,7 @@ export interface TimeRangePickerProps extends Omit<
   defaultValue?: [DateInput, DateInput] | null;
   placeholder?: [string, string];
   order?: boolean;
+  separator?: JSX.Element;
   onChange?: (
     times: [Date | null, Date | null] | [string, string] | null,
     timeStrings: [string, string]

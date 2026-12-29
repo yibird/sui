@@ -1,10 +1,12 @@
-import { createEffect, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import {
   compareDates,
   cx,
+  dayOrdinal,
   formatDate,
   getDefaultFormat,
   isObject,
+  markOverlayEscapeHandled,
   mergeStyle,
   parseDate,
   resolveSemantic,
@@ -21,7 +23,7 @@ import { Popup } from "../_internal/Popup";
 import { TimePanel } from "../time-picker";
 import { Button } from "../button";
 import { DatePanelInternal } from "./DatePanel";
-import { isDateDisabledByBounds, stepRangeViewDate } from "./helpers";
+import { isDateDisabledByBounds, resolveShowTimeConfig, stepRangeViewDate } from "./helpers";
 import type { PickerMode, RangePickerProps } from "./types";
 
 export function RangePicker(props: RangePickerProps) {
@@ -32,11 +34,19 @@ export function RangePicker(props: RangePickerProps) {
   const locale = () => (props.locale ? { ...contextLocale(), ...props.locale } : contextLocale());
   const formItem = useFormItemControl({
     size: () => props.size,
-    disabled: () => props.disabled,
+    disabled: () =>
+      Array.isArray(props.disabled)
+        ? Boolean(props.disabled[0] && props.disabled[1])
+        : props.disabled,
     variant: () => props.variant ?? rangeCfg()?.variant ?? cfgPart()?.variant,
     status: () => props.status,
     id: () => (isObject(props.id) ? props.id.start : props.id),
   });
+  const startDisabled = () =>
+    Array.isArray(props.disabled) ? Boolean(props.disabled[0]) : formItem.disabled();
+  const endDisabled = () =>
+    Array.isArray(props.disabled) ? Boolean(props.disabled[1]) : formItem.disabled();
+  const allDisabled = () => startDisabled() && endDisabled();
   const startInputId = () => (isObject(props.id) ? props.id.start : formItem.id());
   const endInputId = () => (isObject(props.id) ? props.id.end : undefined);
   const semantic = resolveSemantic(cfgPart, () => props);
@@ -44,12 +54,25 @@ export function RangePicker(props: RangePickerProps) {
   const size = () => normalizeSize(formItem.size());
   const picker = (): PickerMode => props.picker ?? "date";
   const fmt = () => props.format ?? getDefaultFormat(picker(), Boolean(props.showTime));
+  const showTimeCfg = () => resolveShowTimeConfig(props.showTime);
+  const showTimeDefault = () => {
+    const raw = showTimeCfg().defaultValue ?? showTimeCfg().defaultOpenValue;
+    return raw !== undefined ? parseDate(raw, fmt()) : null;
+  };
+  const minOrdinal = createMemo(() => {
+    const parsed = parseDate(props.minDate, fmt());
+    return parsed ? dayOrdinal(parsed) : null;
+  });
+  const maxOrdinal = createMemo(() => {
+    const parsed = parseDate(props.maxDate, fmt());
+    return parsed ? dayOrdinal(parsed) : null;
+  });
   const effectiveDisabledDate = (d: Date): boolean =>
     isDateDisabledByBounds(d, {
       fmt: fmt(),
       disabledDate: props.disabledDate,
-      minDate: props.minDate,
-      maxDate: props.maxDate,
+      minOrdinal: minOrdinal(),
+      maxOrdinal: maxOrdinal(),
     });
 
   const [open, setOpen] = useControlledState<boolean>({
@@ -97,11 +120,17 @@ export function RangePicker(props: RangePickerProps) {
   let rootRef: HTMLDivElement | undefined;
   let startWrapRef: HTMLDivElement | undefined;
   let endWrapRef: HTMLDivElement | undefined;
+  let startInputRef: HTMLInputElement | undefined;
+  let endInputRef: HTMLInputElement | undefined;
 
   const updateActiveBar = (active = untrack(activeInput)) => {
     const target = active === 1 ? endWrapRef : startWrapRef;
     if (!target || !rootRef) return;
-    setBarStyle({ left: target.offsetLeft, width: target.offsetWidth });
+    const nextLeft = target.offsetLeft;
+    const nextWidth = target.offsetWidth;
+    const prev = untrack(barStyle);
+    if (prev.left === nextLeft && prev.width === nextWidth) return;
+    setBarStyle({ left: nextLeft, width: nextWidth });
   };
 
   createEffect(
@@ -164,10 +193,57 @@ export function RangePicker(props: RangePickerProps) {
 
   const handlePick = (d: Date) => {
     const cur = panelRange();
+    if (startDisabled() && !endDisabled()) {
+      const start = cur?.[0] ?? null;
+      const end = new Date(d.getTime());
+      const endTimeSeed = cur?.[1] ?? showTimeDefault();
+      if (props.showTime && endTimeSeed) {
+        end.setHours(endTimeSeed.getHours(), endTimeSeed.getMinutes(), endTimeSeed.getSeconds(), 0);
+      }
+      const next: [Date | null, Date | null] =
+        start &&
+        props.order !== false &&
+        (props.showTime ? start.getTime() > end.getTime() : compareDates(start, end, "day") > 0)
+          ? [end, start]
+          : [start, end];
+      if (props.needConfirm) setDraftRange(next);
+      else emitRange(next);
+      if (!props.showTime && !props.needConfirm) setOpen(false);
+      return;
+    }
+    if (!startDisabled() && endDisabled()) {
+      const merged = new Date(d.getTime());
+      const startTimeSeed = cur?.[0] ?? showTimeDefault();
+      if (props.showTime && startTimeSeed) {
+        merged.setHours(
+          startTimeSeed.getHours(),
+          startTimeSeed.getMinutes(),
+          startTimeSeed.getSeconds(),
+          0
+        );
+      }
+      const end = cur?.[1] ?? null;
+      const next: [Date | null, Date | null] =
+        end &&
+        props.order !== false &&
+        (props.showTime ? merged.getTime() > end.getTime() : compareDates(merged, end, "day") > 0)
+          ? [end, merged]
+          : [merged, end];
+      if (props.needConfirm) setDraftRange(next);
+      else emitRange(next);
+      if (!props.showTime && !props.needConfirm) setOpen(false);
+      return;
+    }
     if (!pickingEnd()) {
       const merged = new Date(d.getTime());
-      if (props.showTime && cur?.[0]) {
-        merged.setHours(cur[0].getHours(), cur[0].getMinutes(), cur[0].getSeconds(), 0);
+      const startTimeSeed = cur?.[0] ?? showTimeDefault();
+      if (props.showTime && startTimeSeed) {
+        merged.setHours(
+          startTimeSeed.getHours(),
+          startTimeSeed.getMinutes(),
+          startTimeSeed.getSeconds(),
+          0
+        );
       }
       setTempStart(merged);
       setPickingEnd(true);
@@ -175,11 +251,14 @@ export function RangePicker(props: RangePickerProps) {
     } else {
       const start = tempStart() ?? d;
       const end = new Date(d.getTime());
-      if (props.showTime && cur?.[1]) {
-        end.setHours(cur[1].getHours(), cur[1].getMinutes(), cur[1].getSeconds(), 0);
+      const endTimeSeed = cur?.[1] ?? showTimeDefault();
+      if (props.showTime && endTimeSeed) {
+        end.setHours(endTimeSeed.getHours(), endTimeSeed.getMinutes(), endTimeSeed.getSeconds(), 0);
       }
-      const ordered: [Date, Date] =
-        compareDates(start, end, "day") <= 0 ? [start, end] : [end, start];
+      const cmp = props.showTime
+        ? start.getTime() - end.getTime()
+        : compareDates(start, end, "day");
+      const ordered: [Date, Date] = props.order === false || cmp <= 0 ? [start, end] : [end, start];
       if (props.needConfirm) setDraftRange(ordered);
       else emitRange(ordered);
       setPickingEnd(false);
@@ -200,18 +279,41 @@ export function RangePicker(props: RangePickerProps) {
       !allowClearCfg()?.disabled &&
       (props.allowClear ?? cfgPart()?.allowClear) !== false &&
       Boolean(range()) &&
-      !formItem.disabled() &&
+      !startDisabled() &&
+      !endDisabled() &&
       !props.readOnly
     );
 
+  const handleInputKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && open()) {
+      e.preventDefault();
+      e.stopPropagation();
+      markOverlayEscapeHandled();
+      setOpen(false);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!open()) {
+        setOpen(true);
+      } else {
+        const target = props.needConfirm ? draftRange() : range();
+        if (props.needConfirm && draftRange()) emitRange(draftRange());
+        if (target) props.onOk?.(target);
+        setOpen(false);
+      }
+    }
+  };
+
   return (
     <Popup
-      open={open() && !formItem.disabled() && !props.readOnly}
+      open={open() && !allDisabled() && !props.readOnly}
       onOpenChange={(n) => {
         setOpen(n);
         if (n) {
           setDraftRange(range());
-          setActiveInput(pickingEnd() ? 1 : 0);
+          const initialActive: 0 | 1 = startDisabled() && !endDisabled() ? 1 : pickingEnd() ? 1 : 0;
+          setActiveInput(initialActive);
           if (range()?.[0]) setLeftView(range()![0]!);
         } else {
           setPickingEnd(false);
@@ -225,7 +327,7 @@ export function RangePicker(props: RangePickerProps) {
       toggleOnTriggerClick={false}
       motion="slide"
       getPopupContainer={props.getPopupContainer}
-      disabled={formItem.disabled() || props.readOnly}
+      disabled={allDisabled() || props.readOnly}
       overlayClass={cx(semantic.cls("popup.root", `${prefix()}-dropdown`), props.popupClassName)}
       overlayStyle={mergeStyle(semantic.sty("popup.root"), props.popupStyle)}
       overlay={() => (
@@ -237,19 +339,36 @@ export function RangePicker(props: RangePickerProps) {
             <Show when={props.presets && props.presets.length > 0}>
               <div class={`${prefix()}-presets`}>
                 <For each={props.presets}>
-                  {(preset) => (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const pair =
-                          typeof preset.value === "function" ? preset.value() : preset.value;
-                        emitRange(pair);
-                        setOpen(false);
-                      }}
-                    >
-                      {preset.label}
-                    </button>
-                  )}
+                  {(preset) => {
+                    const pairVal = () =>
+                      typeof preset.value === "function" ? preset.value() : preset.value;
+                    const disabled = () => {
+                      const pair = pairVal();
+                      return (
+                        (pair[0] != null && effectiveDisabledDate(pair[0])) ||
+                        (pair[1] != null && effectiveDisabledDate(pair[1]))
+                      );
+                    };
+                    return (
+                      <button
+                        type="button"
+                        disabled={disabled()}
+                        onClick={() => {
+                          const pair = pairVal();
+                          if (
+                            (pair[0] != null && effectiveDisabledDate(pair[0])) ||
+                            (pair[1] != null && effectiveDisabledDate(pair[1]))
+                          ) {
+                            return;
+                          }
+                          emitRange(pair);
+                          setOpen(false);
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  }}
                 </For>
               </div>
             </Show>
@@ -333,7 +452,15 @@ export function RangePicker(props: RangePickerProps) {
             <div class={`${prefix()}-range-time-panels`}>
               <div class={`${prefix()}-range-time-panel`}>
                 <TimePanel
-                  value={activeStart()}
+                  value={activeStart() ?? showTimeDefault()}
+                  hourStep={showTimeCfg().hourStep}
+                  minuteStep={showTimeCfg().minuteStep}
+                  secondStep={showTimeCfg().secondStep}
+                  use12Hours={showTimeCfg().use12Hours}
+                  showHour={showTimeCfg().showHour}
+                  showMinute={showTimeCfg().showMinute}
+                  showSecond={showTimeCfg().showSecond}
+                  hideDisabledOptions={showTimeCfg().hideDisabledOptions}
                   disabledTime={
                     props.disabledTime ? () => props.disabledTime!(activeStart()) : undefined
                   }
@@ -344,7 +471,15 @@ export function RangePicker(props: RangePickerProps) {
               </div>
               <div class={`${prefix()}-range-time-panel`}>
                 <TimePanel
-                  value={activeEnd()}
+                  value={activeEnd() ?? showTimeDefault()}
+                  hourStep={showTimeCfg().hourStep}
+                  minuteStep={showTimeCfg().minuteStep}
+                  secondStep={showTimeCfg().secondStep}
+                  use12Hours={showTimeCfg().use12Hours}
+                  showHour={showTimeCfg().showHour}
+                  showMinute={showTimeCfg().showMinute}
+                  showSecond={showTimeCfg().showSecond}
+                  hideDisabledOptions={showTimeCfg().hideDisabledOptions}
                   disabledTime={
                     props.disabledTime ? () => props.disabledTime!(activeEnd()) : undefined
                   }
@@ -396,10 +531,20 @@ export function RangePicker(props: RangePickerProps) {
           formItem.hasFeedback() && `${prefix()}-has-feedback`,
           open() && `${prefix()}-focused`,
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
-          formItem.disabled() && `${prefix()}-disabled`,
+          allDisabled() && `${prefix()}-disabled`,
           config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
+        onClick={(e) => {
+          if (allDisabled() || props.readOnly) return;
+          const target = e.target as Node | null;
+          if (!endWrapRef?.contains(target) && !startWrapRef?.contains(target)) {
+            const targetInput = startDisabled() && !endDisabled() ? endInputRef : startInputRef;
+            setActiveInput(startDisabled() && !endDisabled() ? 1 : 0);
+            targetInput?.focus();
+          }
+          if (!open()) setOpen(true);
+        }}
       >
         <Show when={props.prefix !== undefined}>
           <span class={semantic.cls("prefix", `${prefix()}-prefix`)} style={semantic.sty("prefix")}>
@@ -412,20 +557,26 @@ export function RangePicker(props: RangePickerProps) {
           }}
           class={semantic.cls("input", `${prefix()}-input`)}
           style={semantic.sty("input")}
-          onClick={() => setActiveInput(0)}
+          onClick={() => {
+            if (!startDisabled()) setActiveInput(0);
+          }}
         >
           <input
+            ref={(el) => {
+              startInputRef = el;
+            }}
             id={startInputId()}
             type="text"
             autocomplete={props.autoComplete ?? "off"}
             tabindex={props.tabIndex}
             readonly
-            disabled={formItem.disabled()}
+            disabled={startDisabled()}
             value={range()?.[0] ? formatVal(range()![0]!) : ""}
             placeholder={props.placeholder?.[0] ?? locale().rangePlaceholder[0]}
             aria-invalid={formItem.ariaInvalid()}
             aria-describedby={formItem.ariaDescribedBy()}
             onFocus={() => setActiveInput(0)}
+            onKeyDown={handleInputKeyDown}
           />
         </div>
         <span class={`${prefix()}-range-separator`}>
@@ -437,20 +588,26 @@ export function RangePicker(props: RangePickerProps) {
           }}
           class={semantic.cls("input", `${prefix()}-input`)}
           style={semantic.sty("input")}
-          onClick={() => setActiveInput(1)}
+          onClick={() => {
+            if (!endDisabled()) setActiveInput(1);
+          }}
         >
           <input
+            ref={(el) => {
+              endInputRef = el;
+            }}
             id={endInputId()}
             type="text"
             autocomplete={props.autoComplete ?? "off"}
             tabindex={props.tabIndex}
             readonly
-            disabled={formItem.disabled()}
+            disabled={endDisabled()}
             value={range()?.[1] ? formatVal(range()![1]!) : ""}
             placeholder={props.placeholder?.[1] ?? locale().rangePlaceholder[1]}
             aria-invalid={formItem.ariaInvalid()}
             aria-describedby={formItem.ariaDescribedBy()}
             onFocus={() => setActiveInput(1)}
+            onKeyDown={handleInputKeyDown}
           />
         </div>
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>

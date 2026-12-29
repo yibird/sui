@@ -107,10 +107,10 @@ describe("r11 Antdv Next v1.8.7 final parity wave across 12 components", () => {
     expect(container.querySelector(".s-space-align-stretch")).toBeTruthy();
   });
 
-  it("Flex resets margin/padding, hides when empty, and supports rtl", () => {
+  it("Flex resets margin/padding and supports rtl without hiding empty spacers", () => {
     const less = readLess("src/flex/style/index.less");
     expect(less).toMatch(/\.s-flex\s*\{[\s\S]*?margin:\s*0;\s*padding:\s*0;/);
-    expect(less).toMatch(/&:empty\s*\{\s*display:\s*none;/s);
+    expect(less).not.toMatch(/&:empty\s*\{\s*display:\s*none;/s);
     expect(less).toMatch(/&-rtl\s*\{\s*direction:\s*rtl;/s);
 
     const { container } = mount(() => (

@@ -31,6 +31,10 @@ import "./style/index.less";
 
 const TWO_CN_CHAR_RE = /^[\u4E00-\u9FA5]{2}$/;
 
+function isTwoCnChars(content: JSX.Element): boolean {
+  return isString(content) && TWO_CN_CHAR_RE.test(content.trim());
+}
+
 function formatTwoCnChars(content: JSX.Element, autoSpace: boolean): JSX.Element {
   if (!autoSpace || !isString(content)) return content;
   const trimmed = content.trim();
@@ -260,6 +264,11 @@ export function Button(props: ButtonProps) {
     return v !== "text" && v !== "link" && !config().wave?.disabled;
   };
 
+  const hasTwoCnChars = createMemo(
+    () =>
+      autoInsertSpace() && !hasStaticIcon() && !showLoadingSlot() && isTwoCnChars(resolvedKids())
+  );
+
   const rootClass = () => {
     const { variant, color } = resolvedVisual();
     const isPreset = color in ANTD_PRESET_COLORS;
@@ -275,6 +284,7 @@ export function Button(props: ButtonProps) {
       innerLoading() && `${prefix()}-loading`,
       resolvedDisabled() && `${prefix()}-disabled`,
       isIconOnly() && `${prefix()}-icon-only`,
+      hasTwoCnChars() && `${prefix()}-two-chinese-chars`,
       compact().isCompact && `${prefix()}-compact-item`,
       compact().isCompact && variant === "solid" && `${prefix()}-compact-solid`,
       config().direction === "rtl" && `${prefix()}-rtl`

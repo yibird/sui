@@ -1,6 +1,29 @@
 import type { CascaderCheckedStrategy, CascaderOption, CascaderValue } from "./types";
 
-export const pathKey = (p: CascaderValue) => JSON.stringify(p);
+export const pathKey = (p: CascaderValue): string => {
+  const len = p.length;
+  if (len === 0) return "";
+  if (len === 1) {
+    const v = p[0];
+    return typeof v === "number" ? `n:${v}` : `s:${String(v)}`;
+  }
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    const v = p[i];
+    const seg = typeof v === "number" ? `n:${v}` : `s:${String(v)}`;
+    out = i === 0 ? seg : `${out}\u0000${seg}`;
+  }
+  return out;
+};
+
+export function cascaderPathsEqual(a: CascaderValue, b: CascaderValue): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
 
 export function getField<T>(opt: CascaderOption, key: string): T {
   return opt[key] as T;
@@ -73,28 +96,106 @@ export function collapseByStrategy(
   strategy: CascaderCheckedStrategy
 ): CascaderValue[] {
   if (strategy !== "SHOW_PARENT") return leafPaths;
-  const leafSet = new Set(leafPaths.map(pathKey));
-  const visit = (nodes: CascaderOption[], prefixPath: CascaderValue): CascaderValue[] => {
-    const out: CascaderValue[] = [];
-    for (const node of nodes) {
+  const leafSet = new Set<string>();
+  for (let i = 0; i < leafPaths.length; i++) {
+    leafSet.add(pathKey(leafPaths[i]));
+  }
+  // Single bottom-up O(N) pass returning whether all enabled leaves in subtree are selected
+  const visit = (
+    nodes: CascaderOption[],
+    prefixPath: CascaderValue,
+    out: CascaderValue[]
+  ): { hasEnabled: boolean; allSelected: boolean } => {
+    let anyEnabled = false;
+    let allSelected = true;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
       if (node.disabled || node.disableCheckbox) continue;
       const val = getField<string | number>(node, vk);
       const path = [...prefixPath, val];
       const kids = getField<CascaderOption[] | undefined>(node, ck);
       if (!Array.isArray(kids) || kids.length === 0) {
-        if (leafSet.has(pathKey(path))) out.push(path);
+        anyEnabled = true;
+        if (leafSet.has(pathKey(path))) {
+          out.push(path);
+        } else {
+          allSelected = false;
+        }
         continue;
       }
-      const allLeaves = collectLeafPaths(node, path, vk, ck);
-      if (allLeaves.length > 0 && allLeaves.every((lp) => leafSet.has(pathKey(lp)))) {
-        out.push(path);
-      } else {
-        out.push(...visit(kids, path));
+      const subOut: CascaderValue[] = [];
+      const sub = visit(kids, path, subOut);
+      if (sub.hasEnabled) {
+        anyEnabled = true;
+        if (sub.allSelected) {
+          out.push(path);
+        } else {
+          allSelected = false;
+          for (let j = 0; j < subOut.length; j++) out.push(subOut[j]);
+        }
       }
     }
-    return out;
+    return { hasEnabled: anyEnabled, allSelected: anyEnabled && allSelected };
   };
-  return visit(root, []);
+  const result: CascaderValue[] = [];
+  visit(root, [], result);
+  return result;
+}
+
+export interface CascaderCheckState {
+  checked: boolean;
+  indeterminate: boolean;
+}
+
+/**
+ * Single O(N) bottom-up pass computing checked/indeterminate state for every option path.
+ */
+export function buildCascaderCheckStateMap(
+  root: CascaderOption[],
+  selectedLeafSet: ReadonlySet<string>,
+  vk: string,
+  ck: string
+): Map<string, CascaderCheckState> {
+  const map = new Map<string, CascaderCheckState>();
+  const visit = (
+    node: CascaderOption,
+    path: CascaderValue
+  ): { total: number; selected: number } => {
+    const key = pathKey(path);
+    const kids = getField<CascaderOption[] | undefined>(node, ck);
+    if (!Array.isArray(kids) || kids.length === 0) {
+      const checked = selectedLeafSet.has(key);
+      map.set(key, { checked, indeterminate: false });
+      return node.disabled || node.disableCheckbox
+        ? { total: 0, selected: 0 }
+        : { total: 1, selected: checked ? 1 : 0 };
+    }
+    let total = 0;
+    let selected = 0;
+    for (let i = 0; i < kids.length; i++) {
+      const child = kids[i];
+      if (child.disabled || child.disableCheckbox) continue;
+      const childPath = [...path, getField<string | number>(child, vk)];
+      const res = visit(child, childPath);
+      total += res.total;
+      selected += res.selected;
+    }
+    if (total === 0) {
+      const checked = selectedLeafSet.has(key);
+      map.set(key, { checked, indeterminate: false });
+    } else {
+      map.set(key, {
+        checked: selected === total,
+        indeterminate: selected > 0 && selected < total,
+      });
+    }
+    return { total, selected };
+  };
+  for (let i = 0; i < root.length; i++) {
+    const opt = root[i];
+    visit(opt, [getField<string | number>(opt, vk)]);
+  }
+  return map;
 }
 
 export interface CascaderSearchEntry {

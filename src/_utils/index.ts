@@ -13,7 +13,7 @@ export * from "./style";
 export * from "./theme";
 export * from "./dom";
 export * from "./eventHub";
-export * from "./scrollLock";
+export { acquireBodyOverflowLock } from "./scrollLock";
 export * from "./pointerDrag";
 export * from "./wave";
 export * from "./date";

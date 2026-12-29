@@ -1,6 +1,8 @@
-import { createMemo, For, Show, untrack } from "solid-js";
+import { createMemo, For, onSettled, Show, untrack } from "solid-js";
 import {
+  dayOrdinal,
   getCalendarCells,
+  getISOWeek,
   isNullish,
   isSameDay,
   isSameMonth,
@@ -12,20 +14,13 @@ import { useControlledState } from "_hooks/useControlledState";
 import { useLocale } from "_hooks/useLocale";
 import { Select } from "../select";
 import { RadioGroup } from "../radio";
+import { NoFormStyle } from "../form/context";
 import type { CalendarMode, CalendarProps } from "./types";
 import "./style/index.less";
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const clampMonthDate = (base: Date, nextYear: number, nextMonth: number): Date => {
   const maxDay = new Date(nextYear, nextMonth + 1, 0).getDate();
   return new Date(nextYear, nextMonth, Math.min(base.getDate(), maxDay));
-};
-const getIsoWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 };
 
 export function Calendar(props: CalendarProps) {
@@ -53,30 +48,78 @@ export function Calendar(props: CalendarProps) {
 
   const validRangeBounds = createMemo(() =>
     props.validRange
-      ? ([startOfDay(props.validRange[0]), startOfDay(props.validRange[1])] as const)
+      ? ([dayOrdinal(props.validRange[0]), dayOrdinal(props.validRange[1])] as const)
       : null
   );
 
   const clampToValidRange = (d: Date): Date => {
     if (!props.validRange) return d;
     const [start, end] = props.validRange;
-    const t = startOfDay(d);
-    if (t < startOfDay(start)) {
+    const t = dayOrdinal(d);
+    if (t < dayOrdinal(start)) {
       return new Date(start.getFullYear(), start.getMonth(), start.getDate());
     }
-    if (t > startOfDay(end)) {
+    if (t > dayOrdinal(end)) {
       return new Date(end.getFullYear(), end.getMonth(), end.getDate());
     }
     return d;
   };
 
+  let rootRef: HTMLDivElement | undefined;
+  onSettled(() => () => {
+    rootRef = undefined;
+  });
+
+  const focusActiveCell = () => {
+    queueMicrotask(() => {
+      rootRef?.querySelector<HTMLTableCellElement>('td[tabindex="0"]')?.focus();
+    });
+  };
+
   const isDateDisabled = (d: Date) => {
     const bounds = validRangeBounds();
     if (bounds) {
-      const t = startOfDay(d);
+      const t = dayOrdinal(d);
       if (t < bounds[0] || t > bounds[1]) return true;
     }
     return Boolean(props.disabledDate?.(d));
+  };
+
+  const isMonthDisabled = (year: number, monthIdx: number): boolean => {
+    const bounds = validRangeBounds();
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    if (bounds) {
+      const firstOrd = dayOrdinal(new Date(year, monthIdx, 1));
+      const lastOrd = dayOrdinal(new Date(year, monthIdx, daysInMonth));
+      if (lastOrd < bounds[0] || firstOrd > bounds[1]) return true;
+    }
+    if (!props.disabledDate) return false;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const candidate = new Date(year, monthIdx, day);
+      if (bounds) {
+        const ord = dayOrdinal(candidate);
+        if (ord < bounds[0] || ord > bounds[1]) continue;
+      }
+      if (!props.disabledDate(candidate)) return false;
+    }
+    return true;
+  };
+
+  const pickEnabledDateInMonth = (year: number, monthIdx: number): Date | null => {
+    const preferred = clampToValidRange(clampMonthDate(value(), year, monthIdx));
+    if (
+      preferred.getFullYear() === year &&
+      preferred.getMonth() === monthIdx &&
+      !isDateDisabled(preferred)
+    ) {
+      return preferred;
+    }
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    for (let day = 1; day <= daysInMonth; day++) {
+      const candidate = new Date(year, monthIdx, day);
+      if (!isDateDisabled(candidate)) return candidate;
+    }
+    return null;
   };
 
   const selectDate = (d: Date, source: "year" | "month" | "date" | "customize") => {
@@ -187,6 +230,9 @@ export function Calendar(props: CalendarProps) {
 
   return (
     <div
+      ref={(el) => {
+        rootRef = el;
+      }}
       class={semantic.cls(
         "root",
         prefix(),
@@ -199,7 +245,7 @@ export function Calendar(props: CalendarProps) {
         <Show
           when={props.headerRender}
           fallback={
-            <>
+            <NoFormStyle override status>
               <div style={{ width: "92px" }}>
                 <Select
                   size={isFullscreen() ? "middle" : "small"}
@@ -242,7 +288,7 @@ export function Calendar(props: CalendarProps) {
                 ]}
                 onChange={(e) => changeMode(e.target.value as CalendarMode)}
               />
-            </>
+            </NoFormStyle>
           }
         >
           {props.headerRender!({
@@ -271,7 +317,8 @@ export function Calendar(props: CalendarProps) {
                         {(item) => {
                           const d = () => new Date(value().getFullYear(), item.monthIdx, 1);
                           const selected = () => isSameMonth(d(), value());
-                          const disabled = () => isDateDisabled(d());
+                          const disabled = () =>
+                            isMonthDisabled(value().getFullYear(), item.monthIdx);
                           const origin = (
                             <div
                               class={semantic.cls(
@@ -312,12 +359,22 @@ export function Calendar(props: CalendarProps) {
                                 )
                               )}
                               style={semantic.sty("item", semantic.sty("cell"))}
-                              onClick={() => selectDate(d(), "month")}
+                              onClick={() => {
+                                const target = pickEnabledDateInMonth(
+                                  value().getFullYear(),
+                                  item.monthIdx
+                                );
+                                if (target) selectDate(target, "month");
+                              }}
                               onKeyDown={(e) => {
                                 if (disabled()) return;
                                 if (e.key === "Enter" || e.key === " ") {
                                   e.preventDefault();
-                                  selectDate(d(), "month");
+                                  const target = pickEnabledDateInMonth(
+                                    value().getFullYear(),
+                                    item.monthIdx
+                                  );
+                                  if (target) selectDate(target, "month");
                                   return;
                                 }
                                 const isRtl = config().direction === "rtl";
@@ -328,12 +385,26 @@ export function Calendar(props: CalendarProps) {
                                 else if (e.key === "ArrowUp") deltaMonths = -3;
                                 if (deltaMonths !== 0) {
                                   e.preventDefault();
-                                  const next = new Date(
+                                  const nextMonthDate = new Date(
                                     d().getFullYear(),
                                     d().getMonth() + deltaMonths,
                                     1
                                   );
-                                  if (!isDateDisabled(next)) selectDate(next, "month");
+                                  if (
+                                    !isMonthDisabled(
+                                      nextMonthDate.getFullYear(),
+                                      nextMonthDate.getMonth()
+                                    )
+                                  ) {
+                                    const target = pickEnabledDateInMonth(
+                                      nextMonthDate.getFullYear(),
+                                      nextMonthDate.getMonth()
+                                    );
+                                    if (target) {
+                                      selectDate(target, "month");
+                                      focusActiveCell();
+                                    }
+                                  }
                                 }
                               }}
                             >
@@ -375,7 +446,7 @@ export function Calendar(props: CalendarProps) {
                   <tr>
                     <Show when={props.showWeek}>
                       <td class={`${prefix()}-cell ${prefix()}-week-number-cell`}>
-                        {getIsoWeekNumber(row[0].date)}
+                        {getISOWeek(row[0].date)}
                       </td>
                     </Show>
                     <For each={row}>
@@ -438,7 +509,10 @@ export function Calendar(props: CalendarProps) {
                                   cell.date.getMonth(),
                                   cell.date.getDate() + deltaDays
                                 );
-                                if (!isDateDisabled(next)) selectDate(next, "date");
+                                if (!isDateDisabled(next)) {
+                                  selectDate(next, "date");
+                                  focusActiveCell();
+                                }
                               }
                             }}
                           >

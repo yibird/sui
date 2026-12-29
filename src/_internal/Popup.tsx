@@ -3,6 +3,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createUniqueId,
   onSettled,
   Show,
   untrack,
@@ -18,10 +19,13 @@ import {
   isHTMLElement,
   isNumber,
   isObject,
+  isTopOverlayLayer,
+  markOverlayEscapeHandled,
   mergeStyle,
   observeDocumentEvent,
   observeWindowEvent,
   prefersReducedMotion,
+  registerOverlayLayer,
   supportsPopover,
   supportsTopLayerExit,
 } from "_utils/index";
@@ -30,6 +34,7 @@ import { useControlledState } from "_hooks/useControlledState";
 import { useClickOutside } from "_hooks/useClickOutside";
 import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { NoFormStyle } from "../form/context";
 import type { PopupPlacement, PopupProps, PopupRef, PopupTrigger } from "./types";
 import "./style/popup.less";
@@ -72,12 +77,31 @@ function flipPlacement(p: NormalizedPlacement): NormalizedPlacement {
   return map[p];
 }
 
+function mirrorPlacementRtl(p: NormalizedPlacement): NormalizedPlacement {
+  const map: Record<NormalizedPlacement, NormalizedPlacement> = {
+    top: "top",
+    topLeft: "topRight",
+    topRight: "topLeft",
+    bottom: "bottom",
+    bottomLeft: "bottomRight",
+    bottomRight: "bottomLeft",
+    left: "right",
+    leftTop: "rightTop",
+    leftBottom: "rightBottom",
+    right: "left",
+    rightTop: "leftTop",
+    rightBottom: "leftBottom",
+  };
+  return map[p];
+}
+
 function computeCoords(
   triggerRect: DOMRect,
   popupRect: DOMRect,
   preferred: NormalizedPlacement,
   offset: number,
-  pointAtCenter: boolean
+  pointAtCenter: boolean,
+  isRtl = false
 ): {
   top: number;
   left: number;
@@ -126,7 +150,7 @@ function computeCoords(
     return { top, left };
   };
 
-  let placement = preferred;
+  let placement = isRtl ? mirrorPlacementRtl(preferred) : preferred;
   let pos = calc(placement);
 
   const availTop = Math.max(0, triggerRect.top - offset - margin);
@@ -202,6 +226,7 @@ function computeCoords(
 export function Popup(props: PopupProps) {
   const config = useConfig();
   const parentCtx = useContext(PopupParentContext);
+  const popupId = createUniqueId();
 
   const [open, setOpen] = useControlledState<boolean>({
     value: () => props.open,
@@ -381,12 +406,14 @@ export function Popup(props: PopupProps) {
       y: rawRect.y,
       toJSON: () => rawRect.toJSON?.(),
     } as DOMRect;
+    const isRtl = config().direction === "rtl";
     let result = computeCoords(
       triggerRect,
       popupRect,
       preferredPlacement,
       effectiveOffset,
-      pointAtCenter()
+      pointAtCenter(),
+      isRtl
     );
 
     overlayRef.style.top = `${result.top}px`;
@@ -410,7 +437,8 @@ export function Popup(props: PopupProps) {
         postRect,
         preferredPlacement,
         effectiveOffset,
-        pointAtCenter()
+        pointAtCenter(),
+        isRtl
       );
       overlayRef.style.top = `${result.top}px`;
       overlayRef.style.left = `${result.left}px`;
@@ -522,7 +550,11 @@ export function Popup(props: PopupProps) {
     if (untrack(open)) scheduleReposition();
   };
   const onEscapeKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
+    if (e.defaultPrevented) return;
+    if (e.key === "Escape" && isTopOverlayLayer(popupId)) {
+      e.preventDefault();
+      e.stopPropagation();
+      markOverlayEscapeHandled();
       setOpen(false);
     }
   };
@@ -736,6 +768,15 @@ export function Popup(props: PopupProps) {
     }
   );
 
+  // Register open popup in shared overlay stack so Escape only closes the topmost layer
+  createEffect(
+    () => open(),
+    (isOpen) => {
+      if (!isBrowser || !isOpen) return;
+      return registerOverlayLayer(popupId, "popup");
+    }
+  );
+
   // Escape dismissal (WCAG 1.4.13)
   createEffect(
     () => ({ isOpen: open(), esc: props.closeOnEscape !== false }),
@@ -770,7 +811,11 @@ export function Popup(props: PopupProps) {
   };
 
   const isVisibleState = () => open() && !closing();
+  const usePopover = () => supportsPopover() && !props.inline;
   const popupPrefix = () => config().getPrefixCls("popup");
+  const portalScopeAttrs = createMemo(() =>
+    props.inline ? undefined : getPortalScopeAttrs(config())
+  );
 
   const overlayNode = () => (
     <PopupParentContext value={myParentCtx}>
@@ -781,13 +826,16 @@ export function Popup(props: PopupProps) {
           }}
           id={props.overlayId}
           role={props.role}
-          data-motion={motion()}
+          data-theme={portalScopeAttrs()?.["data-theme"]}
+          data-compact={portalScopeAttrs()?.["data-compact"]}
+          data-motion={portalScopeAttrs()?.["data-motion"] ?? motion()}
+          dir={portalScopeAttrs()?.dir}
           data-placement={placed()}
           data-entering={entering() ? "" : undefined}
           data-measuring={measuring() ? "" : undefined}
           data-closing={closing() ? "" : undefined}
           data-positioned={positioned() ? "true" : "false"}
-          hidden={!open() && !closing() && !supportsTopLayerExit()}
+          hidden={!open() && !closing() && (!usePopover() || !supportsTopLayerExit())}
           class={cx(
             popupPrefix(),
             `${popupPrefix()}-placed-${placed()}`,
@@ -796,22 +844,25 @@ export function Popup(props: PopupProps) {
             props.overlayClass
           )}
           style={mergeStyle(
-            {
-              top: `${coords().top}px`,
-              left: `${coords().left}px`,
-              "min-width": coords().width !== undefined ? `${coords().width}px` : undefined,
-              width:
-                coords().exactWidth && coords().width !== undefined
-                  ? `${coords().width}px`
-                  : undefined,
-              "z-index": props.zIndex,
-              "--s-popup-offset": `${offsetVal()}px`,
-              "--s-popup-arrow-bg": props.arrowBg,
-              "--arrow-x": coords().arrowX,
-              "--arrow-y": coords().arrowY,
-              visibility: (!positioned() || offscreen()) && open() ? "hidden" : undefined,
-              "pointer-events": offscreen() ? "none" : undefined,
-            } as JSX.CSSProperties,
+            (() => {
+              const base: JSX.CSSProperties = {
+                top: `${coords().top}px`,
+                left: `${coords().left}px`,
+                "min-width": coords().width !== undefined ? `${coords().width}px` : undefined,
+                width:
+                  coords().exactWidth && coords().width !== undefined
+                    ? `${coords().width}px`
+                    : undefined,
+                "z-index": props.zIndex,
+                "--s-popup-offset": `${offsetVal()}px`,
+                "--s-popup-arrow-bg": props.arrowBg,
+                "--arrow-x": coords().arrowX,
+                "--arrow-y": coords().arrowY,
+                visibility: (!positioned() || offscreen()) && open() ? "hidden" : undefined,
+                "pointer-events": offscreen() ? "none" : undefined,
+              };
+              return props.inline ? base : mergePortalScopeStyle(config(), base);
+            })(),
             props.overlayStyle
           )}
           onMouseEnter={(e) => {

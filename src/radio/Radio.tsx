@@ -58,12 +58,13 @@ function RadioBase(props: RadioProps) {
     defaultValue: untrack(() => Boolean(props.defaultChecked)),
   });
 
+  const isChecked = createMemo(() => Boolean(checked()));
   const isDisabled = () => Boolean(props.disabled ?? groupCtx?.().disabled ?? formItem.disabled());
   let innerRef: HTMLSpanElement | undefined;
   let inputRef: HTMLInputElement | undefined;
 
   createEffect(
-    () => Boolean(checked()),
+    () => isChecked(),
     (chk) => {
       if (inputRef && inputRef.checked !== chk) inputRef.checked = chk;
     }
@@ -99,7 +100,7 @@ function RadioBase(props: RadioProps) {
       class={semantic.cls(
         "root",
         `${prefix()}-wrapper`,
-        checked() && `${prefix()}-wrapper-checked`,
+        isChecked() && `${prefix()}-wrapper-checked`,
         isDisabled() && `${prefix()}-wrapper-disabled`,
         config().direction === "rtl" && `${prefix()}-wrapper-rtl`
       )}
@@ -110,7 +111,7 @@ function RadioBase(props: RadioProps) {
       <span
         class={cx(
           prefix(),
-          checked() && `${prefix()}-checked`,
+          isChecked() && `${prefix()}-checked`,
           isDisabled() && `${prefix()}-disabled`
         )}
       >
@@ -130,7 +131,7 @@ function RadioBase(props: RadioProps) {
           tabindex={props.tabIndex}
           autofocus={props.autoFocus}
           class={`${prefix()}-input`}
-          checked={Boolean(checked())}
+          checked={isChecked()}
           disabled={isDisabled()}
           aria-invalid={groupCtx ? undefined : formItem.ariaInvalid()}
           aria-describedby={groupCtx ? undefined : formItem.ariaDescribedBy()}
@@ -183,6 +184,7 @@ function RadioButton(props: RadioProps) {
     defaultValue: untrack(() => Boolean(props.defaultChecked)),
   });
 
+  const isCheckedMemo = createMemo(() => Boolean(isChecked()));
   const isDisabled = () => Boolean(props.disabled ?? groupCtx?.().disabled ?? formItem.disabled());
   const size = () => normalizeSize(groupCtx?.().size ?? formItem.size());
   const isSolid = () => groupCtx?.().buttonStyle === "solid";
@@ -190,7 +192,7 @@ function RadioButton(props: RadioProps) {
   let inputRef: HTMLInputElement | undefined;
 
   createEffect(
-    () => Boolean(isChecked()),
+    () => isCheckedMemo(),
     (chk) => {
       if (inputRef && inputRef.checked !== chk) inputRef.checked = chk;
     }
@@ -206,7 +208,7 @@ function RadioButton(props: RadioProps) {
         "root",
         `${prefix()}-wrapper`,
         `${prefix()}-wrapper-${size()}`,
-        isChecked() && `${prefix()}-wrapper-checked`,
+        isCheckedMemo() && `${prefix()}-wrapper-checked`,
         isSolid() && `${prefix()}-wrapper-solid`,
         isDisabled() && `${prefix()}-wrapper-disabled`,
         config().direction === "rtl" && `${prefix()}-wrapper-rtl`
@@ -231,7 +233,7 @@ function RadioButton(props: RadioProps) {
         tabindex={props.tabIndex}
         autofocus={props.autoFocus}
         class={`${radioPrefix()}-input`}
-        checked={Boolean(isChecked())}
+        checked={isCheckedMemo()}
         disabled={isDisabled()}
         onClick={props.onClick}
         onKeyDown={props.onKeyDown}
@@ -337,9 +339,11 @@ function RadioGroup(props: RadioGroupProps) {
         onMouseEnter={props.onMouseEnter}
         onMouseLeave={props.onMouseLeave}
         onFocus={props.onFocus}
-        onBlur={(e) => {
-          formItem.emitBlur();
-          (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
+        onFocusOut={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            formItem.emitBlur();
+            (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
+          }
         }}
       >
         <Show when={props.options && props.options.length > 0} fallback={props.children}>

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { isArray, isNumber, isString } from "_utils/index";
+import { createLruCache, isArray, isNumber, isString } from "_utils/index";
 import type { SelectOptionType, SelectValueRaw } from "./types";
 
 export const SELECT_ITEM_HEIGHT = 32;
@@ -69,7 +69,7 @@ export function filterSelectOptions(
   let result: FlatSelectItem[];
 
   if (!q || fOpt === false) {
-    result = [...list];
+    result = !fSort && !(opts.mode === "tags" && q) ? list : [...list];
   } else {
     const ql = q.toLowerCase();
     result = [];
@@ -127,6 +127,8 @@ export function filterSelectOptions(
   return result;
 }
 
+const tokenSeparatorRegexCache = createLruCache<string, RegExp>(32);
+
 export function splitSelectTokens(
   input: string,
   mode: "multiple" | "tags" | undefined,
@@ -135,7 +137,12 @@ export function splitSelectTokens(
   if (mode !== "tags" || !tokenSeparators || tokenSeparators.length === 0) return null;
   const valid = tokenSeparators.filter((sep) => sep.length > 0);
   if (valid.length === 0 || !valid.some((sep) => input.includes(sep))) return null;
-  const pattern = new RegExp(valid.map(escapeRegExp).join("|"), "g");
+  const cacheKey = valid.join("\u0000");
+  let pattern = tokenSeparatorRegexCache.get(cacheKey);
+  if (!pattern) {
+    pattern = new RegExp(valid.map(escapeRegExp).join("|"), "g");
+    tokenSeparatorRegexCache.set(cacheKey, pattern);
+  }
   return input.split(pattern);
 }
 

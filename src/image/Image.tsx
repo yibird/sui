@@ -95,7 +95,18 @@ function PreviewGroup(props: ImagePreviewGroupProps) {
     openAt: (id) => {
       if (!previewEnabled()) return;
       const list = allItems();
-      const idx = list.findIndex((it) => it.id === id || it.src === id);
+      let idx = list.findIndex((it) => it.id === id || it.src === id);
+      if (idx < 0) {
+        const regList = registered();
+        const regIdx = regList.findIndex((it) => it.id === id);
+        if (regIdx >= 0) {
+          const regItem = regList[regIdx];
+          idx = list.findIndex((it) => it.src === regItem.src);
+          if (idx < 0 && regIdx < list.length) {
+            idx = regIdx;
+          }
+        }
+      }
       changeCurrent(idx >= 0 ? idx : 0);
       setOpen(true);
     },

@@ -329,8 +329,11 @@ function SplitterBase(props: SplitterProps) {
     }
     if (delta === 0) return;
     e.preventDefault();
-    const next = applyDelta(barIdx, sizes(), delta);
-    setSizes(next);
+    let next: number[] = [];
+    setSizes((prev) => {
+      next = applyDelta(barIdx, prev, delta);
+      return next;
+    });
     props.onResize?.(next);
     props.onResizeEnd?.(next);
   };
@@ -359,7 +362,8 @@ function SplitterBase(props: SplitterProps) {
           prefix(),
           `${prefix()}-${layout()}`,
           draggingIdx() !== null && `${prefix()}-dragging`,
-          collapsing() && `${prefix()}-collapsing`
+          collapsing() && `${prefix()}-collapsing`,
+          isRtl() && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
       >

@@ -1,5 +1,61 @@
 import { isFunc } from "./is";
 
+export interface TextareaMetrics {
+  lineHeight: number;
+  padY: number;
+  borderY: number;
+  boxExtra: number;
+  isBorderBox: boolean;
+  hasComputedStyle: boolean;
+}
+
+const textareaMetricsCache = new WeakMap<
+  HTMLTextAreaElement,
+  TextareaMetrics & { cacheKey?: string; fontSizeFallback: boolean }
+>();
+
+/**
+ * Caches computed vertical metrics for an auto-sizing textarea per element (and
+ * optional size cacheKey / fallback mode) to avoid calling `getComputedStyle` on every keystroke.
+ */
+export function getTextareaMetrics(
+  el: HTMLTextAreaElement,
+  cacheKey?: string,
+  useFontSizeFallback = false
+): TextareaMetrics {
+  const cached = textareaMetricsCache.get(el);
+  if (cached && cached.cacheKey === cacheKey && cached.fontSizeFallback === useFontSizeFallback) {
+    return cached;
+  }
+  const cs = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+  const rawLh = cs ? parseFloat(cs.lineHeight) : Number.NaN;
+  const fontSize = cs ? parseFloat(cs.fontSize) : Number.NaN;
+  const lineHeight =
+    Number.isFinite(rawLh) && rawLh > 0
+      ? rawLh
+      : useFontSizeFallback
+        ? (Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 14) * 1.5714
+        : 22;
+  const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
+  const borderY = cs
+    ? (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
+    : 0;
+  const isBorderBox = cs ? cs.boxSizing === "border-box" : false;
+  const boxExtra = isBorderBox ? padY + borderY : 0;
+  const entry: TextareaMetrics & { cacheKey?: string; fontSizeFallback: boolean } = {
+    lineHeight,
+    padY,
+    borderY,
+    boxExtra,
+    isBorderBox,
+    hasComputedStyle: Boolean(cs),
+    cacheKey,
+    fontSizeFallback: useFontSizeFallback,
+  };
+  textareaMetricsCache.set(el, entry);
+  return entry;
+}
+
 export const isBrowser = typeof window !== "undefined" && typeof document !== "undefined";
 
 let cachedDisplayTransitionSupport: boolean | undefined;
@@ -361,4 +417,142 @@ export function announceToScreenReader(
       fallbackEl.textContent = message;
     });
   }
+}
+
+export type OverlayLayerKind = "popup" | "modal" | "drawer" | "tour";
+
+interface OverlayLayerEntry {
+  id: string;
+  kind: OverlayLayerKind;
+}
+
+const overlayStack: OverlayLayerEntry[] = [];
+
+/**
+ * Registers an active overlay layer on the shared stack so Escape only closes the topmost overlay.
+ */
+export function registerOverlayLayer(id: string, kind: OverlayLayerKind): () => void {
+  const existingIdx = overlayStack.findIndex((entry) => entry.id === id);
+  if (existingIdx !== -1) {
+    overlayStack.splice(existingIdx, 1);
+  }
+  overlayStack.push({ id, kind });
+
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    const idx = overlayStack.findIndex((entry) => entry.id === id);
+    if (idx !== -1) {
+      overlayStack.splice(idx, 1);
+    }
+  };
+}
+
+export function isTopOverlayLayer(id: string): boolean {
+  if (overlayStack.length === 0) return false;
+  return overlayStack[overlayStack.length - 1].id === id;
+}
+
+export function hasActivePopupOverlay(): boolean {
+  return overlayStack.some((entry) => entry.kind === "popup");
+}
+
+let lastOverlayEscapeTime = -Infinity;
+
+export function markOverlayEscapeHandled(): void {
+  lastOverlayEscapeTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+export function wasOverlayEscapeRecentlyHandled(windowMs = 60): boolean {
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  return now - lastOverlayEscapeTime <= windowMs;
+}
+
+let unifiedScrollLockCount = 0;
+let unifiedInlineOverflowCount = 0;
+let unifiedScrollLockStyleEl: HTMLStyleElement | null = null;
+let unifiedPrevBodyOverflow = "";
+const unifiedScrollLockAttrs = new Map<string, number>();
+
+export interface UnifiedScrollLockOptions {
+  inlineOverflow?: boolean;
+}
+
+/**
+ * Shared ref-counted body scroll lock with scrollbar-width `padding-inline-end` compensation.
+ * Inline `document.body.style.overflow` is mutated only when `inlineOverflow: true` is passed
+ * so style-tag-only callers (such as Drawer) never clobber inline body styles.
+ */
+export function acquireUnifiedScrollLock(
+  attr = "data-s-scroll-lock",
+  options?: UnifiedScrollLockOptions
+): () => void {
+  if (!isBrowser) return () => {};
+  const lockAttr = attr || "data-s-scroll-lock";
+  const useInlineOverflow = Boolean(options?.inlineOverflow);
+  unifiedScrollLockCount += 1;
+  unifiedScrollLockAttrs.set(lockAttr, (unifiedScrollLockAttrs.get(lockAttr) ?? 0) + 1);
+
+  if (unifiedScrollLockCount === 1) {
+    const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    const style = document.createElement("style");
+    style.setAttribute(lockAttr, "true");
+    style.textContent =
+      sbw > 0
+        ? `html body { overflow: hidden; padding-inline-end: ${sbw}px; }`
+        : `html body { overflow: hidden; }`;
+    document.head.appendChild(style);
+    unifiedScrollLockStyleEl = style;
+  } else if (unifiedScrollLockStyleEl) {
+    unifiedScrollLockStyleEl.setAttribute(lockAttr, "true");
+  }
+
+  if (useInlineOverflow) {
+    if (unifiedInlineOverflowCount === 0) {
+      unifiedPrevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    unifiedInlineOverflowCount += 1;
+  }
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+
+    const attrCount = (unifiedScrollLockAttrs.get(lockAttr) ?? 1) - 1;
+    if (attrCount <= 0) {
+      unifiedScrollLockAttrs.delete(lockAttr);
+      unifiedScrollLockStyleEl?.removeAttribute(lockAttr);
+    } else {
+      unifiedScrollLockAttrs.set(lockAttr, attrCount);
+    }
+
+    if (useInlineOverflow) {
+      if (unifiedInlineOverflowCount <= 1) {
+        unifiedInlineOverflowCount = 0;
+        document.body.style.overflow = unifiedPrevBodyOverflow;
+      } else {
+        unifiedInlineOverflowCount -= 1;
+      }
+    }
+
+    if (unifiedScrollLockCount <= 0) {
+      unifiedScrollLockCount = 0;
+      return;
+    }
+    unifiedScrollLockCount -= 1;
+    if (unifiedScrollLockCount === 0) {
+      unifiedScrollLockStyleEl?.remove();
+      unifiedScrollLockStyleEl = null;
+    }
+  };
+}
+
+/**
+ * Backward-compatible alias delegating to the shared unified scroll lock.
+ */
+export function acquireBodyStyleScrollLock(attr = "data-s-drawer-scroll-lock"): () => void {
+  return acquireUnifiedScrollLock(attr);
 }

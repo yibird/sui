@@ -72,7 +72,7 @@ describe("Round 1 Batch B — Shared ResizeObserver & Leak/Perf Hardening", () =
         <div>
           <DatePicker.RangePicker />
           <TimePicker.RangePicker />
-          <Mentions options={[{ value: "alice", label: "Alice" }]} />
+          <Mentions options={[{ value: "alice", label: "Alice" }]} onResize={() => {}} />
         </div>
       ));
 

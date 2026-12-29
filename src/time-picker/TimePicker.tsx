@@ -4,6 +4,7 @@ import {
   cx,
   formatTime,
   isObject,
+  markOverlayEscapeHandled,
   mergeStyle,
   parseDate,
   resolveSemantic,
@@ -60,18 +61,19 @@ function TimePickerBase(props: TimePickerProps) {
   const [draft, setDraft] = createSignal<Date | null>(untrack(() => value()));
   const [inputText, setInputText] = createSignal<string | null>(null);
 
-  const isNowDisabled = () => {
+  const isTimeDisabled = (d: Date): boolean => {
     const cfg = props.disabledTime?.();
     if (!cfg) return false;
-    const now = new Date();
-    const h = now.getHours();
-    const m = now.getMinutes();
-    const s = now.getSeconds();
+    const h = d.getHours();
+    const m = d.getMinutes();
+    const s = d.getSeconds();
     if (cfg.disabledHours?.().includes(h)) return true;
     if (cfg.disabledMinutes?.(h).includes(m)) return true;
     if (cfg.disabledSeconds?.(h, m).includes(s)) return true;
     return false;
   };
+
+  const isNowDisabled = () => isTimeDisabled(new Date());
 
   const emitChange = (next: Date | null) => {
     setValue(next);
@@ -207,6 +209,7 @@ function TimePickerBase(props: TimePickerProps) {
           `${prefix()}-${size()}`,
           `${prefix()}-variant-${formItem.variant()}`,
           canClear() && `${prefix()}-has-clear`,
+          formItem.hasFeedback() && `${prefix()}-has-feedback`,
           open() && `${prefix()}-focused`,
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
           formItem.disabled() && `${prefix()}-disabled`,
@@ -240,7 +243,7 @@ function TimePickerBase(props: TimePickerProps) {
                 emitChange(null);
               } else {
                 const parsed = parseDate(v, fmt());
-                if (parsed) {
+                if (parsed && !isTimeDisabled(parsed)) {
                   setValue(parsed);
                   setDraft(parsed);
                   const outVal = props.valueFormat ? formatTime(parsed, props.valueFormat) : parsed;
@@ -252,6 +255,8 @@ function TimePickerBase(props: TimePickerProps) {
             onKeyDown={(e) => {
               if (e.key === "Escape" && open()) {
                 e.preventDefault();
+                e.stopPropagation();
+                markOverlayEscapeHandled();
                 setOpen(false);
                 return;
               }
@@ -262,7 +267,7 @@ function TimePickerBase(props: TimePickerProps) {
                     emitChange(null);
                   } else {
                     const parsed = parseDate(raw, fmt());
-                    if (parsed) emitChange(parsed);
+                    if (parsed && !isTimeDisabled(parsed)) emitChange(parsed);
                   }
                 }
                 setOpen(false);
@@ -275,6 +280,9 @@ function TimePickerBase(props: TimePickerProps) {
           />
         </div>
         <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
+          <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+            {formItem.feedbackIcon()}
+          </Show>
           <span class={`${prefix()}-suffix-icon`}>
             <span class={`${prefix()}-suffix-glyph`}>
               {props.suffixIcon ?? props.suffix ?? cfgPart()?.suffix ?? cfgPart()?.suffixIcon ?? (

@@ -66,6 +66,7 @@ export function Slider(props: SliderProps) {
   const [hoveredHandle, setHoveredHandle] = createSignal<number | null>(null);
   let railRef: HTMLDivElement | undefined;
   let primaryHandleRef: HTMLDivElement | undefined;
+  const handleRefs: Array<HTMLDivElement | undefined> = [];
   let dragCleanup: (() => void) | undefined;
 
   const handleApi: SliderRef = {
@@ -199,6 +200,7 @@ export function Slider(props: SliderProps) {
       const hIdx = Number(clickedHandleIdxAttr);
       if (isHandleDisabled(hIdx)) return;
       e.preventDefault();
+      handleRefs[hIdx]?.focus({ preventScroll: true });
       startHandleDrag(e, hIdx);
       return;
     }
@@ -210,6 +212,7 @@ export function Slider(props: SliderProps) {
     if (isRange() && isEditable() && cur.length < maxCount()) {
       const nextArr = [...cur, clickedVal];
       const newIdx = emitVal(nextArr, false, cur.length);
+      handleRefs[newIdx]?.focus({ preventScroll: true });
       startHandleDrag(e, newIdx, isRange() ? [...(value() as number[])] : nextArr);
       return;
     }
@@ -224,6 +227,7 @@ export function Slider(props: SliderProps) {
     }
     cur[idx] = clickedVal;
     const newActive = emitVal(cur, false, idx);
+    handleRefs[newActive]?.focus({ preventScroll: true });
     startHandleDrag(e, newActive, isRange() ? [...(value() as number[])] : cur);
   };
 
@@ -326,6 +330,7 @@ export function Slider(props: SliderProps) {
     const baseHandle = (
       <div
         ref={(el) => {
+          handleRefs[idx] = el;
           if (idx === 0) primaryHandleRef = el;
         }}
         id={idx === 0 ? formItem.id() : undefined}
@@ -378,14 +383,7 @@ export function Slider(props: SliderProps) {
             }
             return;
           }
-          const st = step() ?? 1;
-          const revMul = effectiveReverse() ? -1 : 1;
-          let delta = 0;
-          if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = st * revMul;
-          else if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = -st * revMul;
-          else if (e.key === "PageUp") delta = st * 10 * revMul;
-          else if (e.key === "PageDown") delta = -st * 10 * revMul;
-          else if (e.key === "Home") {
+          if (e.key === "Home") {
             e.preventDefault();
             const next = [...vals()];
             next[idx] = min();
@@ -398,6 +396,45 @@ export function Slider(props: SliderProps) {
             emitVal(next, true, idx);
             return;
           }
+          if (step() === null) {
+            const keys = markKeys();
+            if (keys.length === 0) return;
+            const curVal = vals()[idx];
+            let nearestIdx = 0;
+            let bestDiff = Infinity;
+            for (let i = 0; i < keys.length; i++) {
+              const diff = Math.abs(keys[i] - curVal);
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                nearestIdx = i;
+              }
+            }
+            const horizRev = effectiveReverse();
+            const vertRev = !!props.reverse;
+            let dir = 0;
+            if (e.key === "ArrowRight") dir = horizRev ? -1 : 1;
+            else if (e.key === "ArrowLeft") dir = horizRev ? 1 : -1;
+            else if (e.key === "ArrowUp" || e.key === "PageUp") dir = vertRev ? -1 : 1;
+            else if (e.key === "ArrowDown" || e.key === "PageDown") dir = vertRev ? 1 : -1;
+            if (dir !== 0) {
+              e.preventDefault();
+              const targetIdx = clamp(nearestIdx + dir, 0, keys.length - 1);
+              const next = [...vals()];
+              next[idx] = keys[targetIdx];
+              emitVal(next, true, idx);
+            }
+            return;
+          }
+          const st = step() ?? 1;
+          const horizRevMul = effectiveReverse() ? -1 : 1;
+          const vertRevMul = props.reverse ? -1 : 1;
+          let delta = 0;
+          if (e.key === "ArrowRight") delta = st * horizRevMul;
+          else if (e.key === "ArrowLeft") delta = -st * horizRevMul;
+          else if (e.key === "ArrowUp") delta = st * vertRevMul;
+          else if (e.key === "ArrowDown") delta = -st * vertRevMul;
+          else if (e.key === "PageUp") delta = st * 10 * vertRevMul;
+          else if (e.key === "PageDown") delta = -st * 10 * vertRevMul;
           if (delta !== 0) {
             e.preventDefault();
             const next = [...vals()];
@@ -417,9 +454,13 @@ export function Slider(props: SliderProps) {
       : baseHandle;
 
     const tipText = () => formatTooltip(v());
+    const tipOpen = () =>
+      props.tooltip?.open !== undefined
+        ? props.tooltip.open
+        : activeHandle() === idx || focusedHandle() === idx || hoveredHandle() === idx;
     return (
       <Show
-        when={tipText() !== undefined && props.tooltip?.open !== false}
+        when={tipText() !== undefined}
         fallback={
           <span class={`${prefix()}-handle-wrap`} style={handleStyle()}>
             {handleEl}
@@ -428,13 +469,10 @@ export function Slider(props: SliderProps) {
       >
         <Tooltip
           title={tipText()}
-          open={
-            props.tooltip?.open !== undefined
-              ? props.tooltip.open
-              : activeHandle() === idx || focusedHandle() === idx || hoveredHandle() === idx
-                ? true
-                : undefined
-          }
+          open={tipOpen()}
+          trigger={[]}
+          mouseEnterDelay={0}
+          mouseLeaveDelay={0}
           placement={
             props.tooltip?.placement ?? (isVertical() ? (isRTL() ? "left" : "right") : "top")
           }

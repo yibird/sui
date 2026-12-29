@@ -66,38 +66,26 @@
     top: 0;
     bottom: 0;
     right: 0;
-    box-shadow:
-      -6px 0 16px 0 rgba(0, 0, 0, 0.08),
-      -3px 0 6px -4px rgba(0, 0, 0, 0.12),
-      -9px 0 28px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--s-drawer-shadow-right);
   }
 
   &-left > .@{prefix}-drawer-content-wrapper {
     top: 0;
     bottom: 0;
     left: 0;
-    box-shadow:
-      6px 0 16px 0 rgba(0, 0, 0, 0.08),
-      3px 0 6px -4px rgba(0, 0, 0, 0.12),
-      9px 0 28px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--s-drawer-shadow-left);
   }
 
   &-top > .@{prefix}-drawer-content-wrapper {
     top: 0;
     inset-inline: 0;
-    box-shadow:
-      0 6px 16px 0 rgba(0, 0, 0, 0.08),
-      0 3px 6px -4px rgba(0, 0, 0, 0.12),
-      0 9px 28px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--s-drawer-shadow-top);
   }
 
   &-bottom > .@{prefix}-drawer-content-wrapper {
     bottom: 0;
     inset-inline: 0;
-    box-shadow:
-      0 -6px 16px 0 rgba(0, 0, 0, 0.08),
-      0 -3px 6px -4px rgba(0, 0, 0, 0.12),
-      0 -9px 28px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--s-drawer-shadow-bottom);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -346,36 +334,6 @@
   .@{prefix}-drawer-mask,
   .@{prefix}-drawer-content-wrapper {
     transition-duration: 0.1s !important;
-  }
-}
-
-[data-theme="dark"] {
-  .@{prefix}-drawer-right > .@{prefix}-drawer-content-wrapper {
-    box-shadow:
-      -6px 0 16px 0 rgba(255, 255, 255, 0.016),
-      -3px 0 6px -4px rgba(255, 255, 255, 0.024),
-      -9px 0 28px 8px rgba(255, 255, 255, 0.01);
-  }
-
-  .@{prefix}-drawer-left > .@{prefix}-drawer-content-wrapper {
-    box-shadow:
-      6px 0 16px 0 rgba(255, 255, 255, 0.016),
-      3px 0 6px -4px rgba(255, 255, 255, 0.024),
-      9px 0 28px 8px rgba(255, 255, 255, 0.01);
-  }
-
-  .@{prefix}-drawer-top > .@{prefix}-drawer-content-wrapper {
-    box-shadow:
-      0 6px 16px 0 rgba(255, 255, 255, 0.016),
-      0 3px 6px -4px rgba(255, 255, 255, 0.024),
-      0 9px 28px 8px rgba(255, 255, 255, 0.01);
-  }
-
-  .@{prefix}-drawer-bottom > .@{prefix}-drawer-content-wrapper {
-    box-shadow:
-      0 -6px 16px 0 rgba(255, 255, 255, 0.016),
-      0 -3px 6px -4px rgba(255, 255, 255, 0.024),
-      0 -9px 28px 8px rgba(255, 255, 255, 0.01);
   }
 }
 

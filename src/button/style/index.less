@@ -218,11 +218,11 @@
       box-shadow: var(--s-shadow-xs);
 
       &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
-        opacity: 0.85;
+        background: var(--s-color-text-secondary);
       }
 
       &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
-        opacity: 0.72;
+        background: var(--s-color-text-tertiary);
       }
     }
 
@@ -649,6 +649,18 @@
       color: var(--s-primary-text-active);
     }
 
+    &.@{prefix}-btn-color-default {
+      color: var(--s-color-text);
+
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-color-text-secondary);
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-color-text-tertiary);
+      }
+    }
+
     &.@{prefix}-btn-color-danger {
       color: var(--s-error);
 
@@ -815,10 +827,22 @@
     }
 
     &.@{prefix}-btn-background-ghost {
-      color: rgba(255, 255, 255, 0.25) !important;
-      border-color: rgba(255, 255, 255, 0.25) !important;
+      color: var(--s-color-text-disabled) !important;
+      border-color: var(--s-color-border) !important;
       background: transparent !important;
     }
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-btn,
+  .@{prefix}-btn-loading-icon,
+  .@{prefix}-btn-icon-layer {
+    transition: none;
+  }
+
+  .@{prefix}-btn-spin {
+    animation: none;
   }
 }
 
@@ -827,5 +851,9 @@
   .@{prefix}-btn-loading-icon,
   .@{prefix}-btn-icon-layer {
     transition: none;
+  }
+
+  .@{prefix}-btn-spin {
+    animation: none;
   }
 }

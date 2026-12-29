@@ -13,9 +13,11 @@ import { resolveRowKey, type TableKey, type TableRowSelection } from "./types";
 interface RowTreeInfo<T> {
   maps: TreeKeyMaps;
   rowByKey: Map<TableKey, T>;
+  checkboxPropsMap: Map<TableKey, { disabled?: boolean; name?: string }>;
   hasTree: boolean;
 }
 
+const EMPTY_CB_PROPS: { disabled?: boolean; name?: string } = {};
 const EMPTY_KEY_SET = new Set<TableKey>();
 const EMPTY_KEY_ARRAY: TableKey[] = [];
 const EMPTY_RECORD_INDEX_MAP = new Map<unknown, number>();
@@ -28,6 +30,7 @@ const EMPTY_ROW_TREE: RowTreeInfo<unknown> = {
     allKeys: [],
   },
   rowByKey: new Map<TableKey, unknown>(),
+  checkboxPropsMap: new Map<TableKey, { disabled?: boolean; name?: string }>(),
   hasTree: false,
 };
 const EMPTY_CHECK_STATE = {
@@ -50,6 +53,7 @@ function buildRowTreeInfo<T>(
 ): RowTreeInfo<T> {
   const nodeMap = new Map<TreeKey, Record<string, unknown>>();
   const rowByKey = new Map<TableKey, T>();
+  const checkboxPropsMap = new Map<TableKey, { disabled?: boolean; name?: string }>();
   const parentMap = new Map<TreeKey, TreeKey | null>();
   const childrenMap = new Map<TreeKey, TreeKey[]>();
   const disabledMap = new Map<TreeKey, boolean>();
@@ -64,10 +68,12 @@ function buildRowTreeInfo<T>(
       const kids = isArray(kidsRaw) ? (kidsRaw as T[]) : [];
       if (kids.length > 0) hasTree = true;
       const childKeys = kids.map((c, idx) => resolveRowKey(c, rowKey, idx));
-      const isDis = Boolean(getCheckboxProps?.(rec).disabled);
+      const cbProps = getCheckboxProps?.(rec);
+      const isDis = Boolean(cbProps?.disabled);
 
       nodeMap.set(key, rec as Record<string, unknown>);
       rowByKey.set(key, rec);
+      if (cbProps) checkboxPropsMap.set(key, cbProps);
       parentMap.set(key, parentKey);
       childrenMap.set(key, childKeys);
       disabledMap.set(key, isDis);
@@ -81,6 +87,7 @@ function buildRowTreeInfo<T>(
   return {
     maps: { nodeMap, parentMap, childrenMap, disabledMap, allKeys },
     rowByKey,
+    checkboxPropsMap,
     hasTree,
   };
 }
@@ -191,14 +198,15 @@ export function useTableSelection<T>(
   };
 
   const getSelectablePageKeys = (): { keys: TableKey[]; rows: T[] } => {
-    const cfg = getConfig();
+    const disMap = rowTree().maps.disabledMap;
     const keys: TableKey[] = [];
     const rows: T[] = [];
     const page = getPageData();
     for (let i = 0; i < page.length; i++) {
       const rec = page[i];
-      if (cfg?.getCheckboxProps?.(rec).disabled) continue;
-      keys.push(resolveKey(rec, i));
+      const key = resolveKey(rec, i);
+      if (disMap.get(key)) continue;
+      keys.push(key);
       rows.push(rec);
     }
     return { keys, rows };
@@ -300,6 +308,9 @@ export function useTableSelection<T>(
     };
   });
 
+  const getRowCheckboxProps = (key: TableKey) =>
+    rowTree().checkboxPropsMap.get(key) ?? EMPTY_CB_PROPS;
+
   return {
     selectedSet,
     indeterminateSet,
@@ -308,6 +319,7 @@ export function useTableSelection<T>(
     invertPage,
     clearAll,
     headerState,
+    getRowCheckboxProps,
     radioName,
   };
 }

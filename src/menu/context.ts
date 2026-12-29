@@ -6,6 +6,9 @@ export interface MenuContextValue {
   prefixCls: string;
   mode: MenuMode;
   theme: MenuTheme;
+  isRtl?: boolean;
+  inPopup?: boolean;
+  depth?: number;
   inSubMenu?: boolean;
   selectedKeys: string[];
   selectedKeySet: ReadonlySet<string>;

@@ -177,9 +177,10 @@ export function getPathToKey<T extends TreeNodeBase>(
   const path: TreeKey[] = [];
   let cur: TreeKey | null | undefined = key;
   while (!isNullish(cur)) {
-    path.unshift(cur);
+    path.push(cur);
     cur = maps.parentMap.get(cur);
   }
+  path.reverse();
   return path;
 }
 
@@ -195,12 +196,31 @@ export function conductCheck(
 ): { checkedKeys: TreeKey[]; halfCheckedKeys: TreeKey[] } {
   const checkedSet = new Set<TreeKey>(checkedKeysInput);
 
-  // Always expand any existing parent keys down to non-disabled descendants first
-  // so unchecking a single child never wipes out its siblings/parent subtree.
-  const initialChecked = Array.from(checkedSet);
-  for (const key of initialChecked) {
-    for (const desc of getDescendantKeys(maps, key)) {
-      if (!maps.disabledMap.get(desc)) checkedSet.add(desc);
+  // Single visited-guarded DFS expands all initially checked parents down to non-disabled
+  // descendants in O(N) instead of re-walking nested subtrees per ancestor key.
+  const expanded = new Set<TreeKey>();
+  const stack: TreeKey[] = [];
+  for (let i = 0; i < checkedKeysInput.length; i++) {
+    const startKey = checkedKeysInput[i];
+    if (expanded.has(startKey)) continue;
+    expanded.add(startKey);
+    const kids = maps.childrenMap.get(startKey);
+    if (kids && kids.length > 0) {
+      for (let j = 0; j < kids.length; j++) {
+        if (!expanded.has(kids[j])) stack.push(kids[j]);
+      }
+    }
+  }
+  while (stack.length > 0) {
+    const k = stack.pop()!;
+    if (expanded.has(k)) continue;
+    expanded.add(k);
+    if (!maps.disabledMap.get(k)) checkedSet.add(k);
+    const kids = maps.childrenMap.get(k);
+    if (kids && kids.length > 0) {
+      for (let j = 0; j < kids.length; j++) {
+        if (!expanded.has(kids[j])) stack.push(kids[j]);
+      }
     }
   }
 
@@ -219,10 +239,11 @@ export function conductCheck(
     }
   }
 
-  // Bottom-up reconciliation for checked & halfChecked
+  // Bottom-up reconciliation for checked & halfChecked (in-place reverse loop, zero clone)
   const halfCheckedSet = new Set<TreeKey>();
-  const reversed = maps.allKeys.toReversed();
-  for (const key of reversed) {
+  const allKeys = maps.allKeys;
+  for (let i = allKeys.length - 1; i >= 0; i--) {
+    const key = allKeys[i];
     const kids = maps.childrenMap.get(key);
     if (!kids || kids.length === 0) continue;
     if (maps.disabledMap.get(key)) {
@@ -234,7 +255,8 @@ export function conductCheck(
     let someChecked = false;
     let enabledCount = 0;
 
-    for (const child of kids) {
+    for (let j = 0; j < kids.length; j++) {
+      const child = kids[j];
       const childDis = maps.disabledMap.get(child);
       if (!childDis) enabledCount++;
       if (checkedSet.has(child)) {
@@ -258,8 +280,8 @@ export function conductCheck(
   }
 
   return {
-    checkedKeys: maps.allKeys.filter((k) => checkedSet.has(k)),
-    halfCheckedKeys: maps.allKeys.filter((k) => halfCheckedSet.has(k)),
+    checkedKeys: allKeys.filter((k) => checkedSet.has(k)),
+    halfCheckedKeys: allKeys.filter((k) => halfCheckedSet.has(k)),
   };
 }
 

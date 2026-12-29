@@ -86,7 +86,7 @@
   }
 
   &-variant-underlined {
-    background: var(--s-color-bg-container);
+    background: transparent;
     border-color: transparent;
     border-bottom-color: var(--s-color-border);
     border-radius: 0;
@@ -391,6 +391,71 @@
       border-end-end-radius: 0;
     }
   }
+
+  &-small .@{prefix}-input-addon {
+    height: var(--s-control-height-sm);
+    padding: 0 7px;
+
+    &:first-child {
+      border-start-start-radius: var(--s-radius-sm);
+      border-end-start-radius: var(--s-radius-sm);
+    }
+    &:last-child {
+      border-start-end-radius: var(--s-radius-sm);
+      border-end-end-radius: var(--s-radius-sm);
+    }
+  }
+
+  &-large .@{prefix}-input-addon {
+    height: var(--s-control-height-lg);
+    font-size: var(--s-font-size-lg);
+
+    &:first-child {
+      border-start-start-radius: var(--s-radius-lg);
+      border-end-start-radius: var(--s-radius-lg);
+    }
+    &:last-child {
+      border-start-end-radius: var(--s-radius-lg);
+      border-end-end-radius: var(--s-radius-lg);
+    }
+  }
+
+  &-filled .@{prefix}-input-addon {
+    background: var(--s-color-fill-tertiary);
+    border-color: transparent;
+  }
+
+  &-borderless .@{prefix}-input-addon {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  &-underlined .@{prefix}-input-addon {
+    background: transparent;
+    border-color: transparent;
+    border-bottom-color: var(--s-color-border);
+    border-radius: 0;
+  }
+
+  &-status-error .@{prefix}-input-addon {
+    color: var(--s-error);
+    border-color: var(--s-error);
+  }
+
+  &-status-warning .@{prefix}-input-addon {
+    color: var(--s-warning);
+    border-color: var(--s-warning);
+  }
+
+  &-disabled .@{prefix}-input-addon {
+    color: var(--s-color-text-disabled);
+    background: var(--s-color-bg-disabled);
+    cursor: not-allowed;
+  }
+
+  &-rtl {
+    direction: rtl;
+  }
 }
 
 // TextArea
@@ -545,7 +610,8 @@ textarea.@{prefix}-input {
   width: 100%;
 }
 
-.@{prefix}-input-out-of-range .@{prefix}-input-show-count-suffix {
+.@{prefix}-input-out-of-range .@{prefix}-input-show-count-suffix,
+.@{prefix}-input-out-of-range .@{prefix}-input-textarea-count {
   color: var(--s-error);
 }
 

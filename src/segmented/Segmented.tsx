@@ -12,9 +12,11 @@ import type { JSX } from "@solidjs/web";
 import { isArray, isNode, isNullish, isObject, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useRafFn } from "_hooks/useRafFn";
 import { observeResize, useResizeObserver } from "_hooks/useResizeObserver";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
 import { normalizeSize } from "../config-provider/context";
+import { useFormItemControl } from "../form/useFormItem";
 import { Tooltip } from "../tooltip/Tooltip";
 import type { TooltipProps } from "../tooltip/types";
 import type {
@@ -55,12 +57,21 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
   const autoName = createUniqueId();
   const radioName = () => props.name ?? autoName;
 
+  const formItem = useFormItemControl({
+    size: () => props.size,
+    disabled: () => props.disabled,
+    propName: "value",
+  });
+
   const normalizedOptions = createMemo(() => props.options.map(normalizeOption));
 
   const [activeValue, setActiveValue] = useControlledState<T>({
-    value: () => props.value,
+    value: () => formItem.getValue(props.value),
     defaultValue: untrack(() => (props.defaultValue ?? normalizedOptions()[0]?.value) as T),
-    onChange: (next) => props.onChange?.(next),
+    onChange: (next) => {
+      formItem.emitChange(next);
+      props.onChange?.(next);
+    },
   });
 
   const [groupEl, setGroupEl] = createSignal<HTMLDivElement | null>(null);
@@ -126,8 +137,8 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
   const isVertical = () =>
     props.orientation === "vertical" ||
     (props.orientation === undefined && Boolean(props.vertical));
-  const resolvedSize = () => normalizeSize(props.size ?? config().componentSize);
-  const resolvedDisabled = () => Boolean(props.disabled ?? config().componentDisabled);
+  const resolvedSize = () => normalizeSize(formItem.size());
+  const resolvedDisabled = () => formItem.disabled();
 
   createEffect(
     () => ({
@@ -148,8 +159,9 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
     }
   );
 
+  const scheduleUpdateThumb = useRafFn(() => updateThumb(), { leading: true });
   onSettled(() => updateThumb());
-  useResizeObserver(groupEl, () => updateThumb());
+  useResizeObserver(groupEl, scheduleUpdateThumb);
 
   const moveSelection = (dir: 1 | -1) => {
     const list = normalizedOptions();
@@ -225,6 +237,12 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
         role="radiogroup"
         aria-label="segmented control"
         aria-orientation={isVertical() ? "vertical" : "horizontal"}
+        onFocusOut={(e) => {
+          const nextTarget = e.relatedTarget as Node | null;
+          if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
+            formItem.emitBlur();
+          }
+        }}
       >
         <div
           class={semantic.cls("thumb", `${prefix()}-thumb`)}
@@ -233,7 +251,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
         />
         <For each={normalizedOptions()} keyed={(opt) => opt.value}>
           {(opt) => {
-            const isSelected = () => opt().value === activeValue();
+            const isSelected = createMemo(() => opt().value === activeValue());
             const isDisabled = () => Boolean(resolvedDisabled() || opt().disabled);
             const tooltipProps = () => resolveOptionTooltip(opt().tooltip);
 
@@ -245,7 +263,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                 const val = untrack(() => opt().value);
                 itemRefs.set(val, el);
                 updateThumb();
-                const unsub = observeResize(el, () => updateThumb());
+                const unsub = observeResize(el, scheduleUpdateThumb);
                 return () => {
                   unsub();
                   if (itemRefs.get(val) === el) itemRefs.delete(val);

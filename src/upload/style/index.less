@@ -170,6 +170,13 @@
     pointer-events: auto;
   }
 
+  @media (hover: none) {
+    .@{prefix}-upload-list-item-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
   .@{prefix}-upload-progress {
     inset-inline: 22px 4px;
     bottom: -4px;
@@ -318,6 +325,7 @@
 }
 
 .@{prefix}-upload-card-item {
+  box-sizing: border-box;
   position: relative;
   width: 102px;
   height: 102px;
@@ -441,6 +449,7 @@
 }
 
 .@{prefix}-upload-card-trigger {
+  box-sizing: border-box;
   width: 102px;
   height: 102px;
   display: flex;
@@ -543,7 +552,7 @@
 .@{prefix}-upload-preview-close {
   position: fixed;
   top: 20px;
-  right: 20px;
+  inset-inline-end: 20px;
   width: 36px;
   height: 36px;
   display: inline-flex;
@@ -566,6 +575,9 @@
 }
 
 [data-motion="off"] {
+  .@{prefix}-upload-loading-icon {
+    animation: none;
+  }
   .@{prefix}-upload-drag,
   .@{prefix}-upload-list-item,
   .@{prefix}-upload-list-item-actions,
@@ -581,6 +593,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .@{prefix}-upload-loading-icon {
+    animation: none;
+  }
   .@{prefix}-upload-drag,
   .@{prefix}-upload-list-item,
   .@{prefix}-upload-list-item-actions,

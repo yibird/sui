@@ -12,6 +12,7 @@ import type { JSX } from "@solidjs/web";
 import { isObject, isString, resolveSemantic } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useRafFn } from "_hooks/useRafFn";
 import { useResizeObserver } from "_hooks/useResizeObserver";
 import { normalizeSize } from "../config-provider/context";
 import {
@@ -293,10 +294,14 @@ function TabsBase(props: TabsProps) {
     }
   );
 
-  const onNavResize = () => {
-    updateInkBar(undefined, true);
-    updateOverflow();
-  };
+  const onNavResize = useRafFn(
+    () => {
+      updateInkBar(undefined, true);
+      updateOverflow();
+    },
+    { leading: true }
+  );
+  const scheduleUpdateOverflow = useRafFn(updateOverflow, { leading: true });
 
   useResizeObserver(navWrapEl, onNavResize);
   useResizeObserver(navListEl, onNavResize);
@@ -388,9 +393,12 @@ function TabsBase(props: TabsProps) {
     const absY = Math.abs(e.deltaY);
     if (absY <= absX || absY === 0) return;
     e.preventDefault();
-    wrap.scrollLeft += e.deltaY;
-    props.onTabScroll?.({ direction: e.deltaY > 0 ? "right" : "left" });
-    updateOverflow();
+    const rtl = isRtl();
+    wrap.scrollLeft += rtl ? -e.deltaY : e.deltaY;
+    props.onTabScroll?.({
+      direction: e.deltaY > 0 ? (rtl ? "left" : "right") : rtl ? "right" : "left",
+    });
+    scheduleUpdateOverflow();
   };
 
   const inkBarStyle = createMemo<JSX.CSSProperties>(() => {
@@ -405,6 +413,7 @@ function TabsBase(props: TabsProps) {
         height: `${state.size}px`,
         transform: `translate3d(0, ${state.offset}px, 0)`,
         transition: state.animate ? undefined : "none",
+        "will-change": state.animate ? "transform" : undefined,
       };
     }
     return {
@@ -413,6 +422,7 @@ function TabsBase(props: TabsProps) {
       width: `${state.size}px`,
       transform: `translate3d(${state.offset}px, 0, 0)`,
       transition: state.animate ? undefined : "none",
+      "will-change": state.animate ? "transform" : undefined,
     };
   });
 
@@ -444,7 +454,7 @@ function TabsBase(props: TabsProps) {
       tabId={tabId}
       panelId={panelId}
       onNavResize={onNavResize}
-      onUpdateOverflow={updateOverflow}
+      onUpdateOverflow={scheduleUpdateOverflow}
       onNavWheel={handleNavWheel}
       onScrollTabs={scrollTabs}
       onTabClick={handleTabClick}
@@ -497,15 +507,15 @@ function TabsBase(props: TabsProps) {
           >
             <For each={resolvedItems()} keyed={(item) => item.key}>
               {(item, index) => {
-                const isActive = () => item().key === activeKey();
+                const isActive = createMemo(() => item().key === activeKey());
                 const shouldDestroy = () =>
                   item().destroyOnHidden ?? props.destroyOnHidden ?? false;
-                const shouldRender = () => {
+                const shouldRender = createMemo(() => {
                   if (isActive()) return true;
                   if (shouldDestroy()) return false;
                   if (item().forceRender) return true;
                   return visitedKeys().has(item().key);
-                };
+                });
 
                 return (
                   <div

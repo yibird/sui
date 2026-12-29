@@ -48,9 +48,7 @@ afterEach(() => {
 describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Input aligns underlined bg, borderless focus-visible, status hover/suffix, and count sizing", () => {
     const less = readLess("src/input/style/index.less");
-    expect(less).toMatch(
-      /&-variant-underlined\s*\{[^}]*background:\s*var\(--s-color-bg-container\);/s
-    );
+    expect(less).toMatch(/&-variant-underlined\s*\{[^}]*background:\s*transparent;/s);
     expect(less).toMatch(
       /&-variant-borderless\s*\{[\s\S]*?outline:\s*1px solid var\(--s-primary\);/
     );
@@ -66,9 +64,7 @@ describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
 
   it("InputNumber aligns underlined bg, borderless outline, filled handler bg, and divider tokens", () => {
     const less = readLess("src/input-number/style/index.less");
-    expect(less).toMatch(
-      /&-variant-underlined\s*\{[^}]*background:\s*var\(--s-color-bg-container\);/s
-    );
+    expect(less).toMatch(/&-variant-underlined\s*\{[^}]*background:\s*transparent;/s);
     expect(less).toMatch(
       /&-variant-borderless\s*\{[\s\S]*?outline:\s*1px solid var\(--s-primary\);/
     );
@@ -174,8 +170,10 @@ describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Breadcrumb uses borderless light dropdown with dark border and 12px caret", () => {
     const less = readLess("src/breadcrumb/style/index.less");
     expect(less).toMatch(/&-overlay-caret\s*\{[^}]*font-size:\s*12px;/s);
-    expect(less).toMatch(/&-dropdown\s*\{[^}]*border:\s*0;/s);
-    expect(less).toContain('[data-theme="dark"] .s-breadcrumb-dropdown');
+    expect(less).toMatch(
+      /&-dropdown\s*\{[^}]*box-shadow:\s*0 0 0 1px var\(--s-color-bg-elevated-border\),\s*var\(--s-shadow-secondary\);/s
+    );
+    expect(less).not.toContain('[data-theme="dark"] .s-breadcrumb-dropdown');
 
     const { container } = mount(() => (
       <Breadcrumb items={[{ title: "Home" }, { title: "List" }]} />
@@ -185,10 +183,10 @@ describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
 
   it("Card aligns borderless shadow, inner body padding, active tab weight, and grid hover shadow", () => {
     const less = readLess("src/card/style/index.less");
-    expect(less).toMatch(/&-borderless\s*\{[^}]*0 1px 2px 0 rgba\(0, 0, 0, 0\.05\)/s);
+    expect(less).toMatch(/&-borderless\s*\{[^}]*box-shadow:\s*var\(--s-shadow-tertiary\);/s);
     expect(less).toMatch(/&-type-inner\s*\{[\s\S]*?\.s-card-body\s*\{\s*padding:\s*16px 24px;/s);
     expect(less).toMatch(/&-active\s*\{\s*color:\s*var\(--s-primary\);\s*font-weight:\s*400;/s);
-    expect(less).toMatch(/&-hoverable:hover\s*\{[^}]*0 5px 12px 4px rgba\(0, 0, 0, 0\.09\);/s);
+    expect(less).toMatch(/&-hoverable:hover\s*\{[^}]*var\(--s-shadow-card-hover\);/s);
 
     const { container } = mount(() => (
       <Card variant="borderless" type="inner" title="Inner">

@@ -27,7 +27,15 @@ export function Col(props: ColProps) {
     () => props
   );
   const grid = useContext(GridContext);
-  const screens = useBreakpoint();
+  const hasResponsive = () =>
+    props.xs !== undefined ||
+    props.sm !== undefined ||
+    props.md !== undefined ||
+    props.lg !== undefined ||
+    props.xl !== undefined ||
+    props.xxl !== undefined ||
+    props.xxxl !== undefined;
+  const screens = useBreakpoint(hasResponsive);
   const prefix = () => config().getPrefixCls("col", props.prefixCls);
 
   const resolvedSize = createMemo<ColSize>(() => {
@@ -37,6 +45,10 @@ export function Col(props: ColProps) {
     let pull = props.pull;
     let push = props.push;
     let flex = props.flex;
+
+    if (!hasResponsive()) {
+      return { span, offset, order, pull, push, flex };
+    }
 
     const currentScreens = screens();
     const applyColSize = (bpVal: number | ColSize | undefined) => {

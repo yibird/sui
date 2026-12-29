@@ -172,7 +172,7 @@ function Content(props: BasicLayoutProps) {
 function Sider(props: SiderProps) {
   const config = useConfig();
   const layoutCtx = useContext(LayoutContext);
-  const screens = useBreakpoint();
+  const screens = useBreakpoint(() => Boolean(props.breakpoint));
   const prefix = () => config().getPrefixCls("layout-sider", props.prefixCls);
   const semantic = resolveSemantic(
     () => undefined,
@@ -243,6 +243,11 @@ function Sider(props: SiderProps) {
       : isZh()
         ? "收起侧边栏"
         : "Collapse sidebar";
+  const isRtl = () => config().direction === "rtl";
+  const showRightChevron = () => {
+    const base = props.reverseArrow ? !collapsed() : collapsed();
+    return isRtl() ? !base : base;
+  };
   // Antd default Sider theme is "dark" (#001529)
   const theme = () => props.theme ?? "dark";
 
@@ -319,13 +324,7 @@ function Sider(props: SiderProps) {
           >
             <Show
               when={resolvedTrigger() !== undefined}
-              fallback={
-                (props.reverseArrow ? !collapsed() : collapsed()) ? (
-                  <ChevronRight size={15} />
-                ) : (
-                  <ChevronLeft size={15} />
-                )
-              }
+              fallback={showRightChevron() ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
             >
               {resolvedTrigger()}
             </Show>

@@ -39,13 +39,13 @@ describe("r7 Antdv Next parity across 12 components", () => {
     expect(less).toContain("opacity 0.3s var(--s-motion-ease-out-circ");
     expect(less).toContain("transform 0.3s var(--s-motion-ease-out-circ");
     expect(less).toMatch(/\.s-modal-container\s*\{[^}]*border:\s*0;/s);
-    expect(less).toContain('[data-theme="dark"] .s-modal-container');
+    expect(less).not.toContain('[data-theme="dark"]');
   });
 
   it("Message uses borderless light pill with dark-mode border", () => {
     const less = readLess("src/message/style/index.less");
     expect(less).toMatch(/\.s-message\s*\{[^}]*border:\s*0;/s);
-    expect(less).toContain('[data-theme="dark"] &');
+    expect(less).not.toContain('[data-theme="dark"]');
   });
 
   it("Popconfirm uses 400 weight for single-title and 8px icon gap", () => {
@@ -71,15 +71,19 @@ describe("r7 Antdv Next parity across 12 components", () => {
     expect(less).toMatch(
       /&-variant-filled\.s-select-multiple\s+\.s-tag\s*\{[^}]*border-color:\s*var\(--s-color-split\);/s
     );
-    expect(less).toMatch(/\.s-select-dropdown\s*\{[^}]*border:\s*0;/s);
+    expect(less).toMatch(
+      /\.s-select-dropdown\s*\{[^}]*border:\s*1px solid var\(--s-color-bg-elevated-border\);/s
+    );
   });
 
   it("DatePicker centers standalone Today footer and matches 41px header, 8px 18px body, and range radii", () => {
     const less = readLess("src/date-picker/style/index.less");
     expect(less).toMatch(/\.s-picker-header\s*\{[^}]*padding:\s*0 8px;[^}]*height:\s*41px;/s);
     expect(less).toMatch(/\.s-picker-body\s*\{[^}]*padding:\s*8px 18px;/s);
-    expect(less).toContain("border-radius: 4px 0 0 4px;");
-    expect(less).toContain("border-radius: 0 4px 4px 0;");
+    expect(less).toContain("border-start-start-radius: 4px;");
+    expect(less).toContain("border-end-start-radius: 4px;");
+    expect(less).toContain("border-start-end-radius: 4px;");
+    expect(less).toContain("border-end-end-radius: 4px;");
     expect(less).toMatch(
       /\.s-picker-footer\.s-picker-footer-centered\s*\{\s*justify-content:\s*center;/
     );
@@ -91,13 +95,17 @@ describe("r7 Antdv Next parity across 12 components", () => {
 
   it("Cascader uses 111px/180px menu columns and borderless light dropdown", () => {
     const less = readLess("src/cascader/style/index.less");
-    expect(less).toMatch(/\.s-cascader-dropdown\s*\{[^}]*border:\s*0;/s);
+    expect(less).toMatch(
+      /\.s-cascader-dropdown\s*\{[^}]*border:\s*1px solid var\(--s-color-bg-elevated-border\);/s
+    );
     expect(less).toMatch(/\.s-cascader-menu\s*\{[^}]*min-width:\s*111px;[^}]*height:\s*180px;/s);
   });
 
   it("TreeSelect uses 8px 4px dropdown padding and 24px tree nodes", () => {
     const less = readLess("src/tree-select/style/index.less");
-    expect(less).toMatch(/\.s-tree-select-dropdown\s*\{[^}]*border:\s*0;[^}]*padding:\s*8px 4px;/s);
+    expect(less).toMatch(
+      /\.s-tree-select-dropdown\s*\{[^}]*border:\s*1px solid var\(--s-color-bg-elevated-border\);[^}]*padding:\s*8px 4px;/s
+    );
     expect(less).toMatch(
       /\.s-tree-treenode\s*\{[^}]*min-height:\s*24px;[^}]*margin-bottom:\s*4px;/s
     );
@@ -142,7 +150,7 @@ describe("r7 Antdv Next parity across 12 components", () => {
   it("Dropdown uses pure shadow in light mode and 5px 12px natural item padding", () => {
     const less = readLess("src/dropdown/style/index.less");
     expect(less).toMatch(
-      /\.s-dropdown-menu,\s*\.s-dropdown-menu-popup\s*\{[^}]*box-shadow:\s*var\(--s-shadow-secondary\);/s
+      /\.s-dropdown-menu,\s*\.s-dropdown-menu-popup\s*\{[^}]*0 0 0 1px var\(--s-color-bg-elevated-border\),\s*var\(--s-shadow-secondary\);/s
     );
     expect(less).toMatch(
       /line-height:\s*var\(--s-line-height\);\s*padding:\s*5px 12px;\s*margin:\s*0;/

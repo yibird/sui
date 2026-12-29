@@ -99,7 +99,9 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(
       /\.s-image-preview-action\s*\{[\s\S]*?width:\s*42px;[\s\S]*?height:\s*42px;/
     );
-    expect(less).toMatch(/\.s-image-preview-mask-blur\s*\{\s*backdrop-filter:\s*blur\(4px\);/s);
+    expect(less).toMatch(
+      /\.s-image-preview-mask-blur\s*\{[\s\S]*?backdrop-filter:\s*blur\(var\(--s-mask-blur,\s*4px\)\);/s
+    );
 
     const { container } = mount(() => <Image src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />);
     expect(container.querySelector(".s-image")).toBeTruthy();
@@ -132,7 +134,7 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(
       /\.s-color-picker-swatch\s*\{[\s\S]*?width:\s*24px;[\s\S]*?height:\s*24px;/
     );
-    expect(less).toContain('[data-theme="dark"] .s-color-picker-panel');
+    expect(less).toContain("border: 1px solid var(--s-color-bg-elevated-border);");
 
     const { container } = mount(() => <ColorPicker defaultValue="#1677ff" />);
     expect(container.querySelector(".s-color-picker-trigger")).toBeTruthy();
@@ -142,18 +144,16 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
     const less = readLess("src/mentions/style/index.less");
     expect(less).toMatch(/&-small\s*\{\s*border-radius:\s*var\(--s-radius-sm\);/s);
     expect(less).toMatch(/&-large\s*\{\s*border-radius:\s*var\(--s-radius-lg\);/s);
-    expect(less).toMatch(
-      /&-variant-underlined\s*\{\s*background:\s*var\(--s-color-bg-container\);/s
-    );
+    expect(less).toMatch(/&-variant-underlined\s*\{[\s\S]*?background:\s*transparent;/s);
     expect(less).toContain("outline: 1px solid var(--s-primary);");
     expect(less).toContain("background: var(--s-error-bg-hover);");
     expect(less).toMatch(
-      /\.s-mentions-dropdown\s*\{[\s\S]*?min-width:\s*100px;[\s\S]*?max-height:\s*250px;[\s\S]*?border:\s*0;/
+      /\.s-mentions-dropdown\s*\{[\s\S]*?min-width:\s*100px;[\s\S]*?max-height:\s*250px;[\s\S]*?border:\s*1px solid var\(--s-color-bg-elevated-border\);/
     );
     expect(less).toMatch(
       /\.s-mentions-menu-item\s*\{[\s\S]*?border-radius:\s*var\(--s-radius\);[\s\S]*?transition:\s*background-color 0\.3s ease;/
     );
-    expect(less).toContain('[data-theme="dark"] .s-mentions-dropdown');
+    expect(less).toContain("border: 1px solid var(--s-color-bg-elevated-border);");
 
     const { container } = mount(() => (
       <Mentions placeholder="@" options={[{ value: "a", label: "A" }]} />
@@ -163,13 +163,15 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
 
   it("AutoComplete aligns borderless light dropdown, 0.3s item transition, tertiary hover, and selected hover", () => {
     const less = readLess("src/auto-complete/style/index.less");
-    expect(less).toMatch(/\.s-auto-complete-dropdown\s*\{[\s\S]*?border:\s*0;/);
+    expect(less).toMatch(
+      /\.s-auto-complete-dropdown\s*\{[\s\S]*?border:\s*1px solid var\(--s-color-bg-elevated-border\);/
+    );
     expect(less).toMatch(
       /\.s-auto-complete-item\s*\{[\s\S]*?transition:\s*background-color 0\.3s ease;/
     );
     expect(less).toContain("background: var(--s-color-fill-tertiary);");
     expect(less).toContain("background: var(--s-primary-bg-hover);");
-    expect(less).toContain('[data-theme="dark"] .s-auto-complete-dropdown');
+    expect(less).toContain("border: 1px solid var(--s-color-bg-elevated-border);");
 
     const { container } = mount(() => <AutoComplete options={[{ value: "one" }]} />);
     expect(container.querySelector(".s-auto-complete")).toBeTruthy();
@@ -209,13 +211,13 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Tour aligns borderless tertiary shadow panel, primary radius/button/indicator colors, and close transitions", () => {
     const less = readLess("src/tour/style/index.less");
     expect(less).toMatch(
-      /\.s-tour-panel\s*\{[\s\S]*?border:\s*0;[\s\S]*?0 1px 2px 0 rgba\(0, 0, 0, 0\.05\)/
+      /\.s-tour-panel\s*\{[\s\S]*?border:\s*1px solid var\(--s-color-bg-elevated-border\);[\s\S]*?var\(--s-shadow-tertiary\)/
     );
-    expect(less).toMatch(/&-primary\s*\{[\s\S]*?border-radius:\s*var\(--s-radius\);/);
+    expect(less).toMatch(/&-primary\s*\{[\s\S]*?border-radius:\s*var\(--s-radius-lg\);/);
     expect(less).toContain("background: rgb(240, 240, 240);");
     expect(less).toContain("background: rgba(255, 255, 255, 0.15);");
     expect(less).toContain("transition:\n    color 0.2s,\n    background-color 0.2s;");
-    expect(less).toContain('[data-theme="dark"] .s-tour-panel');
+    expect(less).toContain("var(--s-color-bg-elevated-border)");
 
     const { container } = mount(() => <Tour open={false} steps={[{ title: "Step" }]} />);
     expect(container).toBeTruthy();

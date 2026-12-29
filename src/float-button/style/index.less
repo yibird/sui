@@ -54,13 +54,13 @@
   &:not(&-primary):not(&-in-group) {
     border: 1px solid var(--s-color-border);
 
-    &:hover {
+    &:hover:not(:disabled):not(.@{prefix}-float-btn-disabled) {
       background: var(--s-color-bg-elevated);
       border-color: var(--s-primary-hover);
       color: var(--s-primary-hover);
     }
 
-    &:active {
+    &:active:not(:disabled):not(.@{prefix}-float-btn-disabled) {
       background: var(--s-color-bg-elevated);
       border-color: var(--s-primary-active);
       color: var(--s-primary-active);
@@ -69,6 +69,40 @@
 
   &-circle {
     border-radius: 50%;
+
+    &:not(&-with-description) {
+      box-sizing: border-box;
+      height: 40px;
+
+      .@{prefix}-float-btn-body {
+        min-height: 0;
+        height: 100%;
+      }
+    }
+  }
+
+  &-rtl {
+    direction: rtl;
+
+    .@{prefix}-float-btn-badge:not(.@{prefix}-float-btn-badge-dot) {
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &:disabled,
+  &-disabled {
+    cursor: not-allowed;
+    color: var(--s-color-text-disabled);
+    background: var(--s-color-bg-disabled);
+    border-color: var(--s-color-border);
+    box-shadow: none;
+
+    &:hover,
+    &:active {
+      color: var(--s-color-text-disabled);
+      background: var(--s-color-bg-disabled);
+      border-color: var(--s-color-border);
+    }
   }
 
   &-square {
@@ -328,6 +362,36 @@
   flex-direction: column;
   align-items: center;
   gap: 16px;
+
+  &-rtl {
+    direction: rtl;
+
+    &.@{prefix}-float-btn-group-trigger-mode {
+      &.@{prefix}-float-btn-group-placement-left .@{prefix}-float-btn-group-list {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-enter-right;
+        }
+
+        &-closing {
+          @media (prefers-reduced-motion: no-preference) {
+            animation-name: s-fb-exit-right;
+          }
+        }
+      }
+
+      &.@{prefix}-float-btn-group-placement-right .@{prefix}-float-btn-group-list {
+        @media (prefers-reduced-motion: no-preference) {
+          animation-name: s-fb-enter-left;
+        }
+
+        &-closing {
+          @media (prefers-reduced-motion: no-preference) {
+            animation-name: s-fb-exit-left;
+          }
+        }
+      }
+    }
+  }
 
   &-list {
     display: flex;
@@ -607,6 +671,16 @@
         border-inline-start: 1px solid var(--s-color-split);
       }
     }
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-float-btn,
+  .@{prefix}-float-btn-closing,
+  .@{prefix}-float-btn-group-list,
+  .@{prefix}-float-btn-group-list-closing {
+    transition: none;
+    animation: none;
   }
 }
 

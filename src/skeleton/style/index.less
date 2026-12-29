@@ -27,7 +27,8 @@
 .@{prefix}-skeleton-paragraph > li,
 .@{prefix}-skeleton-button,
 .@{prefix}-skeleton-input,
-.@{prefix}-skeleton-image {
+.@{prefix}-skeleton-image,
+.@{prefix}-skeleton-node {
   background: var(--s-color-fill-secondary);
   border-radius: 4px;
 }
@@ -38,7 +39,8 @@
   .@{prefix}-skeleton-paragraph > li,
   .@{prefix}-skeleton-button,
   .@{prefix}-skeleton-input,
-  .@{prefix}-skeleton-image {
+  .@{prefix}-skeleton-image,
+  .@{prefix}-skeleton-node {
     background: linear-gradient(
       90deg,
       var(--s-color-fill-secondary) 25%,
@@ -52,8 +54,8 @@
 
 .@{prefix}-skeleton-avatar {
   display: inline-block;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   vertical-align: top;
 
   &-circle {
@@ -224,7 +226,8 @@
   .@{prefix}-skeleton-paragraph > li,
   .@{prefix}-skeleton-button,
   .@{prefix}-skeleton-input,
-  .@{prefix}-skeleton-image {
+  .@{prefix}-skeleton-image,
+  .@{prefix}-skeleton-node {
     animation: none;
   }
 }
@@ -236,7 +239,8 @@
     .@{prefix}-skeleton-paragraph > li,
     .@{prefix}-skeleton-button,
     .@{prefix}-skeleton-input,
-    .@{prefix}-skeleton-image {
+    .@{prefix}-skeleton-image,
+    .@{prefix}-skeleton-node {
       animation: none;
     }
   }

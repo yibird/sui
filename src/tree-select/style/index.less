@@ -3,7 +3,7 @@
 .@{prefix}-tree-select-dropdown {
   .s-reset();
   background: var(--s-color-bg-elevated);
-  border: 0;
+  border: 1px solid var(--s-color-bg-elevated-border);
   border-radius: var(--s-radius-lg);
   box-shadow: var(--s-shadow-secondary);
   padding: 8px 4px;
@@ -31,6 +31,6 @@
   }
 }
 
-[data-theme="dark"] .@{prefix}-tree-select-dropdown {
-  border: 1px solid var(--s-color-bg-elevated-border);
+.@{prefix}-tree-select-item-active .@{prefix}-tree-node-content-wrapper {
+  background: var(--s-color-fill-tertiary);
 }

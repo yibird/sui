@@ -18,26 +18,28 @@
   }
 
   &-vertical {
-    .@{prefix}-form-item-row {
-      flex-direction: column;
-    }
+    .@{prefix}-form-item:not(.@{prefix}-form-item-horizontal) {
+      > .@{prefix}-form-item-row {
+        flex-direction: column;
+      }
 
-    .@{prefix}-form-item-label {
-      padding: 0 0 8px;
-      line-height: var(--s-line-height);
-      white-space: initial;
-      text-align: start;
-      width: 100%;
-    }
+      > .@{prefix}-form-item-row > .@{prefix}-form-item-label {
+        padding: 0 0 8px;
+        line-height: var(--s-line-height);
+        white-space: initial;
+        text-align: start;
+        width: 100%;
+      }
 
-    .@{prefix}-form-item-label > label {
-      height: auto;
-      min-height: 0;
-      padding-block: 0;
+      > .@{prefix}-form-item-row > .@{prefix}-form-item-label > label {
+        height: auto;
+        min-height: 0;
+        padding-block: 0;
 
-      &::after {
-        visibility: hidden;
-        margin-inline: 0;
+        &::after {
+          visibility: hidden;
+          margin-inline: 0;
+        }
       }
     }
   }

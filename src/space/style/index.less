@@ -115,18 +115,41 @@
     > .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(
         > .@{prefix}-picker:not([style*="width"])
       ),
+    > .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(
+        > .@{prefix}-cascader:not([style*="width"])
+      ),
+    > .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(
+        > .@{prefix}-tree-select:not([style*="width"])
+      ),
+    > .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(
+        > .@{prefix}-auto-complete:not([style*="width"])
+      ),
+    > .@{prefix}-popup-trigger-wrap:not([style*="width"]):has(
+        > .@{prefix}-mentions:not([style*="width"])
+      ),
     > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-select),
-    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-picker) {
+    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-picker),
+    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-cascader),
+    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-tree-select),
+    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-auto-complete),
+    > .@{prefix}-popup-trigger-wrap[style*="width: 100%"]:has(> .@{prefix}-mentions) {
       width: auto !important;
       flex: 1 1 auto;
     }
 
-    > .@{prefix}-btn {
+    > .@{prefix}-btn,
+    > .@{prefix}-color-picker-trigger {
       flex-shrink: 0;
     }
 
     > .@{prefix}-input,
-    > .@{prefix}-input-affix-wrapper {
+    > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-input-group-wrapper,
+    > .@{prefix}-input-search,
+    > .@{prefix}-cascader,
+    > .@{prefix}-tree-select,
+    > .@{prefix}-auto-complete,
+    > .@{prefix}-mentions {
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -134,8 +157,15 @@
     > .@{prefix}-btn:not(:first-child),
     > .@{prefix}-input:not(:first-child),
     > .@{prefix}-input-affix-wrapper:not(:first-child),
+    > .@{prefix}-input-group-wrapper:not(:first-child),
+    > .@{prefix}-input-search:not(:first-child),
     > .@{prefix}-input-number:not(:first-child),
     > .@{prefix}-select:not(:first-child),
+    > .@{prefix}-cascader:not(:first-child),
+    > .@{prefix}-tree-select:not(:first-child),
+    > .@{prefix}-auto-complete:not(:first-child),
+    > .@{prefix}-color-picker-trigger:not(:first-child),
+    > .@{prefix}-mentions:not(:first-child),
     > .@{prefix}-picker:not(:first-child),
     > .@{prefix}-popup-trigger-wrap:not(:first-child) {
       margin-inline-start: -1px;
@@ -144,14 +174,30 @@
     > .@{prefix}-btn:not(:first-child),
     > .@{prefix}-input:not(:first-child),
     > .@{prefix}-input-affix-wrapper:not(:first-child),
+    > .@{prefix}-input-group-wrapper:not(:first-child),
+    > .@{prefix}-input-group-wrapper:not(:first-child) > .@{prefix}-input:first-child,
+    > .@{prefix}-input-group-wrapper:not(:first-child) > .@{prefix}-input-affix-wrapper:first-child,
+    > .@{prefix}-input-search:not(:first-child) > .@{prefix}-input:first-child,
+    > .@{prefix}-input-search:not(:first-child) > .@{prefix}-input-affix-wrapper:first-child,
     > .@{prefix}-input-number:not(:first-child),
     > .@{prefix}-select:not(:first-child),
+    > .@{prefix}-cascader:not(:first-child),
+    > .@{prefix}-tree-select:not(:first-child),
+    > .@{prefix}-auto-complete:not(:first-child),
+    > .@{prefix}-color-picker-trigger:not(:first-child),
+    > .@{prefix}-mentions:not(:first-child),
     > .@{prefix}-picker:not(:first-child),
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-btn,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-group-wrapper,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-number,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-cascader,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-tree-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-auto-complete,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-color-picker-trigger,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-mentions,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-picker {
       border-start-start-radius: 0;
       border-end-start-radius: 0;
@@ -160,14 +206,28 @@
     > .@{prefix}-btn:not(:last-child),
     > .@{prefix}-input:not(:last-child),
     > .@{prefix}-input-affix-wrapper:not(:last-child),
+    > .@{prefix}-input-group-wrapper:not(:last-child),
+    > .@{prefix}-input-group-wrapper:not(:last-child) > .@{prefix}-btn:last-child,
+    > .@{prefix}-input-search:not(:last-child) > .@{prefix}-btn:last-child,
     > .@{prefix}-input-number:not(:last-child),
     > .@{prefix}-select:not(:last-child),
+    > .@{prefix}-cascader:not(:last-child),
+    > .@{prefix}-tree-select:not(:last-child),
+    > .@{prefix}-auto-complete:not(:last-child),
+    > .@{prefix}-color-picker-trigger:not(:last-child),
+    > .@{prefix}-mentions:not(:last-child),
     > .@{prefix}-picker:not(:last-child),
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-group-wrapper,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-number,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-cascader,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-tree-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-auto-complete,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-color-picker-trigger,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-mentions,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-picker {
       border-start-end-radius: 0;
       border-end-end-radius: 0;
@@ -190,8 +250,15 @@
     > .@{prefix}-btn:active,
     > .@{prefix}-input:focus-within,
     > .@{prefix}-input-affix-wrapper:focus-within,
+    > .@{prefix}-input-group-wrapper:focus-within,
+    > .@{prefix}-input-search:focus-within,
     > .@{prefix}-input-number:focus-within,
     > .@{prefix}-select:focus-within,
+    > .@{prefix}-cascader:focus-within,
+    > .@{prefix}-tree-select:focus-within,
+    > .@{prefix}-auto-complete:focus-within,
+    > .@{prefix}-color-picker-trigger:focus-visible,
+    > .@{prefix}-mentions:focus-within,
     > .@{prefix}-picker:focus-within,
     > .@{prefix}-popup-trigger-wrap:focus-within {
       position: relative;
@@ -201,8 +268,15 @@
     > .@{prefix}-btn:hover,
     > .@{prefix}-input:hover,
     > .@{prefix}-input-affix-wrapper:hover,
+    > .@{prefix}-input-group-wrapper:hover,
+    > .@{prefix}-input-search:hover,
     > .@{prefix}-input-number:hover,
     > .@{prefix}-select:hover,
+    > .@{prefix}-cascader:hover,
+    > .@{prefix}-tree-select:hover,
+    > .@{prefix}-auto-complete:hover,
+    > .@{prefix}-color-picker-trigger:hover,
+    > .@{prefix}-mentions:hover,
     > .@{prefix}-picker:hover,
     > .@{prefix}-popup-trigger-wrap:hover {
       position: relative;
@@ -214,14 +288,31 @@
     > .@{prefix}-btn:not(:first-child),
     > .@{prefix}-input:not(:first-child),
     > .@{prefix}-input-affix-wrapper:not(:first-child),
+    > .@{prefix}-input-group-wrapper:not(:first-child),
+    > .@{prefix}-input-search:not(:first-child),
+    > .@{prefix}-input-search:not(:first-child) > .@{prefix}-input:first-child,
+    > .@{prefix}-input-search:not(:first-child) > .@{prefix}-input-affix-wrapper:first-child,
+    > .@{prefix}-input-search:not(:first-child) > .@{prefix}-btn:last-child,
     > .@{prefix}-input-number:not(:first-child),
     > .@{prefix}-select:not(:first-child),
+    > .@{prefix}-cascader:not(:first-child),
+    > .@{prefix}-tree-select:not(:first-child),
+    > .@{prefix}-auto-complete:not(:first-child),
+    > .@{prefix}-color-picker-trigger:not(:first-child),
+    > .@{prefix}-mentions:not(:first-child),
     > .@{prefix}-picker:not(:first-child),
+    > .@{prefix}-space-addon:not(:first-child),
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-btn,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-group-wrapper,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-input-number,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-cascader,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-tree-select,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-auto-complete,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-color-picker-trigger,
+    > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-mentions,
     > .@{prefix}-popup-trigger-wrap:not(:first-child) > .@{prefix}-picker {
       border-start-start-radius: 0;
       border-start-end-radius: 0;
@@ -231,17 +322,57 @@
     > .@{prefix}-btn:not(:last-child),
     > .@{prefix}-input:not(:last-child),
     > .@{prefix}-input-affix-wrapper:not(:last-child),
+    > .@{prefix}-input-group-wrapper:not(:last-child),
+    > .@{prefix}-input-search:not(:last-child),
+    > .@{prefix}-input-search:not(:last-child) > .@{prefix}-input:first-child,
+    > .@{prefix}-input-search:not(:last-child) > .@{prefix}-input-affix-wrapper:first-child,
+    > .@{prefix}-input-search:not(:last-child) > .@{prefix}-btn:last-child,
     > .@{prefix}-input-number:not(:last-child),
     > .@{prefix}-select:not(:last-child),
+    > .@{prefix}-cascader:not(:last-child),
+    > .@{prefix}-tree-select:not(:last-child),
+    > .@{prefix}-auto-complete:not(:last-child),
+    > .@{prefix}-color-picker-trigger:not(:last-child),
+    > .@{prefix}-mentions:not(:last-child),
     > .@{prefix}-picker:not(:last-child),
+    > .@{prefix}-space-addon:not(:last-child),
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-btn,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-affix-wrapper,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-group-wrapper,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-input-number,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-cascader,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-tree-select,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-auto-complete,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-color-picker-trigger,
+    > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-mentions,
     > .@{prefix}-popup-trigger-wrap:not(:last-child) > .@{prefix}-picker {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
+    }
+
+    > .@{prefix}-space-addon {
+      border-inline-start-width: 1px;
+      border-inline-end-width: 1px;
+
+      &:first-child {
+        border-start-start-radius: var(--s-radius);
+        border-start-end-radius: var(--s-radius);
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+
+      &:last-child {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+        border-end-start-radius: var(--s-radius);
+        border-end-end-radius: var(--s-radius);
+      }
+
+      &:only-child {
+        border-radius: var(--s-radius);
+      }
     }
 
     > .@{prefix}-btn-compact-solid:not(:last-child)::after,
@@ -260,8 +391,15 @@
     > .@{prefix}-btn:active,
     > .@{prefix}-input:focus-within,
     > .@{prefix}-input-affix-wrapper:focus-within,
+    > .@{prefix}-input-group-wrapper:focus-within,
+    > .@{prefix}-input-search:focus-within,
     > .@{prefix}-input-number:focus-within,
     > .@{prefix}-select:focus-within,
+    > .@{prefix}-cascader:focus-within,
+    > .@{prefix}-tree-select:focus-within,
+    > .@{prefix}-auto-complete:focus-within,
+    > .@{prefix}-color-picker-trigger:focus-visible,
+    > .@{prefix}-mentions:focus-within,
     > .@{prefix}-picker:focus-within,
     > .@{prefix}-popup-trigger-wrap:focus-within {
       position: relative;
@@ -271,8 +409,15 @@
     > .@{prefix}-btn:hover,
     > .@{prefix}-input:hover,
     > .@{prefix}-input-affix-wrapper:hover,
+    > .@{prefix}-input-group-wrapper:hover,
+    > .@{prefix}-input-search:hover,
     > .@{prefix}-input-number:hover,
     > .@{prefix}-select:hover,
+    > .@{prefix}-cascader:hover,
+    > .@{prefix}-tree-select:hover,
+    > .@{prefix}-auto-complete:hover,
+    > .@{prefix}-color-picker-trigger:hover,
+    > .@{prefix}-mentions:hover,
     > .@{prefix}-picker:hover,
     > .@{prefix}-popup-trigger-wrap:hover {
       position: relative;

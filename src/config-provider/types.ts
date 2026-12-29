@@ -264,6 +264,13 @@ export interface ConfigContextValue {
     index: number;
   }) => any;
   components: ComponentConfigMap;
+  portalAttrs?: {
+    "data-theme"?: "light" | "dark";
+    "data-compact"?: "true";
+    "data-motion"?: "off";
+    dir?: DirectionType;
+  };
+  portalStyle?: JSX.CSSProperties;
 }
 
 export interface GlobalConfigOptions {

@@ -61,16 +61,14 @@
   max-width: min(520px, calc(100vw - 24px));
   box-sizing: border-box;
   background: var(--s-color-bg-elevated);
-  border: 0;
+  border: 1px solid var(--s-color-bg-elevated-border);
   color: var(--s-color-text);
   border-radius: var(--s-radius-lg);
-  box-shadow:
-    0 1px 2px 0 rgba(0, 0, 0, 0.05),
-    0 1px 6px -1px rgba(0, 0, 0, 0.03),
-    0 2px 4px 0 rgba(0, 0, 0, 0.03);
+  box-shadow: var(--s-shadow-tertiary);
   pointer-events: auto;
   z-index: calc(var(--s-z-tour) + 1);
   padding: 16px;
+  outline: none;
   opacity: 0;
   transition: opacity 0.22s var(--s-motion-ease-out);
 
@@ -87,7 +85,7 @@
   &-primary {
     background: var(--s-primary);
     border-color: var(--s-primary);
-    border-radius: var(--s-radius);
+    border-radius: var(--s-radius-lg);
     color: var(--s-primary-fg);
 
     .@{prefix}-tour-title,
@@ -148,13 +146,13 @@
     content: "";
     position: absolute;
     top: 2.345px;
-    left: 2.345px;
+    inset-inline-start: 2.345px;
     width: 11.31px;
     height: 11.31px;
     background: var(--s-color-bg-elevated);
-    border-top: 1px solid var(--s-color-bg-elevated-border);
-    border-left: 1px solid var(--s-color-bg-elevated-border);
-    border-radius: 2px 0 0 0;
+    border-block-start: 1px solid var(--s-color-bg-elevated-border);
+    border-inline-start: 1px solid var(--s-color-bg-elevated-border);
+    border-start-start-radius: 2px;
     box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.06);
     transform-origin: center;
   }
@@ -162,7 +160,7 @@
 
 .@{prefix}-tour-panel-bottom .@{prefix}-tour-arrow {
   top: -8px;
-  margin-left: -3px;
+  margin-inline-start: -3px;
 
   &::before {
     transform: rotate(45deg);
@@ -171,7 +169,7 @@
 
 .@{prefix}-tour-panel-top .@{prefix}-tour-arrow {
   bottom: -8px;
-  margin-left: -3px;
+  margin-inline-start: -3px;
 
   &::before {
     transform: rotate(225deg);
@@ -319,9 +317,4 @@
   .@{prefix}-tour-panel-ready {
     transition: none;
   }
-}
-
-[data-theme="dark"] .@{prefix}-tour-panel {
-  border: 1px solid var(--s-color-bg-elevated-border);
-  box-shadow: var(--s-shadow-tertiary-dark);
 }

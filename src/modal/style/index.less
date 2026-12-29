@@ -193,6 +193,10 @@
     transform 0.2s cubic-bezier(0.78, 0.14, 0.15, 0.86);
   word-wrap: break-word;
 
+  &:focus {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     transform: scale(0.2);
   }
@@ -200,10 +204,6 @@
   .@{prefix}-modal-rtl & {
     direction: rtl;
   }
-}
-
-[data-theme="dark"] .@{prefix}-modal-container {
-  border: 1px solid var(--s-color-bg-elevated-border);
 }
 
 .@{prefix}-modal-close {

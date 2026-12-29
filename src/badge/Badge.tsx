@@ -184,7 +184,7 @@ function BadgeBase(props: BadgeProps) {
     if (props.dot) return false;
     const c = props.count;
     if (isNullish(c) || c === false) return true;
-    if (isNumber(c) && c === 0 && !props.showZero) return true;
+    if (isNumber(c) && c <= 0 && !props.showZero) return true;
     return false;
   });
 

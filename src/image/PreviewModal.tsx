@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
-  acquireBodyOverflowLock,
+  acquireUnifiedScrollLock,
   cancelTopLayerClose,
   closeTopLayer,
   cx,
@@ -27,6 +27,7 @@ import {
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { useRafFn } from "_hooks/useRafFn";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import type { ImagePreviewConfig, ImageTransformAction } from "./types";
 
 export interface LightboxProps {
@@ -81,6 +82,7 @@ export function isMaskConfigObject(
 export function PreviewLightbox(props: LightboxProps) {
   const config = useConfig();
   const imgPrefix = () => config().getPrefixCls("image", props.prefixCls);
+  const isRtl = () => config().direction === "rtl";
   const locale = useLocale("Image");
   const [mounted, setMounted] = createSignal(untrack(() => Boolean(props.open)));
   const [scale, setScale] = createSignal(1);
@@ -146,7 +148,9 @@ export function PreviewLightbox(props: LightboxProps) {
       if (!isBrowser) return;
       if (open) {
         if (!releaseScrollLock) {
-          releaseScrollLock = acquireBodyOverflowLock();
+          releaseScrollLock = acquireUnifiedScrollLock("data-s-image-preview-scroll-lock", {
+            inlineOverflow: true,
+          });
         }
         setMounted(true);
         resetTransform(true);
@@ -222,9 +226,11 @@ export function PreviewLightbox(props: LightboxProps) {
       e.stopPropagation();
       props.onClose();
     } else if (e.key === "ArrowLeft" && props.total > 1) {
-      props.onPrev?.();
+      if (isRtl()) props.onNext?.();
+      else props.onPrev?.();
     } else if (e.key === "ArrowRight" && props.total > 1) {
-      props.onNext?.();
+      if (isRtl()) props.onPrev?.();
+      else props.onNext?.();
     } else if (e.key === "+" || e.key === "=") {
       onZoomIn();
     } else if (e.key === "-") {
@@ -381,17 +387,22 @@ export function PreviewLightbox(props: LightboxProps) {
   return (
     <Show when={mounted() || props.open}>
       <dialog
+        {...getPortalScopeAttrs(config())}
         ref={setDialogEl}
         role="dialog"
         aria-modal="true"
         class={cx(
           `${imgPrefix()}-preview-dialog`,
+          isRtl() && `${imgPrefix()}-rtl`,
           maskHidden() && `${imgPrefix()}-preview-mask-hidden`,
           maskBlur() && `${imgPrefix()}-preview-mask-blur`,
           props.popupRootClass,
           props.popupMaskClass
         )}
-        style={mergeStyle(props.popupRootStyle, props.popupMaskStyle)}
+        style={mergePortalScopeStyle(
+          config(),
+          mergeStyle(props.popupRootStyle, props.popupMaskStyle)
+        )}
         aria-label={props.alt || locale().preview}
         onCancel={(e) => {
           e.preventDefault();
@@ -435,7 +446,7 @@ export function PreviewLightbox(props: LightboxProps) {
               props.onPrev?.();
             }}
           >
-            <ChevronLeft size={22} />
+            {isRtl() ? <ChevronRight size={22} /> : <ChevronLeft size={22} />}
           </button>
           <button
             type="button"
@@ -447,7 +458,7 @@ export function PreviewLightbox(props: LightboxProps) {
               props.onNext?.();
             }}
           >
-            <ChevronRight size={22} />
+            {isRtl() ? <ChevronLeft size={22} /> : <ChevronRight size={22} />}
           </button>
         </Show>
 

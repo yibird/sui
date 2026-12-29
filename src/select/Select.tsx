@@ -17,6 +17,7 @@ import {
   isNumber,
   isObject,
   isString,
+  markOverlayEscapeHandled,
   mergeStyle,
   resolveSemantic,
 } from "_utils/index";
@@ -100,6 +101,7 @@ function SelectBase(props: SelectProps) {
 
   const [innerValue, setInnerValue] = useControlledState<unknown>({
     value: () => formItem.getValue(props.value),
+    isControlled: () => formItem.isControlled(props.value),
     defaultValue: untrack(() =>
       props.defaultValue !== undefined ? props.defaultValue : isMultiple() ? [] : undefined
     ),
@@ -112,6 +114,7 @@ function SelectBase(props: SelectProps) {
   let comboboxRef: HTMLDivElement | undefined;
   let listRef: VirtualListRef | undefined;
   let focusRaf: number | undefined;
+  let activeInitForOpen = false;
 
   const cancelFocusRaf = () => {
     if (focusRaf !== undefined) {
@@ -272,16 +275,26 @@ function SelectBase(props: SelectProps) {
   const virtualEnabled = () =>
     (props.virtual ?? config().virtual) !== false && matchWidthProp() !== false;
 
-  const selectableItems = createMemo(() =>
-    filteredItems().filter((i) => i.kind === "option" && !i.disabled)
-  );
-  const selectableIndexByValue = createMemo(() => {
-    const map = new Map<SelectValueRaw, number>();
-    selectableItems().forEach((it, idx) => {
-      if (it.value !== undefined && !map.has(it.value)) map.set(it.value, idx);
-    });
-    return map;
+  const selectableMeta = createMemo(() => {
+    const all = filteredItems();
+    const items: typeof all = [];
+    const indexByValue = new Map<SelectValueRaw, number>();
+    const flatIndices: number[] = [];
+    for (let i = 0; i < all.length; i++) {
+      const it = all[i];
+      if (it.kind === "option" && !it.disabled) {
+        const idx = items.length;
+        items.push(it);
+        flatIndices.push(i);
+        if (it.value !== undefined && !indexByValue.has(it.value)) {
+          indexByValue.set(it.value, idx);
+        }
+      }
+    }
+    return { items, indexByValue, flatIndices };
   });
+  const selectableItems = () => selectableMeta().items;
+  const selectableIndexByValue = () => selectableMeta().indexByValue;
 
   const resolveInitialActiveIndex = () =>
     untrack(() => {
@@ -297,10 +310,8 @@ function SelectBase(props: SelectProps) {
   const scrollIndexIntoView = (idx: number, align: VirtualScrollAlign = "auto") => {
     if (!listRef || idx < 0) return;
     untrack(() => {
-      const targetItem = selectableItems()[idx];
-      if (!targetItem || !listRef) return;
-      const flatIdx = filteredItems().indexOf(targetItem);
-      if (flatIdx < 0) return;
+      const flatIdx = selectableMeta().flatIndices[idx];
+      if (flatIdx === undefined || !listRef) return;
       listRef.scrollTo({ index: flatIdx, align });
     });
   };
@@ -328,8 +339,12 @@ function SelectBase(props: SelectProps) {
   createEffect(
     () => open(),
     (isOpen) => {
-      if (!isOpen) return;
-      const initial = resolveInitialActiveIndex();
+      if (!isOpen) {
+        activeInitForOpen = false;
+        return;
+      }
+      const initial = activeInitForOpen ? untrack(activeIdx) : resolveInitialActiveIndex();
+      activeInitForOpen = false;
       setActiveIdx(initial);
       if (typeof window !== "undefined") {
         const raf = window.requestAnimationFrame(() => scrollIndexIntoView(initial));
@@ -477,12 +492,20 @@ function SelectBase(props: SelectProps) {
       onOpenChange={(next) => {
         setOpen(next);
         cancelFocusRaf();
-        if (next && canSearch()) {
-          focusRaf = window.requestAnimationFrame(() => {
-            focusRaf = undefined;
+        if (next) {
+          activeInitForOpen = true;
+          setActiveIdx(resolveInitialActiveIndex());
+          if (canSearch()) {
             searchInputRef?.focus();
-          });
-        } else if (!next) {
+            focusRaf = window.requestAnimationFrame(() => {
+              focusRaf = undefined;
+              searchInputRef?.focus();
+            });
+          } else {
+            comboboxRef?.focus();
+          }
+        } else {
+          activeInitForOpen = false;
           setSearch("");
         }
       }}
@@ -510,6 +533,7 @@ function SelectBase(props: SelectProps) {
         ref={(el) => {
           comboboxRef = el;
         }}
+        id={canSearch() ? undefined : formItem.id()}
         role="combobox"
         aria-expanded={open() ? "true" : "false"}
         aria-haspopup="listbox"
@@ -555,9 +579,12 @@ function SelectBase(props: SelectProps) {
           if (e.key === "ArrowDown") {
             e.preventDefault();
             if (!open()) {
+              activeInitForOpen = true;
+              setActiveIdx(resolveInitialActiveIndex());
               setOpen(true);
             } else if (list.length > 0) {
-              const next = (activeIdx() + 1) % list.length;
+              const cur = activeIdx();
+              const next = cur < 0 || cur >= list.length ? 0 : (cur + 1) % list.length;
               setActiveIdx(next);
               scrollIndexIntoView(next);
               const v = list[next]?.value;
@@ -566,23 +593,35 @@ function SelectBase(props: SelectProps) {
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
             if (!open()) {
+              activeInitForOpen = true;
+              setActiveIdx(resolveInitialActiveIndex());
               setOpen(true);
             } else if (list.length > 0) {
-              const next = (activeIdx() - 1 + list.length) % list.length;
+              const cur = activeIdx();
+              const next = cur <= 0 || cur >= list.length ? list.length - 1 : cur - 1;
               setActiveIdx(next);
               scrollIndexIntoView(next);
               const v = list[next]?.value;
               if (v !== undefined) props.onActive?.(v);
             }
           } else if (e.key === "Enter" && !e.isComposing) {
-            if (open() && list[activeIdx()]?.value !== undefined) {
-              e.preventDefault();
-              const it = list[activeIdx()];
-              toggleOption(it.value!, it.raw);
+            if (open() && list.length > 0) {
+              const idx = activeIdx();
+              const it = idx >= 0 && idx < list.length ? list[idx] : undefined;
+              if (it?.value !== undefined) {
+                e.preventDefault();
+                toggleOption(it.value, it.raw);
+              }
             } else if (!open()) {
+              e.preventDefault();
+              activeInitForOpen = true;
+              setActiveIdx(resolveInitialActiveIndex());
               setOpen(true);
             }
-          } else if (e.key === "Escape") {
+          } else if (e.key === "Escape" && open()) {
+            e.preventDefault();
+            e.stopPropagation();
+            markOverlayEscapeHandled();
             setOpen(false);
           } else if (
             e.key === "Backspace" &&
@@ -591,7 +630,10 @@ function SelectBase(props: SelectProps) {
             selectedValues().length > 0
           ) {
             const cur = selectedValues();
+            const removed = cur[cur.length - 1];
+            const rawOpt = optionByValue().get(removed) ?? { value: removed, label: removed };
             commitValues(cur.slice(0, -1));
+            props.onDeselect?.(removed, rawOpt);
           }
         }}
         onBlur={(e) => {

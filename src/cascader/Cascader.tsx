@@ -9,7 +9,15 @@ import {
   untrack,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { cx, isArray, isNumber, isObject, isString, resolveSemantic } from "_utils/index";
+import {
+  cx,
+  isArray,
+  isNumber,
+  isObject,
+  isString,
+  markOverlayEscapeHandled,
+  resolveSemantic,
+} from "_utils/index";
 import { ChevronDown, CloseCircleFilled, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
@@ -102,12 +110,17 @@ function CascaderBase(props: CascaderProps) {
   let searchInputRef: HTMLInputElement | undefined;
 
   createEffect(
-    () => (props.multiple ? null : JSON.stringify(value() ?? [])),
-    (sig) => {
-      if (sig === null) return;
-      const parsed = JSON.parse(sig) as CascaderValue;
-      if (parsed.length === 0) setActivePath([]);
-      else if (!isArray(parsed[0])) setActivePath(parsed);
+    () => {
+      if (props.multiple) return null;
+      const v = value();
+      if (!isArray(v) || v.length === 0) return { key: "", path: [] as CascaderValue };
+      if (isArray(v[0])) return null;
+      const path = v as CascaderValue;
+      return { key: pathKey(path), path };
+    },
+    (entry) => {
+      if (entry === null) return;
+      setActivePath(entry.path);
     }
   );
 
@@ -211,11 +224,22 @@ function CascaderBase(props: CascaderProps) {
     return cols;
   };
 
+  const highlightRegex = createMemo(() => {
+    const q = currentSearch().trim();
+    if (!q) return null;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(${escaped})`, "gi");
+  });
+
   const renderHighlightedSearchText = (text: string, query: string): JSX.Element => {
     const q = query.trim();
     if (!q) return text;
-    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+    const re =
+      q === currentSearch().trim()
+        ? highlightRegex()
+        : new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+    if (!re) return text;
+    const parts = text.split(re);
     const ql = q.toLowerCase();
     return (
       <>
@@ -232,8 +256,27 @@ function CascaderBase(props: CascaderProps) {
 
   const handleKeyDown = (e: KeyboardEvent) => {
     if (formItem.disabled()) return;
+    if (e.key === "Backspace" && props.multiple && !currentSearch() && multiValues().length > 0) {
+      const cur = multiValues();
+      const target = cur[cur.length - 1];
+      const root = props.options ?? [];
+      const curLeaves = expandPathsToLeaves(root, cur, vk(), ck());
+      const targetLeaves = expandPathsToLeaves(root, [target], vk(), ck());
+      const removeSet = new Set(targetLeaves.map(pathKey));
+      const remaining = curLeaves.filter((p) => !removeSet.has(pathKey(p)));
+      const next = collapseByStrategy(root, remaining, vk(), ck(), strategy());
+      setValue(next);
+      formItem.emitChange(next);
+      props.onChange?.(
+        next,
+        next.map((p) => findOptionsByPath(root, p, vk(), ck()))
+      );
+      return;
+    }
     if (e.key === "Escape" && open()) {
       e.preventDefault();
+      e.stopPropagation();
+      markOverlayEscapeHandled();
       setOpen(false);
       setSearch("");
       return;
@@ -450,7 +493,7 @@ function CascaderBase(props: CascaderProps) {
       }}
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
-      toggleOnTriggerClick={Boolean(props.children)}
+      toggleOnTriggerClick={Boolean(props.children) || !canSearch()}
       getPopupContainer={props.getPopupContainer}
       motion="slide"
       block={!props.children}
@@ -468,6 +511,7 @@ function CascaderBase(props: CascaderProps) {
           ref={(el) => {
             comboboxRef = el;
           }}
+          id={canSearch() ? undefined : formItem.id()}
           role="combobox"
           aria-expanded={open() ? "true" : "false"}
           aria-haspopup="listbox"
@@ -479,10 +523,13 @@ function CascaderBase(props: CascaderProps) {
           class={semantic.cls(
             "root",
             prefix(),
+            cascPrefix(),
             `${prefix()}-${size()}`,
             `${prefix()}-variant-${formItem.variant()}`,
+            !props.multiple && `${prefix()}-single`,
             props.multiple && `${prefix()}-multiple`,
             canClear() && `${prefix()}-has-clear`,
+            formItem.hasFeedback() && `${prefix()}-has-feedback`,
             open() && `${prefix()}-open`,
             formItem.status() && `${prefix()}-status-${formItem.status()}`,
             formItem.disabled() && `${prefix()}-disabled`,
@@ -636,6 +683,9 @@ function CascaderBase(props: CascaderProps) {
           </div>
 
           <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
+            <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+              {formItem.feedbackIcon()}
+            </Show>
             <span class={`${prefix()}-suffix-icon`}>
               <span
                 class={cx(
@@ -665,6 +715,7 @@ function CascaderBase(props: CascaderProps) {
                     formItem.emitChange([]);
                     props.onChange?.([], []);
                     setSearch("");
+                    props.onClear?.();
                   }}
                 >
                   {allowClearCfg()?.clearIcon ?? props.clearIcon ?? cfgPart()?.clearIcon ?? (

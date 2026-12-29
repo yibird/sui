@@ -26,9 +26,30 @@ export function rafThrottle<T extends (...args: any[]) => any>(
 ): RafThrottledFunction<T> {
   const leading = Boolean(options?.leading);
   let rafId: number | undefined;
+  let gen = 0;
   let hasPending = false;
   let lastArgs: Parameters<T> | undefined;
   let lastThis: unknown;
+
+  const scheduleFrame = (cb: () => void) => {
+    const myGen = ++gen;
+    rafId = -1;
+    const id = requestAnimationFrame(() => {
+      if (gen === myGen) cb();
+    });
+    // Avoid overwriting rafId if requestAnimationFrame invoked cb synchronously.
+    if (gen === myGen && rafId === -1) {
+      rafId = id;
+    }
+  };
+
+  const cancelFrame = () => {
+    gen += 1;
+    if (rafId !== undefined && rafId !== -1 && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafId);
+    }
+    rafId = undefined;
+  };
 
   const invokeSaved = () => {
     const args = lastArgs;
@@ -51,7 +72,7 @@ export function rafThrottle<T extends (...args: any[]) => any>(
     if (!hasPending) return;
     invokeSaved();
     if (typeof requestAnimationFrame === "function") {
-      rafId = requestAnimationFrame(onCooldown);
+      scheduleFrame(onCooldown);
     }
   };
 
@@ -72,7 +93,7 @@ export function rafThrottle<T extends (...args: any[]) => any>(
         hasPending = false;
         lastArgs = undefined;
         lastThis = undefined;
-        rafId = requestAnimationFrame(onCooldown);
+        scheduleFrame(onCooldown);
         fn.apply(this, args);
         return;
       }
@@ -81,14 +102,11 @@ export function rafThrottle<T extends (...args: any[]) => any>(
     }
     saveCall(this, args);
     if (rafId !== undefined) return;
-    rafId = requestAnimationFrame(runTrailing);
+    scheduleFrame(runTrailing);
   } as RafThrottledFunction<T>;
 
   throttled.cancel = () => {
-    if (rafId !== undefined && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(rafId);
-    }
-    rafId = undefined;
+    cancelFrame();
     hasPending = false;
     lastArgs = undefined;
     lastThis = undefined;
@@ -97,18 +115,13 @@ export function rafThrottle<T extends (...args: any[]) => any>(
   throttled.flush = () => {
     if (leading) {
       if (!hasPending) return;
-      if (rafId !== undefined && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(rafId);
-      }
-      rafId = undefined;
+      cancelFrame();
       invokeSaved();
       return;
     }
     if (rafId === undefined) return;
-    if (typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(rafId);
-    }
-    runTrailing();
+    cancelFrame();
+    invokeSaved();
   };
 
   throttled.pending = () => (leading ? hasPending : rafId !== undefined);

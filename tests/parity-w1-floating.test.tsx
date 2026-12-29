@@ -57,8 +57,9 @@ describe("parity-w1-floating", () => {
       expect(less).toContain("height: 16px;");
       expect(less).toContain("z-index: 2;");
       expect(less).toContain("clip-path: path(");
+      const tokens = readLess("src/style/tokens.less");
       expect(less).toContain("box-shadow: var(--s-shadow-arrow);");
-      expect(less).toContain("--s-shadow-arrow:");
+      expect(tokens).toContain("--s-shadow-arrow:");
       expect(less).toContain("bottom: -15px;");
       expect(less).toContain("top: -15px;");
       expect(less).toContain("right: -15px;");

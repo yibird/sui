@@ -128,6 +128,7 @@ export interface CascaderProps extends SemanticProps<
   loadData?: (selectedOptions: CascaderOption[]) => void;
   children?: JSX.Element;
   onChange?: (value: unknown, selectedOptions?: CascaderOption[] | CascaderOption[][]) => void;
+  onClear?: () => void;
   onSearch?: (value: string) => void;
   onOpenChange?: (open: boolean) => void;
 }

@@ -15,6 +15,7 @@ import { Close } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useResolvedDarkFromTheme } from "_hooks/useTheme";
+import { useFormItemControl } from "../form/useFormItem";
 import type {
   CheckableTagGroupOption,
   CheckableTagGroupProps,
@@ -362,11 +363,19 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
     () => props
   );
   const prefix = () => `${config().getPrefixCls("tag", props.prefixCls)}-checkable-group`;
+  const formItem = useFormItemControl({
+    disabled: () => props.disabled,
+    propName: "value",
+  });
+  const isDisabled = () => formItem.disabled();
 
   const [rawValue, setRawValue] = useControlledState<T | T[] | null>({
-    value: () => props.value,
+    value: () => formItem.getValue(props.value),
     defaultValue: untrack(() => props.defaultValue ?? (props.multiple ? [] : null)),
-    onChange: (next) => props.onChange?.(next),
+    onChange: (next) => {
+      formItem.emitChange(next);
+      props.onChange?.(next);
+    },
   });
 
   const normalizedOptions = createMemo(() => props.options.map(normalizeGroupOption));
@@ -382,7 +391,7 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
   };
 
   const handleOptionChange = (val: T, checked: boolean) => {
-    if (props.disabled) return;
+    if (isDisabled()) return;
     if (props.multiple) {
       const cur = isArray(rawValue()) ? (rawValue() as T[]) : [];
       const next = checked
@@ -399,7 +408,7 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
   return (
     <div
       role="group"
-      class={semantic.cls("root", prefix(), props.disabled && `${prefix()}-disabled`)}
+      class={semantic.cls("root", prefix(), isDisabled() && `${prefix()}-disabled`)}
       style={semantic.sty("root")}
     >
       <For each={normalizedOptions()} keyed={(opt) => opt.value}>
@@ -407,7 +416,7 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
           <CheckableTag
             prefixCls={props.prefixCls}
             checked={isOptionChecked(opt().value)}
-            disabled={Boolean(props.disabled || opt().disabled)}
+            disabled={Boolean(isDisabled() || opt().disabled)}
             icon={opt().icon}
             class={semantic.cls("item", opt().class)}
             style={semantic.sty("item", opt().style)}

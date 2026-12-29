@@ -16,10 +16,7 @@
 
   &-borderless {
     border: 0;
-    box-shadow:
-      0 1px 2px 0 rgba(0, 0, 0, 0.05),
-      0 1px 6px -1px rgba(0, 0, 0, 0.03),
-      0 2px 4px 0 rgba(0, 0, 0, 0.03);
+    box-shadow: var(--s-shadow-tertiary);
   }
 
   &-type-inner {
@@ -46,10 +43,7 @@
 
     &:hover {
       border-color: transparent;
-      box-shadow:
-        0 1px 2px -2px rgba(0, 0, 0, 0.16),
-        0 3px 6px 0 rgba(0, 0, 0, 0.12),
-        0 5px 12px 4px rgba(0, 0, 0, 0.09);
+      box-shadow: var(--s-shadow-card-hover);
     }
   }
 
@@ -193,7 +187,8 @@
       display: flex;
       flex-wrap: wrap;
       padding: 0;
-      margin: -1px 0 0 -1px;
+      margin-block-start: -1px;
+      margin-inline-start: -1px;
     }
 
     &::after {
@@ -205,6 +200,8 @@
 
   &-small {
     .@{prefix}-card-head {
+      box-sizing: border-box;
+      height: 38px;
       min-height: 38px;
       padding: 0 12px;
     }
@@ -314,7 +311,7 @@
 
 // Seamless Antd Card.Grid using inset box-shadow borders
 .@{prefix}-card-grid {
-  float: left;
+  float: inline-start;
   flex: 0 0 auto;
   width: 33.333333%;
   padding: 24px;
@@ -331,10 +328,7 @@
   &-hoverable:hover {
     position: relative;
     z-index: 1;
-    box-shadow:
-      0 1px 2px -2px rgba(0, 0, 0, 0.16),
-      0 3px 6px 0 rgba(0, 0, 0, 0.12),
-      0 5px 12px 4px rgba(0, 0, 0, 0.09);
+    box-shadow: var(--s-shadow-card-hover);
   }
 }
 
@@ -360,8 +354,4 @@
     transition: none;
     animation: none;
   }
-}
-
-[data-theme="dark"] .@{prefix}-card-borderless {
-  box-shadow: var(--s-shadow-tertiary-dark);
 }

@@ -13,6 +13,11 @@ import {
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import {
+  getPortalScopeAttrs,
+  mergePortalScopeStyle,
+  type ConfigContextValue,
+} from "../config-provider/context";
+import {
   NoticeItem,
   resolveNotifClasses,
   resolveNotifClosableIcon,
@@ -61,6 +66,20 @@ interface NoticeLayout {
   stackedHidden: boolean;
 }
 
+const EMPTY_PLACEMENT_LAYOUT: {
+  list: InternalNotice[];
+  isStacked: boolean;
+  isExpanded: boolean;
+  containerHeight: number;
+  layouts: Map<string, NoticeLayout>;
+} = {
+  list: [],
+  isStacked: false,
+  isExpanded: false,
+  containerHeight: 0,
+  layouts: new Map(),
+};
+
 let noticeSeed = 0;
 
 function normalizeDuration(
@@ -99,6 +118,7 @@ function createNotificationController(
     configStyles?: NotificationArgsProps["styles"];
     getContainer?: () => HTMLElement;
     usePortal?: boolean;
+    config?: ConfigContextValue;
   },
   onEmpty?: () => void
 ) {
@@ -141,7 +161,11 @@ function createNotificationController(
     >();
 
     for (const placement of PLACEMENTS) {
-      const list = grouped.get(placement) ?? [];
+      const list = grouped.get(placement);
+      if (!list || list.length === 0) {
+        out.set(placement, EMPTY_PLACEMENT_LAYOUT);
+        continue;
+      }
       const nonClosing = list.filter((n) => !n.closing());
       const canStack = threshold !== null && nonClosing.length > threshold;
       const isHovered = Boolean(hovered[placement]);
@@ -574,6 +598,7 @@ function createNotificationController(
                       });
                     }
                   }}
+                  {...(getOpts().config ? getPortalScopeAttrs(getOpts().config!) : {})}
                   popover={supportsPopover() ? "manual" : undefined}
                   role="region"
                   aria-label={getOpts().regionLabel}
@@ -583,7 +608,14 @@ function createNotificationController(
                     info().isExpanded && `${prefix()}-stack-expanded`,
                     containerCfgCls().list
                   )}
-                  style={mergeStyle(listStyle(), containerCfgSty().list)}
+                  style={
+                    getOpts().config
+                      ? mergePortalScopeStyle(
+                          getOpts().config!,
+                          mergeStyle(listStyle(), containerCfgSty().list)
+                        )
+                      : mergeStyle(listStyle(), containerCfgSty().list)
+                  }
                   onMouseEnter={() => setPlacementHover(placement, true)}
                   onMouseLeave={() => setPlacementHover(placement, false)}
                   onFocusIn={() => setPlacementHover(placement, true)}
@@ -702,6 +734,7 @@ export function useNotification(
       configStyles: resolvedOpts?.styles ?? staticConfig.styles ?? cfgPart?.styles,
       getContainer: resolvedOpts?.getContainer ?? staticConfig.getContainer,
       usePortal: true,
+      config: cfg,
     };
   };
 

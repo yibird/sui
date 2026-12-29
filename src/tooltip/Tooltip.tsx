@@ -239,6 +239,13 @@ function TooltipBase(props: TooltipProps) {
     return { bg: hex, fg };
   });
 
+  const isFullWidth = () => {
+    const ws = props.wrapperStyle as Record<string, unknown> | string | undefined;
+    if (!ws) return false;
+    if (typeof ws === "string") return /(?:width|inline-size)\s*:\s*100%/i.test(ws);
+    return ws.width === "100%" || ws["inline-size"] === "100%" || ws.inlineSize === "100%";
+  };
+
   return (
     <Popup
       ref={(api) => {
@@ -309,6 +316,7 @@ function TooltipBase(props: TooltipProps) {
           "align-items": "center",
           "max-width": "100%",
           "min-width": 0,
+          width: isFullWidth() ? "100%" : undefined,
         }}
         aria-describedby={hasContent() ? tooltipId : undefined}
       >

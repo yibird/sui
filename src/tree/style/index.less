@@ -8,6 +8,10 @@
 
   &-rtl {
     direction: rtl;
+
+    .@{prefix}-tree-switcher:not(.@{prefix}-tree-switcher-open) .@{prefix}-tree-switcher-icon {
+      transform: rotate(180deg);
+    }
   }
 
   &-block-node {
@@ -20,6 +24,7 @@
 .@{prefix}-tree-list-holder {
   position: relative;
   overflow-y: auto;
+  contain: style;
   .s-scrollbar();
 }
 
@@ -58,6 +63,31 @@
       background: var(--s-primary-bg);
       outline: 2px solid var(--s-primary);
     }
+  }
+
+  &-drag-over-gap-top > .@{prefix}-tree-node-content-wrapper,
+  &-drag-over-gap-bottom > .@{prefix}-tree-node-content-wrapper {
+    position: relative;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-inline-end: 0;
+      height: 2px;
+      background: var(--s-primary);
+      pointer-events: none;
+    }
+  }
+
+  &-drag-over-gap-top > .@{prefix}-tree-node-content-wrapper::before {
+    content: "";
+    top: -1px;
+  }
+
+  &-drag-over-gap-bottom > .@{prefix}-tree-node-content-wrapper::after {
+    content: "";
+    bottom: -1px;
   }
 }
 

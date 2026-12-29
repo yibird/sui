@@ -8,6 +8,7 @@ import { NoFormStyle } from "../form/context";
 import { Checkbox } from "../checkbox";
 import { Empty } from "../empty";
 import {
+  buildCascaderCheckStateMap,
   collectLeafPaths,
   expandPathsToLeaves,
   findOptionsByPath,
@@ -62,13 +63,17 @@ export function CascaderPanel(props: CascaderPanelProps) {
 
   // Sync activePath when controlled value resets/clears (only when activePath is uncontrolled)
   createEffect(
-    () =>
-      props.multiple || props.activePath !== undefined ? null : JSON.stringify(innerVal() ?? []),
-    (sig) => {
-      if (sig === null) return;
-      const parsed = JSON.parse(sig) as CascaderValue;
-      if (parsed.length === 0) setActivePath([]);
-      else if (!isArray(parsed[0])) setActivePath(parsed);
+    () => {
+      if (props.multiple || props.activePath !== undefined) return null;
+      const v = innerVal();
+      if (!isArray(v) || v.length === 0) return { key: "", path: [] as CascaderValue };
+      if (isArray(v[0])) return null;
+      const path = v as CascaderValue;
+      return { key: pathKey(path), path };
+    },
+    (entry) => {
+      if (entry === null) return;
+      setActivePath(entry.path);
     }
   );
 
@@ -95,21 +100,18 @@ export function CascaderPanel(props: CascaderPanelProps) {
     return new Set(leaves.map(pathKey));
   });
 
+  const checkStateMap = createMemo(() => {
+    if (!props.multiple) return null;
+    return buildCascaderCheckStateMap(props.options, selectedKeysSet(), vk(), ck());
+  });
+
   const getCheckState = (
-    opt: CascaderOption,
+    _opt: CascaderOption,
     path: CascaderValue
   ): { checked: boolean; indeterminate: boolean } => {
-    if (!props.multiple) return { checked: false, indeterminate: false };
-    const leaves = collectLeafPaths(opt, path, vk(), ck());
-    const sel = selectedKeysSet();
-    if (leaves.length === 0) {
-      return { checked: sel.has(pathKey(path)), indeterminate: false };
-    }
-    let count = 0;
-    for (const lp of leaves) {
-      if (sel.has(pathKey(lp))) count++;
-    }
-    return { checked: count === leaves.length, indeterminate: count > 0 && count < leaves.length };
+    const map = checkStateMap();
+    if (!map) return { checked: false, indeterminate: false };
+    return map.get(pathKey(path)) ?? { checked: false, indeterminate: false };
   };
 
   const emitPanelSelection = (path: CascaderValue, opts: CascaderOption[], isLeaf: boolean) => {

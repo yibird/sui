@@ -1,5 +1,14 @@
-import { addMonths, addYears, compareDates, parseDate, type DateInput } from "_utils/index";
-import type { DatePickerLocale, PickerMode } from "./types";
+import {
+  addMonths,
+  addYears,
+  compareDates,
+  dayOrdinal,
+  getQuarter,
+  isObject,
+  parseDate,
+  type DateInput,
+} from "_utils/index";
+import type { DatePickerLocale, DatePickerShowTimeOptions, PickerMode } from "./types";
 
 export function buildDayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -18,9 +27,17 @@ export function isDateDisabledByBounds(
     disabledDate?: (date: Date) => boolean;
     minDate?: DateInput;
     maxDate?: DateInput;
+    minOrdinal?: number | null;
+    maxOrdinal?: number | null;
   }
 ): boolean {
   if (opts.disabledDate?.(d)) return true;
+  if (opts.minOrdinal !== undefined || opts.maxOrdinal !== undefined) {
+    const ord = dayOrdinal(d);
+    if (opts.minOrdinal != null && ord < opts.minOrdinal) return true;
+    if (opts.maxOrdinal != null && ord > opts.maxOrdinal) return true;
+    return false;
+  }
   const minD = parseDate(opts.minDate, opts.fmt);
   if (minD && compareDates(d, minD, "day") < 0) return true;
   const maxD = parseDate(opts.maxDate, opts.fmt);
@@ -36,6 +53,98 @@ export function getDateRangeBounds(
   const b = end ?? hover;
   if (!start || !b) return null;
   return compareDates(start, b, "day") <= 0 ? [start, b] : [b, start];
+}
+
+export function getDateRangeOrdinals(
+  start: Date | null | undefined,
+  end: Date | null | undefined,
+  hover: Date | null | undefined
+): [number, number] | null {
+  const b = end ?? hover;
+  if (!start || !b) return null;
+  const aOrd = dayOrdinal(start);
+  const bOrd = dayOrdinal(b);
+  return aOrd <= bOrd ? [aOrd, bOrd] : [bOrd, aOrd];
+}
+
+export function getPeriodOrdinal(d: Date, mode: "month" | "quarter" | "year"): number {
+  if (mode === "year") return d.getFullYear();
+  if (mode === "quarter") return d.getFullYear() * 4 + (getQuarter(d) - 1);
+  return d.getFullYear() * 12 + d.getMonth();
+}
+
+export function getPeriodRangeOrdinals(
+  start: Date | null | undefined,
+  end: Date | null | undefined,
+  hover: Date | null | undefined,
+  mode: "month" | "quarter" | "year"
+): [number, number] | null {
+  const b = end ?? hover;
+  if (!start || !b) return null;
+  const aOrd = getPeriodOrdinal(start, mode);
+  const bOrd = getPeriodOrdinal(b, mode);
+  return aOrd <= bOrd ? [aOrd, bOrd] : [bOrd, aOrd];
+}
+
+export function isMonthCellDisabled(
+  year: number,
+  month: number,
+  picker: PickerMode,
+  disabledDate?: (date: Date) => boolean
+): boolean {
+  if (!disabledDate) return false;
+  if (picker === "month") return disabledDate(new Date(year, month, 1));
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    if (!disabledDate(new Date(year, month, day))) return false;
+  }
+  return true;
+}
+
+export function isQuarterCellDisabled(
+  year: number,
+  quarter: number,
+  picker: PickerMode,
+  disabledDate?: (date: Date) => boolean
+): boolean {
+  if (!disabledDate) return false;
+  const startMonth = (quarter - 1) * 3;
+  if (picker === "quarter") return disabledDate(new Date(year, startMonth, 1));
+  for (let m = startMonth; m < startMonth + 3; m++) {
+    if (!isMonthCellDisabled(year, m, picker, disabledDate)) return false;
+  }
+  return true;
+}
+
+export function isYearCellDisabled(
+  year: number,
+  picker: PickerMode,
+  disabledDate?: (date: Date) => boolean
+): boolean {
+  if (!disabledDate) return false;
+  if (picker === "year") return disabledDate(new Date(year, 0, 1));
+  if (picker === "month") {
+    for (let m = 0; m < 12; m++) {
+      if (!disabledDate(new Date(year, m, 1))) return false;
+    }
+    return true;
+  }
+  if (picker === "quarter") {
+    for (let q = 0; q < 4; q++) {
+      if (!disabledDate(new Date(year, q * 3, 1))) return false;
+    }
+    return true;
+  }
+  for (let m = 0; m < 12; m++) {
+    if (!isMonthCellDisabled(year, m, picker, disabledDate)) return false;
+  }
+  return true;
+}
+
+export function resolveShowTimeConfig(
+  showTime: boolean | DatePickerShowTimeOptions | undefined
+): DatePickerShowTimeOptions {
+  return isObject(showTime) ? showTime : {};
 }
 
 export function getDatePickerPlaceholder(

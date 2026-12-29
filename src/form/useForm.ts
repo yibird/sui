@@ -5,6 +5,7 @@ import {
   untrack,
   useContext,
   type Accessor,
+  type Setter,
 } from "solid-js";
 import {
   debounce,
@@ -32,7 +33,9 @@ import {
   type FormFieldEntity,
   type FormInstance,
   type FormInternalHooks,
+  type FormListMetaShiftOp,
   type NamePath,
+  type RuleObject,
   type ValidateErrorEntity,
   type ValidateFieldsOptions,
 } from "./context";
@@ -54,6 +57,26 @@ const DEFAULT_META: FieldMetaState = {
   validated: false,
 };
 
+function ruleMatchesTrigger(rule: RuleObject, triggerName: string): boolean {
+  if (!rule.validateTrigger) return false;
+  const list = Array.isArray(rule.validateTrigger) ? rule.validateTrigger : [rule.validateTrigger];
+  return list.includes(triggerName);
+}
+
+function parseListRowKey(
+  key: string,
+  listPrefix: string
+): { rowIndex: number; rest: string } | null {
+  if (!listPrefix || !key.startsWith(`${listPrefix}.`)) return null;
+  const tail = key.slice(listPrefix.length + 1);
+  const dotIdx = tail.indexOf(".");
+  const idxStr = dotIdx === -1 ? tail : tail.slice(0, dotIdx);
+  if (!/^\d+$/.test(idxStr)) return null;
+  const rowIndex = Number.parseInt(idxStr, 10);
+  const rest = dotIdx === -1 ? "" : tail.slice(dotIdx);
+  return { rowIndex, rest };
+}
+
 function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Values> {
   let store: Record<string, unknown> = {};
   let initialValues: Record<string, unknown> = {};
@@ -65,16 +88,41 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
   const entities = new Map<string, FormFieldEntity>();
   const metaMap = new Map<string, FieldMetaState>();
   const listeners = new Map<string, Set<() => void>>();
+  const fieldSignals = new Map<string, [Accessor<number>, Setter<number>]>();
 
   const [storeVersion, setStoreVersion] = createSignal(0);
 
   const notifyVersion = () => setStoreVersion((v) => v + 1);
+
+  const getFieldSignal = (key: string): [Accessor<number>, Setter<number>] => {
+    let pair = fieldSignals.get(key);
+    if (!pair) {
+      pair = createSignal(0);
+      fieldSignals.set(key, pair);
+    }
+    return pair;
+  };
+
+  const bumpFieldSignal = (key: string) => {
+    for (const [k, [, setSig]] of fieldSignals) {
+      if (k === key || k.startsWith(`${key}.`) || key.startsWith(`${k}.`)) {
+        setSig((v) => v + 1);
+      }
+    }
+  };
+
+  const bumpAllFieldSignals = () => {
+    for (const [, setSig] of fieldSignals.values()) {
+      setSig((v) => v + 1);
+    }
+  };
 
   const notifyField = (key: string) => {
     const set = listeners.get(key);
     if (set) {
       for (const fn of set) fn();
     }
+    bumpFieldSignal(key);
     notifyVersion();
   };
 
@@ -154,6 +202,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
   const setFieldsValue = (values: Partial<Values>) => {
     if (!isObject(values)) return;
     store = mergeObjects(store, values as Record<string, unknown>);
+    bumpAllFieldSignals();
     notifyVersion();
     for (const set of listeners.values()) {
       for (const fn of set) fn();
@@ -171,6 +220,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
         }
       }
       metaMap.clear();
+      bumpAllFieldSignals();
       notifyVersion();
       for (const set of listeners.values()) {
         for (const fn of set) fn();
@@ -211,8 +261,14 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     }
 
     const triggers = ent.validateTrigger();
+    let rulesToRun = rules;
     if (triggerName && triggers.length > 0 && !triggers.includes(triggerName)) {
-      return;
+      const ruleOnly = rules.filter((r) => {
+        const obj = typeof r === "function" ? r(form as FormInstance) : r;
+        return ruleMatchesTrigger(obj, triggerName);
+      });
+      if (ruleOnly.length === 0) return;
+      rulesToRun = ruleOnly;
     }
 
     const seq = ++validationSeq;
@@ -221,7 +277,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     const value = getByPath(store, path);
     const label = ent.getLabel?.() || String(path[path.length - 1] ?? "");
     const result = await validateRules(
-      rules,
+      rulesToRun,
       value,
       form as FormInstance,
       label,
@@ -254,19 +310,50 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     nameList?: NamePath[],
     options?: ValidateFieldsOptions
   ): Promise<Values> => {
-    const targetEntities = nameList
-      ? nameList
-          .map((n) => {
-            const p = toArrayPath(n);
-            return entities.get(serializePath(p));
-          })
-          .filter((e): e is FormFieldEntity => Boolean(e))
-      : Array.from(entities.values());
+    let targetEntities: FormFieldEntity[];
+    if (nameList) {
+      const seen = new Set<string>();
+      targetEntities = [];
+      for (const n of nameList) {
+        const p = toArrayPath(n);
+        const pk = serializePath(p);
+        if (options?.recursive && pk) {
+          for (const [k, ent] of entities) {
+            if ((k === pk || k.startsWith(`${pk}.`)) && !seen.has(k)) {
+              seen.add(k);
+              targetEntities.push(ent);
+            }
+          }
+        } else {
+          const ent = entities.get(pk);
+          if (ent && !seen.has(pk)) {
+            seen.add(pk);
+            targetEntities.push(ent);
+          }
+        }
+      }
+    } else {
+      targetEntities = Array.from(entities.values());
+    }
 
     const errorFields: FieldError[] = [];
+    const runSeq = new Map<string, number>();
+    let outOfDate = false;
+    for (const ent of targetEntities) {
+      const k = serializePath(ent.namePath);
+      if (options?.validateOnly) {
+        runSeq.set(k, fieldSeq.get(k) ?? 0);
+      } else {
+        const seq = ++validationSeq;
+        fieldSeq.set(k, seq);
+        runSeq.set(k, seq);
+      }
+    }
 
     await Promise.all(
       targetEntities.map(async (ent) => {
+        const k = serializePath(ent.namePath);
+        const expectedSeq = runSeq.get(k) ?? 0;
         const rules = ent.rules();
         if (!rules || rules.length === 0) {
           if (!options?.validateOnly) {
@@ -296,6 +383,11 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
             messageVariables: ent.messageVariables?.(),
           }
         );
+        const currentSeq = options?.validateOnly ? (fieldSeq.get(k) ?? 0) : fieldSeq.get(k);
+        if (currentSeq !== expectedSeq) {
+          outOfDate = true;
+          return;
+        }
         if (!options?.validateOnly) {
           setFieldMeta(ent.namePath, {
             errors: result.errors,
@@ -320,11 +412,11 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     );
 
     const values = getFieldsValue(nameList);
-    if (errorFields.length > 0) {
+    if (errorFields.length > 0 || outOfDate) {
       const entity: ValidateErrorEntity<Values> = {
         values,
         errorFields,
-        outOfDate: false,
+        outOfDate,
       };
       throw entity;
     }
@@ -349,8 +441,10 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     metaMap.set(key, { ...curMeta, touched: true });
     notifyField(key);
 
-    const changedValues = setByPath({}, path, value);
-    callbacks.onValuesChange?.(changedValues, getFieldsValue());
+    if (callbacks.onValuesChange) {
+      const changedValues = setByPath({}, path, value);
+      callbacks.onValuesChange(changedValues, getFieldsValue());
+    }
 
     const meta = metaMap.get(key) ?? DEFAULT_META;
     callbacks.onFieldsChange?.(
@@ -404,8 +498,83 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     const ent = entities.get(key);
     if (!ent) return;
     const triggers = ent.validateTrigger();
-    if (triggers.includes("onBlur")) {
+    const hasRuleBlur = ent.rules().some((r) => {
+      const obj = typeof r === "function" ? r(form as FormInstance) : r;
+      return ruleMatchesTrigger(obj, "onBlur");
+    });
+    if (triggers.includes("onBlur") || hasRuleBlur) {
       void validateSingleField(path, "onBlur");
+    }
+  };
+
+  const shiftListMeta = (listPath: NamePath, op: FormListMetaShiftOp) => {
+    const listKey = serializePath(toArrayPath(listPath));
+    if (!listKey) return;
+
+    const remapIndex = (oldIdx: number): number | null => {
+      if (op.type === "remove") {
+        const sorted = op.indexes.toSorted((a, b) => a - b);
+        const removed = new Set(sorted);
+        if (removed.has(oldIdx)) return null;
+        let shift = 0;
+        for (const r of sorted) {
+          if (r < oldIdx) shift += 1;
+        }
+        return oldIdx - shift;
+      }
+      if (op.type === "move") {
+        const { from, to } = op;
+        if (from === to) return oldIdx;
+        if (oldIdx === from) return to;
+        if (from < to) {
+          return oldIdx > from && oldIdx <= to ? oldIdx - 1 : oldIdx;
+        }
+        return oldIdx >= to && oldIdx < from ? oldIdx + 1 : oldIdx;
+      }
+      return oldIdx >= op.index ? oldIdx + 1 : oldIdx;
+    };
+
+    const affectedKeys: string[] = [];
+    const staged = new Map<string, FieldMetaState>();
+    for (const [k, meta] of metaMap.entries()) {
+      const parsed = parseListRowKey(k, listKey);
+      if (!parsed) continue;
+      affectedKeys.push(k);
+      const nextIdx = remapIndex(parsed.rowIndex);
+      if (nextIdx !== null) {
+        staged.set(`${listKey}.${nextIdx}${parsed.rest}`, meta);
+      }
+    }
+
+    for (const [k, entry] of fieldDebouncers.entries()) {
+      if (parseListRowKey(k, listKey)) {
+        entry.fn.cancel();
+        fieldDebouncers.delete(k);
+      }
+    }
+    for (const k of Array.from(fieldSeq.keys())) {
+      if (parseListRowKey(k, listKey)) {
+        fieldSeq.delete(k);
+      }
+    }
+
+    for (const k of affectedKeys) {
+      metaMap.delete(k);
+    }
+    for (const [k, meta] of staged.entries()) {
+      metaMap.set(k, meta);
+    }
+
+    const notifyKeys = new Set<string>([...affectedKeys, ...staged.keys()]);
+    for (const k of notifyKeys) {
+      const set = listeners.get(k);
+      if (set) {
+        for (const fn of set) fn();
+      }
+      bumpFieldSignal(k);
+    }
+    if (notifyKeys.size > 0) {
+      notifyVersion();
     }
   };
 
@@ -431,6 +600,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       for (const [k, meta] of metaMap.entries()) {
         metaMap.set(k, { ...meta, errors: [], warnings: [], validating: false, validated: false });
       }
+      bumpAllFieldSignals();
       notifyVersion();
       for (const set of listeners.values()) {
         for (const fn of set) fn();
@@ -494,6 +664,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
           if (!entity.preserve() || !preserve) {
             metaMap.delete(key);
             store = deleteByPath(store, entity.namePath);
+            bumpFieldSignal(key);
             notifyVersion();
           }
         }
@@ -506,7 +677,10 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       initialValues = cloneValue(values);
       if (init) {
         store = cloneValue(values);
-        if (!silent) notifyVersion();
+        if (!silent) {
+          bumpAllFieldSignals();
+          notifyVersion();
+        }
       }
     },
     setValidateMessages: (msgs) => {
@@ -523,12 +697,14 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       fieldSeq.clear();
       store = {};
       metaMap.clear();
+      bumpAllFieldSignals();
       notifyVersion();
     },
     getFieldMeta,
     dispatchValueChange,
     dispatchFieldBlur,
     validateSingleField,
+    shiftListMeta,
     subscribeField: (name, listener) => {
       const key = serializePath(toArrayPath(name));
       let set = listeners.get(key);
@@ -545,8 +721,11 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     getStoreVersion: storeVersion,
     notifyVersion,
     getFieldValueReactive: (name) => {
-      storeVersion(); // subscribe reactively
-      return getByPath(store, toArrayPath(name));
+      const path = toArrayPath(name);
+      const key = serializePath(path);
+      const [sig] = getFieldSignal(key);
+      sig(); // O(1) fine-grained per-field subscription
+      return getByPath(store, path);
     },
   };
 

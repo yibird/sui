@@ -32,6 +32,7 @@ export function ColorPicker(props: ColorPickerProps) {
   const formItem = useFormItemControl({
     size: () => props.size,
     disabled: () => props.disabled,
+    status: () => props.status,
     id: () => props.id,
   });
   const semantic = resolveSemantic(cfgPart, () => props);
@@ -62,6 +63,16 @@ export function ColorPicker(props: ColorPickerProps) {
   );
   const [activeStopIdx, setActiveStopIdx] = createSignal(0);
 
+  createEffect(
+    () => parseGradientInput(formItem.getValue(props.value)),
+    (parsed) => {
+      if (!parsed) return;
+      setGradientStops(parsed);
+      const curIdx = untrack(activeStopIdx);
+      if (curIdx >= parsed.length) setActiveStopIdx(parsed.length - 1);
+    }
+  );
+
   const [color, setColor] = useControlledState<SuiColor>({
     value: () => {
       const raw = formItem.getValue<string | SuiColor | GradientStop[] | null>(props.value);
@@ -72,6 +83,7 @@ export function ColorPicker(props: ColorPickerProps) {
       }
       return raw instanceof SuiColor ? raw : new SuiColor(raw);
     },
+    isControlled: () => formItem.isControlled(props.value),
     defaultValue: untrack(() => {
       const def = props.defaultValue;
       if (def === null) return new SuiColor("#1677ff", true);
@@ -85,6 +97,14 @@ export function ColorPicker(props: ColorPickerProps) {
     defaultValue: untrack(() => Boolean(props.defaultOpen)),
     onChange: (n) => props.onOpenChange?.(n),
   });
+
+  const commitStops = (nextStops: GradientStop[], complete = false) => {
+    setGradientStops(nextStops);
+    const gradCss = formatGradientCss(nextStops);
+    formItem.emitChange(gradCss);
+    props.onChange?.(color(), gradCss);
+    if (complete) props.onChangeComplete?.(color());
+  };
 
   const outFormat = () => props.valueFormat ?? format();
 
@@ -295,6 +315,29 @@ export function ColorPicker(props: ColorPickerProps) {
               setActiveStopIdx(idx);
               setColor(new SuiColor(stop.color));
             }}
+            onMoveStop={(idx, percent) => {
+              const nextStops = gradientStops().map((st, i) =>
+                i === idx ? { ...st, percent } : st
+              );
+              commitStops(nextStops, false);
+            }}
+            onAddStop={(percent) => {
+              const curStops = gradientStops();
+              const nextColor = color().cleared ? "#1677ff" : color().toCssString(outFormat());
+              const nextStops = [...curStops, { color: nextColor, percent }];
+              setActiveStopIdx(nextStops.length - 1);
+              commitStops(nextStops, true);
+            }}
+            onRemoveStop={(idx) => {
+              const curStops = gradientStops();
+              if (curStops.length <= 2) return;
+              const nextStops = curStops.filter((_, i) => i !== idx);
+              const nextIdx = Math.min(idx, nextStops.length - 1);
+              setActiveStopIdx(nextIdx);
+              setColor(new SuiColor(nextStops[nextIdx].color));
+              commitStops(nextStops, true);
+            }}
+            onDragComplete={() => props.onChangeComplete?.(color())}
           />
         </Show>
         <div
@@ -631,16 +674,20 @@ export function ColorPicker(props: ColorPickerProps) {
           type="button"
           disabled={formItem.disabled()}
           aria-expanded={open() && !formItem.disabled() ? "true" : "false"}
+          aria-invalid={formItem.ariaInvalid()}
+          aria-describedby={formItem.ariaDescribedBy()}
           class={semantic.cls(
             "trigger",
             `${prefix()}-trigger`,
             `${prefix()}-trigger-${size()}`,
             Boolean(props.showText) && `${prefix()}-trigger-text`,
             open() && `${prefix()}-trigger-active`,
+            formItem.status() && `${prefix()}-trigger-status-${formItem.status()}`,
             formItem.disabled() && `${prefix()}-trigger-disabled`,
             config().direction === "rtl" && `${prefix()}-rtl`
           )}
           style={semantic.sty("trigger")}
+          onBlur={() => formItem.emitBlur()}
         >
           <span
             class={cx(

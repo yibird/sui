@@ -121,6 +121,16 @@
     &.@{prefix}-tag-color-default {
       background: var(--s-color-text);
       color: var(--s-color-bg-container);
+
+      .@{prefix}-tag-close-icon {
+        color: var(--s-color-bg-container);
+        opacity: 0.75;
+
+        &:hover {
+          color: var(--s-color-bg-container);
+          opacity: 1;
+        }
+      }
     }
 
     &.@{prefix}-tag-color-primary,
@@ -267,6 +277,14 @@
       background: var(--s-color-bg-disabled);
       color: var(--s-color-text-disabled);
     }
+  }
+}
+
+[data-motion="off"] {
+  .@{prefix}-tag,
+  .@{prefix}-tag-close-icon,
+  .@{prefix}-tag-checkable {
+    transition: none;
   }
 }
 

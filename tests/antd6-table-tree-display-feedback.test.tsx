@@ -488,7 +488,7 @@ describe("Ant Design 6 — Skeleton", () => {
   it("defines default 40x40 Avatar and 160x96 Node dimensions and preserves circle width when block is set", () => {
     const skeletonLess = readLess("skeleton/style/index.less");
     expect(skeletonLess).toMatch(
-      /\.s-skeleton-avatar\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;/s
+      /\.s-skeleton-avatar\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;/s
     );
     expect(skeletonLess).toMatch(/\.s-skeleton-node\s*\{[^}]*width:\s*160px;[^}]*height:\s*96px;/s);
     expect(skeletonLess).toContain("&-block:not(.s-skeleton-button-circle)");

@@ -113,6 +113,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const effectiveLoadedSet = createMemo(() => new Set(props.loadedKeys ?? innerLoadedKeys()));
   const [dragKey, setDragKey] = createSignal<TreeKey | null>(null);
   const [dragOverKey, setDragOverKey] = createSignal<TreeKey | null>(null);
+  const [dropPosition, setDropPosition] = createSignal<-1 | 0 | 1 | null>(null);
   const [focusedKey, setFocusedKey] = createSignal<TreeKey | null>(null);
   const [scrollTop, setScrollTop] = createSignal(0);
   const scheduleScrollTop = useRafFn((top: number) => setScrollTop(top), { leading: true });
@@ -374,6 +375,18 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
     itemRefs.get(k)?.focus();
   };
 
+  const rovingKey = createMemo<TreeKey | null>(() => {
+    if (props.disabled) return null;
+    const nodes = flatNodes();
+    const fk = focusedKey();
+    if (fk !== null) {
+      const idx = flatIndexMap().get(fk);
+      if (idx !== undefined && !nodes[idx].disabled) return fk;
+    }
+    const first = nodes.find((n) => !n.disabled);
+    return first ? first.key : null;
+  });
+
   const renderTreeRow = (node: Accessor<FlatTreeNode<T>>, idx: Accessor<number>) => {
     const isExpanded = createMemo(() => expandedSet().has(node().key));
     const isSelected = createMemo(() => selectedSet().has(node().key));
@@ -384,9 +397,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
     const isLoading = createMemo(() => loadingKeys().has(node().key));
     const isFiltered = createMemo(() => Boolean(props.filterTreeNode?.(node().data)));
     const isDragOver = createMemo(() => dragOverKey() === node().key);
-    const isRoving = createMemo(() =>
-      focusedKey() !== null ? focusedKey() === node().key : idx() === 0
-    );
+    const isRoving = createMemo(() => rovingKey() === node().key);
     return (
       <TreeNodeItem
         node={node()}
@@ -401,6 +412,8 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         isLoading={isLoading()}
         isFiltered={isFiltered()}
         isDragOver={isDragOver()}
+        dropPosition={isDragOver() ? dropPosition() : null}
+        isRtl={config().direction === "rtl"}
         hasShowLine={hasShowLine()}
         showLeafIcon={showLeafIcon()}
         lineMeta={lineMeta().get(node().key)}
@@ -414,6 +427,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         dragKey={dragKey}
         setDragKey={setDragKey}
         setDragOverKey={setDragOverKey}
+        setDropPosition={setDropPosition}
         setFocusedKey={setFocusedKey}
         isDescendant={isDescendant}
         focusNode={focusNode}
@@ -465,7 +479,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         {(node) => {
           const childrenData = () => getTreeNodeChildren(node().data, props.fieldNames) ?? [];
           const hasKids = () => !node().isLeaf && childrenData().length > 0;
-          const isExpanded = () => expandedSet().has(node().key);
+          const isExpanded = createMemo(() => expandedSet().has(node().key));
           const [mounted, setMounted] = createSignal(untrack(() => isExpanded() && hasKids()));
           const [visualOpen, setVisualOpen] = createSignal(
             untrack(() => isExpanded() && hasKids())

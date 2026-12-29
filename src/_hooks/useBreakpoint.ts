@@ -1,5 +1,6 @@
-import { createSignal, onSettled, type Accessor } from "solid-js";
+import { createEffect, createSignal, untrack, type Accessor } from "solid-js";
 import { isBrowser } from "_utils/dom";
+import { shallowEqualObj } from "_utils/shallowEqual";
 
 export type Breakpoint = "xs" | "sm" | "md" | "lg" | "xl" | "xxl" | "xxxl";
 export type ScreenMap = Partial<Record<Breakpoint, boolean>>;
@@ -15,6 +16,7 @@ export const BREAKPOINT_QUERIES: Record<Breakpoint, string> = {
 };
 
 export const RESPONSIVE_ARRAY: Breakpoint[] = ["xxxl", "xxl", "xl", "lg", "md", "sm", "xs"];
+const EMPTY_SCREENS: ScreenMap = {};
 
 export function getInitialScreens(): ScreenMap {
   if (!isBrowser || !window.matchMedia) return { lg: true, md: true, sm: true };
@@ -25,56 +27,101 @@ export function getInitialScreens(): ScreenMap {
   return map;
 }
 
-// Singleton ref-counted media-query observer shared across all Row/Col/Sider/Masonry instances
+// Single shared module-level signal & ref-counted media-query observer across all responsive consumers.
+// Tracks window.matchMedia identity so tests that replace window.matchMedia stay safe immediately.
+const [sharedScreens, setSharedScreens] = createSignal<ScreenMap>(getInitialScreens());
 let sharedEntries: Array<{
   bp: Breakpoint;
   mql: MediaQueryList;
   handler: (e: MediaQueryListEvent) => void;
 }> | null = null;
 let sharedState: ScreenMap | null = null;
-const sharedSubscribers = new Set<(map: ScreenMap) => void>();
+let cachedMatchMediaFn: typeof window.matchMedia | null = null;
+let cachedFallback: ScreenMap | null = null;
+let cachedFallbackMM: typeof window.matchMedia | null = null;
+let sharedRefCount = 0;
 
-function ensureSharedObserver() {
-  if (sharedEntries || !isBrowser || !window.matchMedia) return;
-  sharedState = getInitialScreens();
+function teardownSharedObserver(): void {
+  if (!sharedEntries) return;
+  for (const { mql, handler } of sharedEntries) {
+    mql.removeEventListener?.("change", handler);
+  }
+  sharedEntries = null;
+  cachedMatchMediaFn = null;
+  cachedFallback = null;
+  cachedFallbackMM = null;
+}
+
+function getStaleScreensFallback(): ScreenMap {
+  if (!cachedFallback || cachedFallbackMM !== window.matchMedia) {
+    cachedFallbackMM = window.matchMedia;
+    cachedFallback = getInitialScreens();
+  }
+  return cachedFallback;
+}
+
+function ensureSharedObserver(): void {
+  if (!isBrowser || !window.matchMedia) return;
+  if (sharedEntries && cachedMatchMediaFn !== window.matchMedia) {
+    teardownSharedObserver();
+  }
+  if (sharedEntries) return;
+  cachedMatchMediaFn = window.matchMedia;
+  const initial = getInitialScreens();
+  sharedState = initial;
+  cachedFallback = null;
+  cachedFallbackMM = null;
+  if (!shallowEqualObj(untrack(sharedScreens), initial)) {
+    setSharedScreens(initial);
+  }
   sharedEntries = [];
   for (const bp of Object.keys(BREAKPOINT_QUERIES) as Breakpoint[]) {
     const mql = window.matchMedia(BREAKPOINT_QUERIES[bp]);
     const handler = (e: MediaQueryListEvent) => {
-      sharedState = { ...sharedState, [bp]: e.matches };
-      for (const fn of sharedSubscribers) fn(sharedState);
+      const next = { ...(sharedState ?? untrack(sharedScreens)), [bp]: e.matches };
+      sharedState = next;
+      setSharedScreens(next);
     };
-    mql.addEventListener("change", handler);
+    mql.addEventListener?.("change", handler);
     sharedEntries.push({ bp, mql, handler });
   }
 }
 
-function teardownSharedObserver() {
-  if (!sharedEntries) return;
-  for (const { mql, handler } of sharedEntries) {
-    mql.removeEventListener("change", handler);
-  }
-  sharedEntries = null;
+function acquireSharedBreakpoint(): () => void {
+  ensureSharedObserver();
+  sharedRefCount += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    sharedRefCount = Math.max(0, sharedRefCount - 1);
+    if (sharedRefCount === 0) {
+      teardownSharedObserver();
+    }
+  };
 }
 
-export function useBreakpoint(): Accessor<ScreenMap> {
-  const [screens, setScreens] = createSignal<ScreenMap>(sharedState ?? getInitialScreens());
+export function useBreakpoint(enabled?: Accessor<boolean>): Accessor<ScreenMap> {
+  createEffect(
+    () => (enabled ? enabled() : true),
+    (active) => {
+      if (!active || !isBrowser || !window.matchMedia) return;
+      return acquireSharedBreakpoint();
+    }
+  );
 
-  onSettled(() => {
-    if (!isBrowser || !window.matchMedia) return;
-    ensureSharedObserver();
-    if (sharedState) setScreens(sharedState);
-    const sub = (map: ScreenMap) => setScreens(map);
-    sharedSubscribers.add(sub);
-    return () => {
-      sharedSubscribers.delete(sub);
-      if (sharedSubscribers.size === 0) {
-        teardownSharedObserver();
-      }
-    };
-  });
-
-  return screens;
+  return () => {
+    if (enabled && !enabled()) return EMPTY_SCREENS;
+    const cur = sharedScreens();
+    if (
+      isBrowser &&
+      window.matchMedia &&
+      (!sharedEntries || cachedMatchMediaFn !== window.matchMedia)
+    ) {
+      return getStaleScreensFallback();
+    }
+    return cur;
+  };
 }
 
 /** Alias for `useBreakpoint` matching antdv-next's `useResponsive`. */

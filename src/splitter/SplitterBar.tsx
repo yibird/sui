@@ -125,7 +125,7 @@ export function SplitterBar(p: SplitterBarProps) {
             when={p.collapsibleIconStart !== undefined}
             fallback={
               p.horiz() ? (
-                p.startCollapsed() ? (
+                (p.isRtl() ? !p.startCollapsed() : p.startCollapsed()) ? (
                   <ChevronRight size={10} />
                 ) : (
                   <ChevronLeft size={10} />
@@ -157,7 +157,7 @@ export function SplitterBar(p: SplitterBarProps) {
             when={p.collapsibleIconEnd !== undefined}
             fallback={
               p.horiz() ? (
-                p.endCollapsed() ? (
+                (p.isRtl() ? !p.endCollapsed() : p.endCollapsed()) ? (
                   <ChevronLeft size={10} />
                 ) : (
                   <ChevronRight size={10} />

@@ -192,6 +192,44 @@ function ConfigProviderInner(props: ConfigProviderProps) {
   const algos = createMemo(() => resolveAlgorithms(mergedTheme()));
   const isDark = useResolvedDark(() => algos().mode);
 
+  const cssVars = createMemo(() => generateThemeCssVars(mergedTheme()?.token, isDark()));
+  const motionAttr = createMemo(() => (mergedTheme()?.token?.motion === false ? "off" : undefined));
+  const explicitThemeAttr = createMemo(() => {
+    const mode = algos().mode;
+    if (mode === "light" || mode === "dark") return mode;
+    return undefined;
+  });
+  const compactAttr = createMemo(() => (algos().isCompact ? "true" : undefined));
+  const hasCssVars = createMemo(() => {
+    const vars = cssVars();
+    for (const _ in vars) return true;
+    return false;
+  });
+
+  const portalAttrs = createMemo<ConfigContextValue["portalAttrs"]>(() => {
+    if (props.global) return undefined;
+    const pAttrs = parent().portalAttrs;
+    const themeAttr = explicitThemeAttr() ?? pAttrs?.["data-theme"];
+    const compact = compactAttr() ?? pAttrs?.["data-compact"];
+    const motion = motionAttr() ?? pAttrs?.["data-motion"];
+    const dir = props.direction ?? pAttrs?.dir;
+    if (!themeAttr && !compact && !motion && !dir) return undefined;
+    const next: NonNullable<ConfigContextValue["portalAttrs"]> = {};
+    if (themeAttr) next["data-theme"] = themeAttr;
+    if (compact) next["data-compact"] = compact;
+    if (motion) next["data-motion"] = motion;
+    if (dir) next.dir = dir;
+    return next;
+  });
+
+  const portalStyle = createMemo<JSX.CSSProperties | undefined>(() => {
+    if (props.global) return undefined;
+    const vars = cssVars() as JSX.CSSProperties;
+    const pStyle = parent().portalStyle;
+    if (!hasCssVars()) return pStyle;
+    return pStyle ? { ...pStyle, ...vars } : vars;
+  });
+
   const config = createMemo<ConfigContextValue>(() => {
     const p = parent();
     const prefixCls = props.prefixCls ?? p.prefixCls ?? defaultPrefixCls;
@@ -215,11 +253,10 @@ function ConfigProviderInner(props: ConfigProviderProps) {
       getPopupContainer: props.getPopupContainer ?? p.getPopupContainer,
       transformCellText: props.transformCellText ?? p.transformCellText,
       components: mergeComponentConfigs(p.components, props),
+      portalAttrs: portalAttrs(),
+      portalStyle: portalStyle(),
     };
   });
-
-  const cssVars = createMemo(() => generateThemeCssVars(mergedTheme()?.token, isDark()));
-  const motionAttr = createMemo(() => (mergedTheme()?.token?.motion === false ? "off" : undefined));
 
   createEffect(
     () => config().prefixCls,
@@ -227,12 +264,6 @@ function ConfigProviderInner(props: ConfigProviderProps) {
       ensureRuntimePrefixStyles(prefix, defaultPrefixCls);
     }
   );
-  const explicitThemeAttr = createMemo(() => {
-    const mode = algos().mode;
-    if (mode === "light" || mode === "dark") return mode;
-    return undefined;
-  });
-  const compactAttr = createMemo(() => (algos().isCompact ? "true" : undefined));
 
   // Apply to documentElement when global={true}; diff CSS vars in place to avoid churning unchanged tokens
   let prevAppliedVars: Record<string, string> | null = null;
@@ -333,12 +364,6 @@ function ConfigProviderInner(props: ConfigProviderProps) {
 
   onSettled(() => () => {
     restoreGlobalRoot();
-  });
-
-  const hasCssVars = createMemo(() => {
-    const vars = cssVars();
-    for (const _ in vars) return true;
-    return false;
   });
 
   const shouldWrap = createMemo(

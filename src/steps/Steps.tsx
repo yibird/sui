@@ -1,7 +1,7 @@
 import { createMemo, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { clamp, isFunc, resolveSemantic, triggerWave } from "_utils/index";
-import { Check, ChevronRight, Close } from "_icon";
+import { Check, ChevronLeft, ChevronRight, Close } from "_icon";
 import { useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -24,7 +24,7 @@ export function Steps(props: StepsProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("steps");
   const locale = useLocale("Steps");
-  const screens = useBreakpoint();
+  const screens = useBreakpoint(() => props.responsive !== false);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("steps", props.prefixCls);
 
@@ -181,7 +181,9 @@ export function Steps(props: StepsProps) {
           let iconRef: HTMLDivElement | undefined;
           const handleActivate = (e: MouseEvent | KeyboardEvent) => {
             if (!clickable()) return;
-            triggerWave(iconRef, "var(--s-primary)", config().prefixCls);
+            if (!config().wave?.disabled) {
+              triggerWave(iconRef, "var(--s-primary)", config().prefixCls);
+            }
             if (e instanceof MouseEvent) item().onClick?.(e);
             if (props.onChange) props.onChange(originIdx() + initial());
           };
@@ -340,7 +342,11 @@ export function Steps(props: StepsProps) {
               </div>
               <Show when={type() === "navigation" && !isLast()}>
                 <span class={`${prefix()}-nav-arrow`} aria-hidden="true">
-                  <ChevronRight size={14} />
+                  {config().direction === "rtl" ? (
+                    <ChevronLeft size={14} />
+                  ) : (
+                    <ChevronRight size={14} />
+                  )}
                 </span>
               </Show>
             </div>

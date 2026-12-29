@@ -40,6 +40,14 @@
   }
 }
 
+[data-motion="off"] {
+  .@{prefix}-masonry-item,
+  .@{prefix}-masonry-item-placed,
+  .@{prefix}-masonry-item-exiting {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-masonry-item,
   .@{prefix}-masonry-item-placed,

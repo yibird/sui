@@ -101,6 +101,8 @@ function FloatButtonBase(props: FloatButtonProps) {
       `${prefix()}-${shape()}`,
       resolvedDesc() !== undefined && `${prefix()}-with-description`,
       groupCtx().inGroup && `${prefix()}-in-group`,
+      props.disabled && `${prefix()}-disabled`,
+      config().direction === "rtl" && `${prefix()}-rtl`,
       groupCtx().itemClass?.()
     );
 
@@ -171,6 +173,10 @@ function FloatButtonBase(props: FloatButtonProps) {
   );
 
   const handleClick = (e: MouseEvent) => {
+    if (props.disabled) {
+      e.preventDefault();
+      return;
+    }
     const el = btnEl();
     if (!config().wave?.disabled && el) {
       triggerWave(el, "var(--s-primary)", config().prefixCls);
@@ -183,7 +189,6 @@ function FloatButtonBase(props: FloatButtonProps) {
   const sharedProps = () => ({
     class: rootClass(),
     style: semantic.sty("root", groupCtx().itemStyle?.()),
-    disabled: props.disabled,
     "aria-label": props["aria-label"] ?? props.ariaLabel ?? titleStr(),
     "aria-expanded": props["aria-expanded"],
     "aria-describedby": hovered() && hasTip() ? tipId : undefined,
@@ -198,6 +203,7 @@ function FloatButtonBase(props: FloatButtonProps) {
             {...sharedProps()}
             ref={setBtnEl}
             type={props.htmlType ?? "button"}
+            disabled={props.disabled}
             onMouseEnter={(e) => {
               showTooltip();
               (props.onMouseEnter as ((ev: MouseEvent) => void) | undefined)?.(e);
@@ -223,9 +229,11 @@ function FloatButtonBase(props: FloatButtonProps) {
         <a
           {...sharedProps()}
           ref={setBtnEl}
-          href={props.href}
+          href={props.disabled ? undefined : props.href}
           target={props.target}
           rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
+          aria-disabled={props.disabled ? "true" : undefined}
+          tabindex={props.disabled ? -1 : undefined}
           onMouseEnter={showTooltip}
           onMouseLeave={hideTooltip}
           onFocus={showTooltip}
@@ -363,7 +371,8 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
           `${prefix()}-${shape()}`,
           `${prefix()}-placement-${placement()}`,
           isTriggerMode() && `${prefix()}-trigger-mode`,
-          open() && `${prefix()}-open`
+          open() && `${prefix()}-open`,
+          config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
         onMouseEnter={() => {
@@ -559,6 +568,10 @@ function BackTop(props: BackTopProps) {
   });
 
   const handleClick = (e: MouseEvent) => {
+    if (props.disabled) {
+      e.preventDefault();
+      return;
+    }
     const target = getTarget();
     if (target) {
       scrollToTarget(target, 0, props.duration ?? 450);

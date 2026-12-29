@@ -7,11 +7,12 @@ import {
   For,
   onSettled,
   Show,
+  untrack,
   useContext,
   type Accessor,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isBrowser, isNullish, isNumber, isString, resolveSemantic } from "_utils/index";
+import { isBrowser, isNullish, isNumber, isObject, isString, resolveSemantic } from "_utils/index";
 import { User } from "_icon";
 import { RESPONSIVE_ARRAY, useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -40,7 +41,8 @@ function AvatarBase(props: AvatarProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("avatar");
   const groupCtx = useContext(AvatarGroupContext);
-  const screens = useBreakpoint();
+  const rawSize = () => props.size ?? groupCtx().size ?? config().componentSize ?? "medium";
+  const screens = useBreakpoint(() => isObject(rawSize()));
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("avatar", props.prefixCls);
 
@@ -57,7 +59,6 @@ function AvatarBase(props: AvatarProps) {
     }
   );
 
-  const rawSize = () => props.size ?? groupCtx().size ?? config().componentSize ?? "medium";
   const resolvedSize = createMemo<number>(() => {
     const raw = rawSize();
     if (isNumber(raw)) return raw;
@@ -105,18 +106,29 @@ function AvatarBase(props: AvatarProps) {
   };
 
   createEffect(
-    () => ({ text: props.children, size: resolvedSize(), gap: props.gap ?? 4, img: showImage() }),
-    ({ size, gap, img }) => {
-      measureScale(size, gap, img);
+    () => ({
+      text: props.children,
+      size: resolvedSize(),
+      gap: props.gap ?? 4,
+      skip: showImage() || !hasChildren(),
+    }),
+    ({ size, gap, skip }) => {
+      if (skip) {
+        if (untrack(scale) !== 1) setScale(1);
+        return;
+      }
+      measureScale(size, gap, false);
       if (isBrowser) {
-        const raf = requestAnimationFrame(() => measureScale(size, gap, img));
+        const raf = requestAnimationFrame(() => measureScale(size, gap, false));
         return () => cancelAnimationFrame(raf);
       }
     }
   );
 
   onSettled(() => {
-    measureScale(resolvedSize(), props.gap ?? 4, showImage());
+    if (!untrack(showImage) && untrack(hasChildren)) {
+      measureScale(resolvedSize(), props.gap ?? 4, false);
+    }
     return () => {
       avatarRef = undefined;
       textRef = undefined;

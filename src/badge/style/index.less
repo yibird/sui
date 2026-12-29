@@ -76,6 +76,10 @@
     border-radius: 7px;
     font-size: 12px;
     line-height: var(--s-badge-h);
+
+    &:not(.@{prefix}-badge-multiple-words) {
+      padding: 0;
+    }
   }
 
   &-scroll-number {
@@ -226,7 +230,7 @@ a:hover .@{prefix}-badge .@{prefix}-badge-count {
     width: 8px;
     height: 8px;
     color: currentColor;
-    border: 4px solid;
+    border: 4px solid transparent;
     transform: scaleY(0.75);
     transform-origin: top;
     filter: brightness(75%);
@@ -238,7 +242,8 @@ a:hover .@{prefix}-badge .@{prefix}-badge-count {
 
     .@{prefix}-ribbon-corner {
       inset-inline-end: 0;
-      border-color: currentColor transparent transparent currentColor;
+      border-block-start-color: currentColor;
+      border-inline-start-color: currentColor;
     }
   }
 
@@ -248,7 +253,8 @@ a:hover .@{prefix}-badge .@{prefix}-badge-count {
 
     .@{prefix}-ribbon-corner {
       inset-inline-start: 0;
-      border-color: currentColor currentColor transparent transparent;
+      border-block-start-color: currentColor;
+      border-inline-end-color: currentColor;
     }
   }
 }

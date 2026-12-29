@@ -138,7 +138,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Segmented aligns track bg, 0.3s thumb transition, shadow, active bg, and size-aware radii", () => {
     const less = readLess("src/segmented/style/index.less");
     expect(less).toMatch(/\.s-segmented\s*\{[\s\S]*?background:\s*var\(--s-color-fill-tertiary\);/);
-    expect(less).toContain("0 1px 2px 0 rgba(0, 0, 0, 0.05)");
+    expect(less).toContain("var(--s-shadow-tertiary)");
     expect(less).toContain("transform 0.3s cubic-bezier(0.645, 0.045, 0.355, 1)");
     expect(less).toContain("background: var(--s-color-fill);");
     expect(less).toMatch(/&-small\s*\{\s*border-radius:\s*var\(--s-radius-sm\);/s);
@@ -168,7 +168,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Skeleton aligns gradient base color, avatar-offset title/paragraph margins, and sm element radius", () => {
     const less = readLess("src/skeleton/style/index.less");
     expect(less).toMatch(
-      /\.s-skeleton-image\s*\{\s*background:\s*var\(--s-color-fill-secondary\);/s
+      /\.s-skeleton-image,\s*\.s-skeleton-node\s*\{\s*background:\s*var\(--s-color-fill-secondary\);/s
     );
     expect(less).toContain("var(--s-color-fill-secondary) 25%");
     expect(less).toMatch(/\.s-skeleton-title\s*\{[^}]*margin-top:\s*0;/s);
@@ -178,7 +178,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(/\.s-skeleton-button\s*\{[^}]*border-radius:\s*var\(--s-radius-sm\);/s);
     expect(less).toMatch(/\.s-skeleton-input\s*\{[^}]*border-radius:\s*var\(--s-radius-sm\);/s);
     expect(less).toMatch(
-      /\.s-skeleton-node\s*\{[^}]*background:\s*var\(--s-color-fill-secondary\);/s
+      /\.s-skeleton-node\s*\{\s*background:\s*var\(--s-color-fill-secondary\);/s
     );
 
     const { container } = mount(() => <Skeleton avatar active />);

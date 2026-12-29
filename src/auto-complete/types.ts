@@ -28,6 +28,7 @@ export interface AutoCompleteProps extends SemanticProps<
   }
 > {
   id?: string;
+  children?: JSX.Element;
   value?: string;
   defaultValue?: string;
   options?: AutoCompleteOption[];

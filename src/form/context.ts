@@ -121,6 +121,11 @@ export interface FormFieldEntity {
   getElement?: () => HTMLElement | null;
 }
 
+export type FormListMetaShiftOp =
+  | { type: "remove"; indexes: number[] }
+  | { type: "move"; from: number; to: number }
+  | { type: "add"; index: number };
+
 export interface FormInternalHooks {
   registerField: (entity: FormFieldEntity) => () => void;
   setCallbacks: (cbs: FormCallbacks) => void;
@@ -138,6 +143,7 @@ export interface FormInternalHooks {
   dispatchValueChange: (name: NamePath, value: unknown) => void;
   dispatchFieldBlur: (name: NamePath) => void;
   validateSingleField: (name: NamePath, triggerName?: string) => Promise<void>;
+  shiftListMeta: (listPath: NamePath, op: FormListMetaShiftOp) => void;
   subscribeField: (name: NamePath, listener: () => void) => () => void;
   getStoreVersion: Accessor<number>;
   notifyVersion: () => void;
@@ -246,7 +252,12 @@ export function NoFormStyle(props: NoFormStyleProps): JSX.Element {
     };
   });
 
-  const value = untrack(() => (props.override || !props.status || !parentCtx ? null : isolatedCtx));
+  const value = untrack(() => {
+    if (!parentCtx) return null;
+    if (props.override) return null;
+    if (props.status) return isolatedCtx;
+    return parentCtx;
+  });
 
   return createComponent(FormItemInputContext, {
     value,

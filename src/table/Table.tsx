@@ -74,9 +74,17 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
   const leadingLeftOffset = () =>
     (hasSelection() ? selectionWidth() : 0) + (hasExpandCol() ? expandWidth() : 0);
 
-  const hasFixedLeft = createMemo(() =>
-    (props.columns ?? []).some((c) => c.fixed === true || c.fixed === "left" || c.fixed === "start")
-  );
+  const hasFixedLeft = createMemo(() => {
+    const check = (cols: ColumnsType<T>): boolean =>
+      cols.some(
+        (c) =>
+          c.fixed === true ||
+          c.fixed === "left" ||
+          c.fixed === "start" ||
+          ("children" in c && Array.isArray(c.children) && check(c.children))
+      );
+    return check(props.columns ?? []);
+  });
 
   const hasResponsiveCols = createMemo(() => {
     const check = (cols: ColumnsType<T>): boolean =>
@@ -87,7 +95,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
       );
     return check(props.columns ?? []);
   });
-  const screens = useBreakpoint();
+  const screens = useBreakpoint(hasResponsiveCols);
 
   const filterResponsiveColumns = (cols: ColumnsType<T>): ColumnsType<T> => {
     const active = screens();
@@ -244,8 +252,9 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
 
   const updatePing = () => {
     if (!containerRef) return;
-    setPingLeft(containerRef.scrollLeft > 1);
-    setPingRight(containerRef.scrollLeft + containerRef.clientWidth < containerRef.scrollWidth - 1);
+    const absScrollLeft = Math.abs(containerRef.scrollLeft);
+    setPingLeft(absScrollLeft > 1);
+    setPingRight(absScrollLeft + containerRef.clientWidth < containerRef.scrollWidth - 1);
   };
 
   const scheduleScroll = useRafFn(
@@ -256,9 +265,11 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     { leading: true }
   );
 
+  const schedulePing = useRafFn(updatePing, { leading: true });
+
   onSettled(() => {
     const raf = requestAnimationFrame(updatePing);
-    const unsub = containerRef ? observeResize(containerRef, () => updatePing()) : undefined;
+    const unsub = containerRef ? observeResize(containerRef, schedulePing) : undefined;
     return () => {
       cancelAnimationFrame(raf);
       unsub?.();
