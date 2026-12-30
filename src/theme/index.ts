@@ -85,6 +85,7 @@ function buildBaseGlobalToken(overrides?: ThemeToken, dark = false, compact = fa
   return {
     ...defaultSeed,
     ...SCREEN_TOKENS,
+    sizeStep: compact ? 2 : defaultSeed.sizeStep,
     colorBgContainer: dark ? "#141414" : "#ffffff",
     colorBgElevated: dark ? "#1f1f1f" : "#ffffff",
     colorBgLayout: dark ? "#000000" : "#f5f5f5",
@@ -94,8 +95,8 @@ function buildBaseGlobalToken(overrides?: ThemeToken, dark = false, compact = fa
     ...overrides,
     fontSize: overrides?.fontSize ?? (compact ? 12 : defaultSeed.fontSize),
     controlHeight,
-    controlHeightSM: compact ? 21 : Math.max(20, controlHeight - 8),
-    controlHeightLG: compact ? 35 : controlHeight + 8,
+    controlHeightSM: Math.round(controlHeight * 0.75),
+    controlHeightLG: Math.round(controlHeight * 1.25),
     motion: overrides?.motion ?? defaultSeed.motion,
     maskBlur: overrides?.maskBlur ?? defaultSeed.maskBlur,
   };

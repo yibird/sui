@@ -164,6 +164,33 @@ function readStringSlot(
   return undefined;
 }
 
+function extractFlatStyle(rec: Record<string, unknown>): JSX.CSSProperties | undefined {
+  if ("root" in rec && isObject(rec.root)) {
+    return rec.root as JSX.CSSProperties;
+  }
+  let hasNested = false;
+  for (const k in rec) {
+    if (!Object.hasOwn(rec, k)) continue;
+    const v = rec[k];
+    if (isObject(v) && !isArray(v)) {
+      hasNested = true;
+      break;
+    }
+  }
+  if (!hasNested) return rec as JSX.CSSProperties;
+  const flat: Record<string, unknown> = {};
+  let hasFlat = false;
+  for (const k in rec) {
+    if (!Object.hasOwn(rec, k)) continue;
+    const v = rec[k];
+    if (v !== null && (!isObject(v) || isArray(v))) {
+      flat[k] = v;
+      hasFlat = true;
+    }
+  }
+  return hasFlat ? (flat as JSX.CSSProperties) : undefined;
+}
+
 function readStyleSlot(
   obj: Record<string, unknown> | undefined,
   slot: string
@@ -175,32 +202,14 @@ function readStyleSlot(
       if (!parentVal) return undefined;
       if (isString(parentVal)) return parentVal;
       if (isObject(parentVal)) {
-        const rec = parentVal as Record<string, unknown>;
-        if ("root" in rec && isObject(rec.root)) {
-          return rec.root as JSX.CSSProperties;
-        }
-        const flat: Record<string, unknown> = {};
-        let hasFlat = false;
-        for (const k in rec) {
-          if (!Object.hasOwn(rec, k)) continue;
-          const v = rec[k];
-          if (v !== null && (!isObject(v) || isArray(v))) {
-            flat[k] = v;
-            hasFlat = true;
-          }
-        }
-        return hasFlat ? (flat as JSX.CSSProperties) : undefined;
+        return extractFlatStyle(parentVal as Record<string, unknown>);
       }
     }
     return undefined;
   }
   if (isString(val)) return val;
   if (isObject(val)) {
-    const rec = val as Record<string, unknown>;
-    if ("root" in rec && isObject(rec.root)) {
-      return rec.root as JSX.CSSProperties;
-    }
-    return rec as JSX.CSSProperties;
+    return extractFlatStyle(val as Record<string, unknown>);
   }
   return undefined;
 }

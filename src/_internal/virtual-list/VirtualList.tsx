@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isNumber, mergeStyle, toPx } from "_utils/index";
+import { isBrowser, isNumber, mergeStyle, toPx } from "_utils/index";
 import { useRafFn } from "_hooks/useRafFn";
 import { observeResize } from "_hooks/useResizeObserver";
 import { resolveVirtualScrollTop, useVirtualRange } from "./useVirtualRange";
@@ -91,7 +91,11 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
       const initialH = readElementHeight(el);
       if (initialH > 0) vr.measureSize(key, initialH);
       const unsub = observeResize(el, (entry) => {
-        const h = entry.contentRect?.height || readElementHeight(el);
+        const h =
+          entry.borderBoxSize?.[0]?.blockSize ||
+          readElementHeight(el) ||
+          entry.contentRect?.height ||
+          0;
         if (h > 0) vr.measureSize(key, h);
       });
       resizeUnsubs.set(key, unsub);
@@ -195,7 +199,11 @@ export function VirtualList<T>(props: VirtualListProps<T>) {
         setScrollTop(clamped);
       }
       if (target.left !== undefined) {
-        holderRef.scrollLeft = Math.max(0, target.left);
+        const isRtl =
+          isBrowser &&
+          typeof getComputedStyle === "function" &&
+          getComputedStyle(holderRef).direction === "rtl";
+        holderRef.scrollLeft = isRtl ? target.left : Math.max(0, target.left);
       }
     },
   };

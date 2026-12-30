@@ -1,4 +1,4 @@
-import { createEffect, createMemo, onSettled, untrack, useContext } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, untrack, useContext } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   cx,
@@ -8,6 +8,7 @@ import {
   isFunc,
   mergeSemanticObjects,
   mergeStyle,
+  registerRuntimeCspNonce,
   type ComponentStyleConfig,
   type ThemeAlgorithm,
   type ThemeConfig,
@@ -19,11 +20,18 @@ import type {
   ComponentConfigMap,
   ConfigContextValue,
   ConfigProviderProps,
+  DirectionType,
   GlobalConfigOptions,
 } from "./types";
 import "../style/index.less";
 
 const globalConfigState: GlobalConfigOptions = {};
+const [globalConfigTick, setGlobalConfigTick] = createSignal(0);
+
+export function getReactiveGlobalConfig(): GlobalConfigOptions & { direction?: DirectionType } {
+  globalConfigTick();
+  return globalConfigState as GlobalConfigOptions & { direction?: DirectionType };
+}
 
 const COMPONENT_CONFIG_KEYS: Array<keyof ComponentConfigMap> = [
   "avatar",
@@ -199,7 +207,16 @@ function ConfigProviderInner(props: ConfigProviderProps) {
     if (mode === "light" || mode === "dark") return mode;
     return undefined;
   });
-  const compactAttr = createMemo(() => (algos().isCompact ? "true" : undefined));
+  const compactAttr = createMemo<"true" | "false" | undefined>(() => {
+    if (algos().isCompact) return "true";
+    const parentIsCompact =
+      parent().portalAttrs?.["data-compact"] === "true" ||
+      resolveAlgorithms(parent().theme).isCompact;
+    if (parentIsCompact || props.theme?.algorithm !== undefined) {
+      return "false";
+    }
+    return undefined;
+  });
   const hasCssVars = createMemo(() => {
     const vars = cssVars();
     for (const _ in vars) return true;
@@ -210,16 +227,18 @@ function ConfigProviderInner(props: ConfigProviderProps) {
     if (props.global) return undefined;
     const pAttrs = parent().portalAttrs;
     const themeAttr = explicitThemeAttr() ?? pAttrs?.["data-theme"];
-    const compact = compactAttr() ?? pAttrs?.["data-compact"];
+    const compact = compactAttr() ?? (pAttrs?.["data-compact"] as "true" | "false" | undefined);
     const motion = motionAttr() ?? pAttrs?.["data-motion"];
     const dir = props.direction ?? pAttrs?.dir;
     if (!themeAttr && !compact && !motion && !dir) return undefined;
-    const next: NonNullable<ConfigContextValue["portalAttrs"]> = {};
+    const next: Omit<NonNullable<ConfigContextValue["portalAttrs"]>, "data-compact"> & {
+      "data-compact"?: "true" | "false";
+    } = {};
     if (themeAttr) next["data-theme"] = themeAttr;
     if (compact) next["data-compact"] = compact;
     if (motion) next["data-motion"] = motion;
     if (dir) next.dir = dir;
-    return next;
+    return next as ConfigContextValue["portalAttrs"];
   });
 
   const portalStyle = createMemo<JSX.CSSProperties | undefined>(() => {
@@ -259,9 +278,17 @@ function ConfigProviderInner(props: ConfigProviderProps) {
   });
 
   createEffect(
-    () => config().prefixCls,
-    (prefix) => {
-      ensureRuntimePrefixStyles(prefix, defaultPrefixCls);
+    () => ({ prefix: config().prefixCls, nonce: config().csp?.nonce }),
+    ({ prefix, nonce }) => {
+      ensureRuntimePrefixStyles(prefix, defaultPrefixCls, nonce);
+    }
+  );
+
+  createEffect(
+    () => config().csp?.nonce,
+    (nonce) => {
+      if (!nonce) return;
+      return registerRuntimeCspNonce(nonce);
     }
   );
 
@@ -341,6 +368,10 @@ function ConfigProviderInner(props: ConfigProviderProps) {
 
       if (direction) {
         root.setAttribute("dir", direction);
+      } else if (globalSnapshot.dir !== null) {
+        root.setAttribute("dir", globalSnapshot.dir);
+      } else {
+        root.removeAttribute("dir");
       }
 
       const prevVars = prevAppliedVars;
@@ -384,8 +415,9 @@ function ConfigProviderInner(props: ConfigProviderProps) {
 
   if (isBrowser) {
     const initialPrefix = untrack(() => props.prefixCls ?? parent().prefixCls ?? defaultPrefixCls);
+    const initialNonce = untrack(() => props.csp?.nonce ?? parent().csp?.nonce);
     if (initialPrefix && initialPrefix !== defaultPrefixCls) {
-      ensureRuntimePrefixStyles(initialPrefix, defaultPrefixCls);
+      ensureRuntimePrefixStyles(initialPrefix, defaultPrefixCls, initialNonce);
     }
   }
 
@@ -410,11 +442,15 @@ function ConfigProviderInner(props: ConfigProviderProps) {
 }
 
 export const ConfigProvider = Object.assign(ConfigProviderInner, {
-  config(options: GlobalConfigOptions) {
+  config(options: GlobalConfigOptions & { direction?: DirectionType }) {
     Object.assign(globalConfigState, options);
+    if (isBrowser && options.prefixCls && options.prefixCls !== defaultPrefixCls) {
+      ensureRuntimePrefixStyles(options.prefixCls, defaultPrefixCls);
+    }
+    setGlobalConfigTick((n) => n + 1);
   },
-  getGlobalConfig(): GlobalConfigOptions {
-    return globalConfigState;
+  getGlobalConfig(): GlobalConfigOptions & { direction?: DirectionType } {
+    return globalConfigState as GlobalConfigOptions & { direction?: DirectionType };
   },
   useConfig,
 });

@@ -164,6 +164,28 @@ export function cancelTopLayerClose(element: HTMLElement): void {
   }
 }
 
+const TOP_LAYER_ANIM_SUFFIXES = [
+  "-drawer-content",
+  "-drawer-mask",
+  "-modal-container",
+  "-modal-mask",
+  "-image-preview-zoom",
+  "-upload-preview-img",
+  "-upload-preview-body",
+] as const;
+
+export function isTopLayerAnimTarget(target: Element): boolean {
+  if (target.hasAttribute("data-top-layer-anim")) return true;
+  const classList = target.classList;
+  for (let i = 0; i < classList.length; i++) {
+    const cls = classList[i];
+    for (let j = 0; j < TOP_LAYER_ANIM_SUFFIXES.length; j++) {
+      if (cls.endsWith(TOP_LAYER_ANIM_SUFFIXES[j])) return true;
+    }
+  }
+  return false;
+}
+
 async function waitForTopLayerExit(
   element: HTMLElement,
   token: number,
@@ -176,24 +198,24 @@ async function waitForTopLayerExit(
     return;
   }
 
+  const isRelevantAnimation = (a: Animation): boolean => {
+    const eff = a.effect as KeyframeEffect | null | undefined;
+    const target = eff?.target;
+    if (!target) return true;
+    if (target === element) return true;
+    if (target === element.firstElementChild) return true;
+    if (target instanceof Element) {
+      return isTopLayerAnimTarget(target);
+    }
+    return true;
+  };
+
   // Force style recalc so newly applied [data-closing] transitions instantiate immediately
   void element.offsetHeight;
 
   let animations =
     typeof element.getAnimations === "function"
-      ? element.getAnimations({ subtree: true }).filter((a) => {
-          const eff = a.effect as KeyframeEffect | null | undefined;
-          const target = eff?.target;
-          if (!target) return true;
-          if (target === element) return true;
-          if (target === element.firstElementChild) return true;
-          if (target instanceof Element) {
-            return target.matches(
-              ".s-drawer-content, .s-drawer-mask, .s-modal-container, .s-modal-mask, .s-image-preview-zoom, .s-upload-preview-body"
-            );
-          }
-          return true;
-        })
+      ? element.getAnimations({ subtree: true }).filter(isRelevantAnimation)
       : [];
 
   if (animations.length === 0) {
@@ -226,19 +248,7 @@ async function waitForTopLayerExit(
     if (!isCurrent()) return;
     animations =
       typeof element.getAnimations === "function"
-        ? element.getAnimations({ subtree: true }).filter((a) => {
-            const eff = a.effect as KeyframeEffect | null | undefined;
-            const target = eff?.target;
-            if (!target) return true;
-            if (target === element) return true;
-            if (target === element.firstElementChild) return true;
-            if (target instanceof Element) {
-              return target.matches(
-                ".s-drawer-content, .s-drawer-mask, .s-modal-container, .s-modal-mask, .s-image-preview-zoom, .s-upload-preview-body"
-              );
-            }
-            return true;
-          })
+        ? element.getAnimations({ subtree: true }).filter(isRelevantAnimation)
         : [];
 
     if (animations.length === 0) {
@@ -469,6 +479,30 @@ export function wasOverlayEscapeRecentlyHandled(windowMs = 60): boolean {
   return now - lastOverlayEscapeTime <= windowMs;
 }
 
+const cspNonceStack: string[] = [];
+
+export function getRuntimeCspNonce(): string | undefined {
+  return cspNonceStack.length > 0 ? cspNonceStack[cspNonceStack.length - 1] : undefined;
+}
+
+export function registerRuntimeCspNonce(nonce: string): () => void {
+  cspNonceStack.push(nonce);
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    const idx = cspNonceStack.lastIndexOf(nonce);
+    if (idx !== -1) cspNonceStack.splice(idx, 1);
+  };
+}
+
+export function applyStyleNonce(styleEl: HTMLStyleElement, nonce?: string): void {
+  const resolved = nonce || getRuntimeCspNonce();
+  if (!resolved) return;
+  styleEl.nonce = resolved;
+  styleEl.setAttribute("nonce", resolved);
+}
+
 let unifiedScrollLockCount = 0;
 let unifiedInlineOverflowCount = 0;
 let unifiedScrollLockStyleEl: HTMLStyleElement | null = null;
@@ -477,6 +511,7 @@ const unifiedScrollLockAttrs = new Map<string, number>();
 
 export interface UnifiedScrollLockOptions {
   inlineOverflow?: boolean;
+  nonce?: string;
 }
 
 /**
@@ -498,6 +533,7 @@ export function acquireUnifiedScrollLock(
     const sbw = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
     const style = document.createElement("style");
     style.setAttribute(lockAttr, "true");
+    applyStyleNonce(style, options?.nonce);
     style.textContent =
       sbw > 0
         ? `html body { overflow: hidden; padding-inline-end: ${sbw}px; }`
@@ -506,6 +542,9 @@ export function acquireUnifiedScrollLock(
     unifiedScrollLockStyleEl = style;
   } else if (unifiedScrollLockStyleEl) {
     unifiedScrollLockStyleEl.setAttribute(lockAttr, "true");
+    if (options?.nonce) {
+      applyStyleNonce(unifiedScrollLockStyleEl, options.nonce);
+    }
   }
 
   if (useInlineOverflow) {
@@ -553,6 +592,9 @@ export function acquireUnifiedScrollLock(
 /**
  * Backward-compatible alias delegating to the shared unified scroll lock.
  */
-export function acquireBodyStyleScrollLock(attr = "data-s-drawer-scroll-lock"): () => void {
-  return acquireUnifiedScrollLock(attr);
+export function acquireBodyStyleScrollLock(
+  attr = "data-s-drawer-scroll-lock",
+  options?: UnifiedScrollLockOptions
+): () => void {
+  return acquireUnifiedScrollLock(attr, options);
 }

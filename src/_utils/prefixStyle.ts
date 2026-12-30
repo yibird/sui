@@ -1,4 +1,4 @@
-import { isBrowser } from "./dom";
+import { applyStyleNonce, isBrowser } from "./dom";
 
 export const DEFAULT_PREFIX = "s";
 
@@ -63,13 +63,18 @@ function getOrCreateBucket(
   key: string,
   attrName: string,
   rewriter: (seg: string) => string,
-  matchRe: RegExp
+  matchRe: RegExp,
+  nonce?: string
 ): PrefixStyleBucket {
   const existing = map.get(key);
-  if (existing && existing.styleEl.isConnected) return existing;
+  if (existing && existing.styleEl.isConnected) {
+    applyStyleNonce(existing.styleEl, nonce);
+    return existing;
+  }
 
   const styleEl = document.createElement("style");
   styleEl.setAttribute(attrName, key);
+  applyStyleNonce(styleEl, nonce);
   document.head.appendChild(styleEl);
 
   const bucket: PrefixStyleBucket = {
@@ -320,7 +325,8 @@ function syncBucket(
  */
 export function ensureRuntimePrefixStyles(
   toPrefix: string,
-  fromPrefix: string = DEFAULT_PREFIX
+  fromPrefix: string = DEFAULT_PREFIX,
+  nonce?: string
 ): void {
   if (!isBrowser || !toPrefix || toPrefix === fromPrefix) return;
   const key = `${fromPrefix}->${toPrefix}`;
@@ -331,7 +337,8 @@ export function ensureRuntimePrefixStyles(
     key,
     PREFIX_ATTR,
     makeGlobalRewriter(fromPrefix, toPrefix),
-    matchRe
+    matchRe,
+    nonce
   );
   bucket.sync();
   ensureHeadObserver();

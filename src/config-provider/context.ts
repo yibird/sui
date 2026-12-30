@@ -37,7 +37,7 @@ export const ConfigContext = createContext<Accessor<ConfigContextValue>>(() => d
 
 export function getPortalScopeAttrs(cfg: ConfigContextValue): {
   "data-theme"?: "light" | "dark";
-  "data-compact"?: "true";
+  "data-compact"?: "true" | "false";
   "data-motion"?: "off";
   dir?: "ltr" | "rtl";
 } {
@@ -45,7 +45,7 @@ export function getPortalScopeAttrs(cfg: ConfigContextValue): {
   if (!attrs) return {};
   const out: {
     "data-theme"?: "light" | "dark";
-    "data-compact"?: "true";
+    "data-compact"?: "true" | "false";
     "data-motion"?: "off";
     dir?: "ltr" | "rtl";
   } = {};

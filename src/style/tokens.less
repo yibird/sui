@@ -40,7 +40,7 @@
   --s-success-bg-hover-light: #d9f7be;
   --s-success-bg-hover-dark: #1d3712;
   --s-success-border-light: #b7eb8f;
-  --s-success-border-dark: #38661f;
+  --s-success-border-dark: #274916;
   --s-success-fg-light: #52c41a;
   --s-success-fg-dark: #6abe39;
 
@@ -59,6 +59,7 @@
   --s-warning-border-dark: #594214;
   --s-warning-fg-light: #faad14;
   --s-warning-fg-dark: #d89614;
+  --s-warning-solid-fg: rgba(0, 0, 0, 0.88);
 
   // Error
   --s-error-light: #ff4d4f;
@@ -201,9 +202,17 @@
     0 -9px 28px 8px rgba(0, 0, 0, 0.28);
   --s-shadow-arrow-light: 2px 2px 5px rgba(0, 0, 0, 0.08);
   --s-shadow-arrow-dark: 2px 2px 5px rgba(0, 0, 0, 0.35);
+  --s-table-ping-shadow-start-light: inset 10px 0 8px -8px rgba(5, 5, 5, 0.06);
+  --s-table-ping-shadow-start-dark: inset 10px 0 8px -8px rgba(0, 0, 0, 0.45);
+  --s-table-ping-shadow-end-light: inset -10px 0 8px -8px rgba(5, 5, 5, 0.06);
+  --s-table-ping-shadow-end-dark: inset -10px 0 8px -8px rgba(0, 0, 0, 0.45);
+  --s-tour-arrow-shadow-light: -2px -2px 5px rgba(0, 0, 0, 0.08);
+  --s-tour-arrow-shadow-dark: -2px -2px 6px rgba(0, 0, 0, 0.45);
 
   --s-segmented-thumb-bg-light: #ffffff;
   --s-segmented-thumb-bg-dark: #1f1f1f;
+  --s-avatar-bg-light: #bfbfbf;
+  --s-avatar-bg-dark: #4f4f4f;
   --s-table-bg-light: #ffffff;
   --s-table-bg-dark: #141414;
   --s-table-header-bg-light: #fafafa;
@@ -311,7 +320,11 @@
   --s-drawer-shadow-top: var(--s-drawer-shadow-top-light);
   --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-light);
   --s-shadow-arrow: var(--s-shadow-arrow-light);
+  --s-table-ping-shadow-start: var(--s-table-ping-shadow-start-light);
+  --s-table-ping-shadow-end: var(--s-table-ping-shadow-end-light);
+  --s-tour-arrow-shadow: var(--s-tour-arrow-shadow-light);
   --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-light);
+  --s-avatar-bg: var(--s-avatar-bg-light);
   --s-table-bg: var(--s-table-bg-light);
   --s-table-header-bg: var(--s-table-header-bg-light);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-light);
@@ -419,7 +432,11 @@
     --s-drawer-shadow-top: var(--s-drawer-shadow-top-dark);
     --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-dark);
     --s-shadow-arrow: var(--s-shadow-arrow-dark);
+    --s-table-ping-shadow-start: var(--s-table-ping-shadow-start-dark);
+    --s-table-ping-shadow-end: var(--s-table-ping-shadow-end-dark);
+    --s-tour-arrow-shadow: var(--s-tour-arrow-shadow-dark);
     --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-dark);
+    --s-avatar-bg: var(--s-avatar-bg-dark);
     --s-table-bg: var(--s-table-bg-dark);
     --s-table-header-bg: var(--s-table-header-bg-dark);
     --s-table-row-hover-bg: var(--s-table-row-hover-bg-dark);
@@ -590,6 +607,7 @@
       var(--s-segmented-thumb-bg-light),
       var(--s-segmented-thumb-bg-dark)
     );
+    --s-avatar-bg: light-dark(var(--s-avatar-bg-light), var(--s-avatar-bg-dark));
     --s-table-bg: light-dark(var(--s-table-bg-light), var(--s-table-bg-dark));
     --s-table-header-bg: light-dark(var(--s-table-header-bg-light), var(--s-table-header-bg-dark));
     --s-table-row-hover-bg: light-dark(
@@ -621,6 +639,19 @@
   --s-control-height: 32px;
   --s-control-height-sm: 24px;
   --s-control-height-lg: 40px;
+
+  --s-padding-xxs: 4px;
+  --s-padding-xs: 8px;
+  --s-padding-sm: 12px;
+  --s-padding: 16px;
+  --s-padding-md: 20px;
+  --s-padding-lg: 24px;
+  --s-padding-xl: 32px;
+  --s-margin-xs: 8px;
+  --s-margin-sm: 12px;
+  --s-margin: 16px;
+  --s-margin-md: 20px;
+  --s-margin-lg: 24px;
 
   --s-font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
@@ -767,7 +798,11 @@
   --s-drawer-shadow-top: var(--s-drawer-shadow-top-light);
   --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-light);
   --s-shadow-arrow: var(--s-shadow-arrow-light);
+  --s-table-ping-shadow-start: var(--s-table-ping-shadow-start-light);
+  --s-table-ping-shadow-end: var(--s-table-ping-shadow-end-light);
+  --s-tour-arrow-shadow: var(--s-tour-arrow-shadow-light);
   --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-light);
+  --s-avatar-bg: var(--s-avatar-bg-light);
   --s-table-bg: var(--s-table-bg-light);
   --s-table-header-bg: var(--s-table-header-bg-light);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-light);
@@ -864,7 +899,11 @@
   --s-drawer-shadow-top: var(--s-drawer-shadow-top-dark);
   --s-drawer-shadow-bottom: var(--s-drawer-shadow-bottom-dark);
   --s-shadow-arrow: var(--s-shadow-arrow-dark);
+  --s-table-ping-shadow-start: var(--s-table-ping-shadow-start-dark);
+  --s-table-ping-shadow-end: var(--s-table-ping-shadow-end-dark);
+  --s-tour-arrow-shadow: var(--s-tour-arrow-shadow-dark);
   --s-segmented-thumb-bg: var(--s-segmented-thumb-bg-dark);
+  --s-avatar-bg: var(--s-avatar-bg-dark);
   --s-table-bg: var(--s-table-bg-dark);
   --s-table-header-bg: var(--s-table-header-bg-dark);
   --s-table-row-hover-bg: var(--s-table-row-hover-bg-dark);
@@ -885,4 +924,43 @@
   --s-line-height: 1.6666666667;
   --s-line-height-sm: 1.8;
   --s-line-height-lg: 1.5714285714;
+  --s-padding-xxs: 2px;
+  --s-padding-xs: 4px;
+  --s-padding-sm: 8px;
+  --s-padding: 12px;
+  --s-padding-md: 16px;
+  --s-padding-lg: 16px;
+  --s-padding-xl: 24px;
+  --s-margin-xs: 4px;
+  --s-margin-sm: 8px;
+  --s-margin: 12px;
+  --s-margin-md: 16px;
+  --s-margin-lg: 16px;
+}
+
+// Nested non-compact opt-out reset inside a compact ancestor
+[data-compact="false"] {
+  --s-control-height: 32px;
+  --s-control-height-sm: 24px;
+  --s-control-height-lg: 40px;
+  --s-font-size: 14px;
+  --s-font-size-xs: 12px;
+  --s-font-size-sm: 12px;
+  --s-font-size-md: var(--s-font-size);
+  --s-font-size-lg: 16px;
+  --s-line-height: 1.5714285714;
+  --s-line-height-sm: 1.6666666667;
+  --s-line-height-lg: 1.5;
+  --s-padding-xxs: 4px;
+  --s-padding-xs: 8px;
+  --s-padding-sm: 12px;
+  --s-padding: 16px;
+  --s-padding-md: 20px;
+  --s-padding-lg: 24px;
+  --s-padding-xl: 32px;
+  --s-margin-xs: 8px;
+  --s-margin-sm: 12px;
+  --s-margin: 16px;
+  --s-margin-md: 20px;
+  --s-margin-lg: 24px;
 }

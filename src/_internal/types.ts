@@ -42,6 +42,10 @@ export interface PopupProps extends ParentProps {
   mouseLeaveDelay?: number;
   disabled?: boolean;
   destroyOnHidden?: boolean;
+  /** Pre-render popup content in DOM before first open (kept hidden while closed). */
+  forceRender?: boolean;
+  /** Whether to automatically flip/clamp popup when overflowing viewport edges. Defaults to true. */
+  autoAdjustOverflow?: boolean | { adjustX?: boolean; adjustY?: boolean };
   getPopupContainer?: (triggerNode?: HTMLElement) => HTMLElement;
   zIndex?: number;
   role?: JSX.AriaAttributes["role"];

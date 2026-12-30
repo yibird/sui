@@ -131,6 +131,7 @@ export interface Locale {
     selectAll: string;
     selectCurrent: string;
     selectInvert: string;
+    selectNone?: string;
     remove?: string;
     removeAll?: string;
     notFoundContent: string;
@@ -148,6 +149,9 @@ export interface Locale {
     rotateRight: string;
     flipX: string;
     flipY: string;
+    prev?: string;
+    next?: string;
+    reset?: string;
   };
   Select: {
     placeholder: string;

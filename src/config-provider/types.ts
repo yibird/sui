@@ -266,7 +266,7 @@ export interface ConfigContextValue {
   components: ComponentConfigMap;
   portalAttrs?: {
     "data-theme"?: "light" | "dark";
-    "data-compact"?: "true";
+    "data-compact"?: "true" | "false";
     "data-motion"?: "off";
     dir?: DirectionType;
   };

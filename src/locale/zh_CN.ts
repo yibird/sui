@@ -146,6 +146,7 @@ const zhCN: Locale = {
     selectAll: "全选所有",
     selectCurrent: "全选当页",
     selectInvert: "反选当页",
+    selectNone: "清空所有",
     remove: "删除",
     removeAll: "删除全部",
     notFoundContent: "列表为空",
@@ -163,6 +164,9 @@ const zhCN: Locale = {
     rotateRight: "向右旋转",
     flipX: "水平翻转",
     flipY: "垂直翻转",
+    prev: "上一张",
+    next: "下一张",
+    reset: "重置",
   },
   Select: {
     placeholder: "请选择",

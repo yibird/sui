@@ -41,12 +41,21 @@ import "./style/popup.less";
 
 export type { PopupPlacement, PopupProps, PopupRef, PopupTrigger };
 
+export type PopupCloseReason = "trigger" | "hover" | "focus" | "outside" | "escape";
+
+let activeCloseReason: PopupCloseReason | null = null;
+
+/** Internal helper allowing overlay wrappers (e.g. multi-trigger Popover) to distinguish close causes. */
+export function getPopupCloseReason(): PopupCloseReason | null {
+  return activeCloseReason;
+}
+
 type NormalizedPlacement = Exclude<PopupPlacement, "topCenter" | "bottomCenter">;
 
 interface PopupParentContextValue {
   registerChildOverlay: (el: HTMLElement) => () => void;
   cancelClose: () => void;
-  scheduleClose: () => void;
+  scheduleClose: (relatedTarget?: Node | null) => void;
   containsElement: (target: Node) => boolean;
 }
 
@@ -101,7 +110,8 @@ function computeCoords(
   preferred: NormalizedPlacement,
   offset: number,
   pointAtCenter: boolean,
-  isRtl = false
+  isRtl = false,
+  autoAdjustOverflow: boolean | { adjustX?: boolean; adjustY?: boolean } = true
 ): {
   top: number;
   left: number;
@@ -153,16 +163,29 @@ function computeCoords(
   let placement = isRtl ? mirrorPlacementRtl(preferred) : preferred;
   let pos = calc(placement);
 
+  const allowX =
+    autoAdjustOverflow === false
+      ? false
+      : isObject(autoAdjustOverflow)
+        ? autoAdjustOverflow.adjustX !== false
+        : true;
+  const allowY =
+    autoAdjustOverflow === false
+      ? false
+      : isObject(autoAdjustOverflow)
+        ? autoAdjustOverflow.adjustY !== false
+        : true;
+
   const availTop = Math.max(0, triggerRect.top - offset - margin);
   const availBottom = Math.max(0, vh - triggerRect.bottom - offset - margin);
   const availLeft = Math.max(0, triggerRect.left - offset - margin);
   const availRight = Math.max(0, vw - triggerRect.right - offset - margin);
 
   const needsFlip =
-    (placement.startsWith("top") && pos.top < margin) ||
-    (placement.startsWith("bottom") && pos.top + popupRect.height > vh - margin) ||
-    (placement.startsWith("left") && pos.left < margin) ||
-    (placement.startsWith("right") && pos.left + popupRect.width > vw - margin);
+    (allowY && placement.startsWith("top") && pos.top < margin) ||
+    (allowY && placement.startsWith("bottom") && pos.top + popupRect.height > vh - margin) ||
+    (allowX && placement.startsWith("left") && pos.left < margin) ||
+    (allowX && placement.startsWith("right") && pos.left + popupRect.width > vw - margin);
 
   if (needsFlip) {
     const flipped = flipPlacement(placement);
@@ -183,12 +206,13 @@ function computeCoords(
     }
   }
 
-  // Clamp within viewport
-  const left = Math.max(
-    margin,
-    Math.min(pos.left, Math.max(margin, vw - popupRect.width - margin))
-  );
-  const top = Math.max(margin, Math.min(pos.top, Math.max(margin, vh - popupRect.height - margin)));
+  // Clamp within viewport when overflow adjustment is enabled on the corresponding axis
+  const left = allowX
+    ? Math.max(margin, Math.min(pos.left, Math.max(margin, vw - popupRect.width - margin)))
+    : pos.left;
+  const top = allowY
+    ? Math.max(margin, Math.min(pos.top, Math.max(margin, vh - popupRect.height - margin)))
+    : pos.top;
 
   // Arrow pointing toward trigger center (16x16 box, clamped safely inside rounded corners)
   const arrowPadding = 12;
@@ -235,7 +259,7 @@ export function Popup(props: PopupProps) {
   });
 
   const [mounted, setMounted] = createSignal(
-    untrack(() => Boolean(props.open ?? props.defaultOpen))
+    untrack(() => Boolean(props.forceRender || props.open || props.defaultOpen))
   );
   const [positioned, setPositioned] = createSignal(false);
   const [entering, setEntering] = createSignal(false);
@@ -270,11 +294,13 @@ export function Popup(props: PopupProps) {
   let enterTimer: number | undefined;
   let leaveTimer: number | undefined;
   let exitTimer: number | undefined;
+  let focusOutTimer: number | undefined;
   let rafId: number | undefined;
   let enterRafId: number | undefined;
   let contextPoint: DOMRect | null = null;
   let unregisterFromParent: (() => void) | undefined;
   let wasOpen = untrack(() => Boolean(props.open ?? props.defaultOpen));
+  let disposed = false;
 
   const motion = () => props.motion ?? "zoom";
 
@@ -300,6 +326,10 @@ export function Popup(props: PopupProps) {
     if (exitTimer !== undefined) {
       window.clearTimeout(exitTimer);
       exitTimer = undefined;
+    }
+    if (focusOutTimer !== undefined) {
+      window.clearTimeout(focusOutTimer);
+      focusOutTimer = undefined;
     }
     if (rafId !== undefined) {
       window.cancelAnimationFrame(rafId);
@@ -406,14 +436,18 @@ export function Popup(props: PopupProps) {
       y: rawRect.y,
       toJSON: () => rawRect.toJSON?.(),
     } as DOMRect;
-    const isRtl = config().direction === "rtl";
+    const isRtl = untrack(() => config().direction) === "rtl";
+    const adjustOverflow = untrack(
+      () => props.autoAdjustOverflow ?? config().popupOverflow !== "scroll"
+    );
     let result = computeCoords(
       triggerRect,
       popupRect,
       preferredPlacement,
       effectiveOffset,
       pointAtCenter(),
-      isRtl
+      isRtl,
+      adjustOverflow
     );
 
     overlayRef.style.top = `${result.top}px`;
@@ -438,7 +472,8 @@ export function Popup(props: PopupProps) {
         preferredPlacement,
         effectiveOffset,
         pointAtCenter(),
-        isRtl
+        isRtl,
+        adjustOverflow
       );
       overlayRef.style.top = `${result.top}px`;
       overlayRef.style.left = `${result.left}px`;
@@ -475,6 +510,21 @@ export function Popup(props: PopupProps) {
     setPositioned(true);
   };
 
+  const closeWithReason = (reason: PopupCloseReason) => {
+    activeCloseReason = reason;
+    try {
+      setOpen(false);
+    } finally {
+      activeCloseReason = null;
+    }
+  };
+
+  const syncParentOverlayRegistration = () => {
+    if (!overlayRef || !parentCtx) return;
+    unregisterFromParent?.();
+    unregisterFromParent = parentCtx.registerChildOverlay(overlayRef);
+  };
+
   const scheduleOpen = (next: boolean) => {
     if (props.disabled && next) return;
     if (enterTimer !== undefined) {
@@ -490,11 +540,13 @@ export function Popup(props: PopupProps) {
     }
     const delayMs = (next ? (props.mouseEnterDelay ?? 0.1) : (props.mouseLeaveDelay ?? 0.1)) * 1000;
     if (delayMs <= 0) {
-      setOpen(next);
+      if (next) setOpen(true);
+      else closeWithReason("hover");
       return;
     }
     const id = window.setTimeout(() => {
-      setOpen(next);
+      if (next) setOpen(true);
+      else closeWithReason("hover");
     }, delayMs);
     if (next) enterTimer = id;
     else leaveTimer = id;
@@ -527,9 +579,11 @@ export function Popup(props: PopupProps) {
       }
       parentCtx?.cancelClose();
     },
-    scheduleClose: () => {
+    scheduleClose: (relatedTarget?: Node | null) => {
       if (hasTrigger("hover")) scheduleOpen(false);
-      parentCtx?.scheduleClose();
+      if (!relatedTarget || !parentCtx?.containsElement(relatedTarget)) {
+        parentCtx?.scheduleClose(relatedTarget);
+      }
     },
     containsElement: containsInTree,
   };
@@ -555,7 +609,7 @@ export function Popup(props: PopupProps) {
       e.preventDefault();
       e.stopPropagation();
       markOverlayEscapeHandled();
-      setOpen(false);
+      closeWithReason("escape");
     }
   };
 
@@ -572,7 +626,14 @@ export function Popup(props: PopupProps) {
 
   // Sync top-layer popover API + viewport positioning + ResizeObserver + clean exit motion
   createEffect(
-    () => ({ isOpen: open(), placement: props.placement, matchW: props.matchTriggerWidth }),
+    () => ({
+      isOpen: open(),
+      placement: props.placement,
+      matchW: props.matchTriggerWidth,
+      dir: config().direction,
+      adjust: props.autoAdjustOverflow,
+      overflow: config().popupOverflow,
+    }),
     ({ isOpen }) => {
       if (!isBrowser) return;
 
@@ -650,6 +711,7 @@ export function Popup(props: PopupProps) {
 
       // Opening
       const wasClosing = untrack(closing);
+      const needsEnterMotion = !wasClosing && (!untrack(positioned) || untrack(entering));
       wasOpen = true;
       if (overlayRef) {
         cancelTopLayerClose(overlayRef);
@@ -657,7 +719,8 @@ export function Popup(props: PopupProps) {
       }
       setClosing(false);
       setMounted(true);
-      if (!wasClosing) {
+      syncParentOverlayRegistration();
+      if (needsEnterMotion) {
         setMeasuring(true);
         setEntering(true);
       }
@@ -676,8 +739,7 @@ export function Popup(props: PopupProps) {
             // Fallback to fixed z-index portal
           }
         }
-        unregisterFromParent?.();
-        unregisterFromParent = parentCtx?.registerChildOverlay(overlayRef);
+        syncParentOverlayRegistration();
         if (observedOverlayEl !== overlayRef) {
           unobserveOverlay?.();
           observedOverlayEl = overlayRef;
@@ -686,7 +748,7 @@ export function Popup(props: PopupProps) {
           });
         }
         updatePosition();
-        if (!wasClosing) {
+        if (needsEnterMotion) {
           // Frame 1: re-measure after layout/font settle & flush data-measuring removal while data-entering holds start scale/opacity
           enterRafId = window.requestAnimationFrame(() => {
             if (!untrack(open) || !overlayRef) return;
@@ -762,9 +824,28 @@ export function Popup(props: PopupProps) {
   // Outside click dismissal (treats nested child Popups as INSIDE)
   useClickOutside(
     () => open() && props.closeOnOutsideClick !== false,
-    () => [getTriggerEl(), overlayRef, ...Array.from(childOverlays)],
     () => {
-      if (open()) setOpen(false);
+      const dismissOnTriggerClick = hasTrigger("contextMenu") && !hasTrigger("click");
+      return dismissOnTriggerClick
+        ? [overlayRef, ...Array.from(childOverlays)]
+        : [getTriggerEl(), overlayRef, ...Array.from(childOverlays)];
+    },
+    (e) => {
+      if (
+        hasTrigger("contextMenu") &&
+        ((e as MouseEvent).button === 2 || e.type === "contextmenu")
+      ) {
+        const trig = getTriggerEl();
+        const target = e.target as Node | null;
+        if (
+          target &&
+          ((trig && (trig === target || trig.contains(target))) ||
+            (triggerWrapRef && (triggerWrapRef === target || triggerWrapRef.contains(target))))
+        ) {
+          return;
+        }
+      }
+      if (open()) closeWithReason("outside");
     }
   );
 
@@ -787,6 +868,7 @@ export function Popup(props: PopupProps) {
   );
 
   onSettled(() => () => {
+    disposed = true;
     clearTimers();
     scheduleReposition.cancel();
     unobserveOverlay?.();
@@ -806,6 +888,7 @@ export function Popup(props: PopupProps) {
   };
 
   const shouldRenderOverlay = () => {
+    if (props.forceRender) return true;
     if (props.destroyOnHidden) return mounted() || open() || closing();
     return mounted() || open();
   };
@@ -823,6 +906,7 @@ export function Popup(props: PopupProps) {
         <div
           ref={(el) => {
             overlayRef = el;
+            if (wasOpen) syncParentOverlayRegistration();
           }}
           id={props.overlayId}
           role={props.role}
@@ -879,7 +963,7 @@ export function Popup(props: PopupProps) {
             const rel = e.relatedTarget as Node | null;
             if (rel && containsInTree(rel)) return;
             if (hasTrigger("hover")) scheduleOpen(false);
-            parentCtx?.scheduleClose();
+            if (!rel || !parentCtx?.containsElement(rel)) parentCtx?.scheduleClose(rel);
             props.onOverlayMouseLeave?.(e);
           }}
         >
@@ -928,22 +1012,34 @@ export function Popup(props: PopupProps) {
             if (hasTrigger("click")) {
               if (props.toggleOnTriggerClick === false) {
                 if (!open()) setOpen(true);
+              } else if (open()) {
+                closeWithReason("trigger");
               } else {
-                setOpen(!open());
+                setOpen(true);
               }
             }
           }}
           onFocusIn={() => {
+            if (focusOutTimer !== undefined) {
+              window.clearTimeout(focusOutTimer);
+              focusOutTimer = undefined;
+            }
             if (hasTrigger("focus") && !props.disabled) setOpen(true);
           }}
           onFocusOut={(e) => {
             if (!hasTrigger("focus")) return;
             const rel = e.relatedTarget as Node | null;
             if (rel && containsInTree(rel)) return;
-            window.setTimeout(() => {
+            if (focusOutTimer !== undefined) {
+              window.clearTimeout(focusOutTimer);
+              focusOutTimer = undefined;
+            }
+            focusOutTimer = window.setTimeout(() => {
+              focusOutTimer = undefined;
+              if (disposed) return;
               const active = document.activeElement;
               if (active && containsInTree(active)) return;
-              setOpen(false);
+              closeWithReason("focus");
             }, 0);
           }}
           onContextMenu={(e) => {

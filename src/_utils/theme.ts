@@ -252,18 +252,126 @@ export function computeContrastForeground(hex: string): string {
   return lum > 0.56 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
 }
 
+const NAMED_LIGHT_COLOR_HEX: Record<string, string> = {
+  white: "#ffffff",
+  yellow: "#ffff00",
+  cyan: "#00ffff",
+  aqua: "#00ffff",
+  lime: "#00ff00",
+  gold: "#ffd700",
+  ivory: "#fffff0",
+  beige: "#f5f5dc",
+  snow: "#fffafa",
+  honeydew: "#f0fff0",
+  mintcream: "#f5fffa",
+  azure: "#f0ffff",
+  aliceblue: "#f0f8ff",
+  ghostwhite: "#f8f8ff",
+  whitesmoke: "#f5f5f5",
+  seashell: "#fff5ee",
+  oldlace: "#fdf5e6",
+  floralwhite: "#fffaf0",
+  cornsilk: "#fff8dc",
+  lemonchiffon: "#fffacd",
+  lightyellow: "#ffffe0",
+  lightcyan: "#e0ffff",
+  palegreen: "#98fb98",
+  lightgreen: "#90ee90",
+  khaki: "#f0e68c",
+  wheat: "#f5deb3",
+  lavender: "#e6e6fa",
+  mistyrose: "#ffe4e1",
+  pink: "#ffc0cb",
+  lightpink: "#ffb6c1",
+  silver: "#c0c0c0",
+  lightgray: "#d3d3d3",
+  lightgrey: "#d3d3d3",
+  gainsboro: "#dcdcdc",
+};
+
+function parseHueDegrees(val: number, unit?: string): number {
+  switch (unit) {
+    case "rad":
+      return (val * 180) / Math.PI;
+    case "grad":
+      return val * 0.9;
+    case "turn":
+      return val * 360;
+    default:
+      return val;
+  }
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const hn = ((h % 360) + 360) % 360;
+  const sn = Math.min(Math.max(s, 0), 1);
+  const ln = Math.min(Math.max(l, 0), 1);
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+  const m = ln - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hn < 60) [r, g, b] = [c, x, 0];
+  else if (hn < 120) [r, g, b] = [x, c, 0];
+  else if (hn < 180) [r, g, b] = [0, c, x];
+  else if (hn < 240) [r, g, b] = [0, x, c];
+  else if (hn < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+
+function parseRgbChannel(token: string): number {
+  if (token.endsWith("%")) {
+    return clampByte((parseFloat(token) / 100) * 255);
+  }
+  return clampByte(parseFloat(token));
+}
+
 /**
- * Computes readable foreground text color for overlay surfaces (Tooltip / Popover)
- * supporting hex, rgb/rgba, and hsb/hsba strings with cached RGB parsing.
+ * Computes readable foreground text color for overlay surfaces (Tooltip / Popover / Tag)
+ * supporting named light CSS colors, hex, comma/space rgb/rgba, hsl/hsla, and hsb/hsba strings.
  */
 export function computeOverlayForeground(color: string): string {
   const trimmed = color.trim();
+  const lower = trimmed.toLowerCase();
+
+  if (lower in NAMED_LIGHT_COLOR_HEX) {
+    const rgb = hexToRgb(NAMED_LIGHT_COLOR_HEX[lower]);
+    if (rgb) {
+      return relativeLuminance(rgb[0], rgb[1], rgb[2]) > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
+    }
+  }
+
+  const hslMatch = lower.match(
+    /^hsla?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))(deg|rad|grad|turn)?(?:\s*,\s*|\s+)((?:\d+\.?\d*|\.\d+))%(?:\s*,\s*|\s+)((?:\d+\.?\d*|\.\d+))%(?:\s*(?:,|\/)\s*(?:\d+\.?\d*|\.\d+)%?)?\s*\)$/
+  );
+  if (hslMatch) {
+    const hue = parseHueDegrees(parseFloat(hslMatch[1]), hslMatch[2]);
+    const [r, g, b] = hslToRgb(hue, parseFloat(hslMatch[3]) / 100, parseFloat(hslMatch[4]) / 100);
+    return relativeLuminance(r, g, b) > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
+  }
+
+  const rgbSpaceMatch = lower.match(
+    /^rgba?\(\s*((?:\d+\.?\d*|\.\d+)%?)\s+((?:\d+\.?\d*|\.\d+)%?)\s+((?:\d+\.?\d*|\.\d+)%?)(?:\s*\/\s*(?:\d+\.?\d*|\.\d+)%?)?\s*\)$/
+  );
+  if (rgbSpaceMatch) {
+    const r = parseRgbChannel(rgbSpaceMatch[1]);
+    const g = parseRgbChannel(rgbSpaceMatch[2]);
+    const b = parseRgbChannel(rgbSpaceMatch[3]);
+    return relativeLuminance(r, g, b) > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
+  }
+
   if (trimmed.startsWith("#") || /^(rgba?|hsba?)\(/i.test(trimmed)) {
     const rgb = parseColorToRgb(trimmed);
     const lum = relativeLuminance(rgb.r, rgb.g, rgb.b);
     return lum > 0.45 ? "rgba(0, 0, 0, 0.88)" : "#ffffff";
   }
   return computeContrastForeground(trimmed);
+}
+
+function calcLineHeight(size: number): string {
+  return `${Number(((size + 8) / size).toFixed(10))}`;
 }
 
 export function generateThemeCssVars(
@@ -315,16 +423,34 @@ export function generateThemeCssVars(
 
   const applyStatus = (name: "success" | "warning" | "error" | "info", hex?: string) => {
     if (!hex) return;
-    const p = generateAntdPalette(hex, isDark);
-    const base = isDark ? p[5] : hex;
+    const lightPal = generateAntdPalette(hex, false);
+    const darkPal = generateAntdPalette(hex, true);
+    const p = isDark ? darkPal : lightPal;
+    const base = isDark ? darkPal[5] : hex;
+    const lightBase = lightPal[5];
+    const darkBase = darkPal[5];
     vars[`--s-${name}`] = base;
+    vars[`--s-${name}-light`] = lightBase;
+    vars[`--s-${name}-dark`] = darkBase;
     vars[`--s-${name}-fg`] = base;
+    vars[`--s-${name}-fg-light`] = lightBase;
+    vars[`--s-${name}-fg-dark`] = darkBase;
     vars[`--s-${name}-bg`] = p[0];
+    vars[`--s-${name}-bg-light`] = lightPal[0];
+    vars[`--s-${name}-bg-dark`] = darkPal[0];
     vars[`--s-${name}-border`] = p[2];
+    vars[`--s-${name}-border-light`] = lightPal[2];
+    vars[`--s-${name}-border-dark`] = darkPal[2];
     if (name !== "info") {
       vars[`--s-${name}-bg-hover`] = p[1];
+      vars[`--s-${name}-bg-hover-light`] = lightPal[1];
+      vars[`--s-${name}-bg-hover-dark`] = darkPal[1];
       vars[`--s-${name}-hover`] = p[4];
+      vars[`--s-${name}-hover-light`] = lightPal[4];
+      vars[`--s-${name}-hover-dark`] = darkPal[4];
       vars[`--s-${name}-active`] = p[6];
+      vars[`--s-${name}-active-light`] = lightPal[6];
+      vars[`--s-${name}-active-dark`] = darkPal[6];
     }
   };
 
@@ -365,12 +491,21 @@ export function generateThemeCssVars(
     vars["--s-radius"] = `${token.borderRadius}px`;
   }
   if (token.controlHeight !== undefined) {
-    vars["--s-control-height"] = `${token.controlHeight}px`;
-    vars["--s-control-height-sm"] = `${Math.max(20, token.controlHeight - 8)}px`;
-    vars["--s-control-height-lg"] = `${token.controlHeight + 8}px`;
+    const h = token.controlHeight;
+    vars["--s-control-height"] = `${h}px`;
+    vars["--s-control-height-sm"] = `${Math.round(h * 0.75)}px`;
+    vars["--s-control-height-lg"] = `${Math.round(h * 1.25)}px`;
   }
   if (token.fontSize !== undefined) {
-    vars["--s-font-size"] = `${token.fontSize}px`;
+    const fs = Math.max(1, token.fontSize);
+    const fsSM = Math.max(1, fs - 2);
+    const fsLG = fs + 2;
+    vars["--s-font-size"] = `${fs}px`;
+    vars["--s-font-size-sm"] = `${fsSM}px`;
+    vars["--s-font-size-lg"] = `${fsLG}px`;
+    vars["--s-line-height"] = calcLineHeight(fs);
+    vars["--s-line-height-sm"] = calcLineHeight(fsSM);
+    vars["--s-line-height-lg"] = calcLineHeight(fsLG);
   }
   if (token.fontFamily) {
     vars["--s-font-sans"] = token.fontFamily;

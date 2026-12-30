@@ -146,6 +146,7 @@ const enUS: Locale = {
     selectAll: "Select all data",
     selectCurrent: "Select current page",
     selectInvert: "Invert current page",
+    selectNone: "Clear all",
     remove: "Remove",
     removeAll: "Remove all",
     notFoundContent: "Not Found",
@@ -163,6 +164,9 @@ const enUS: Locale = {
     rotateRight: "Rotate right",
     flipX: "Flip horizontal",
     flipY: "Flip vertical",
+    prev: "Previous",
+    next: "Next",
+    reset: "Reset",
   },
   Select: {
     placeholder: "Please select",

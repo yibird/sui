@@ -136,6 +136,38 @@
   }
 }
 
+.@{prefix}-popup[data-motion="slide"]:where(
+    .@{prefix}-popup-placed-left,
+    .@{prefix}-popup-placed-leftTop,
+    .@{prefix}-popup-placed-leftBottom,
+    .@{prefix}-popup-placed-right,
+    .@{prefix}-popup-placed-rightTop,
+    .@{prefix}-popup-placed-rightBottom
+  ) {
+  &.@{prefix}-popup-open:where(:not([data-closing])),
+  &:is(:popover-open, .\:popover-open):where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scaleX(1);
+
+      @starting-style {
+        transform: scaleX(0.8);
+      }
+    }
+  }
+
+  &[data-entering]:where(:not([data-closing])) {
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scaleX(0.8);
+    }
+  }
+
+  &[data-closing] {
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scaleX(0.8);
+    }
+  }
+}
+
 // Suppress transitions while committing initial measurement + coordinates
 .@{prefix}-popup[data-measuring] {
   transition: none;
