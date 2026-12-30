@@ -17,7 +17,14 @@ export type TagVariant = "filled" | "outlined" | "solid";
 
 export interface TagProps extends ParentProps, SemanticProps<TagSlots, TagProps> {
   color?: TagPresetColor | (string & {});
-  closable?: boolean | { closeIcon?: JSX.Element; "aria-label"?: string };
+  closable?:
+    | boolean
+    | {
+        closeIcon?: JSX.Element;
+        disabled?: boolean;
+        onClose?: (e: MouseEvent) => void;
+        "aria-label"?: string;
+      };
   closeIcon?: boolean | JSX.Element | null;
   icon?: JSX.Element;
   bordered?: boolean;

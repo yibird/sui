@@ -86,7 +86,14 @@ export interface TreeProps<T extends TreeNodeBase = DataNode> extends SemanticPr
   onDragOver?: (info: { event: DragEvent; node: T }) => void;
   onDragLeave?: (info: { event: DragEvent; node: T }) => void;
   onDragEnd?: (info: { event: DragEvent; node: T }) => void;
-  onDrop?: (info: { node: T; dragNode: T; dropPosition: number }) => void;
+  onDrop?: (info: {
+    event: DragEvent;
+    node: T;
+    dragNode: T;
+    dragNodesKeys: TreeKey[];
+    dropPosition: number;
+    dropToGap: boolean;
+  }) => void;
 }
 
 export interface UseTreeConfig {

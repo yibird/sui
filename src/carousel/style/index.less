@@ -257,11 +257,6 @@
       transform-origin: center top;
       animation-name: s-carousel-dot-progress-y;
     }
-
-    &:has(.@{prefix}-carousel-dot-progress) .@{prefix}-carousel-dot-active > button {
-      width: 3px;
-      height: 16px;
-    }
   }
 
   // When autoplay dotDuration is active, keep 16px width & dim track background so linear progress reads clearly
@@ -269,6 +264,11 @@
     width: 16px;
     background: rgba(255, 255, 255, 0.35);
     opacity: 1;
+  }
+
+  &-vertical:has(.@{prefix}-carousel-dot-progress) .@{prefix}-carousel-dot-active > button {
+    width: 3px;
+    height: 16px;
   }
 
   &-paused .@{prefix}-carousel-dot-progress {

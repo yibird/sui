@@ -156,6 +156,19 @@ export function FilterDropdown<T>(props: {
     }
   };
 
+  const isResetDisabled = () => {
+    if (
+      props.column.filterResetToDefaultFilteredValue &&
+      props.column.defaultFilteredValue &&
+      props.column.defaultFilteredValue.length > 0
+    ) {
+      const def = props.column.defaultFilteredValue;
+      const cur = draft();
+      return cur.length === def.length && def.every((v) => cur.includes(v));
+    }
+    return draft().length === 0 && !isActive();
+  };
+
   const reset = () => {
     const nextVals =
       props.column.filterResetToDefaultFilteredValue && props.column.defaultFilteredValue
@@ -319,7 +332,7 @@ export function FilterDropdown<T>(props: {
               </Show>
 
               <div class={`${tablePrefix()}-filter-btns`}>
-                <Button type="link" size="small" disabled={draft().length === 0} onClick={reset}>
+                <Button type="link" size="small" disabled={isResetDisabled()} onClick={reset}>
                   {locale().filterReset}
                 </Button>
                 <Button type="primary" size="small" onClick={() => confirm()}>

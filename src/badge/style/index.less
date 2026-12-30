@@ -184,9 +184,13 @@
       content: "";
       position: absolute;
       inset: 0;
-      border-radius: 50%;
-      border: 1px solid currentColor;
+      border-radius: inherit;
+      border: 1px solid var(--s-primary);
       animation: s-progress-dot-wave 1.2s ease-in-out infinite;
+    }
+
+    &.@{prefix}-badge-count {
+      color: #ffffff;
     }
   }
 
@@ -202,6 +206,11 @@ a:hover .@{prefix}-badge .@{prefix}-badge-count {
 
 .@{prefix}-ribbon-wrapper {
   position: relative;
+}
+
+.@{prefix}-ribbon-wrapper-rtl,
+.@{prefix}-ribbon-rtl {
+  direction: rtl;
 }
 
 // Authentic Ant Design 5.x Ribbon with 3D folded corner triangle

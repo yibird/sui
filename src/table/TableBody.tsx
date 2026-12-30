@@ -1,7 +1,8 @@
 import { createMemo, For, Show } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
-import { cx, isObject, isString, mergeStyle } from "_utils/index";
+import { cx, isFunc, isObject, isString, mergeStyle } from "_utils/index";
 import { Minus, Plus } from "_icon";
+import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { Checkbox } from "../checkbox";
 import { Radio } from "../radio";
 import { Empty } from "../empty";
@@ -37,7 +38,10 @@ export interface TableBodyProps<T> {
   hasSelection: () => boolean;
   hasExpandCol: () => boolean;
   hasExpandedRowRender: () => boolean;
-  hasFixedLeft: () => boolean;
+  isSelectionFixed: () => boolean;
+  isExpandFixed: () => boolean;
+  selectionIsLastFixedLeft: () => boolean;
+  expandIsLastFixedLeft: () => boolean;
   hasTreeData: () => boolean;
   selectionWidth: () => number;
   sorter: ReturnType<typeof useTableSorter<T>>;
@@ -49,8 +53,12 @@ export interface TableBodyProps<T> {
 const EMPTY_CB_PROPS: { disabled?: boolean; name?: string } = {};
 
 export function TableBody<T>(p: TableBodyProps<T>) {
+  const config = useConfig();
+  const cfgPart = useComponentConfig("table");
   const bodyCompObj = () =>
     typeof p.tableProps.components?.body === "object" ? p.tableProps.components.body : undefined;
+  const hasRenderCell = createMemo(() => Boolean(p.tableProps.rowSelection?.renderCell));
+  const isRadioSelection = createMemo(() => p.tableProps.rowSelection?.type === "radio");
 
   const renderDataCell = (
     info: LeafColumnInfo<T>,
@@ -60,15 +68,33 @@ export function TableBody<T>(p: TableBodyProps<T>) {
   ) => {
     const col = info.column;
     const rawVal = getRecordValue(row.record, col.dataIndex);
-    const rendered = col.render
-      ? col.render(rawVal, row.record, row.index)
-      : (rawVal as JSX.Element);
+    let rendered = col.render ? col.render(rawVal, row.record, row.index) : (rawVal as JSX.Element);
+    const bodyCellFn = cfgPart()?.bodyCell;
+    if (!col.render && isFunc(bodyCellFn)) {
+      const customCell = bodyCellFn({
+        text: rawVal,
+        value: rawVal,
+        record: row.record,
+        index: row.index,
+        column: col,
+      });
+      if (customCell !== undefined) rendered = customCell;
+    }
     const cellObj = isRenderedCell(rendered) ? rendered : undefined;
     const cellProps = cellObj?.props;
 
     if (cellProps?.colSpan === 0 || cellProps?.rowSpan === 0) return null;
 
-    const content = cellObj ? cellObj.children : rendered;
+    const rawContent = cellObj ? cellObj.children : rendered;
+    const transformCellText = config().transformCellText;
+    const content = transformCellText
+      ? (transformCellText({
+          text: rawContent,
+          column: col as Record<string, any>,
+          record: row.record as Record<string, any>,
+          index: row.index,
+        }) as JSX.Element)
+      : rawContent;
     const showEllipsis = Boolean(col.ellipsis);
     const cellTitle =
       showEllipsis &&
@@ -158,7 +184,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   expandable={true}
                   onClick={(e: MouseEvent) => {
                     e.stopPropagation();
-                    p.expand.toggleExpand(row.record, row.index);
+                    p.expand.toggleExpand(row.record, row.index, row.key);
                   }}
                 />
               ) : (
@@ -174,7 +200,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   aria-label={isRowExpanded() ? p.locale().collapse : p.locale().expand}
                   onClick={(e) => {
                     e.stopPropagation();
-                    p.expand.toggleExpand(row.record, row.index);
+                    p.expand.toggleExpand(row.record, row.index, row.key);
                   }}
                 >
                   {isRowExpanded() ? <Minus size={10} /> : <Plus size={10} />}
@@ -199,9 +225,14 @@ export function TableBody<T>(p: TableBodyProps<T>) {
         fallback={
           <tr class={`${p.prefix()}-placeholder`}>
             <td colspan={p.totalLeafSpan()} class={`${p.prefix()}-cell`}>
-              {p.tableProps.locale?.emptyText ?? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={p.locale().emptyText} />
-              )}
+              {p.tableProps.locale?.emptyText !== undefined
+                ? p.tableProps.locale.emptyText
+                : (config().renderEmpty?.("Table") ?? (
+                    <Empty
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      description={p.locale().emptyText}
+                    />
+                  ))}
             </td>
           </tr>
         }
@@ -232,13 +263,80 @@ export function TableBody<T>(p: TableBodyProps<T>) {
               typeof p.tableProps.rowClassName === "function"
                 ? p.tableProps.rowClassName(row().record, row().index)
                 : p.tableProps.rowClassName;
-            const getRowEvents = () =>
-              p.tableProps.onRow ? p.tableProps.onRow(row().record, row().index) : undefined;
+            const rowUserProps = createMemo(() => {
+              const raw = p.tableProps.onRow
+                ? p.tableProps.onRow(row().record, row().index)
+                : undefined;
+              if (!raw) return undefined;
+              const {
+                class: rClass,
+                style: rStyle,
+                onClick: rClick,
+                onDoubleClick: rDoubleClick,
+                onDblClick: rDblClick,
+                onContextMenu: rContextMenu,
+                onMouseEnter: rMouseEnter,
+                onMouseLeave: rMouseLeave,
+                ...rRest
+              } = raw as Record<string, any>;
+              return {
+                rClass: rClass as string | undefined,
+                rStyle: rStyle as JSX.CSSProperties | undefined,
+                rClick: rClick as ((e: MouseEvent) => void) | undefined,
+                rDoubleClick: (rDoubleClick ?? rDblClick) as ((e: MouseEvent) => void) | undefined,
+                rContextMenu: rContextMenu as ((e: MouseEvent) => void) | undefined,
+                rMouseEnter: rMouseEnter as ((e: MouseEvent) => void) | undefined,
+                rMouseLeave: rMouseLeave as ((e: MouseEvent) => void) | undefined,
+                rRest: rRest as JSX.HTMLAttributes<HTMLTableRowElement>,
+              };
+            });
+            const renderOriginSelectionControl = () => (
+              <Show
+                when={isRadioSelection()}
+                fallback={
+                  <Checkbox
+                    checked={isSelected()}
+                    indeterminate={isIndeterminate()}
+                    disabled={cbProps().disabled}
+                    name={cbProps().name}
+                    onChange={(e) =>
+                      p.selection.toggleRow(
+                        row().record,
+                        row().index,
+                        e.target.checked,
+                        e.nativeEvent
+                      )
+                    }
+                  />
+                }
+              >
+                <Radio
+                  checked={isSelected()}
+                  disabled={cbProps().disabled}
+                  name={cbProps().name ?? p.selection.radioName}
+                  onChange={(e) =>
+                    p.selection.toggleRow(row().record, row().index, true, e.nativeEvent)
+                  }
+                />
+              </Show>
+            );
+            const renderCustomSelectionCell = () => {
+              const fn = p.tableProps.rowSelection?.renderCell;
+              if (!fn) return null;
+              const out = fn(
+                isSelected(),
+                row().record,
+                row().index,
+                renderOriginSelectionControl()
+              );
+              return isRenderedCell(out) ? out.children : out;
+            };
 
             return (
               <>
                 <Dynamic
                   component={bodyCompObj()?.row ?? "tr"}
+                  {...rowUserProps()?.rRest}
                   class={p.semantic.cls(
                     "body.row",
                     p.semantic.cls(
@@ -248,82 +346,43 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                       !p.useVirtual() &&
                         p.flatRows().length > 100 &&
                         `${p.prefix()}-row-virtual-perf`,
-                      extraCls()
+                      extraCls(),
+                      rowUserProps()?.rClass
                     )
                   )}
-                  style={p.semantic.sty("body.row", p.semantic.sty("row"))}
+                  style={mergeStyle(
+                    p.semantic.sty("body.row", p.semantic.sty("row")),
+                    rowUserProps()?.rStyle
+                  )}
                   onClick={(e: MouseEvent) => {
                     if (
                       p.effectiveExpandable()?.expandRowByClick &&
                       (canExpand() || row().hasChildren)
                     ) {
-                      p.expand.toggleExpand(row().record, row().index);
+                      p.expand.toggleExpand(row().record, row().index, row().key);
                     }
-                    getRowEvents()?.onClick?.(e);
+                    rowUserProps()?.rClick?.(e);
                   }}
-                  onDblClick={(e: MouseEvent) => getRowEvents()?.onDoubleClick?.(e)}
-                  onContextMenu={(e: MouseEvent) => getRowEvents()?.onContextMenu?.(e)}
-                  onMouseEnter={(e: MouseEvent) => getRowEvents()?.onMouseEnter?.(e)}
-                  onMouseLeave={(e: MouseEvent) => getRowEvents()?.onMouseLeave?.(e)}
+                  onDblClick={(e: MouseEvent) => rowUserProps()?.rDoubleClick?.(e)}
+                  onContextMenu={(e: MouseEvent) => rowUserProps()?.rContextMenu?.(e)}
+                  onMouseEnter={(e: MouseEvent) => rowUserProps()?.rMouseEnter?.(e)}
+                  onMouseLeave={(e: MouseEvent) => rowUserProps()?.rMouseLeave?.(e)}
                 >
                   <Show when={p.hasSelection()}>
                     <td
                       class={cx(
                         `${p.prefix()}-cell`,
                         `${p.prefix()}-selection-column`,
-                        p.hasFixedLeft() && `${p.prefix()}-cell-fix-left`
+                        p.isSelectionFixed() && `${p.prefix()}-cell-fix-left`,
+                        p.selectionIsLastFixedLeft() && `${p.prefix()}-cell-fix-left-last`
                       )}
-                      style={p.hasFixedLeft() ? { "inset-inline-start": "0px" } : undefined}
+                      style={p.isSelectionFixed() ? { "inset-inline-start": "0px" } : undefined}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <NoFormStyle override status>
-                        {(() => {
-                          const originNode = (
-                            <Show
-                              when={p.tableProps.rowSelection?.type === "radio"}
-                              fallback={
-                                <Checkbox
-                                  checked={isSelected()}
-                                  indeterminate={isIndeterminate()}
-                                  disabled={cbProps().disabled}
-                                  name={cbProps().name}
-                                  onChange={(e) =>
-                                    p.selection.toggleRow(
-                                      row().record,
-                                      row().index,
-                                      e.target.checked,
-                                      e.nativeEvent
-                                    )
-                                  }
-                                />
-                              }
-                            >
-                              <Radio
-                                checked={isSelected()}
-                                disabled={cbProps().disabled}
-                                name={cbProps().name ?? p.selection.radioName}
-                                onChange={(e) =>
-                                  p.selection.toggleRow(
-                                    row().record,
-                                    row().index,
-                                    true,
-                                    e.nativeEvent
-                                  )
-                                }
-                              />
-                            </Show>
-                          );
-                          if (p.tableProps.rowSelection?.renderCell) {
-                            const out = p.tableProps.rowSelection.renderCell(
-                              isSelected(),
-                              row().record,
-                              row().index,
-                              originNode
-                            );
-                            return isRenderedCell(out) ? out.children : out;
-                          }
-                          return originNode;
-                        })()}
+                        <Show when={hasRenderCell()} fallback={renderOriginSelectionControl()}>
+                          {renderCustomSelectionCell()}
+                        </Show>
                       </NoFormStyle>
                     </td>
                   </Show>
@@ -333,12 +392,13 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                       class={cx(
                         `${p.prefix()}-cell`,
                         `${p.prefix()}-row-expand-icon-cell`,
-                        p.hasFixedLeft() && `${p.prefix()}-cell-fix-left`
+                        p.isExpandFixed() && `${p.prefix()}-cell-fix-left`,
+                        p.expandIsLastFixedLeft() && `${p.prefix()}-cell-fix-left-last`
                       )}
                       style={
-                        p.hasFixedLeft()
+                        p.isExpandFixed()
                           ? {
-                              "inset-inline-start": `${p.hasSelection() ? p.selectionWidth() : 0}px`,
+                              "inset-inline-start": `${p.isSelectionFixed() ? p.selectionWidth() : 0}px`,
                             }
                           : undefined
                       }
@@ -357,7 +417,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                               expandable={canExpand()}
                               onClick={(e: MouseEvent) => {
                                 e.stopPropagation();
-                                p.expand.toggleExpand(row().record, row().index);
+                                p.expand.toggleExpand(row().record, row().index, row().key);
                               }}
                             />
                           }
@@ -368,7 +428,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                               expanded: isExpanded(),
                               onExpand: (rec, e) => {
                                 e.stopPropagation();
-                                p.expand.toggleExpand(rec, row().index);
+                                p.expand.toggleExpand(rec, row().index, row().key);
                               },
                               record: row().record,
                               expandable: canExpand(),
@@ -384,7 +444,9 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                               )}
                               aria-expanded={isExpanded() ? "true" : "false"}
                               aria-label={isExpanded() ? p.locale().collapse : p.locale().expand}
-                              onClick={() => p.expand.toggleExpand(row().record, row().index)}
+                              onClick={() =>
+                                p.expand.toggleExpand(row().record, row().index, row().key)
+                              }
                             >
                               {isExpanded() ? <Minus size={10} /> : <Plus size={10} />}
                             </button>
@@ -399,7 +461,7 @@ export function TableBody<T>(p: TableBodyProps<T>) {
                   </For>
                 </Dynamic>
 
-                <Show when={p.hasExpandedRowRender() && isExpanded()}>
+                <Show when={p.hasExpandedRowRender() && canExpand() && isExpanded()}>
                   <tr
                     class={cx(
                       `${p.prefix()}-expanded-row`,

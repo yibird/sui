@@ -178,7 +178,7 @@ export interface TableRowSelection<T = Record<string, unknown>> {
   preserveSelectedRowKeys?: boolean;
   fixed?: FixedType;
   columnWidth?: number | string;
-  columnTitle?: JSX.Element;
+  columnTitle?: JSX.Element | ((checkboxNode: JSX.Element) => JSX.Element);
   hideSelectAll?: boolean;
   checkStrictly?: boolean;
   selections?:
@@ -281,12 +281,13 @@ export interface TableProps<T = Record<string, unknown>> extends SemanticProps<
   onRow?: (
     record: T,
     index: number
-  ) => {
+  ) => JSX.HTMLAttributes<HTMLTableRowElement> & {
     onClick?: (e: MouseEvent) => void;
     onDoubleClick?: (e: MouseEvent) => void;
     onContextMenu?: (e: MouseEvent) => void;
     onMouseEnter?: (e: MouseEvent) => void;
     onMouseLeave?: (e: MouseEvent) => void;
+    [key: string]: unknown;
   };
   onHeaderRow?: (columns: ColumnType<T>[], index: number) => Record<string, unknown>;
   onChange?: (

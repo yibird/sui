@@ -17,6 +17,7 @@ import { User } from "_icon";
 import { RESPONSIVE_ARRAY, useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { observeResize } from "_hooks/useResizeObserver";
 import { Popup } from "../_internal/Popup";
 import type { AvatarGroupProps, AvatarProps, AvatarShape, AvatarSize } from "./types";
 import "./style/index.less";
@@ -48,11 +49,15 @@ function AvatarBase(props: AvatarProps) {
 
   const [imgError, setImgError] = createSignal(false);
   const [scale, setScale] = createSignal(1);
-  let avatarRef: HTMLSpanElement | undefined;
-  let textRef: HTMLSpanElement | undefined;
+  const [avatarEl, setAvatarEl] = createSignal<HTMLSpanElement | undefined>(undefined);
+  const [textEl, setTextEl] = createSignal<HTMLSpanElement | undefined>(undefined);
+
+  const resolvedSrc = children(() => props.src);
+  const resolvedIcon = children(() => props.icon);
+  const resolvedChildren = children(() => props.children);
 
   createEffect(
-    () => [props.src, props.srcSet] as const,
+    () => [resolvedSrc(), props.srcSet] as const,
     () => {
       setImgError(false);
       setScale(1);
@@ -83,19 +88,34 @@ function AvatarBase(props: AvatarProps) {
   });
 
   const shape = () => props.shape ?? groupCtx().shape ?? "circle";
-  const isSrcString = () => isString(props.src);
-  const isSrcElement = () => !isNullish(props.src) && !isString(props.src);
-  const showImage = () => isSrcElement() || Boolean(props.src && isSrcString() && !imgError());
-  const hasChildren = () => !isNullish(props.children) && props.children !== "";
-  const hasIcon = () => !showImage() && !hasChildren();
+  const isSrcString = () => isString(resolvedSrc());
+  const isSrcElement = () => {
+    const v = resolvedSrc();
+    return !isNullish(v) && v !== false && !isString(v);
+  };
+  const showImage = () => isSrcElement() || Boolean(resolvedSrc() && isSrcString() && !imgError());
+  const hasCustomIcon = () => {
+    const v = resolvedIcon();
+    return !isNullish(v) && v !== false;
+  };
+  const hasChildren = () => {
+    const v = resolvedChildren();
+    return !isNullish(v) && v !== "" && !(Array.isArray(v) && v.length === 0);
+  };
+  const showIcon = () => !showImage() && (hasCustomIcon() || !hasChildren());
 
-  const measureScale = (size: number, gap: number, img: boolean) => {
-    if (img || !textRef || !avatarRef) {
+  const measureScale = (
+    box: HTMLSpanElement | undefined,
+    text: HTMLSpanElement | undefined,
+    size: number,
+    gap: number
+  ) => {
+    if (!box || !text) {
       setScale(1);
       return;
     }
-    const textWidth = textRef.offsetWidth;
-    const boxWidth = avatarRef.offsetWidth || size;
+    const textWidth = text.offsetWidth;
+    const boxWidth = box.offsetWidth || size;
     if (textWidth > 0 && boxWidth > 0 && gap * 2 < boxWidth) {
       const available = boxWidth - gap * 2;
       setScale(available < textWidth ? available / textWidth : 1);
@@ -107,32 +127,33 @@ function AvatarBase(props: AvatarProps) {
 
   createEffect(
     () => ({
-      text: props.children,
+      box: avatarEl(),
+      text: textEl(),
       size: resolvedSize(),
       gap: props.gap ?? 4,
-      skip: showImage() || !hasChildren(),
     }),
-    ({ size, gap, skip }) => {
-      if (skip) {
+    ({ box, text, size, gap }) => {
+      if (!box || !text) {
         if (untrack(scale) !== 1) setScale(1);
         return;
       }
-      measureScale(size, gap, false);
+      measureScale(box, text, size, gap);
       if (isBrowser) {
-        const raf = requestAnimationFrame(() => measureScale(size, gap, false));
-        return () => cancelAnimationFrame(raf);
+        const raf = requestAnimationFrame(() => measureScale(box, text, size, gap));
+        const unsubBoxResize = observeResize(box, () => measureScale(box, text, size, gap));
+        const unsubTextResize = observeResize(text, () => measureScale(box, text, size, gap));
+        return () => {
+          cancelAnimationFrame(raf);
+          unsubBoxResize();
+          unsubTextResize();
+        };
       }
     }
   );
 
-  onSettled(() => {
-    if (!untrack(showImage) && untrack(hasChildren)) {
-      measureScale(resolvedSize(), props.gap ?? 4, false);
-    }
-    return () => {
-      avatarRef = undefined;
-      textRef = undefined;
-    };
+  onSettled(() => () => {
+    setAvatarEl(undefined);
+    setTextEl(undefined);
   });
 
   const sizeStyle = createMemo<JSX.CSSProperties>(() => {
@@ -146,7 +167,7 @@ function AvatarBase(props: AvatarProps) {
 
   return (
     <span
-      ref={avatarRef}
+      ref={(el) => setAvatarEl(el)}
       class={semantic.cls(
         "root",
         prefix(),
@@ -154,7 +175,7 @@ function AvatarBase(props: AvatarProps) {
         rawSize() === "large" && `${prefix()}-lg`,
         rawSize() === "small" && `${prefix()}-sm`,
         showImage() && `${prefix()}-image`,
-        hasIcon() && `${prefix()}-icon`
+        showIcon() && `${prefix()}-icon`
       )}
       style={semantic.sty("root", sizeStyle())}
       aria-label={props["aria-label"]}
@@ -164,7 +185,7 @@ function AvatarBase(props: AvatarProps) {
         when={showImage()}
         fallback={
           <Show
-            when={props.icon !== undefined && !hasChildren()}
+            when={hasCustomIcon()}
             fallback={
               <Show
                 when={hasChildren()}
@@ -178,26 +199,26 @@ function AvatarBase(props: AvatarProps) {
                 }
               >
                 <span
-                  ref={textRef}
+                  ref={(el) => setTextEl(el)}
                   class={semantic.cls("string", `${prefix()}-string`)}
                   style={semantic.sty("string", {
                     transform: `scale(${scale()}) translateX(-50%)`,
                   })}
                 >
-                  {props.children}
+                  {resolvedChildren()}
                 </span>
               </Show>
             }
           >
             <span class={semantic.cls("icon", `${prefix()}-icon`)} style={semantic.sty("icon")}>
-              {props.icon}
+              {resolvedIcon()}
             </span>
           </Show>
         }
       >
-        <Show when={isSrcString()} fallback={props.src as JSX.Element}>
+        <Show when={isSrcString()} fallback={resolvedSrc() as JSX.Element}>
           <img
-            src={props.src as string}
+            src={resolvedSrc() as string}
             srcset={props.srcSet}
             alt={props.alt ?? ""}
             draggable={

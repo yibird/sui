@@ -45,6 +45,17 @@
   background: var(--s-color-fill-tertiary);
 }
 
+.@{prefix}-image-placeholder-default {
+  background: linear-gradient(
+    90deg,
+    var(--s-color-fill-secondary) 25%,
+    var(--s-color-fill) 37%,
+    var(--s-color-fill-secondary) 63%
+  );
+  background-size: 400% 100%;
+  animation: s-shimmer 1.4s ease infinite;
+}
+
 // Top-layer native dialog lightbox (Antd v6 translucent dark mask + allow-discrete enter/exit)
 .@{prefix}-image-preview-dialog {
   position: fixed;
@@ -57,7 +68,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgba(0, 0, 0, 0);
+  background: transparent;
   color: #ffffff;
   z-index: var(--s-z-image-preview);
   overflow: hidden;
@@ -83,13 +94,11 @@
 
   &[open]:where(:not([data-closing]):not([data-entering])) {
     opacity: 1;
-    background: var(--s-color-bg-mask);
   }
 
   &[data-entering],
   &[data-closing] {
     opacity: 0;
-    background: rgba(0, 0, 0, 0);
   }
 
   &::backdrop {
@@ -99,8 +108,29 @@
   }
 }
 
+.@{prefix}-image-preview-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(0, 0, 0, 0);
+  transition:
+    background-color 0.24s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.@{prefix}-image-preview-dialog[open]:where(:not([data-closing]):not([data-entering]))
+  .@{prefix}-image-preview-mask {
+  background: var(--s-color-bg-mask);
+}
+
+.@{prefix}-image-preview-dialog[data-entering] .@{prefix}-image-preview-mask,
+.@{prefix}-image-preview-dialog[data-closing] .@{prefix}-image-preview-mask {
+  background: rgba(0, 0, 0, 0);
+}
+
 .@{prefix}-image-preview-stage {
   position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   width: 100%;
   display: flex;
@@ -114,11 +144,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: scale(0.86);
   opacity: 0;
   transition:
     transform 0.24s cubic-bezier(0.23, 1, 0.32, 1),
     opacity 0.22s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.86);
+  }
 }
 
 .@{prefix}-image-preview-dialog[open]:where(:not([data-closing]):not([data-entering]))
@@ -131,8 +164,12 @@
   max-width: 90vw;
   max-height: 80dvh;
   object-fit: contain;
-  cursor: grab;
+  touch-action: none;
   transition: transform 0.2s cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  &-movable {
+    cursor: grab;
+  }
 
   &.dragging {
     cursor: grabbing;
@@ -141,7 +178,7 @@
 }
 
 .@{prefix}-image-preview-close {
-  position: fixed;
+  position: absolute;
   top: 12px;
   inset-inline-end: 12px;
   display: inline-flex;
@@ -167,7 +204,7 @@
 }
 
 .@{prefix}-image-preview-nav {
-  position: fixed;
+  position: absolute;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -204,7 +241,7 @@
 }
 
 .@{prefix}-image-preview-footer {
-  position: fixed;
+  position: absolute;
   bottom: 32px;
   left: 50%;
   transform: translateX(-50%);
@@ -271,6 +308,10 @@
 
 .@{prefix}-image-preview-mask-hidden {
   background: transparent !important;
+
+  .@{prefix}-image-preview-mask {
+    background: transparent !important;
+  }
 }
 
 .@{prefix}-image-preview-mask-blur {
@@ -282,9 +323,16 @@
   direction: rtl;
 }
 
+[dir="rtl"] .@{prefix}-image-preview-dialog:not(.@{prefix}-image-rtl) {
+  .@{prefix}-image-preview-nav svg {
+    transform: scaleX(-1);
+  }
+}
+
 [data-motion="off"] {
   .@{prefix}-image-mask,
   .@{prefix}-image-preview-dialog,
+  .@{prefix}-image-preview-mask,
   .@{prefix}-image-preview-zoom,
   .@{prefix}-image-preview-img,
   .@{prefix}-image-preview-close,
@@ -292,16 +340,25 @@
   .@{prefix}-image-preview-action {
     transition-duration: 0.01ms !important;
   }
+
+  .@{prefix}-image-placeholder-default {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-image-mask,
   .@{prefix}-image-preview-dialog,
+  .@{prefix}-image-preview-mask,
   .@{prefix}-image-preview-zoom,
   .@{prefix}-image-preview-img,
   .@{prefix}-image-preview-close,
   .@{prefix}-image-preview-nav,
   .@{prefix}-image-preview-action {
     transition-duration: 0.01ms !important;
+  }
+
+  .@{prefix}-image-placeholder-default {
+    animation: none;
   }
 }

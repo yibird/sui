@@ -19,7 +19,11 @@
       text-align: end;
       padding-inline-end: 12px;
     }
+    .@{prefix}-calendar-content td {
+      padding: 1px 0;
+    }
     .@{prefix}-calendar-date {
+      box-sizing: border-box;
       height: 116px;
       margin: 0 4px;
       padding: 4px 8px 0;
@@ -76,8 +80,8 @@
       line-height: 24px;
     }
     .@{prefix}-calendar-content td {
-      padding: 6px 0;
-      height: 36px;
+      padding: 8px 0;
+      height: 40px;
       box-sizing: border-box;
       text-align: center;
       vertical-align: middle;
@@ -99,7 +103,7 @@
     }
     .@{prefix}-calendar-cell-selected .@{prefix}-calendar-date {
       background: var(--s-primary) !important;
-      color: #ffffff;
+      color: var(--s-primary-fg, #ffffff);
     }
     .@{prefix}-calendar-cell-today .@{prefix}-calendar-date {
       border: 1px solid var(--s-primary);
@@ -129,7 +133,7 @@
       }
       &.selected .@{prefix}-calendar-month-date {
         background: var(--s-primary) !important;
-        color: #ffffff;
+        color: var(--s-primary-fg, #ffffff);
       }
     }
   }
@@ -196,6 +200,7 @@
 
 [data-motion="off"] {
   .@{prefix}-calendar-date,
+  .@{prefix}-calendar-date-value,
   .@{prefix}-calendar-month-cell {
     transition: none;
   }
@@ -203,7 +208,68 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-calendar-date,
+  .@{prefix}-calendar-date-value,
   .@{prefix}-calendar-month-cell {
     transition: none;
+  }
+}
+
+[data-compact="true"] {
+  .@{prefix}-calendar-header {
+    gap: var(--s-padding-xs);
+  }
+
+  .@{prefix}-calendar-full {
+    .@{prefix}-calendar-header {
+      padding: var(--s-padding-sm) 0;
+    }
+
+    .@{prefix}-calendar-content th {
+      padding-inline-end: var(--s-padding-sm);
+    }
+
+    .@{prefix}-calendar-date {
+      height: 88px;
+      margin: 0 var(--s-padding-xxs);
+      padding: var(--s-padding-xxs) var(--s-padding-xs) 0;
+    }
+
+    .@{prefix}-calendar-date-value {
+      line-height: 20px;
+    }
+
+    .@{prefix}-calendar-date-content {
+      height: 62px;
+    }
+  }
+
+  .@{prefix}-calendar-mini {
+    .@{prefix}-calendar-header {
+      padding: var(--s-padding-sm);
+    }
+
+    .@{prefix}-calendar-body {
+      padding: var(--s-padding-xs) var(--s-padding-sm);
+    }
+
+    .@{prefix}-calendar-content th {
+      height: 28px;
+      line-height: 20px;
+    }
+
+    .@{prefix}-calendar-content td {
+      padding: var(--s-padding-xs) 0;
+      height: 32px;
+      line-height: 20px;
+    }
+
+    .@{prefix}-calendar-month-cell {
+      height: 44px;
+      padding: 0 var(--s-padding-xxs);
+
+      .@{prefix}-calendar-month-date {
+        padding: 0 var(--s-padding-xs);
+      }
+    }
   }
 }

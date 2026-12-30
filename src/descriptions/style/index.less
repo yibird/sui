@@ -183,3 +183,63 @@
     direction: rtl;
   }
 }
+
+[data-compact="true"] {
+  .@{prefix}-descriptions-header {
+    gap: var(--s-margin-sm);
+    margin-bottom: var(--s-margin-md);
+  }
+
+  .@{prefix}-descriptions-item,
+  td.@{prefix}-descriptions-item-content {
+    padding-block: 0 var(--s-padding);
+    padding-inline: 0 var(--s-padding);
+  }
+
+  .@{prefix}-descriptions:not(.@{prefix}-descriptions-bordered)
+    th.@{prefix}-descriptions-item-label {
+    height: 20px;
+    line-height: 20px;
+    padding-block: 0 var(--s-padding-xxs);
+    padding-inline: 0 var(--s-padding);
+
+    &:last-child {
+      padding-inline-end: 0;
+    }
+  }
+
+  .@{prefix}-descriptions-bordered {
+    .@{prefix}-descriptions-item-label,
+    .@{prefix}-descriptions-item-content {
+      padding: var(--s-padding) var(--s-padding-lg);
+    }
+  }
+
+  .@{prefix}-descriptions-middle:not(.@{prefix}-descriptions-bordered) {
+    .@{prefix}-descriptions-row:not(:last-child) .@{prefix}-descriptions-item,
+    .@{prefix}-descriptions-row:not(:last-child) td.@{prefix}-descriptions-item-content {
+      padding-bottom: var(--s-padding-sm);
+    }
+  }
+
+  .@{prefix}-descriptions-small:not(.@{prefix}-descriptions-bordered) {
+    .@{prefix}-descriptions-row:not(:last-child) .@{prefix}-descriptions-item,
+    .@{prefix}-descriptions-row:not(:last-child) td.@{prefix}-descriptions-item-content {
+      padding-bottom: var(--s-padding-xs);
+    }
+  }
+
+  .@{prefix}-descriptions-middle.@{prefix}-descriptions-bordered {
+    .@{prefix}-descriptions-item-label,
+    .@{prefix}-descriptions-item-content {
+      padding: var(--s-padding-sm) var(--s-padding-lg);
+    }
+  }
+
+  .@{prefix}-descriptions-small.@{prefix}-descriptions-bordered {
+    .@{prefix}-descriptions-item-label,
+    .@{prefix}-descriptions-item-content {
+      padding: var(--s-padding-xs) var(--s-padding);
+    }
+  }
+}

@@ -23,6 +23,56 @@ function getMultiple<T>(col: ColumnType<T>): number | undefined {
   return undefined;
 }
 
+export function getNextSortOrder(
+  sortDirections: SortOrder[] | undefined,
+  currentOrder: SortOrder
+): SortOrder {
+  const dirs = sortDirections ?? ["ascend", "descend"];
+  const cycle: SortOrder[] = dirs.includes(null) ? dirs : [...dirs, null];
+  if (cycle.length === 0) return null;
+  const nextIdx = (cycle.indexOf(currentOrder) + 1) % cycle.length;
+  return cycle[nextIdx];
+}
+
+function compareMultiplePriority<T>(a: SortState<T>, b: SortState<T>): number {
+  const am = a.multiple;
+  const bm = b.multiple;
+  if (am === bm) return 0;
+  if (am === undefined) return 1;
+  if (bm === undefined) return -1;
+  return bm - am;
+}
+
+function toSorterResult<T>(s: SortState<T>): SorterResult<T> {
+  return {
+    column: s.column,
+    order: s.order,
+    field: s.column.dataIndex,
+    columnKey: s.columnKey,
+  };
+}
+
+function formatSorterResult<T>(
+  states: SortState<T>[],
+  triggerCol?: ColumnType<T>
+): SorterResult<T> | SorterResult<T>[] {
+  if (states.length > 1) {
+    return states.map(toSorterResult);
+  }
+  if (states.length === 1) {
+    return toSorterResult(states[0]);
+  }
+  if (triggerCol) {
+    return {
+      column: triggerCol,
+      order: null,
+      field: triggerCol.dataIndex,
+      columnKey: getColumnKey(triggerCol),
+    };
+  }
+  return {};
+}
+
 export function useTableSorter<T>(
   getLeafColumns: () => ColumnType<T>[],
   getGlobalDirs: () => SortOrder[] | undefined
@@ -31,7 +81,7 @@ export function useTableSorter<T>(
     untrack(() => {
       const init: SortState<T>[] = [];
       for (const col of getLeafColumns()) {
-        if (col.defaultSortOrder) {
+        if (col.sortOrder === undefined && col.defaultSortOrder) {
           init.push({
             columnKey: getColumnKey(col),
             order: col.defaultSortOrder,
@@ -46,18 +96,42 @@ export function useTableSorter<T>(
 
   const activeStates = createMemo<SortState<T>[]>(() => {
     const cols = getLeafColumns();
-    const controlled = cols.filter((c) => c.sortOrder !== undefined);
-    if (controlled.length > 0) {
-      return controlled
-        .filter((c) => c.sortOrder !== null)
-        .map((c) => ({
-          columnKey: getColumnKey(c),
-          order: c.sortOrder!,
-          column: c,
-          multiple: getMultiple(c),
-        }));
+    const colByKey = new Map<TableKey, ColumnType<T>>();
+    const controlledKeys = new Set<TableKey>();
+    const merged: SortState<T>[] = [];
+
+    for (let i = 0; i < cols.length; i++) {
+      const col = cols[i];
+      const key = getColumnKey(col);
+      colByKey.set(key, col);
+      if (col.sortOrder !== undefined) {
+        controlledKeys.add(key);
+        if (col.sortOrder !== null) {
+          merged.push({
+            columnKey: key,
+            order: col.sortOrder,
+            column: col,
+            multiple: getMultiple(col),
+          });
+        }
+      }
     }
-    return innerStates();
+
+    const inner = innerStates();
+    for (let i = 0; i < inner.length; i++) {
+      const s = inner[i];
+      if (controlledKeys.has(s.columnKey) || !s.order) continue;
+      const latestCol = colByKey.get(s.columnKey);
+      if (!latestCol) continue;
+      merged.push({
+        columnKey: s.columnKey,
+        order: s.order,
+        column: latestCol,
+        multiple: getMultiple(latestCol),
+      });
+    }
+
+    return merged.length > 1 ? merged.toSorted(compareMultiplePriority) : merged;
   });
 
   const activeOrderMap = createMemo(() => {
@@ -73,58 +147,39 @@ export function useTableSorter<T>(
   };
 
   const toggleSort = (col: ColumnType<T>): SorterResult<T> | SorterResult<T>[] => {
-    const dirs = col.sortDirections ?? getGlobalDirs() ?? ["ascend", "descend"];
-    const cycle: SortOrder[] = [...dirs, null];
     const current = getOrder(col);
-    const nextIdx = (cycle.indexOf(current) + 1) % cycle.length;
-    const nextOrder = cycle[nextIdx];
+    const nextOrder = getNextSortOrder(col.sortDirections ?? getGlobalDirs(), current);
     const key = getColumnKey(col);
     const mult = getMultiple(col);
 
     let nextList: SortState<T>[];
     if (mult !== undefined) {
-      const filtered = activeStates().filter((s) => s.columnKey !== key);
+      const filtered = activeStates().filter(
+        (s) => s.multiple !== undefined && s.columnKey !== key
+      );
       if (nextOrder) {
         filtered.push({ columnKey: key, order: nextOrder, column: col, multiple: mult });
       }
-      filtered.sort((a, b) => (b.multiple ?? 0) - (a.multiple ?? 0));
-      nextList = filtered;
+      nextList = filtered.length > 1 ? filtered.toSorted(compareMultiplePriority) : filtered;
     } else {
       nextList = nextOrder ? [{ columnKey: key, order: nextOrder, column: col }] : [];
     }
 
-    if (col.sortOrder === undefined) {
-      setInnerStates(nextList);
-    }
+    setInnerStates(nextList.filter((s) => s.column.sortOrder === undefined));
 
-    if (mult !== undefined) {
-      return nextList.map((s) => ({
-        column: s.column,
-        order: s.order,
-        field: s.column.dataIndex,
-        columnKey: s.columnKey,
-      }));
-    }
-    return {
-      column: col,
-      order: nextOrder,
-      field: col.dataIndex,
-      columnKey: key,
-    };
+    return formatSorterResult(nextList, col);
   };
 
   const sortData = (data: T[]): T[] => {
     const states = activeStates();
     if (states.length === 0) return data;
-    const ordered = states.toSorted((a, b) => (b.multiple ?? 0) - (a.multiple ?? 0));
     const comparators: Array<{ cmp: CompareFn<T>; order: Exclude<SortOrder, null> }> = [];
-    for (const s of ordered) {
+    for (const s of states) {
       const cmp = getCompare(s.column);
       if (cmp && s.order) comparators.push({ cmp, order: s.order });
     }
     if (comparators.length === 0) return data;
-    const sorted = [...data];
-    sorted.sort((a, b) => {
+    return data.toSorted((a, b) => {
       for (const { cmp, order } of comparators) {
         const diff = cmp(a, b, order);
         if (diff !== 0) {
@@ -133,28 +188,10 @@ export function useTableSorter<T>(
       }
       return 0;
     });
-    return sorted;
   };
 
   const getSorterResult = (): SorterResult<T> | SorterResult<T>[] => {
-    const states = activeStates();
-    if (states.length > 1) {
-      return states.map((s) => ({
-        column: s.column,
-        order: s.order,
-        field: s.column.dataIndex,
-        columnKey: s.columnKey,
-      }));
-    }
-    const first = states[0];
-    return first
-      ? {
-          column: first.column,
-          order: first.order,
-          field: first.column.dataIndex,
-          columnKey: first.columnKey,
-        }
-      : {};
+    return formatSorterResult(activeStates());
   };
 
   return { getOrder, toggleSort, sortData, getSorterResult };

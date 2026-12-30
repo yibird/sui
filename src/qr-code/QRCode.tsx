@@ -1,4 +1,13 @@
-import { createEffect, createMemo, Match, onSettled, Show, Switch } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  Match,
+  onSettled,
+  Show,
+  Switch,
+  untrack,
+} from "solid-js";
 import { isArray, isNumber, isObject, resolveSemantic } from "_utils/index";
 import { CheckCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -51,6 +60,21 @@ function isDarkModuleVisible(
   return !(cx + 1 > cut.x && cx < cut.x + cut.w && cy + 1 > cut.y && cy < cut.y + cut.h);
 }
 
+function clearCanvasElement(el: HTMLCanvasElement | undefined) {
+  if (!el) return;
+  let ctx: CanvasRenderingContext2D | null = null;
+  try {
+    ctx = el.getContext?.("2d") ?? null;
+    if (ctx) {
+      ctx.clearRect(0, 0, el.width, el.height);
+    }
+  } finally {
+    ctx = null;
+  }
+  el.width = 0;
+  el.height = 0;
+}
+
 export function QRCode(props: QRCodeProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("qrcode");
@@ -61,23 +85,11 @@ export function QRCode(props: QRCodeProps) {
   const semantic = resolveSemantic(mergedCfg, () => props);
   const prefix = () => config().getPrefixCls("qrcode", props.prefixCls);
 
-  let canvasRef: HTMLCanvasElement | undefined;
+  const [canvasEl, setCanvasEl] = createSignal<HTMLCanvasElement | undefined>(undefined);
 
   onSettled(() => () => {
-    if (canvasRef) {
-      let ctx: CanvasRenderingContext2D | null = null;
-      try {
-        ctx = canvasRef.getContext?.("2d") ?? null;
-        if (ctx) {
-          ctx.clearRect(0, 0, canvasRef.width, canvasRef.height);
-        }
-      } finally {
-        ctx = null;
-      }
-      canvasRef.width = 0;
-      canvasRef.height = 0;
-      canvasRef = undefined;
-    }
+    clearCanvasElement(untrack(canvasEl));
+    setCanvasEl(undefined);
   });
 
   const renderType = () => props.type ?? "canvas";
@@ -109,8 +121,8 @@ export function QRCode(props: QRCodeProps) {
   // Compute icon excavation bounds in module coordinates
   const iconCutout = createMemo(() => {
     const total = numCells();
-    if (!props.icon || total === 0) return null;
     const size = qrInnerSize();
+    if (!props.icon || total === 0 || size <= 0) return null;
     const { width, height } = iconDims();
     const wCells = (width / size) * total;
     const hCells = (height / size) * total;
@@ -150,6 +162,7 @@ export function QRCode(props: QRCodeProps) {
   createEffect(
     () => ({
       type: renderType(),
+      canvas: canvasEl(),
       mod: matrix(),
       size: qrInnerSize(),
       fg: fgColor(),
@@ -157,18 +170,27 @@ export function QRCode(props: QRCodeProps) {
       m: margin(),
       cut: iconCutout(),
     }),
-    ({ type, mod, size, fg, bg, m, cut }) => {
-      if (type !== "canvas" || !canvasRef) return;
-      const ctx = canvasRef.getContext?.("2d");
+    ({ type, canvas, mod, size, fg, bg, m, cut }) => {
+      if (type !== "canvas") {
+        if (canvas) {
+          clearCanvasElement(canvas);
+          setCanvasEl(undefined);
+        }
+        return;
+      }
+      if (!canvas) return;
+      const ctx = canvas.getContext?.("2d");
       if (!ctx) return;
 
       const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
       const pixelSize = Math.round(size * dpr);
-      canvasRef.width = pixelSize;
-      canvasRef.height = pixelSize;
+      canvas.width = pixelSize;
+      canvas.height = pixelSize;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
+
+      if (size <= 0) return;
 
       if (bg && bg !== "transparent") {
         ctx.fillStyle = bg;
@@ -265,7 +287,7 @@ export function QRCode(props: QRCodeProps) {
           <>
             <canvas
               ref={(el) => {
-                canvasRef = el;
+                setCanvasEl(el);
               }}
               class={`${prefix()}-canvas`}
               style={{ width: `${qrInnerSize()}px`, height: `${qrInnerSize()}px` }}

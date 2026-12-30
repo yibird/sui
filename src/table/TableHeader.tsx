@@ -1,13 +1,14 @@
-import { For, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
-import { cx, isFunc, isNullish, isObject, mergeStyle, toPx } from "_utils/index";
+import { cx, isFunc, isObject, isString, mergeStyle, toPx } from "_utils/index";
 import { CaretDown, CaretUp, ChevronDown, Minus, Plus } from "_icon";
+import { useConfig } from "_hooks/useConfig";
 import { Checkbox } from "../checkbox";
 import { Dropdown } from "../dropdown";
-import { Tooltip } from "../tooltip";
+import { Tooltip, type TooltipProps } from "../tooltip";
 import { NoFormStyle } from "../form/context";
 import type { HeaderCell } from "./useColumns";
-import type { useTableSorter } from "./useSorter";
+import { getNextSortOrder, type useTableSorter } from "./useSorter";
 import { FilterDropdown, type useTableFilter } from "./useFilter";
 import type { useTableSelection } from "./useSelection";
 import type { useTableExpand } from "./useExpand";
@@ -42,7 +43,10 @@ export interface TableHeaderProps<T> {
   leafCols: () => ColumnType<T>[];
   hasSelection: () => boolean;
   hasExpandCol: () => boolean;
-  hasFixedLeft: () => boolean;
+  isSelectionFixed: () => boolean;
+  isExpandFixed: () => boolean;
+  selectionIsLastFixedLeft: () => boolean;
+  expandIsLastFixedLeft: () => boolean;
   selectionWidth: () => number;
   expandWidth: () => number;
   sorter: ReturnType<typeof useTableSorter<T>>;
@@ -62,6 +66,8 @@ export interface TableHeaderProps<T> {
 }
 
 export function TableHeader<T>(p: TableHeaderProps<T>) {
+  const config = useConfig();
+  const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh") ?? false;
   const renderHeaderCell = (cell: HeaderCell<T>) => {
     if (cell.colSpan === 0 || cell.rowSpan === 0) return null;
     const col = cell.column as ColumnType<T>;
@@ -75,50 +81,82 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
         : (t as JSX.Element);
     };
 
-    const innerContent = () => {
+    const showTip = createMemo(() => {
+      if (!hasSorter) return false;
+      const colTip = col.showSorterTooltip;
+      if (colTip !== undefined) return colTip !== false;
+      return p.tableProps.showSorterTooltip !== false;
+    });
+
+    const tipConfigObj = createMemo<Partial<TooltipProps> | undefined>(() => {
+      if (!hasSorter) return undefined;
+      const colTip = col.showSorterTooltip;
+      const tableTip = p.tableProps.showSorterTooltip;
+      if (colTip === false || (colTip === undefined && tableTip === false)) return undefined;
+      if (isObject(colTip)) {
+        return isObject(tableTip)
+          ? { ...(tableTip as Partial<TooltipProps>), ...(colTip as Partial<TooltipProps>) }
+          : (colTip as Partial<TooltipProps>);
+      }
+      if (colTip === true) return undefined;
+      if (isObject(tableTip)) return tableTip as Partial<TooltipProps>;
+      return undefined;
+    });
+
+    const tipExtraProps = createMemo<Partial<TooltipProps>>(() => {
+      const cfg = tipConfigObj();
+      if (!cfg) return {};
+      const { title: _t, children: _c, ...rest } = cfg;
+      return rest;
+    });
+
+    const tipTitle = (): TooltipProps["title"] => {
+      const cfg = tipConfigObj();
+      if (cfg && cfg.title !== undefined) return cfg.title;
+      const nextOrder = getNextSortOrder(
+        col.sortDirections ?? p.tableProps.sortDirections,
+        order()
+      );
+      if (nextOrder === "ascend") return p.locale().triggerAsc;
+      if (nextOrder === "descend") return p.locale().triggerDesc;
+      return p.locale().cancelSort;
+    };
+
+    const renderSorterBody = () => (
+      <div class={`${p.prefix()}-column-sorters`}>
+        <span class={`${p.prefix()}-column-title`}>{titleNode()}</span>
+        {col.sortIcon ? (
+          col.sortIcon({ sortOrder: order() })
+        ) : (
+          <span class={`${p.prefix()}-column-sorter`}>
+            <span class={cx(`${p.prefix()}-column-sorter-up`, order() === "ascend" && "active")}>
+              <CaretUp size={9} />
+            </span>
+            <span class={cx(`${p.prefix()}-column-sorter-down`, order() === "descend" && "active")}>
+              <CaretDown size={9} />
+            </span>
+          </span>
+        )}
+      </div>
+    );
+
+    const renderInnerContent = () => {
       if (hasSorter) {
-        const colTip = col.showSorterTooltip;
-        const tableTip = p.tableProps.showSorterTooltip;
-        const customTip =
-          isObject(colTip) && colTip?.title !== undefined
-            ? colTip.title
-            : isObject(tableTip) && tableTip?.title !== undefined
-              ? tableTip.title
-              : undefined;
-        const tipTitle =
-          tableTip === false || colTip === false
-            ? undefined
-            : customTip !== undefined
-              ? customTip
-              : order() === "ascend"
-                ? p.locale().triggerDesc
-                : order() === "descend"
-                  ? p.locale().cancelSort
-                  : p.locale().triggerAsc;
-        const sorterEl = (
-          <div class={`${p.prefix()}-column-sorters`}>
-            <span class={`${p.prefix()}-column-title`}>{titleNode()}</span>
-            {col.sortIcon ? (
-              col.sortIcon({ sortOrder: order() })
-            ) : (
-              <span class={`${p.prefix()}-column-sorter`}>
-                <span
-                  class={cx(`${p.prefix()}-column-sorter-up`, order() === "ascend" && "active")}
-                >
-                  <CaretUp size={9} />
-                </span>
-                <span
-                  class={cx(`${p.prefix()}-column-sorter-down`, order() === "descend" && "active")}
-                >
-                  <CaretDown size={9} />
-                </span>
-              </span>
-            )}
-          </div>
-        );
         return (
-          <Show when={!isNullish(tipTitle) && tipTitle !== ""} fallback={sorterEl}>
-            <Tooltip title={tipTitle}>{sorterEl}</Tooltip>
+          <Show when={showTip()} fallback={renderSorterBody()}>
+            <Tooltip
+              {...tipExtraProps()}
+              wrapperStyle={mergeStyle(
+                { display: "block", width: "100%" },
+                tipExtraProps().wrapperStyle
+              )}
+              getPopupContainer={
+                tipExtraProps().getPopupContainer ?? p.tableProps.getPopupContainer
+              }
+              title={tipTitle()}
+            >
+              {renderSorterBody()}
+            </Tooltip>
           </Show>
         );
       }
@@ -145,6 +183,14 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
     }
 
     const alignVal = col.align ?? (cell.colSpan > 1 ? "center" : undefined);
+    const showEllipsis = Boolean(col.ellipsis);
+    const headerTitleAttr = () => {
+      if (!showEllipsis || (isObject(col.ellipsis) && col.ellipsis.showTitle === false)) {
+        return undefined;
+      }
+      const tn = titleNode();
+      return isString(tn) ? tn : undefined;
+    };
     const baseHeaderStyle =
       col.width !== undefined ||
       col.minWidth !== undefined ||
@@ -170,6 +216,7 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
         {...uhRest}
         colspan={cell.colSpan}
         rowspan={cell.rowSpan}
+        title={headerTitleAttr()}
         tabindex={hasSorter ? 0 : undefined}
         aria-sort={
           hasSorter
@@ -186,6 +233,7 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
           col.class,
           col.className,
           uhClass,
+          showEllipsis && `${p.prefix()}-cell-ellipsis`,
           hasSorter && `${p.prefix()}-column-has-sorters`,
           order() && `${p.prefix()}-column-sort`,
           cell.fixedLeft !== undefined && `${p.prefix()}-cell-fix-left`,
@@ -209,9 +257,9 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
           }
         }}
       >
-        <Show when={hasFilters} fallback={innerContent()}>
+        {hasFilters ? (
           <div class={`${p.prefix()}-filter-column`}>
-            <div style={{ flex: "1 1 auto", "min-width": "0" }}>{innerContent()}</div>
+            <div style={{ flex: "1 1 auto", "min-width": "0" }}>{renderInnerContent()}</div>
             <div class={`${p.prefix()}-filter-trigger-wrap`} onClick={(e) => e.stopPropagation()}>
               <FilterDropdown
                 column={col}
@@ -224,7 +272,9 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
               />
             </div>
           </div>
-        </Show>
+        ) : (
+          renderInnerContent()
+        )}
       </Dynamic>
     );
   };
@@ -254,52 +304,58 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                   class={cx(
                     `${p.prefix()}-cell`,
                     `${p.prefix()}-selection-column`,
-                    p.hasFixedLeft() && `${p.prefix()}-cell-fix-left`
+                    p.isSelectionFixed() && `${p.prefix()}-cell-fix-left`,
+                    p.selectionIsLastFixedLeft() && `${p.prefix()}-cell-fix-left-last`
                   )}
                   style={{
                     width: toPx(p.selectionWidth()),
-                    ...(p.hasFixedLeft() ? { "inset-inline-start": "0px" } : {}),
+                    ...(p.isSelectionFixed() ? { "inset-inline-start": "0px" } : {}),
                   }}
                 >
-                  <Show
-                    when={p.tableProps.rowSelection?.columnTitle === undefined}
-                    fallback={p.tableProps.rowSelection!.columnTitle}
-                  >
-                    <Show
-                      when={
-                        p.tableProps.rowSelection?.type !== "radio" &&
-                        !p.tableProps.rowSelection?.hideSelectAll
-                      }
-                    >
-                      <NoFormStyle override status>
-                        <div class={`${p.prefix()}-selection`}>
-                          <Checkbox
-                            checked={p.selection.headerState().allChecked}
-                            indeterminate={p.selection.headerState().indeterminate}
-                            disabled={p.tableProps.rowSelection?.getTitleCheckboxProps?.().disabled}
-                            onChange={(e) => p.selection.toggleAll(e.target.checked)}
-                          />
-                          <Show when={p.selectionMenuItems().length > 0}>
-                            <span class={`${p.prefix()}-selection-extra`}>
-                              <Dropdown
-                                menu={{ items: p.selectionMenuItems() }}
-                                trigger="click"
-                                getPopupContainer={p.tableProps.getPopupContainer}
-                              >
-                                <button
-                                  type="button"
-                                  class={`${p.prefix()}-selection-extra-trigger`}
-                                  aria-label="Selection options"
+                  {(() => {
+                    const originSelectionNode = (
+                      <Show
+                        when={
+                          p.tableProps.rowSelection?.type !== "radio" &&
+                          !p.tableProps.rowSelection?.hideSelectAll
+                        }
+                      >
+                        <NoFormStyle override status>
+                          <div class={`${p.prefix()}-selection`}>
+                            <Checkbox
+                              checked={p.selection.headerState().allChecked}
+                              indeterminate={p.selection.headerState().indeterminate}
+                              disabled={
+                                p.tableProps.rowSelection?.getTitleCheckboxProps?.().disabled
+                              }
+                              onChange={(e) => p.selection.toggleAll(e.target.checked)}
+                            />
+                            <Show when={p.selectionMenuItems().length > 0}>
+                              <span class={`${p.prefix()}-selection-extra`}>
+                                <Dropdown
+                                  menu={{ items: p.selectionMenuItems() }}
+                                  trigger="click"
+                                  getPopupContainer={p.tableProps.getPopupContainer}
                                 >
-                                  <ChevronDown size={12} />
-                                </button>
-                              </Dropdown>
-                            </span>
-                          </Show>
-                        </div>
-                      </NoFormStyle>
-                    </Show>
-                  </Show>
+                                  <button
+                                    type="button"
+                                    class={`${p.prefix()}-selection-extra-trigger`}
+                                    aria-label={isZh() ? "选择选项" : "Selection options"}
+                                  >
+                                    <ChevronDown size={20} strokeWidth={1.8} />
+                                  </button>
+                                </Dropdown>
+                              </span>
+                            </Show>
+                          </div>
+                        </NoFormStyle>
+                      </Show>
+                    );
+                    const colTitle = p.tableProps.rowSelection?.columnTitle;
+                    if (typeof colTitle === "function") return colTitle(originSelectionNode);
+                    if (colTitle !== undefined) return colTitle;
+                    return originSelectionNode;
+                  })()}
                 </th>
               </Show>
 
@@ -309,13 +365,14 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                   class={cx(
                     `${p.prefix()}-cell`,
                     `${p.prefix()}-row-expand-icon-cell`,
-                    p.hasFixedLeft() && `${p.prefix()}-cell-fix-left`
+                    p.isExpandFixed() && `${p.prefix()}-cell-fix-left`,
+                    p.expandIsLastFixedLeft() && `${p.prefix()}-cell-fix-left-last`
                   )}
                   style={{
                     width: toPx(p.expandWidth()),
-                    ...(p.hasFixedLeft()
+                    ...(p.isExpandFixed()
                       ? {
-                          "inset-inline-start": `${p.hasSelection() ? p.selectionWidth() : 0}px`,
+                          "inset-inline-start": `${p.isSelectionFixed() ? p.selectionWidth() : 0}px`,
                         }
                       : {}),
                   }}
@@ -335,6 +392,16 @@ export function TableHeader<T>(p: TableHeaderProps<T>) {
                             p.expand.toggleExpandAll(p.expandablePageKeys(), !p.allPageExpanded());
                           }}
                         />
+                      ) : expCfg.expandIcon ? (
+                        expCfg.expandIcon({
+                          expanded: p.allPageExpanded(),
+                          onExpand: (_rec, e) => {
+                            e.stopPropagation();
+                            p.expand.toggleExpandAll(p.expandablePageKeys(), !p.allPageExpanded());
+                          },
+                          record: undefined as unknown as T,
+                          expandable: p.expandablePageKeys().length > 0,
+                        })
                       ) : (
                         <button
                           type="button"

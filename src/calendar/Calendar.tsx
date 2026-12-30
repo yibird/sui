@@ -1,4 +1,5 @@
 import { createMemo, For, onSettled, Show, untrack } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import {
   dayOrdinal,
   getCalendarCells,
@@ -23,6 +24,19 @@ const clampMonthDate = (base: Date, nextYear: number, nextMonth: number): Date =
   return new Date(nextYear, nextMonth, Math.min(base.getDate(), maxDay));
 };
 
+const clampDateToRange = (d: Date, range?: [Date, Date]): Date => {
+  if (!range) return d;
+  const [start, end] = range;
+  const t = dayOrdinal(d);
+  if (t < dayOrdinal(start)) {
+    return new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  }
+  if (t > dayOrdinal(end)) {
+    return new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  }
+  return d;
+};
+
 export function Calendar(props: CalendarProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("calendar");
@@ -36,7 +50,9 @@ export function Calendar(props: CalendarProps) {
       const raw = parseDate(props.value);
       return props.value !== undefined ? (raw ?? new Date()) : undefined;
     },
-    defaultValue: untrack(() => parseDate(props.defaultValue) ?? new Date()),
+    defaultValue: untrack(() =>
+      clampDateToRange(parseDate(props.defaultValue) ?? new Date(), props.validRange)
+    ),
   });
 
   const [mode, setMode] = useControlledState<CalendarMode>({
@@ -52,18 +68,7 @@ export function Calendar(props: CalendarProps) {
       : null
   );
 
-  const clampToValidRange = (d: Date): Date => {
-    if (!props.validRange) return d;
-    const [start, end] = props.validRange;
-    const t = dayOrdinal(d);
-    if (t < dayOrdinal(start)) {
-      return new Date(start.getFullYear(), start.getMonth(), start.getDate());
-    }
-    if (t > dayOrdinal(end)) {
-      return new Date(end.getFullYear(), end.getMonth(), end.getDate());
-    }
-    return d;
-  };
+  const clampToValidRange = (d: Date): Date => clampDateToRange(d, props.validRange);
 
   let rootRef: HTMLDivElement | undefined;
   onSettled(() => () => {
@@ -129,7 +134,7 @@ export function Calendar(props: CalendarProps) {
     props.onChange?.(d);
     props.onSelect?.(d, { source });
     if (
-      source === "date" &&
+      (source === "date" || source === "month") &&
       (prev.getFullYear() !== d.getFullYear() || prev.getMonth() !== d.getMonth())
     ) {
       props.onPanelChange?.(d, mode());
@@ -208,11 +213,45 @@ export function Calendar(props: CalendarProps) {
       : [d[0], d[1], d[2], d[3], d[4], d[5], d[6]];
   });
 
+  const rovingDateOrd = createMemo<number | null>(() => {
+    const val = value();
+    if (!isDateDisabled(val)) return dayOrdinal(val);
+    const rows = weeks();
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        if (!isDateDisabled(row[c].date)) {
+          return dayOrdinal(row[c].date);
+        }
+      }
+    }
+    return null;
+  });
+
+  const rovingMonthIdx = createMemo<number | null>(() => {
+    const y = viewYear();
+    const m = viewMonth();
+    if (!isMonthDisabled(y, m)) return m;
+    for (let idx = 0; idx < 12; idx++) {
+      if (!isMonthDisabled(y, idx)) return idx;
+    }
+    return null;
+  });
+
   const hasDateContentRenderer = () => Boolean(props.cellRender || props.dateCellRender);
   const renderDateExtra = (date: Date) => {
     if (props.cellRender) return props.cellRender(date, { type: "date", originNode: null });
     if (props.dateCellRender) return props.dateCellRender(date);
     return undefined;
+  };
+  const renderDateCell = (date: Date, origin: JSX.Element) => {
+    if (props.fullCellRender) return props.fullCellRender(date, { type: "date" });
+    if (props.dateFullCellRender) return props.dateFullCellRender(date);
+    if (!isFullscreen() && props.cellRender) {
+      const out = props.cellRender(date, { type: "date", originNode: origin });
+      return out !== undefined ? out : origin;
+    }
+    return origin;
   };
   const renderMonthCell = (date: Date, origin: ReturnType<typeof Object>) => {
     if (props.fullCellRender) return props.fullCellRender(date, { type: "month" });
@@ -252,10 +291,13 @@ export function Calendar(props: CalendarProps) {
                   value={value().getFullYear()}
                   options={yearOptions()}
                   onChange={(y) => {
-                    const next = clampToValidRange(
+                    const raw = clampToValidRange(
                       clampMonthDate(value(), Number(y), value().getMonth())
                     );
-                    if (isDateDisabled(next)) return;
+                    const next = isDateDisabled(raw)
+                      ? pickEnabledDateInMonth(raw.getFullYear(), raw.getMonth())
+                      : raw;
+                    if (!next) return;
                     selectDate(next, "year");
                     props.onPanelChange?.(next, mode());
                   }}
@@ -268,12 +310,14 @@ export function Calendar(props: CalendarProps) {
                     value={value().getMonth()}
                     options={monthOptions()}
                     onChange={(m) => {
-                      const next = clampToValidRange(
+                      const raw = clampToValidRange(
                         clampMonthDate(value(), value().getFullYear(), Number(m))
                       );
-                      if (isDateDisabled(next)) return;
+                      const next = isDateDisabled(raw)
+                        ? pickEnabledDateInMonth(raw.getFullYear(), raw.getMonth())
+                        : raw;
+                      if (!next) return;
                       selectDate(next, "month");
-                      props.onPanelChange?.(next, mode());
                     }}
                   />
                 </div>
@@ -344,7 +388,9 @@ export function Calendar(props: CalendarProps) {
                             <td
                               role="gridcell"
                               title={`${value().getFullYear()}-${String(item.monthIdx + 1).padStart(2, "0")}`}
-                              tabindex={disabled() ? -1 : selected() ? 0 : -1}
+                              tabindex={
+                                disabled() ? -1 : item.monthIdx === rovingMonthIdx() ? 0 : -1
+                              }
                               aria-disabled={disabled() ? "true" : undefined}
                               aria-selected={selected() ? "true" : "false"}
                               class={semantic.cls(
@@ -472,7 +518,9 @@ export function Calendar(props: CalendarProps) {
                           <td
                             role="gridcell"
                             title={`${cell.date.getFullYear()}-${String(cell.date.getMonth() + 1).padStart(2, "0")}-${String(cell.date.getDate()).padStart(2, "0")}`}
-                            tabindex={disabled() ? -1 : selected() ? 0 : -1}
+                            tabindex={
+                              disabled() ? -1 : dayOrdinal(cell.date) === rovingDateOrd() ? 0 : -1
+                            }
                             aria-current={cell.isToday ? "date" : undefined}
                             aria-selected={selected() ? "true" : "false"}
                             aria-disabled={disabled() ? "true" : undefined}
@@ -516,18 +564,7 @@ export function Calendar(props: CalendarProps) {
                               }
                             }}
                           >
-                            {props.fullCellRender
-                              ? props.fullCellRender(cell.date, { type: "date" })
-                              : props.dateFullCellRender
-                                ? props.dateFullCellRender(cell.date)
-                                : !isFullscreen() && hasDateContentRenderer()
-                                  ? props.cellRender
-                                    ? props.cellRender(cell.date, {
-                                        type: "date",
-                                        originNode: origin,
-                                      })
-                                    : origin
-                                  : origin}
+                            {renderDateCell(cell.date, origin)}
                           </td>
                         );
                       }}

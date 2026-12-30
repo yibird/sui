@@ -13,7 +13,7 @@
   &-item {
     position: relative;
     margin: 0;
-    padding-bottom: 20px;
+    padding-bottom: 26px;
     font-size: var(--s-font-size);
     list-style: none;
 
@@ -32,7 +32,7 @@
     &-rail {
       position: absolute;
       top: 14px;
-      bottom: -20px;
+      bottom: -32px;
       inset-inline-start: 7px;
       width: 2px;
       background-color: var(--s-color-split);
@@ -244,6 +244,11 @@
         border-top: 2px dotted var(--s-color-split);
       }
     }
+  }
+
+  // Horizontal end mode (without titles): align flex items at bottom so dots & rails stay level
+  &-horizontal&-mode-end:not(&-has-title) {
+    align-items: flex-end;
   }
 
   // Horizontal end mode (without titles/alternate): content above, dot & rail below

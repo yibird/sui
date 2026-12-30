@@ -102,9 +102,9 @@ export function Watermark(props: WatermarkProps) {
     width: 0,
   });
   const [layerKey, setLayerKey] = createSignal(0);
+  const [layerEl, setLayerEl] = createSignal<HTMLDivElement | undefined>();
 
   let containerRef: HTMLDivElement | undefined;
-  let layerRef: HTMLDivElement | undefined;
   let drawGen = 0;
   let disposed = false;
 
@@ -112,7 +112,6 @@ export function Watermark(props: WatermarkProps) {
     disposed = true;
     drawGen++;
     containerRef = undefined;
-    layerRef = undefined;
   });
 
   const setContainerRef = (el: HTMLDivElement | undefined) => {
@@ -237,14 +236,17 @@ export function Watermark(props: WatermarkProps) {
       if (disposed || gen !== drawGen) return;
       if (lines.length > 0) {
         ctx.textBaseline = "middle";
-        const lineStep = baseFontSizeNum + 6;
-        const startY = -((lines.length - 1) * lineStep) / 2;
+        const resolvedStyles = lines.map((l) => resolveLineStyle(l));
+        const lineHeights = resolvedStyles.map((s) => s.fontSizeNum + 6);
+        const totalLineH = lineHeights.reduce((sum, h) => sum + h, 0);
         for (const [cx, cy] of centers) {
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
           ctx.translate(cx, cy);
           ctx.rotate((Math.PI / 180) * rotate);
+          let cursorY = -totalLineH / 2;
           lines.forEach((line, idx) => {
-            const s = resolveLineStyle(line);
+            const s = resolvedStyles[idx];
+            const lh = lineHeights[idx];
             ctx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSizeCss} ${s.fontFamily}`;
             ctx.fillStyle = s.color;
             ctx.textAlign = s.textAlign;
@@ -254,7 +256,8 @@ export function Watermark(props: WatermarkProps) {
                 : s.textAlign === "right" || s.textAlign === "end"
                   ? markW / 2
                   : 0;
-            ctx.fillText(line.text, textX, startY + idx * lineStep);
+            ctx.fillText(line.text, textX, cursorY + lh / 2);
+            cursorY += lh;
           });
         }
         finalize();
@@ -271,11 +274,23 @@ export function Watermark(props: WatermarkProps) {
         img.removeEventListener("load", onLoad);
         img.removeEventListener("error", onError);
         if (disposed || gen !== drawGen) return;
+        let drawW = markW;
+        let drawH = markH;
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          const aspect = img.naturalWidth / img.naturalHeight;
+          if (props.width && !props.height) {
+            drawH = Math.max(1, Math.round(drawW / aspect));
+          } else if (!props.width && props.height) {
+            drawW = Math.max(1, Math.round(drawH * aspect));
+          } else if (!props.width && !props.height) {
+            drawH = Math.max(1, Math.round(drawW / aspect));
+          }
+        }
         for (const [cx, cy] of centers) {
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
           ctx.translate(cx, cy);
           ctx.rotate((Math.PI / 180) * rotate);
-          ctx.drawImage(img, -markW / 2, -markH / 2, markW, markH);
+          ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         }
         finalize();
       };
@@ -317,19 +332,18 @@ export function Watermark(props: WatermarkProps) {
     }
   );
 
-  // MutationObserver anti-tamper guard: fires onRemove, remounts deleted layer & restores tampered style
+  // MutationObserver anti-tamper guard: fires onRemove, remounts deleted layer & restores tampered style/class
   // Observes container childList (no subtree) and layer attributes directly so child UI updates never trigger callbacks.
   createEffect(
-    () => ({ url: bgInfo().url, key: layerKey() }),
-    ({ url }) => {
+    () => ({ url: bgInfo().url, key: layerKey(), layer: layerEl() }),
+    ({ url, layer }) => {
       if (!isBrowser || !containerRef || typeof MutationObserver === "undefined") return;
       let isRestoring = false;
       const targetContainer = containerRef;
-      const observedLayer = layerRef;
       const observeTargets = () => {
         observer.observe(targetContainer, { childList: true });
-        if (observedLayer) {
-          observer.observe(observedLayer, {
+        if (layer) {
+          observer.observe(layer, {
             attributes: true,
             attributeFilter: ["style", "class"],
           });
@@ -337,11 +351,13 @@ export function Watermark(props: WatermarkProps) {
       };
       const observer = new MutationObserver((mutations) => {
         if (disposed || isRestoring) return;
+        let restoredStyle = false;
+        let restoredClass = false;
         for (const m of mutations) {
           let removedLayer = false;
-          if (m.type === "childList" && m.removedNodes.length > 0 && layerRef) {
+          if (m.type === "childList" && m.removedNodes.length > 0 && layer) {
             for (let i = 0; i < m.removedNodes.length; i++) {
-              if (m.removedNodes[i] === layerRef) {
+              if (m.removedNodes[i] === layer) {
                 removedLayer = true;
                 break;
               }
@@ -354,34 +370,36 @@ export function Watermark(props: WatermarkProps) {
             untrack(() => drawWatermark());
             return;
           }
-          const attrTampered =
+          const styleTampered =
+            !restoredStyle &&
             Boolean(url) &&
             m.type === "attributes" &&
-            m.target === layerRef &&
+            m.target === layer &&
             m.attributeName === "style";
-          if (attrTampered && layerRef) {
+          if (styleTampered && layer) {
+            restoredStyle = true;
             const info = untrack(bgInfo);
             const expectedBg = info.url ? `url("${info.url}")` : "";
             const isClean =
-              layerRef.style.display !== "none" &&
-              layerRef.style.visibility !== "hidden" &&
-              layerRef.style.opacity !== "0" &&
-              layerRef.style.pointerEvents === "none" &&
-              Boolean(layerRef.style.backgroundImage);
+              layer.style.display !== "none" &&
+              layer.style.visibility !== "hidden" &&
+              layer.style.opacity !== "0" &&
+              layer.style.pointerEvents === "none" &&
+              Boolean(layer.style.backgroundImage);
             if (!isClean) {
               isRestoring = true;
               observer.disconnect();
               try {
                 const [px, py] = untrack(resolvedBgPosition);
-                layerRef.style.zIndex = String(untrack(() => props.zIndex) ?? 9);
-                layerRef.style.backgroundImage = info.url ? `url(${info.url})` : expectedBg;
-                layerRef.style.backgroundSize = info.width ? `${info.width}px` : "";
-                layerRef.style.backgroundRepeat = "repeat";
-                layerRef.style.backgroundPosition = `${px}px ${py}px`;
-                layerRef.style.pointerEvents = "none";
-                layerRef.style.display = "";
-                layerRef.style.opacity = "";
-                layerRef.style.visibility = "";
+                layer.style.zIndex = String(untrack(() => props.zIndex) ?? 9);
+                layer.style.backgroundImage = info.url ? `url(${info.url})` : expectedBg;
+                layer.style.backgroundSize = info.width ? `${info.width}px` : "";
+                layer.style.backgroundRepeat = "repeat";
+                layer.style.backgroundPosition = `${px}px ${py}px`;
+                layer.style.pointerEvents = "none";
+                layer.style.display = "";
+                layer.style.opacity = "";
+                layer.style.visibility = "";
               } finally {
                 if (!disposed) {
                   observeTargets();
@@ -389,7 +407,27 @@ export function Watermark(props: WatermarkProps) {
                 isRestoring = false;
               }
             }
-            break;
+          }
+          const classTampered =
+            !restoredClass &&
+            m.type === "attributes" &&
+            m.target === layer &&
+            m.attributeName === "class";
+          if (classTampered && layer) {
+            restoredClass = true;
+            const expectedClass = untrack(() => semantic.cls("layer", `${prefix()}-layer`));
+            if (layer.getAttribute("class") !== expectedClass) {
+              isRestoring = true;
+              observer.disconnect();
+              try {
+                layer.setAttribute("class", expectedClass);
+              } finally {
+                if (!disposed) {
+                  observeTargets();
+                }
+                isRestoring = false;
+              }
+            }
           }
         }
       });
@@ -437,9 +475,7 @@ export function Watermark(props: WatermarkProps) {
         <For each={[layerKey()]}>
           {() => (
             <div
-              ref={(el) => {
-                layerRef = el;
-              }}
+              ref={setLayerEl}
               class={semantic.cls("layer", `${prefix()}-layer`)}
               style={semantic.sty("layer", layerStyle())}
               aria-hidden="true"

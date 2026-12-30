@@ -9,7 +9,8 @@
   &-rtl {
     direction: rtl;
 
-    .@{prefix}-tree-switcher:not(.@{prefix}-tree-switcher-open) .@{prefix}-tree-switcher-icon {
+    .@{prefix}-tree-switcher:not(.@{prefix}-tree-switcher-open)
+      .@{prefix}-tree-switcher-icon-default {
       transform: rotate(180deg);
     }
   }
@@ -318,13 +319,13 @@
   }
   .@{prefix}-tree-treenode-selected {
     background: var(--s-primary) !important;
-    color: #ffffff;
+    color: var(--s-primary-fg, #ffffff);
 
     .@{prefix}-tree-switcher,
     .@{prefix}-tree-iconEle,
     .@{prefix}-tree-node-selected {
       background: transparent !important;
-      color: #ffffff;
+      color: var(--s-primary-fg, #ffffff);
     }
   }
 }
@@ -353,11 +354,65 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .@{prefix}-tree-loading-icon {
+    animation: none;
+  }
   .@{prefix}-tree-switcher,
   .@{prefix}-tree-switcher-icon,
   .@{prefix}-tree-draggable-icon,
   .@{prefix}-tree-subtree-motion,
   .@{prefix}-tree-node-content-wrapper {
     transition: none;
+  }
+}
+
+[data-compact="true"] {
+  .@{prefix}-tree-treenode {
+    min-height: 20px;
+    margin-bottom: var(--s-padding-xxs);
+  }
+
+  .@{prefix}-tree-switcher,
+  .@{prefix}-tree-draggable-icon {
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+  }
+
+  .@{prefix}-tree-node-content-wrapper {
+    min-height: 20px;
+    padding: 0 var(--s-padding-xs);
+  }
+
+  .@{prefix}-tree-title {
+    line-height: 20px;
+  }
+
+  .@{prefix}-tree-indent-unit {
+    width: 20px;
+  }
+
+  .@{prefix}-tree-show-line {
+    .@{prefix}-tree-indent-unit::before {
+      bottom: calc(var(--s-padding-xxs) * -1);
+      inset-inline-start: 9px;
+    }
+
+    .@{prefix}-tree-indent-unit-end::before {
+      height: 11px;
+    }
+
+    .@{prefix}-tree-indent-unit-mid::after,
+    .@{prefix}-tree-indent-unit-end::after {
+      top: 10px;
+      inset-inline-start: 9px;
+      width: 9px;
+    }
+
+    .@{prefix}-tree-switcher-has-children::after {
+      top: 17px;
+      bottom: calc(var(--s-padding-xxs) * -1);
+      inset-inline-start: 9px;
+    }
   }
 }

@@ -61,6 +61,7 @@ export function Carousel(props: CarouselProps) {
   const cfgPart = useComponentConfig("carousel");
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("carousel", props.prefixCls);
+  const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh") ?? false;
 
   const resolvedChildren = children(() => props.children);
   const slides = createMemo(() =>
@@ -89,8 +90,9 @@ export function Carousel(props: CarouselProps) {
   const scheduleDragOffset = useRafFn(setDragOffset, { leading: true });
   const [listEl, setListEl] = createSignal<HTMLDivElement | null>(null);
   const [activeHeight, setActiveHeight] = createSignal<number | undefined>(undefined);
+  const [mounted, setMounted] = createSignal(false);
 
-  let rootEl: HTMLDivElement | undefined;
+  let rootRef: HTMLDivElement | undefined;
   const slideRefs = new Map<number, HTMLDivElement>();
   let isAnimating = false;
   let afterTimer: number | undefined;
@@ -102,7 +104,15 @@ export function Carousel(props: CarouselProps) {
   const infinite = () => props.infinite !== false;
   const placement = () => normalizeDotPlacement(props.dotPlacement, props.dotPosition);
   const isVerticalDots = () => props.vertical ?? (placement() === "start" || placement() === "end");
-  const isRtl = () => Boolean(props.rtl ?? config().direction === "rtl") && !isVerticalDots();
+  const isRtl = () => Boolean(props.rtl ?? config().direction === "rtl");
+  const motionOff = () => {
+    mounted();
+    return (
+      reducedMotion() ||
+      config().theme?.token?.motion === false ||
+      Boolean(rootRef?.closest('[data-motion="off"]'))
+    );
+  };
   const showDots = () => props.dots !== false && slideCount() > 1;
   const dotsExtraClass = () =>
     isObject(props.dots) ? (props.dots.class ?? props.dots.className) : undefined;
@@ -135,7 +145,7 @@ export function Carousel(props: CarouselProps) {
     setCurrent(target);
     clearAfterTimer();
 
-    if (dontAnimate || speed() === 0 || !isBrowser) {
+    if (dontAnimate || motionOff() || speed() === 0 || !isBrowser) {
       isAnimating = false;
       props.afterChange?.(target);
     } else {
@@ -153,7 +163,7 @@ export function Carousel(props: CarouselProps) {
 
   props.ref?.({
     get nativeElement() {
-      return rootEl ?? null;
+      return rootRef ?? null;
     },
     goTo,
     next,
@@ -269,6 +279,7 @@ export function Carousel(props: CarouselProps) {
   const onMotionChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
 
   onSettled(() => {
+    setMounted(true);
     measureActiveHeight();
     const unsubVis = isBrowser
       ? observeDocumentEvent("visibilitychange", () => setDocHidden(Boolean(document.hidden)))
@@ -286,7 +297,7 @@ export function Carousel(props: CarouselProps) {
       clearAfterTimer();
       activePointerId = null;
       slideRefs.clear();
-      rootEl = undefined;
+      rootRef = undefined;
     };
   });
 
@@ -375,7 +386,7 @@ export function Carousel(props: CarouselProps) {
         ? `translate3d(calc(${base} + ${offset}px), 0, 0)`
         : `translate3d(${base}, 0, 0)`;
     const transition =
-      noAnim() || isDragging() || speed() === 0
+      noAnim() || motionOff() || isDragging() || speed() === 0
         ? "none"
         : `transform ${speed()}ms var(--s-motion-ease-out)`;
     return { transform, transition };
@@ -388,7 +399,9 @@ export function Carousel(props: CarouselProps) {
     return {
       height: `${h}px`,
       transition:
-        !props.adaptiveHeight || noAnim() ? "none" : `height ${speed()}ms var(--s-motion-ease-out)`,
+        !props.adaptiveHeight || noAnim() || motionOff() || speed() === 0
+          ? "none"
+          : `height ${speed()}ms var(--s-motion-ease-out)`,
     };
   });
 
@@ -402,7 +415,7 @@ export function Carousel(props: CarouselProps) {
   return (
     <div
       ref={(el) => {
-        rootEl = el;
+        rootRef = el;
       }}
       id={props.id}
       role="region"
@@ -454,7 +467,7 @@ export function Carousel(props: CarouselProps) {
                   "z-index": isActive() ? 1 : 0,
                   "pointer-events": isActive() ? "auto" : "none",
                   transition:
-                    noAnim() || speed() === 0
+                    noAnim() || motionOff() || speed() === 0
                       ? "none"
                       : `opacity ${speed()}ms var(--s-motion-ease-in-out)`,
                 };
@@ -491,7 +504,7 @@ export function Carousel(props: CarouselProps) {
           class={semantic.cls("arrow", `${prefix()}-arrow`, `${prefix()}-prev`)}
           style={semantic.sty("arrow")}
           disabled={prevDisabled()}
-          aria-label="Previous slide"
+          aria-label={isZh() ? "上一张幻灯片" : "Previous slide"}
           onClick={() => prev()}
         >
           <Show
@@ -515,7 +528,7 @@ export function Carousel(props: CarouselProps) {
           class={semantic.cls("arrow", `${prefix()}-arrow`, `${prefix()}-next`)}
           style={semantic.sty("arrow")}
           disabled={nextDisabled()}
-          aria-label="Next slide"
+          aria-label={isZh() ? "下一张幻灯片" : "Next slide"}
           onClick={() => next()}
         >
           <Show

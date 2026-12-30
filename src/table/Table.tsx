@@ -1,9 +1,17 @@
-import { createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
+import {
+  children as resolveChildren,
+  createMemo,
+  createSignal,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
 import {
   clamp,
   cx,
   isArray,
+  isFunc,
   isNumber,
   isObject,
   mergeStyle,
@@ -25,7 +33,7 @@ import { useTableSorter } from "./useSorter";
 import { useTableFilter } from "./useFilter";
 import { useTableSelection } from "./useSelection";
 import { useTableExpand } from "./useExpand";
-import { Summary } from "./Summary";
+import { Summary, SummaryContext, type SummaryColumnMeta } from "./Summary";
 import { TableHeader } from "./TableHeader";
 import { TableBody } from "./TableBody";
 import {
@@ -35,23 +43,94 @@ import {
   type FlatRow,
 } from "./helpers";
 import {
+  EXPAND_COLUMN,
   resolveRowKey,
   SELECTION_ALL,
+  SELECTION_COLUMN,
   SELECTION_INVERT,
   SELECTION_NONE,
   type ColumnsType,
   type ColumnType,
+  type FixedType,
+  type SortOrder,
   type TableKey,
   type TablePaginationConfig,
   type TableProps,
 } from "./types";
 import "./style/index.less";
 
+function isFixedStart(fixed?: FixedType): boolean {
+  return fixed === true || fixed === "left" || fixed === "start";
+}
+
+function TableSummaryOutlet<T>(p: {
+  summary: () => ((data: T[]) => JSX.Element) | undefined;
+  pagedData: () => T[];
+  renderTable: (slots: { top: () => JSX.Element; bottom: () => JSX.Element }) => JSX.Element;
+}) {
+  const resolved = resolveChildren(() => {
+    const fn = p.summary();
+    return fn ? fn(p.pagedData()) : null;
+  });
+
+  const isTop = createMemo(() => {
+    const list = resolved.toArray();
+    for (let i = 0; i < list.length; i++) {
+      const node = list[i];
+      if (node instanceof Element && node.getAttribute("data-summary-fixed") === "top") {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  return p.renderTable({
+    top: () => <Show when={isTop()}>{resolved()}</Show>,
+    bottom: () => <Show when={!isTop() && Boolean(p.summary())}>{resolved()}</Show>,
+  });
+}
+
 function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
   const config = useConfig();
   const cfgPart = useComponentConfig("table");
   const locale = useLocale("Table");
-  const semantic = resolveSemantic(cfgPart, () => props);
+  const baseSemantic = resolveSemantic(cfgPart, () => props);
+  const readCellCfg = (key: "bodyCell" | "headerCell") => {
+    const raw = cfgPart()?.[key] as unknown;
+    return isObject(raw)
+      ? (raw as { class?: string; style?: JSX.CSSProperties | string })
+      : undefined;
+  };
+  const semantic = {
+    cls: (
+      slot: Parameters<typeof baseSemantic.cls>[0],
+      ...extra: Parameters<typeof baseSemantic.cls> extends [any, ...infer R] ? R : never
+    ) => {
+      if (slot === "body.cell") {
+        const cellCfg = readCellCfg("bodyCell");
+        return baseSemantic.cls(slot, ...extra, cellCfg?.class, baseSemantic.cls("bodyCell"));
+      }
+      if (slot === "header.cell") {
+        const cellCfg = readCellCfg("headerCell");
+        return baseSemantic.cls(slot, ...extra, cellCfg?.class, baseSemantic.cls("headerCell"));
+      }
+      return baseSemantic.cls(slot, ...extra);
+    },
+    sty: (
+      slot: Parameters<typeof baseSemantic.sty>[0],
+      ...extra: Parameters<typeof baseSemantic.sty> extends [any, ...infer R] ? R : never
+    ) => {
+      if (slot === "body.cell") {
+        const cellCfg = readCellCfg("bodyCell");
+        return baseSemantic.sty(slot, cellCfg?.style, ...extra, baseSemantic.sty("bodyCell"));
+      }
+      if (slot === "header.cell") {
+        const cellCfg = readCellCfg("headerCell");
+        return baseSemantic.sty(slot, cellCfg?.style, ...extra, baseSemantic.sty("headerCell"));
+      }
+      return baseSemantic.sty(slot, ...extra);
+    },
+  };
   const prefix = () => config().getPrefixCls("table", props.prefixCls);
   const effectiveRowKey = () => props.rowKey ?? cfgPart()?.rowKey;
   const effectiveExpandable = () =>
@@ -61,6 +140,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
   const [pingLeft, setPingLeft] = createSignal(false);
   const [pingRight, setPingRight] = createSignal(false);
   const [scrollTop, setScrollTop] = createSignal(0);
+  const [headerHeight, setHeaderHeight] = createSignal(0);
   let containerRef: HTMLDivElement | undefined;
 
   const hasSelection = () => Boolean(props.rowSelection);
@@ -71,20 +151,25 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
   const selectionWidth = () =>
     resolveColumnWidthPx(props.rowSelection?.columnWidth, props.rowSelection?.selections ? 60 : 32);
   const expandWidth = () => resolveColumnWidthPx(effectiveExpandable()?.columnWidth);
-  const leadingLeftOffset = () =>
-    (hasSelection() ? selectionWidth() : 0) + (hasExpandCol() ? expandWidth() : 0);
 
   const hasFixedLeft = createMemo(() => {
     const check = (cols: ColumnsType<T>): boolean =>
       cols.some(
         (c) =>
-          c.fixed === true ||
-          c.fixed === "left" ||
-          c.fixed === "start" ||
+          isFixedStart(c.fixed) ||
           ("children" in c && Array.isArray(c.children) && check(c.children))
       );
     return check(props.columns ?? []);
   });
+
+  const isSelectionFixed = () =>
+    hasSelection() && (hasFixedLeft() || isFixedStart(props.rowSelection?.fixed));
+  const isExpandFixed = () =>
+    hasExpandCol() && (hasFixedLeft() || isFixedStart(effectiveExpandable()?.fixed));
+  const selectionIsLastFixedLeft = () => isSelectionFixed() && !isExpandFixed() && !hasFixedLeft();
+  const expandIsLastFixedLeft = () => isExpandFixed() && !hasFixedLeft();
+  const leadingLeftOffset = () =>
+    (isSelectionFixed() ? selectionWidth() : 0) + (isExpandFixed() ? expandWidth() : 0);
 
   const hasResponsiveCols = createMemo(() => {
     const check = (cols: ColumnsType<T>): boolean =>
@@ -122,12 +207,46 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     baseBuiltCols().leafColumns.map((l) => l.column)
   );
 
+  const applyHeaderCell = (
+    cols: ColumnsType<T>,
+    headerCellFn: (info: any) => JSX.Element
+  ): ColumnsType<T> =>
+    cols.map((col) => {
+      const origTitle = col.title;
+      const wrappedTitle = (ctx: { sortOrder?: SortOrder }) => {
+        const resolvedTitle =
+          isFunc(origTitle) && origTitle.length > 0
+            ? (origTitle as (p: { sortOrder?: SortOrder }) => JSX.Element)(ctx)
+            : (origTitle as JSX.Element);
+        const custom = headerCellFn({ title: resolvedTitle, column: col });
+        return custom !== undefined ? custom : resolvedTitle;
+      };
+      if ("children" in col && Array.isArray(col.children)) {
+        return {
+          ...col,
+          title: wrappedTitle,
+          children: applyHeaderCell(col.children, headerCellFn),
+        };
+      }
+      return { ...col, title: wrappedTitle };
+    });
+
+  const headerCellFn = () => {
+    const hc = cfgPart()?.headerCell;
+    return isFunc(hc) ? hc : undefined;
+  };
+
   const visibleColumns = createMemo<ColumnsType<T>>(() =>
     hasResponsiveCols() ? filterResponsiveColumns(props.columns ?? []) : (props.columns ?? [])
   );
+  const displayColumns = createMemo<ColumnsType<T>>(() => {
+    const cols = visibleColumns();
+    const hc = headerCellFn();
+    return hc ? applyHeaderCell(cols, hc) : cols;
+  });
   const builtCols = createMemo(() =>
-    hasResponsiveCols()
-      ? buildTableColumns<T>(visibleColumns(), hasFixedLeft() ? leadingLeftOffset() : 0)
+    hasResponsiveCols() || headerCellFn()
+      ? buildTableColumns<T>(displayColumns(), hasFixedLeft() ? leadingLeftOffset() : 0)
       : baseBuiltCols()
   );
   const leafCols = createMemo<ColumnType<T>[]>(() =>
@@ -153,17 +272,28 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     defaultValue: untrack(() => pagCfg()?.defaultPageSize ?? 10),
   });
 
+  const pageStartIndex = createMemo(() => {
+    const cfg = pagCfg();
+    const list = sortedData();
+    if (!cfg) return 0;
+    const total = cfg.total ?? list.length;
+    if (cfg.total !== undefined && list.length <= innerPageSize()) {
+      return 0;
+    }
+    const maxPage = Math.max(1, Math.ceil(total / Math.max(1, innerPageSize())));
+    const cur = clamp(innerPage(), 1, maxPage);
+    return (cur - 1) * innerPageSize();
+  });
+
   const pagedData = createMemo<T[]>(() => {
     const cfg = pagCfg();
     const list = sortedData();
     if (!cfg) return list;
-    const total = cfg.total ?? list.length;
     if (cfg.total !== undefined && list.length <= innerPageSize()) {
       return list;
     }
-    const maxPage = Math.max(1, Math.ceil(total / Math.max(1, innerPageSize())));
-    const cur = clamp(innerPage(), 1, maxPage);
-    return list.slice((cur - 1) * innerPageSize(), cur * innerPageSize());
+    const start = pageStartIndex();
+    return list.slice(start, start + innerPageSize());
   });
 
   const childColName = () => props.expandable?.childrenColumnName ?? "children";
@@ -191,10 +321,11 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     const seen = new Set<TableKey>();
     const expSet = expand.expandedSet();
     const cName = childColName();
+    const startIdx = pageStartIndex();
     const walk = (list: T[], indent: number) => {
       for (let i = 0; i < list.length; i++) {
         const rec = list[i];
-        const key = resolveRowKey(rec, effectiveRowKey(), i);
+        const key = resolveRowKey(rec, effectiveRowKey(), indent === 0 ? startIdx + i : i);
         const kids = (rec as Record<string, unknown>)[cName];
         const hasKids = isArray(kids) && kids.length > 0;
         seen.add(key);
@@ -235,7 +366,12 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     scrollTop,
     viewportHeight: scrollYNum,
     itemHeight: rowH,
-    enabled: () => Boolean(props.virtual && effectiveScroll()?.y && !hasExpandedRowRender()),
+    enabled: () =>
+      Boolean(
+        (props.virtual ?? config().virtual === true) &&
+        effectiveScroll()?.y &&
+        !hasExpandedRowRender()
+      ),
     threshold: () => 40,
     overscan: () => 4,
   });
@@ -255,6 +391,10 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     const absScrollLeft = Math.abs(containerRef.scrollLeft);
     setPingLeft(absScrollLeft > 1);
     setPingRight(absScrollLeft + containerRef.clientWidth < containerRef.scrollWidth - 1);
+    if (untrack(() => Boolean(props.summary && props.showHeader !== false))) {
+      const theadEl = containerRef.querySelector("thead");
+      setHeaderHeight(theadEl ? theadEl.offsetHeight : 0);
+    }
   };
 
   const scheduleScroll = useRafFn(
@@ -400,12 +540,13 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     const expCfg = effectiveExpandable();
     if (!expCfg?.expandedRowRender) return [] as TableKey[];
     const rk = effectiveRowKey();
+    const startIdx = pageStartIndex();
     const out: TableKey[] = [];
     const list = pagedData();
     for (let i = 0; i < list.length; i++) {
       const rec = list[i];
       if (!expCfg.rowExpandable || expCfg.rowExpandable(rec)) {
-        out.push(resolveRowKey(rec, rk, i));
+        out.push(resolveRowKey(rec, rk, startIdx + i));
       }
     }
     return out;
@@ -416,6 +557,52 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
     if (keys.length === 0) return false;
     const expSet = expand.expandedSet();
     return keys.every((k) => expSet.has(k));
+  });
+
+  const summaryColumns = createMemo<SummaryColumnMeta[]>(() => {
+    const out: SummaryColumnMeta[] = [];
+    if (hasSelection()) {
+      out.push({
+        fixedLeft: isSelectionFixed() ? 0 : undefined,
+        isLastFixedLeft: selectionIsLastFixedLeft(),
+      });
+    }
+    if (hasExpandCol()) {
+      out.push({
+        fixedLeft: isExpandFixed() ? (isSelectionFixed() ? selectionWidth() : 0) : undefined,
+        isLastFixedLeft: expandIsLastFixedLeft(),
+      });
+    }
+    const leaves = builtCols().leafColumns;
+    for (let i = 0; i < leaves.length; i++) {
+      const l = leaves[i];
+      out.push({
+        fixedLeft: l.fixedLeft,
+        fixedRight: l.fixedRight,
+        isLastFixedLeft: l.isLastFixedLeft,
+        isFirstFixedRight: l.isFirstFixedRight,
+      });
+    }
+    return out;
+  });
+
+  const summaryContextValue = { prefix, columns: summaryColumns };
+
+  const wrapperStyle = createMemo<JSX.CSSProperties | undefined>(() => {
+    const stickyOffset =
+      isObject(props.sticky) && props.sticky.offsetHeader !== undefined
+        ? toPx(props.sticky.offsetHeader)
+        : undefined;
+    const h = headerHeight();
+    if (!stickyOffset && h <= 0) return undefined;
+    const s: Record<string, string> = {};
+    if (stickyOffset) {
+      s["--s-table-sticky-offset"] = stickyOffset;
+    }
+    if (h > 0) {
+      s["--s-table-header-height"] = `${h}px`;
+    }
+    return s as JSX.CSSProperties;
   });
 
   const bodyRenderFn = () =>
@@ -436,12 +623,7 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
           `${prefix()}-sticky-page`,
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
-      style={semantic.sty(
-        "root",
-        isObject(props.sticky) && props.sticky.offsetHeader !== undefined
-          ? ({ "--s-table-sticky-offset": toPx(props.sticky.offsetHeader) } as JSX.CSSProperties)
-          : undefined
-      )}
+      style={semantic.sty("root", wrapperStyle())}
     >
       <Spin spinning={Boolean(props.loading)}>
         {renderPagination("top")}
@@ -462,71 +644,90 @@ function TableBase<T = Record<string, unknown>>(props: TableProps<T>) {
             scheduleScroll(e.currentTarget.scrollTop);
           }}
         >
-          <Dynamic
-            component={props.components?.table ?? props.components?.header?.table ?? "table"}
-            class={cx(semantic.cls("content", prefix()), semantic.cls("header.table"))}
-            style={mergeStyle(semantic.sty("content", tableStyle()), semantic.sty("header.table"))}
-          >
-            <Show when={props.showHeader !== false}>
-              <TableHeader<T>
-                prefix={prefix}
-                tableProps={props}
-                locale={locale}
-                semantic={semantic}
-                headerRowEntries={headerRowEntries}
-                leafCols={leafCols}
-                hasSelection={hasSelection}
-                hasExpandCol={hasExpandCol}
-                hasFixedLeft={hasFixedLeft}
-                selectionWidth={selectionWidth}
-                expandWidth={expandWidth}
-                sorter={sorter}
-                filter={filter}
-                selection={selection}
-                expand={expand}
-                effectiveExpandable={effectiveExpandable}
-                selectionMenuItems={selectionMenuItems}
-                expandablePageKeys={expandablePageKeys}
-                allPageExpanded={allPageExpanded}
-                onSortChange={(res) =>
-                  emitTableChange("sort", undefined, undefined, undefined, res)
-                }
-                onFilterChange={(nextAll) => {
-                  setInnerPage(1);
-                  emitTableChange("filter", 1, undefined, nextAll);
-                }}
-              />
-            </Show>
+          <SummaryContext value={summaryContextValue}>
+            <TableSummaryOutlet<T>
+              summary={() => props.summary}
+              pagedData={pagedData}
+              renderTable={({ top, bottom }) => (
+                <Dynamic
+                  component={props.components?.table ?? props.components?.header?.table ?? "table"}
+                  class={cx(semantic.cls("content", prefix()), semantic.cls("header.table"))}
+                  style={mergeStyle(
+                    semantic.sty("content", tableStyle()),
+                    semantic.sty("header.table")
+                  )}
+                >
+                  <Show when={props.showHeader !== false}>
+                    <TableHeader<T>
+                      prefix={prefix}
+                      tableProps={props}
+                      locale={locale}
+                      semantic={semantic}
+                      headerRowEntries={headerRowEntries}
+                      leafCols={leafCols}
+                      hasSelection={hasSelection}
+                      hasExpandCol={hasExpandCol}
+                      isSelectionFixed={isSelectionFixed}
+                      isExpandFixed={isExpandFixed}
+                      selectionIsLastFixedLeft={selectionIsLastFixedLeft}
+                      expandIsLastFixedLeft={expandIsLastFixedLeft}
+                      selectionWidth={selectionWidth}
+                      expandWidth={expandWidth}
+                      sorter={sorter}
+                      filter={filter}
+                      selection={selection}
+                      expand={expand}
+                      effectiveExpandable={effectiveExpandable}
+                      selectionMenuItems={selectionMenuItems}
+                      expandablePageKeys={expandablePageKeys}
+                      allPageExpanded={allPageExpanded}
+                      onSortChange={(res) =>
+                        emitTableChange("sort", undefined, undefined, undefined, res)
+                      }
+                      onFilterChange={(nextAll) => {
+                        setInnerPage(1);
+                        emitTableChange("filter", 1, undefined, nextAll);
+                      }}
+                    />
+                  </Show>
 
-            <Show
-              when={!bodyRenderFn()}
-              fallback={bodyRenderFn()!(pagedData(), { scrollbarSize: 0 })}
-            >
-              <TableBody<T>
-                prefix={prefix}
-                tableProps={props}
-                locale={locale}
-                semantic={semantic}
-                builtLeafColumns={() => builtCols().leafColumns}
-                flatRows={flatRows}
-                virtualSlice={virtualSlice}
-                totalLeafSpan={totalLeafSpan}
-                useVirtual={useVirtual}
-                hasSelection={hasSelection}
-                hasExpandCol={hasExpandCol}
-                hasExpandedRowRender={hasExpandedRowRender}
-                hasFixedLeft={hasFixedLeft}
-                hasTreeData={hasTreeData}
-                selectionWidth={selectionWidth}
-                sorter={sorter}
-                selection={selection}
-                expand={expand}
-                effectiveExpandable={effectiveExpandable}
-              />
-            </Show>
+                  {top()}
 
-            {props.summary?.(pagedData())}
-          </Dynamic>
+                  <Show
+                    when={!bodyRenderFn()}
+                    fallback={bodyRenderFn()!(pagedData(), { scrollbarSize: 0 })}
+                  >
+                    <TableBody<T>
+                      prefix={prefix}
+                      tableProps={props}
+                      locale={locale}
+                      semantic={semantic}
+                      builtLeafColumns={() => builtCols().leafColumns}
+                      flatRows={flatRows}
+                      virtualSlice={virtualSlice}
+                      totalLeafSpan={totalLeafSpan}
+                      useVirtual={useVirtual}
+                      hasSelection={hasSelection}
+                      hasExpandCol={hasExpandCol}
+                      hasExpandedRowRender={hasExpandedRowRender}
+                      isSelectionFixed={isSelectionFixed}
+                      isExpandFixed={isExpandFixed}
+                      selectionIsLastFixedLeft={selectionIsLastFixedLeft}
+                      expandIsLastFixedLeft={expandIsLastFixedLeft}
+                      hasTreeData={hasTreeData}
+                      selectionWidth={selectionWidth}
+                      sorter={sorter}
+                      selection={selection}
+                      expand={expand}
+                      effectiveExpandable={effectiveExpandable}
+                    />
+                  </Show>
+
+                  {bottom()}
+                </Dynamic>
+              )}
+            />
+          </SummaryContext>
         </div>
 
         <Show when={props.footer}>
@@ -556,6 +757,8 @@ export const Table = Object.assign(TableBase, {
   SELECTION_ALL,
   SELECTION_INVERT,
   SELECTION_NONE,
+  EXPAND_COLUMN,
+  SELECTION_COLUMN,
 });
 
 export { Summary as TableSummary, TableColumn, TableColumnGroup };

@@ -54,6 +54,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
   const isDark = useResolvedDarkFromTheme(() => config().theme);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("segmented", props.prefixCls);
+  const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh") ?? false;
   const autoName = createUniqueId();
   const radioName = () => props.name ?? autoName;
 
@@ -68,6 +69,7 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
   const [activeValue, setActiveValue] = useControlledState<T>({
     value: () => formItem.getValue(props.value),
     defaultValue: untrack(() => (props.defaultValue ?? normalizedOptions()[0]?.value) as T),
+    isControlled: () => formItem.isControlled(props.value),
     onChange: (next) => {
       formItem.emitChange(next);
       props.onChange?.(next);
@@ -104,10 +106,14 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
       const gRect = gEl.getBoundingClientRect();
       const iRect = itemEl.getBoundingClientRect();
       if (iRect.width > 0 && iRect.height > 0 && gRect.width > 0 && gRect.height > 0) {
-        x = iRect.left - gRect.left;
-        y = iRect.top - gRect.top;
-        width = iRect.width;
-        height = iRect.height;
+        const scaleX = gEl.offsetWidth > 0 ? gRect.width / gEl.offsetWidth : 1;
+        const scaleY = gEl.offsetHeight > 0 ? gRect.height / gEl.offsetHeight : 1;
+        if (scaleX >= 0.01 && scaleY >= 0.01) {
+          x = (iRect.left - gRect.left) / scaleX;
+          y = (iRect.top - gRect.top) / scaleY;
+          width = iRect.width / scaleX;
+          height = iRect.height / scaleY;
+        }
       }
     }
     const prev = untrack(() => thumbRect());
@@ -139,6 +145,15 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
     (props.orientation === undefined && Boolean(props.vertical));
   const resolvedSize = () => normalizeSize(formItem.size());
   const resolvedDisabled = () => formItem.disabled();
+
+  const tabbableValue = createMemo<T | undefined>(() => {
+    if (resolvedDisabled()) return undefined;
+    const opts = normalizedOptions();
+    const cur = activeValue();
+    const matched = opts.find((o) => !o.disabled && o.value === cur);
+    if (matched) return matched.value;
+    return opts.find((o) => !o.disabled)?.value;
+  });
 
   createEffect(
     () => ({
@@ -235,8 +250,13 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
         class={semantic.cls("group", `${prefix()}-group`)}
         style={semantic.sty("group")}
         role="radiogroup"
-        aria-label="segmented control"
+        aria-label={
+          (props as { "aria-label"?: string })["aria-label"] ??
+          (isZh() ? "分段控制器" : "Segmented control")
+        }
         aria-orientation={isVertical() ? "vertical" : "horizontal"}
+        aria-invalid={formItem.ariaInvalid()}
+        aria-describedby={formItem.ariaDescribedBy()}
         onFocusOut={(e) => {
           const nextTarget = e.relatedTarget as Node | null;
           if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
@@ -257,6 +277,8 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
 
             const renderItem = () => {
               let labelEl: HTMLLabelElement | undefined;
+              const iconNode = () => (props.iconRender ? props.iconRender(opt()) : opt().icon);
+              const labelNode = () => (props.labelRender ? props.labelRender(opt()) : opt().label);
               onSettled(() => {
                 if (!labelEl) return;
                 const el = labelEl;
@@ -327,35 +349,27 @@ export function Segmented<T extends SegmentedValue = SegmentedValue>(props: Segm
                     value={String(opt().value)}
                     checked={isSelected()}
                     disabled={isDisabled()}
-                    tabindex={isSelected() ? 0 : -1}
+                    tabindex={!isDisabled() && opt().value === tabbableValue() ? 0 : -1}
                     onChange={() => {
                       if (!isDisabled()) setActiveValue(opt().value);
                     }}
                   />
-                  {(() => {
-                    const iconNode = props.iconRender ? props.iconRender(opt()) : opt().icon;
-                    const labelNode = props.labelRender ? props.labelRender(opt()) : opt().label;
-                    return (
-                      <>
-                        <Show when={iconNode !== undefined}>
-                          <span
-                            class={semantic.cls("icon", `${prefix()}-item-icon`)}
-                            style={semantic.sty("icon")}
-                          >
-                            {iconNode}
-                          </span>
-                        </Show>
-                        <Show when={labelNode !== undefined}>
-                          <span
-                            class={semantic.cls("label", `${prefix()}-item-label`)}
-                            style={semantic.sty("label")}
-                          >
-                            {labelNode}
-                          </span>
-                        </Show>
-                      </>
-                    );
-                  })()}
+                  <Show when={iconNode() !== undefined}>
+                    <span
+                      class={semantic.cls("icon", `${prefix()}-item-icon`)}
+                      style={semantic.sty("icon")}
+                    >
+                      {iconNode()}
+                    </span>
+                  </Show>
+                  <Show when={labelNode() !== undefined}>
+                    <span
+                      class={semantic.cls("label", `${prefix()}-item-label`)}
+                      style={semantic.sty("label")}
+                    >
+                      {labelNode()}
+                    </span>
+                  </Show>
                 </label>
               );
             };

@@ -1,4 +1,4 @@
-import { Repeat, Show } from "solid-js";
+import { onSettled, Repeat, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   cx,
@@ -44,6 +44,7 @@ export interface TreeNodeItemProps<T extends TreeNodeBase = DataNode> {
   isDragOver: boolean;
   dropPosition: -1 | 0 | 1 | null;
   isRtl: boolean;
+  isZh?: boolean;
   hasShowLine: boolean;
   showLeafIcon: boolean;
   lineMeta?: TreeLineMeta;
@@ -69,6 +70,23 @@ export interface TreeNodeItemProps<T extends TreeNodeBase = DataNode> {
 export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeItemProps<T>) {
   const isDisabled = () => Boolean(props.treeProps.disabled || props.node.disabled);
   const canCheck = () => Boolean(props.treeProps.checkable && props.node.data.checkable !== false);
+  const isDefaultSwitcherIcon = () => isNullish(props.treeProps.switcherIcon) && !props.hasShowLine;
+  let rowEl: HTMLDivElement | undefined;
+
+  onSettled(() => {
+    const key = untrack(() => props.node.key);
+    const refs = untrack(() => props.itemRefs);
+    const el = rowEl;
+    if (el) {
+      refs.set(key, el);
+    }
+    return () => {
+      if (el && refs.get(key) === el) {
+        refs.delete(key);
+      }
+      rowEl = undefined;
+    };
+  });
 
   const dragIconNode = () => {
     const d = props.treeProps.draggable;
@@ -91,10 +109,43 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
     return ic;
   };
 
+  const renderLeafIcon = () => {
+    const leafCfg = isObject(props.treeProps.showLine)
+      ? props.treeProps.showLine.showLeafIcon
+      : true;
+    if (isFunc(leafCfg)) {
+      return leafCfg({ isLeaf: true, expanded: false });
+    }
+    if (leafCfg !== undefined && !isBool(leafCfg)) {
+      return leafCfg;
+    }
+    return <FileIcon size={14} class={`${props.prefix}-switcher-leaf-icon`} />;
+  };
+
+  const renderSwitcherIcon = () => {
+    const icon = props.treeProps.switcherIcon;
+    if (isFunc(icon)) {
+      return (icon as (p: { expanded: boolean }) => JSX.Element)({
+        expanded: props.isExpanded,
+      });
+    }
+    if (!isNullish(icon)) {
+      return icon;
+    }
+    if (props.hasShowLine) {
+      return (
+        <span class={`${props.prefix}-switcher-line-icon`}>
+          {props.isExpanded ? <Minus size={9} /> : <Plus size={9} />}
+        </span>
+      );
+    }
+    return <CaretRight size={10} />;
+  };
+
   return (
     <div
       ref={(el) => {
-        props.itemRefs.set(props.node.key, el);
+        rowEl = el;
       }}
       role="treeitem"
       aria-level={props.node.level + 1}
@@ -285,7 +336,14 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
             (!props.treeProps.allowDrop ||
               props.treeProps.allowDrop({ dragNode, dropNode: cur.data, dropPosition: pos }))
           ) {
-            props.treeProps.onDrop?.({ node: cur.data, dragNode, dropPosition: pos });
+            props.treeProps.onDrop?.({
+              event: e,
+              node: cur.data,
+              dragNode,
+              dragNodesKeys: [dk],
+              dropPosition: pos,
+              dropToGap: pos !== 0,
+            });
           }
         }
       }}
@@ -335,27 +393,22 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
             style={props.semantic.sty("itemSwitcher")}
             aria-hidden="true"
           >
-            <Show when={props.hasShowLine && props.showLeafIcon}>
-              {(() => {
-                const leafCfg = isObject(props.treeProps.showLine)
-                  ? props.treeProps.showLine.showLeafIcon
-                  : true;
-                if (isFunc(leafCfg)) {
-                  return leafCfg({ isLeaf: true, expanded: false });
-                }
-                if (leafCfg !== undefined && !isBool(leafCfg)) {
-                  return leafCfg;
-                }
-                return <FileIcon size={14} class={`${props.prefix}-switcher-leaf-icon`} />;
-              })()}
-            </Show>
+            <Show when={props.hasShowLine && props.showLeafIcon}>{renderLeafIcon()}</Show>
           </span>
         }
       >
         <button
           type="button"
           tabindex={-1}
-          aria-label={props.isExpanded ? "Collapse" : "Expand"}
+          aria-label={
+            props.isZh
+              ? props.isExpanded
+                ? "收起"
+                : "展开"
+              : props.isExpanded
+                ? "Collapse"
+                : "Expand"
+          }
           class={props.semantic.cls(
             "itemSwitcher",
             `${props.prefix}-switcher`,
@@ -379,26 +432,13 @@ export function TreeNodeItem<T extends TreeNodeBase = DataNode>(props: TreeNodeI
               )
             }
           >
-            <span class={`${props.prefix}-switcher-icon`}>
-              {(() => {
-                const icon = props.treeProps.switcherIcon;
-                if (isFunc(icon)) {
-                  return (icon as (p: { expanded: boolean }) => JSX.Element)({
-                    expanded: props.isExpanded,
-                  });
-                }
-                if (!isNullish(icon)) {
-                  return icon;
-                }
-                if (props.hasShowLine) {
-                  return (
-                    <span class={`${props.prefix}-switcher-line-icon`}>
-                      {props.isExpanded ? <Minus size={9} /> : <Plus size={9} />}
-                    </span>
-                  );
-                }
-                return <CaretRight size={10} />;
-              })()}
+            <span
+              class={cx(
+                `${props.prefix}-switcher-icon`,
+                isDefaultSwitcherIcon() && `${props.prefix}-switcher-icon-default`
+              )}
+            >
+              {renderSwitcherIcon()}
             </span>
           </Show>
         </button>

@@ -1,4 +1,4 @@
-import { createMemo, createUniqueId, untrack } from "solid-js";
+import { createEffect, createMemo, createUniqueId, onSettled, untrack } from "solid-js";
 import {
   conductCheck,
   getDescendantKeys,
@@ -105,10 +105,66 @@ export function useTableSelection<T>(
     defaultValue: untrack(() => getConfig()?.defaultSelectedRowKeys ?? []),
   });
 
+  const preservedRowMap = new Map<TableKey, T>();
+
   const rowTree = createMemo<RowTreeInfo<T>>(() => {
     const cfg = getConfig();
     if (!cfg) return EMPTY_ROW_TREE as RowTreeInfo<T>;
-    return buildRowTreeInfo(getAllData(), getRowKeyProp(), getChildColName(), cfg.getCheckboxProps);
+    const info = buildRowTreeInfo(
+      getAllData(),
+      getRowKeyProp(),
+      getChildColName(),
+      cfg.getCheckboxProps
+    );
+    for (const [k, rec] of info.rowByKey) {
+      preservedRowMap.set(k, rec);
+    }
+    return info;
+  });
+
+  let prevRowByKey: Map<TableKey, T> | null = null;
+  createEffect(
+    () => {
+      const cfg = getConfig();
+      if (!cfg) return null;
+      return {
+        preserve: Boolean(cfg.preserveSelectedRowKeys),
+        isControlled: cfg.selectedRowKeys !== undefined,
+        rowByKey: rowTree().rowByKey,
+      };
+    },
+    (state) => {
+      if (!state) {
+        prevRowByKey = null;
+        return;
+      }
+      const { preserve, isControlled, rowByKey } = state;
+      const prev = prevRowByKey;
+      prevRowByKey = rowByKey;
+      if (!prev || prev === rowByKey || preserve || isControlled) return;
+
+      const curKeys = untrack(selectedKeys) ?? EMPTY_KEY_ARRAY;
+      if (curKeys.length === 0) return;
+
+      let changed = false;
+      const nextKeys: TableKey[] = [];
+      for (let i = 0; i < curKeys.length; i++) {
+        const k = curKeys[i];
+        if (!rowByKey.has(k) && prev.has(k)) {
+          changed = true;
+        } else {
+          nextKeys.push(k);
+        }
+      }
+      if (changed) {
+        setSelectedKeys(nextKeys);
+      }
+    }
+  );
+
+  onSettled(() => () => {
+    preservedRowMap.clear();
+    prevRowByKey = null;
   });
 
   const shouldCascade = () => {
@@ -117,7 +173,8 @@ export function useTableSelection<T>(
   };
 
   const checkState = createMemo(() => {
-    if (!getConfig()) return EMPTY_CHECK_STATE;
+    const cfg = getConfig();
+    if (!cfg) return EMPTY_CHECK_STATE;
     const ck = selectedKeys() ?? EMPTY_KEY_ARRAY;
     if (ck.length === 0 && !shouldCascade()) {
       return EMPTY_CHECK_STATE;
@@ -130,11 +187,19 @@ export function useTableSelection<T>(
         halfCheckedSet: EMPTY_KEY_SET,
       };
     }
-    const res = conductCheck(ck, rowTree().maps);
+    const maps = rowTree().maps;
+    const res = conductCheck(ck, maps);
+    let checkedKeys = res.checkedKeys;
+    if (cfg.preserveSelectedRowKeys) {
+      const offTree = ck.filter((k) => !maps.nodeMap.has(k));
+      if (offTree.length > 0) {
+        checkedKeys = [...offTree, ...res.checkedKeys];
+      }
+    }
     return {
-      checkedKeys: res.checkedKeys,
+      checkedKeys,
       halfCheckedKeys: res.halfCheckedKeys,
-      checkedSet: new Set<TableKey>(res.checkedKeys),
+      checkedSet: new Set<TableKey>(checkedKeys),
       halfCheckedSet: new Set<TableKey>(res.halfCheckedKeys),
     };
   });
@@ -144,9 +209,10 @@ export function useTableSelection<T>(
 
   const getRowsByKeys = (keys: TableKey[]): T[] => {
     const byKey = rowTree().rowByKey;
+    const preserve = Boolean(getConfig()?.preserveSelectedRowKeys);
     const out: T[] = [];
     for (const k of keys) {
-      const rec = byKey.get(k);
+      const rec = byKey.get(k) ?? (preserve ? preservedRowMap.get(k) : undefined);
       if (rec !== undefined) out.push(rec);
     }
     return out;
@@ -185,9 +251,14 @@ export function useTableSelection<T>(
       return;
     }
     if (shouldCascade()) {
-      const res = conductCheck(checkState().checkedKeys, rowTree().maps, { key, checked });
-      commit(res.checkedKeys);
-      cfg.onSelect?.(record, checked, getRowsByKeys(res.checkedKeys), ev);
+      const maps = rowTree().maps;
+      const curChecked = checkState().checkedKeys;
+      const res = conductCheck(curChecked, maps, { key, checked });
+      const nextKeys = cfg.preserveSelectedRowKeys
+        ? [...curChecked.filter((k) => !maps.nodeMap.has(k)), ...res.checkedKeys]
+        : res.checkedKeys;
+      commit(nextKeys);
+      cfg.onSelect?.(record, checked, getRowsByKeys(nextKeys), ev);
       return;
     }
     const cur = selectedKeys() ?? [];
@@ -233,7 +304,11 @@ export function useTableSelection<T>(
           }
         }
       }
-      const res = conductCheck(Array.from(cur), maps);
+      const curArr = Array.from(cur);
+      const res = conductCheck(curArr, maps);
+      const nextKeys = cfg.preserveSelectedRowKeys
+        ? [...curArr.filter((k) => !maps.nodeMap.has(k)), ...res.checkedKeys]
+        : res.checkedKeys;
       const nextSet = new Set(res.checkedKeys);
       const changed: T[] = [];
       const byKey = rowTree().rowByKey;
@@ -243,8 +318,8 @@ export function useTableSelection<T>(
           if (rec !== undefined) changed.push(rec);
         }
       }
-      commit(res.checkedKeys);
-      cfg.onSelectAll?.(checked, getRowsByKeys(res.checkedKeys), changed);
+      commit(nextKeys);
+      cfg.onSelectAll?.(checked, getRowsByKeys(nextKeys), changed);
       return;
     }
 
@@ -280,8 +355,13 @@ export function useTableSelection<T>(
       else cur.add(k);
     }
     if (shouldCascade()) {
-      const res = conductCheck(Array.from(cur), rowTree().maps);
-      commit(res.checkedKeys);
+      const maps = rowTree().maps;
+      const curArr = Array.from(cur);
+      const res = conductCheck(curArr, maps);
+      const nextKeys = getConfig()?.preserveSelectedRowKeys
+        ? [...curArr.filter((k) => !maps.nodeMap.has(k)), ...res.checkedKeys]
+        : res.checkedKeys;
+      commit(nextKeys);
       return;
     }
     commit(Array.from(cur));

@@ -71,8 +71,13 @@
     border-radius: 2px;
     transition: color 0.2s;
 
-    &:hover {
+    &:hover:not(:disabled) {
       color: var(--s-color-icon-hover);
+    }
+
+    &:disabled {
+      color: var(--s-color-text-disabled);
+      cursor: not-allowed;
     }
   }
 
@@ -111,10 +116,18 @@
     border-color: transparent;
 
     .@{prefix}-tag-close-icon {
-      color: rgba(255, 255, 255, 0.85);
+      color: currentColor;
+      opacity: 0.85;
 
-      &:hover {
-        color: #ffffff;
+      &:hover:not(:disabled) {
+        color: currentColor;
+        opacity: 1;
+      }
+
+      &:disabled {
+        color: currentColor;
+        opacity: 0.45;
+        cursor: not-allowed;
       }
     }
 
@@ -126,9 +139,15 @@
         color: var(--s-color-bg-container);
         opacity: 0.75;
 
-        &:hover {
+        &:hover:not(:disabled) {
           color: var(--s-color-bg-container);
           opacity: 1;
+        }
+
+        &:disabled {
+          color: var(--s-color-bg-container);
+          opacity: 0.45;
+          cursor: not-allowed;
         }
       }
     }
@@ -147,7 +166,7 @@
 
     &.@{prefix}-tag-color-warning {
       background: var(--s-warning);
-      color: #ffffff;
+      color: var(--s-warning-solid-fg, rgba(0, 0, 0, 0.88));
     }
 
     &.@{prefix}-tag-color-error {
@@ -156,8 +175,36 @@
     }
   }
 
-  // Variant outlined & filled (status colors)
-  &-variant-outlined,
+  // Variant outlined (status colors — clean container bg + colored border/text)
+  &-variant-outlined {
+    &.@{prefix}-tag-color-primary,
+    &.@{prefix}-tag-color-info,
+    &.@{prefix}-tag-color-processing {
+      background: var(--s-color-bg-container);
+      color: var(--s-primary);
+      border-color: var(--s-primary-border);
+    }
+
+    &.@{prefix}-tag-color-success {
+      background: var(--s-color-bg-container);
+      color: var(--s-success-fg);
+      border-color: var(--s-success-border);
+    }
+
+    &.@{prefix}-tag-color-warning {
+      background: var(--s-color-bg-container);
+      color: var(--s-warning-fg);
+      border-color: var(--s-warning-border);
+    }
+
+    &.@{prefix}-tag-color-error {
+      background: var(--s-color-bg-container);
+      color: var(--s-error-fg);
+      border-color: var(--s-error-border);
+    }
+  }
+
+  // Variant filled (status colors — tinted background, transparent border)
   &-variant-filled {
     &.@{prefix}-tag-color-primary,
     &.@{prefix}-tag-color-info,
@@ -205,6 +252,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+
+  &-rtl {
+    direction: rtl;
+  }
 }
 
 // Authentic Ant Design 6.x CheckableTag (transparent -> #1677ff)
@@ -235,6 +286,10 @@
     display: inline-flex;
     align-items: center;
     font-size: 12px;
+  }
+
+  &-rtl {
+    direction: rtl;
   }
 
   &-closing {

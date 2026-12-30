@@ -9,10 +9,11 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import { isArray, isString, resolveSemantic } from "_utils/index";
+import { isArray, isString, prefersReducedMotion, resolveSemantic } from "_utils/index";
 import { ChevronRight } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useLocale } from "_hooks/useLocale";
 import { normalizeSize } from "../config-provider/context";
 import type { CollapseItemType, CollapsePanelProps, CollapseProps } from "./types";
 import "./style/index.less";
@@ -65,6 +66,7 @@ function CollapsePanel(props: CollapsePanelProps) {
 function CollapseBase(props: CollapseProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("collapse");
+  const locale = useLocale("Collapse");
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("collapse", props.prefixCls);
   const instanceId = ++collapseSeq;
@@ -198,7 +200,7 @@ function CollapseBase(props: CollapseProps) {
               () => isActive(),
               (open) => {
                 if (open) {
-                  if (destroyHidden() && !untrack(contentMounted)) {
+                  if (untrack(destroyHidden) && !untrack(contentMounted)) {
                     setContentMounted(true);
                     const raf = requestAnimationFrame(() => {
                       void wrapperRef?.getBoundingClientRect();
@@ -210,7 +212,11 @@ function CollapseBase(props: CollapseProps) {
                   setVisualOpen(true);
                 } else {
                   setVisualOpen(false);
-                  if (destroyHidden()) {
+                  if (untrack(destroyHidden)) {
+                    if (prefersReducedMotion() || wrapperRef?.closest('[data-motion="off"]')) {
+                      setContentMounted(false);
+                      return;
+                    }
                     const t = window.setTimeout(() => {
                       if (!untrack(isActive)) setContentMounted(false);
                     }, 240);
@@ -240,7 +246,9 @@ function CollapseBase(props: CollapseProps) {
                     isIconToggle()
                       ? isString(item().label)
                         ? (item().label as string)
-                        : "Toggle panel"
+                        : isActive()
+                          ? locale().collapse
+                          : locale().expand
                       : undefined
                   }
                   onClick={onIconClick}
@@ -275,13 +283,13 @@ function CollapseBase(props: CollapseProps) {
               >
                 <div
                   id={headerId()}
-                  role={isHeaderTextOnly() ? undefined : "button"}
-                  tabindex={isHeaderTextOnly() ? undefined : isDisabled() || isIconOnly() ? -1 : 0}
+                  role={isIconToggle() ? undefined : "button"}
+                  tabindex={isIconToggle() ? undefined : isDisabled() ? -1 : 0}
                   class={semantic.cls("header", `${prefix()}-header`, item().classes?.header)}
                   style={semantic.sty("header", item().styles?.header)}
                   aria-disabled={isDisabled() ? "true" : undefined}
-                  aria-expanded={isHeaderTextOnly() ? undefined : isActive() ? "true" : "false"}
-                  aria-controls={isHeaderTextOnly() ? undefined : panelId()}
+                  aria-expanded={isIconToggle() ? undefined : isActive() ? "true" : "false"}
+                  aria-controls={isIconToggle() ? undefined : panelId()}
                   onClick={onHeaderClick}
                   onKeyDown={onHeaderKeyDown}
                 >

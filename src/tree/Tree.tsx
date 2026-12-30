@@ -19,6 +19,7 @@ import {
   isFunc,
   isNumber,
   isObject,
+  prefersReducedMotion,
   resolveSemantic,
   type FlatTreeNode,
   type TreeKey,
@@ -81,6 +82,14 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const locale = useLocale("Tree");
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("tree", props.prefixCls);
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
+  const isDisabled = () => Boolean(props.disabled ?? config().componentDisabled);
+  const effectiveTreeProps = new Proxy(props, {
+    get(target, key) {
+      if (key === "disabled") return isDisabled();
+      return Reflect.get(target, key, target);
+    },
+  });
 
   const maps = createMemo(() => buildTreeKeyMaps(props.treeData ?? [], props.fieldNames));
 
@@ -205,7 +214,13 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const showLeafIcon = () =>
     isObject(props.showLine) ? props.showLine.showLeafIcon !== false : hasShowLine();
 
-  const expandedSet = createMemo(() => new Set(expandedKeys() ?? []));
+  const expandedSet = createMemo(() => {
+    const keys = expandedKeys() ?? [];
+    if (props.expandedKeys !== undefined && props.autoExpandParent === true && keys.length > 0) {
+      return new Set(expandWithParents(keys, maps().parentMap));
+    }
+    return new Set(keys);
+  });
   const selectedSet = createMemo(() => new Set(selectedKeys() ?? []));
 
   const flatNodes = createMemo<FlatTreeNode<T>[]>(() => {
@@ -240,7 +255,6 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
     for (const k of nodeCache.keys()) {
       if (!seen.has(k)) {
         nodeCache.delete(k);
-        itemRefs.delete(k);
       }
     }
     return out;
@@ -322,7 +336,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   const handleSelect = (node: FlatTreeNode<T>) => {
     if (
       props.selectable === false ||
-      props.disabled ||
+      isDisabled() ||
       node.disabled ||
       node.data.selectable === false
     )
@@ -341,7 +355,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   };
 
   const handleCheck = (node: FlatTreeNode<T>, checked: boolean) => {
-    if (props.disabled || node.disabled || node.disableCheckbox) return;
+    if (isDisabled() || node.disabled || node.disableCheckbox) return;
     if (props.checkStrictly) {
       const cur = rawChecked() ?? [];
       const next = checked
@@ -376,7 +390,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
   };
 
   const rovingKey = createMemo<TreeKey | null>(() => {
-    if (props.disabled) return null;
+    if (isDisabled()) return null;
     const nodes = flatNodes();
     const fk = focusedKey();
     if (fk !== null) {
@@ -402,7 +416,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
       <TreeNodeItem
         node={node()}
         index={idx()}
-        treeProps={props}
+        treeProps={effectiveTreeProps}
         prefix={prefix()}
         semantic={semantic}
         isExpanded={isExpanded()}
@@ -414,6 +428,7 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
         isDragOver={isDragOver()}
         dropPosition={isDragOver() ? dropPosition() : null}
         isRtl={config().direction === "rtl"}
+        isZh={isZh()}
         hasShowLine={hasShowLine()}
         showLeafIcon={showLeafIcon()}
         lineMeta={lineMeta().get(node().key)}
@@ -485,6 +500,9 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
             untrack(() => isExpanded() && hasKids())
           );
           let motionRef: HTMLDivElement | undefined;
+          onSettled(() => () => {
+            motionRef = undefined;
+          });
 
           createEffect(
             () => isExpanded() && hasKids(),
@@ -502,6 +520,13 @@ function TreeBase<T extends TreeNodeBase = DataNode>(props: TreeProps<T>) {
               } else {
                 setVisualOpen(false);
                 if (untrack(mounted)) {
+                  if (
+                    prefersReducedMotion() ||
+                    Boolean(motionRef?.closest('[data-motion="off"]'))
+                  ) {
+                    setMounted(false);
+                    return;
+                  }
                   const t = window.setTimeout(() => {
                     if (!untrack(isExpanded)) setMounted(false);
                   }, 240);

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLORS,
   computeContrastForeground,
+  computeOverlayForeground,
   isArray,
   isFunc,
   isObject,
@@ -97,7 +98,7 @@ function TagBase(props: TagProps) {
       return {
         background: pal.solid,
         "border-color": pal.solid,
-        color: "#ffffff",
+        color: computeContrastForeground(pal.solid),
       };
     }
 
@@ -107,12 +108,19 @@ function TagBase(props: TagProps) {
         return {
           background: pal.solid,
           "border-color": pal.solid,
-          color: "#ffffff",
+          color: computeContrastForeground(pal.solid),
+        };
+      }
+      if (effectiveVariant() === "outlined") {
+        return {
+          background: "var(--s-color-bg-container)",
+          "border-color": pal.border,
+          color: pal.text,
         };
       }
       return {
         background: pal.bg,
-        "border-color": effectiveVariant() === "filled" ? "transparent" : pal.border,
+        "border-color": "transparent",
         color: pal.text,
       };
     }
@@ -136,17 +144,32 @@ function TagBase(props: TagProps) {
       return {
         background: c,
         "border-color": "transparent",
-        color: c.startsWith("#") ? computeContrastForeground(c) : "#ffffff",
+        color: computeOverlayForeground(c),
       };
     }
 
     return undefined;
   });
 
+  const closableObj = () => {
+    const c = props.closable !== undefined ? props.closable : cfgPart()?.closable;
+    return isObject(c)
+      ? (c as {
+          closeIcon?: JSX.Element;
+          disabled?: boolean;
+          onClose?: (e: MouseEvent) => void;
+          "aria-label"?: string;
+        })
+      : undefined;
+  };
+
+  const closeDisabled = () => Boolean(props.disabled || closableObj()?.disabled);
+
   const handleClose = (e: MouseEvent) => {
     e.stopPropagation();
-    if (props.disabled) return;
+    if (closeDisabled()) return;
     props.onClose?.(e);
+    closableObj()?.onClose?.(e);
     if (e.defaultPrevented || closing()) return;
 
     if (
@@ -246,9 +269,9 @@ function TagBase(props: TagProps) {
       <Show when={isClosable()}>
         <button
           type="button"
-          disabled={props.disabled}
-          tabindex={props.disabled ? -1 : 0}
-          aria-disabled={props.disabled ? "true" : undefined}
+          disabled={closeDisabled()}
+          tabindex={closeDisabled() ? -1 : undefined}
+          aria-disabled={closeDisabled() ? "true" : undefined}
           class={semantic.cls("close", `${prefix()}-close-icon`)}
           style={semantic.sty("close")}
           aria-label={closeAriaLabel()}
@@ -326,7 +349,8 @@ function CheckableTag(props: CheckableTagProps) {
         basePrefix(),
         prefix(),
         props.checked && `${prefix()}-checked`,
-        isDisabled() && `${prefix()}-disabled`
+        isDisabled() && `${prefix()}-disabled`,
+        config().direction === "rtl" && `${prefix()}-rtl`
       )}
       style={semantic.sty("root")}
       onClick={() => {
@@ -372,6 +396,7 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
   const [rawValue, setRawValue] = useControlledState<T | T[] | null>({
     value: () => formItem.getValue(props.value),
     defaultValue: untrack(() => props.defaultValue ?? (props.multiple ? [] : null)),
+    isControlled: () => formItem.isControlled(props.value),
     onChange: (next) => {
       formItem.emitChange(next);
       props.onChange?.(next);
@@ -408,8 +433,21 @@ function CheckableTagGroup<T extends CheckableTagGroupValue = CheckableTagGroupV
   return (
     <div
       role="group"
-      class={semantic.cls("root", prefix(), isDisabled() && `${prefix()}-disabled`)}
+      aria-invalid={formItem.ariaInvalid()}
+      aria-describedby={formItem.ariaDescribedBy()}
+      class={semantic.cls(
+        "root",
+        prefix(),
+        isDisabled() && `${prefix()}-disabled`,
+        config().direction === "rtl" && `${prefix()}-rtl`
+      )}
       style={semantic.sty("root")}
+      onFocusOut={(e) => {
+        const nextTarget = e.relatedTarget as Node | null;
+        if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
+          formItem.emitBlur();
+        }
+      }}
     >
       <For each={normalizedOptions()} keyed={(opt) => opt.value}>
         {(opt) => (

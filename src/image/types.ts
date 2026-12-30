@@ -22,7 +22,8 @@ export type ImageTransformAction =
   | "flipY"
   | "reset"
   | "move"
-  | "wheel";
+  | "wheel"
+  | "doubleClick";
 
 export interface ImagePopupSemanticClasses {
   root?: string;
@@ -52,6 +53,24 @@ export interface ImagePreviewActionsInfo {
     onFlipX: () => void;
     onFlipY: () => void;
     onReset: () => void;
+    onClose?: () => void;
+    onActive?: (offset: number) => void;
+  };
+  icons?: {
+    flipYIcon: JSX.Element;
+    flipXIcon: JSX.Element;
+    rotateLeftIcon: JSX.Element;
+    rotateRightIcon: JSX.Element;
+    zoomOutIcon: JSX.Element;
+    zoomInIcon: JSX.Element;
+    prevIcon?: JSX.Element;
+    nextIcon?: JSX.Element;
+  };
+  image?: {
+    url: string;
+    alt?: string;
+    width?: number | string;
+    height?: number | string;
   };
   current: number;
   total: number;
@@ -80,6 +99,9 @@ export interface ImagePreviewConfig {
   wheel?: boolean | { wheelDisabled?: boolean };
   focusTrap?: boolean;
   getContainer?: HTMLElement | (() => HTMLElement) | false;
+  zIndex?: number;
+  destroyOnHidden?: boolean;
+  modalRender?: (node: JSX.Element) => JSX.Element;
   closeIcon?: JSX.Element;
   actionsRender?: ImagePreviewToolbarRender;
   /** @deprecated Use `actionsRender` instead */
@@ -95,6 +117,8 @@ export interface ImagePreviewConfig {
   countRender?: (current: number, total: number) => JSX.Element;
   onTransform?: (info: { transform: ImageTransformType; action: ImageTransformAction }) => void;
   rootClass?: string;
+  /** @deprecated Use `rootClass` instead */
+  rootClassName?: string;
 }
 
 export interface ImageProps extends SemanticProps<
@@ -125,6 +149,8 @@ export interface PreviewGroupItem {
   id?: string;
   src: string;
   alt?: string;
+  width?: number | string;
+  height?: number | string;
 }
 
 export interface ImagePreviewGroupProps

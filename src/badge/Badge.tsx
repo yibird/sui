@@ -1,8 +1,18 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
   ANTD_PRESET_COLORS,
-  computeContrastForeground,
+  colorRgbToHex,
+  computeOverlayForeground,
   isNullish,
   isNumber,
   isString,
@@ -21,6 +31,115 @@ function resolveBadgeColor(color: string | undefined, isDark: boolean): string |
     return ANTD_PRESET_COLORS[color as AntdPresetColorKey][isDark ? "dark" : "light"].solid;
   }
   return color;
+}
+
+const NAMED_LIGHT_COLOR_HEX: Record<string, string> = {
+  white: "#ffffff",
+  ivory: "#fffff0",
+  snow: "#fffafa",
+  honeydew: "#f0fff0",
+  mintcream: "#f5fffa",
+  azure: "#f0ffff",
+  aliceblue: "#f0f8ff",
+  ghostwhite: "#f8f8ff",
+  whitesmoke: "#f5f5f5",
+  seashell: "#fff5ee",
+  beige: "#f5f5dc",
+  oldlace: "#fdf5e6",
+  floralwhite: "#fffaf0",
+  linen: "#faf0e6",
+  antiquewhite: "#faebd7",
+  cornsilk: "#fff8dc",
+  lemonchiffon: "#fffacd",
+  lightyellow: "#ffffe0",
+  lightcyan: "#e0ffff",
+  lavender: "#e6e6fa",
+  lavenderblush: "#fff0f5",
+  mistyrose: "#ffe4e1",
+  papayawhip: "#ffefd5",
+  blanchedalmond: "#ffebcd",
+  bisque: "#ffe4c4",
+  peachpuff: "#ffdab9",
+  moccasin: "#ffe4b5",
+  navajowhite: "#ffdead",
+  wheat: "#f5deb3",
+  khaki: "#f0e68c",
+  palegoldenrod: "#eee8aa",
+  yellow: "#ffff00",
+  gold: "#ffd700",
+  orange: "#ffa500",
+  lime: "#00ff00",
+  chartreuse: "#7fff00",
+  greenyellow: "#adff2f",
+  lawngreen: "#7cfc00",
+  palegreen: "#98fb98",
+  lightgreen: "#90ee90",
+  springgreen: "#00ff7f",
+  mediumspringgreen: "#00fa9a",
+  cyan: "#00ffff",
+  aqua: "#00ffff",
+  aquamarine: "#7fffd4",
+  turquoise: "#40e0d0",
+  paleturquoise: "#afeeee",
+  powderblue: "#b0e0e6",
+  lightblue: "#add8e6",
+  skyblue: "#87ceeb",
+  lightskyblue: "#87cefa",
+  pink: "#ffc0cb",
+  lightpink: "#ffb6c1",
+  thistle: "#d8bfd8",
+  plum: "#dda0dd",
+  violet: "#ee82ee",
+  gainsboro: "#dcdcdc",
+  lightgray: "#d3d3d3",
+  lightgrey: "#d3d3d3",
+  silver: "#c0c0c0",
+};
+
+function hslToRgbHex(h: number, s: number, l: number): string {
+  const hn = ((h % 360) + 360) % 360;
+  const sn = Math.min(Math.max(s, 0), 1);
+  const ln = Math.min(Math.max(l, 0), 1);
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+  const m = ln - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hn < 60) [r, g, b] = [c, x, 0];
+  else if (hn < 120) [r, g, b] = [x, c, 0];
+  else if (hn < 180) [r, g, b] = [0, c, x];
+  else if (hn < 240) [r, g, b] = [0, x, c];
+  else if (hn < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return colorRgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+function resolveBadgeForeground(color: string): string {
+  const s = color.trim().toLowerCase();
+  if (s in NAMED_LIGHT_COLOR_HEX) {
+    return computeOverlayForeground(NAMED_LIGHT_COLOR_HEX[s]);
+  }
+  const hslMatch = s.match(
+    /^hsla?\(\s*(-?[\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%(?:[\s,/]+[\d.]+%?)?\s*\)$/
+  );
+  if (hslMatch) {
+    const hex = hslToRgbHex(
+      parseFloat(hslMatch[1]),
+      parseFloat(hslMatch[2]) / 100,
+      parseFloat(hslMatch[3]) / 100
+    );
+    return computeOverlayForeground(hex);
+  }
+  const rgbSpaceMatch = s.match(
+    /^rgba?\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*[\d.]+%?)?\s*\)$/
+  );
+  if (rgbSpaceMatch) {
+    return computeOverlayForeground(
+      `rgb(${rgbSpaceMatch[1]}, ${rgbSpaceMatch[2]}, ${rgbSpaceMatch[3]})`
+    );
+  }
+  return computeOverlayForeground(color);
 }
 
 const SCROLL_DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -152,21 +271,27 @@ function BadgeBase(props: BadgeProps) {
   const isRtl = () => config().direction === "rtl";
   const isPresetColor = () => Boolean(props.color && props.color in ANTD_PRESET_COLORS);
 
-  const hasChildren = () => !isNullish(props.children) && props.children !== "";
+  const resolvedChildren = children(() => props.children);
+  const resolvedCount = children(() => props.count);
+
+  const hasChildren = () => {
+    const v = resolvedChildren();
+    return !isNullish(v) && v !== "" && !(Array.isArray(v) && v.length === 0);
+  };
 
   const isStatusOnly = () =>
     !hasChildren() &&
-    props.count === undefined &&
+    resolvedCount() === undefined &&
     !props.dot &&
     (props.status !== undefined || props.color !== undefined);
 
   const isCustomCount = () => {
-    const c = props.count;
+    const c = resolvedCount();
     return !props.dot && !isNullish(c) && c !== false && !isNumber(c) && !isString(c);
   };
 
   const displayCount = createMemo(() => {
-    const c = props.count;
+    const c = resolvedCount();
     if (props.dot) return null;
     if (isNumber(c)) {
       const max = props.overflowCount ?? 99;
@@ -181,20 +306,20 @@ function BadgeBase(props: BadgeProps) {
   });
 
   const isHidden = createMemo(() => {
-    if (props.dot) return false;
-    const c = props.count;
-    if (isNullish(c) || c === false) return true;
+    const c = resolvedCount();
     if (isNumber(c) && c <= 0 && !props.showZero) return true;
+    if (props.dot) return false;
+    if (isNullish(c) || c === false) return true;
     return false;
   });
 
-  let indicatorRef: HTMLElement | undefined;
+  let rootRef: HTMLSpanElement | undefined;
   let exitTimer: number | undefined;
   let enterTimer: number | undefined;
   let prevHidden = untrack(isHidden);
 
   const motionOff = () =>
-    prefersReducedMotion() || Boolean(indicatorRef?.closest('[data-motion="off"]'));
+    prefersReducedMotion() || Boolean(rootRef?.closest('[data-motion="off"]'));
 
   const [mounted, setMounted] = createSignal(!prevHidden);
   const [leaving, setLeaving] = createSignal(false);
@@ -252,7 +377,7 @@ function BadgeBase(props: BadgeProps) {
   onSettled(() => () => {
     if (exitTimer !== undefined) window.clearTimeout(exitTimer);
     if (enterTimer !== undefined) window.clearTimeout(enterTimer);
-    indicatorRef = undefined;
+    rootRef = undefined;
   });
 
   const shownCount = () => (leaving() ? frozenCount() : displayCount());
@@ -268,7 +393,7 @@ function BadgeBase(props: BadgeProps) {
     const bg = bgColor();
     if (bg) {
       s.background = bg;
-      if (bg.startsWith("#")) s.color = computeContrastForeground(bg);
+      s.color = resolveBadgeForeground(bg);
     }
     if (props.offset) {
       s["margin-top"] = toCssOffset(props.offset[1]);
@@ -280,7 +405,8 @@ function BadgeBase(props: BadgeProps) {
   const resolvedTitle = () => {
     if (props.title === null || props.title === false) return undefined;
     if (props.title !== undefined) return props.title;
-    return isNumber(props.count) ? String(props.count) : undefined;
+    const c = resolvedCount();
+    return isNumber(c) ? String(c) : undefined;
   };
 
   return (
@@ -318,6 +444,9 @@ function BadgeBase(props: BadgeProps) {
       }
     >
       <span
+        ref={(el) => {
+          rootRef = el;
+        }}
         class={semantic.cls(
           "root",
           prefix(),
@@ -327,12 +456,9 @@ function BadgeBase(props: BadgeProps) {
         )}
         style={semantic.sty("root")}
       >
-        {props.children}
+        {resolvedChildren()}
         <Show when={mounted()}>
           <sup
-            ref={(el) => {
-              indicatorRef = el;
-            }}
             data-show={!leaving() ? "true" : "false"}
             class={semantic.cls(
               "indicator",
@@ -377,7 +503,7 @@ function Ribbon(props: RibbonProps) {
   const resolvedColor = createMemo(() => resolveBadgeColor(props.color, isDark()));
   const ribbonTextColor = createMemo(() => {
     const c = resolvedColor();
-    return c && c.startsWith("#") ? computeContrastForeground(c) : "#ffffff";
+    return c ? resolveBadgeForeground(c) : "#ffffff";
   });
   const ribbonStyle = createMemo<JSX.CSSProperties | undefined>(() => {
     const c = resolvedColor();
@@ -386,7 +512,10 @@ function Ribbon(props: RibbonProps) {
   });
 
   return (
-    <div class={semantic.cls("root", `${prefix()}-wrapper`)} style={semantic.sty("root")}>
+    <div
+      class={semantic.cls("root", `${prefix()}-wrapper`, isRtl() && `${prefix()}-wrapper-rtl`)}
+      style={semantic.sty("root")}
+    >
       <div class={semantic.cls("content", `${prefix()}-content`)} style={semantic.sty("content")}>
         {props.children}
       </div>
