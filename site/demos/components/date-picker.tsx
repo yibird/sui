@@ -93,20 +93,66 @@ export default function App() {
       id: "multiple",
       title: { zh: "多选", en: "Multiple" },
       description: {
-        zh: "多选日期并以标签形式展示。",
-        en: "Select multiple dates displayed as tags.",
+        zh: "多选日期并以标签形式展示，支持自动换行、maxTagCount 折叠以及不同尺寸。",
+        en: "Select multiple dates displayed as tags with natural wrapping, maxTagCount collapse, and size variants.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker, Flex } from "sui";
 
 export default function App() {
-  return <DatePicker multiple defaultValue={["2026-05-01", "2026-05-10"]} style={{ width: "320px" }} />;
+  return (
+    <Flex vertical gap="small" align="start">
+      <DatePicker
+        multiple
+        defaultValue={["2026-05-01", "2026-05-10"]}
+        style={{ width: "320px" }}
+      />
+      <DatePicker
+        multiple
+        maxTagCount="responsive"
+        defaultValue={["2026-05-01", "2026-05-04", "2026-05-10", "2026-05-15"]}
+        style={{ width: "320px" }}
+      />
+      <DatePicker
+        multiple
+        size="small"
+        defaultValue={["2026-05-01", "2026-05-10"]}
+        style={{ width: "320px" }}
+      />
+      <DatePicker
+        multiple
+        size="large"
+        defaultValue={["2026-05-01", "2026-05-10"]}
+        style={{ width: "320px" }}
+      />
+    </Flex>
+  );
 }`,
       render: () => (
-        <DatePicker
-          multiple
-          defaultValue={["2026-05-01", "2026-05-10"]}
-          style={{ width: "320px" }}
-        />
+        <Flex vertical gap="small" align="start">
+          <DatePicker
+            multiple
+            defaultValue={["2026-05-01", "2026-05-10"]}
+            style={{ width: "320px" }}
+          />
+          <DatePicker
+            multiple
+            maxTagCount="responsive"
+            defaultValue={["2026-05-01", "2026-05-04", "2026-05-10", "2026-05-15"]}
+            style={{ width: "320px" }}
+          />
+          <DatePicker
+            multiple
+            size="small"
+            defaultValue={["2026-05-01", "2026-05-10"]}
+            style={{ width: "320px" }}
+          />
+          <DatePicker
+            multiple
+            size="large"
+            defaultValue={["2026-05-01", "2026-05-10"]}
+            style={{ width: "320px" }}
+          />
+        </Flex>
       ),
     },
     {
@@ -755,6 +801,24 @@ export default function App() {
       default: "-",
     },
     {
+      name: "maxTagCount",
+      description: {
+        zh: "多选模式下最多显示的标签数，responsive 表示自适应单行折叠",
+        en: "Max tag count to show in multiple mode; responsive collapses to fit one line",
+      },
+      type: 'number | "responsive"',
+      default: "-",
+    },
+    {
+      name: "maxTagPlaceholder",
+      description: {
+        zh: "隐藏标签时显示的占位内容",
+        en: "Placeholder content for omitted tags in multiple mode",
+      },
+      type: "JSX.Element | ((omittedValues: Date[]) => JSX.Element)",
+      default: "-",
+    },
+    {
       name: "minDate",
       description: { zh: "最小可选日期", en: "Minimum date" },
       type: "DateInput",
@@ -837,6 +901,15 @@ export default function App() {
       description: { zh: "悬停预览范围高亮", en: "Preview highlighted range value on hover" },
       type: 'false | "hover"',
       default: '"hover"',
+    },
+    {
+      name: "removeIcon",
+      description: {
+        zh: "多选模式下自定义标签移除图标",
+        en: "Custom remove icon on tags in multiple mode",
+      },
+      type: "JSX.Element",
+      default: "-",
     },
     {
       name: "renderExtraFooter",

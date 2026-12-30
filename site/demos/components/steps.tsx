@@ -239,40 +239,50 @@ export function Demo() {
       id: "panel",
       title: { zh: "面板式步骤", en: "Panel Steps" },
       description: {
-        zh: "设置 type='panel' 展示带箭头的卡片式步骤条。",
-        en: "Chevron-bordered panel style steps.",
+        zh: "面板类型的步骤条，支持 filled 与 outlined 两种变体。",
+        en: "Panel style steps supporting filled and outlined variants.",
       },
       code: `import { createSignal } from "solid-js";
-import { Steps } from "sui";
+import { Flex, Steps } from "sui";
 
 export function Demo() {
-  const [current, setCurrent] = createSignal(1);
+  const [current, setCurrent] = createSignal(0);
+  const items = [
+    { title: "Step 1", subTitle: "00:00", content: "This is a content." },
+    { title: "Step 2", status: "error" as const, content: "This is a content." },
+    { title: "Step 3", content: "This is a content." },
+  ];
   return (
-    <Steps
-      type="panel"
-      current={current()}
-      onChange={setCurrent}
-      items={[
-        { title: "Step 1", subTitle: "00:01:00", content: "Prepare data" },
-        { title: "Step 2", subTitle: "00:02:00", content: "Validate schema" },
-        { title: "Step 3", content: "Publish" },
-      ]}
-    />
+    <Flex vertical gap="middle">
+      <Steps type="panel" current={current()} onChange={setCurrent} items={items} />
+      <Steps
+        type="panel"
+        variant="outlined"
+        current={current()}
+        onChange={setCurrent}
+        items={items}
+      />
+    </Flex>
   );
 }`,
       render: () => {
-        const [current, setCurrent] = createSignal(1);
+        const [current, setCurrent] = createSignal(0);
+        const items = [
+          { title: "Step 1", subTitle: "00:00", content: "This is a content." },
+          { title: "Step 2", status: "error" as const, content: "This is a content." },
+          { title: "Step 3", content: "This is a content." },
+        ];
         return (
-          <Steps
-            type="panel"
-            current={current()}
-            onChange={setCurrent}
-            items={[
-              { title: "Step 1", subTitle: "00:01:00", content: "Prepare data" },
-              { title: "Step 2", subTitle: "00:02:00", content: "Validate schema" },
-              { title: "Step 3", content: "Publish" },
-            ]}
-          />
+          <Flex vertical gap="middle">
+            <Steps type="panel" current={current()} onChange={setCurrent} items={items} />
+            <Steps
+              type="panel"
+              variant="outlined"
+              current={current()}
+              onChange={setCurrent}
+              items={items}
+            />
+          </Flex>
         );
       },
     },

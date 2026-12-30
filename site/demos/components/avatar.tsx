@@ -545,10 +545,10 @@ export function AvatarFallbackDemo() {
   ],
   designTokens: [
     {
-      name: "--s-color-text-quaternary",
-      description: { zh: "默认头像背景填充色", en: "Default neutral avatar background" },
+      name: "--s-avatar-bg",
+      description: { zh: "默认头像不透明背景填充色", en: "Default opaque neutral avatar background" },
       type: "color",
-      default: "rgba(0, 0, 0, 0.25) / rgba(255, 255, 255, 0.25) (dark)",
+      default: "#bfbfbf / #4f4f4f (dark)",
     },
     {
       name: "--s-radius",
@@ -563,13 +563,13 @@ export function AvatarFallbackDemo() {
       default: "#ffffff / #141414 (dark)",
     },
     {
-      name: "--s-color-fill-secondary",
+      name: "--s-color-border-secondary",
       description: {
-        zh: "Group +N 头像背景色",
-        en: "Excess +N avatar background in Avatar.Group",
+        zh: "Group +N 头像不透明背景色",
+        en: "Opaque excess +N avatar background in Avatar.Group",
       },
       type: "color",
-      default: "rgba(0, 0, 0, 0.06) / rgba(255, 255, 255, 0.12) (dark)",
+      default: "#f0f0f0 / #303030 (dark)",
     },
     {
       name: "--s-color-text-secondary",
