@@ -124,8 +124,8 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(
       /&-large\s*\{[\s\S]*?padding:\s*3px;[\s\S]*?border-radius:\s*var\(--s-radius-lg\);/
     );
-    expect(less).toContain("box-shadow: inset 0 0 1px 0 rgba(0, 0, 0, 0.25);");
-    expect(less).toMatch(/\.s-color-picker-panel\s*\{[\s\S]*?width:\s*258px;[\s\S]*?border:\s*0;/);
+    expect(less).toContain("box-shadow: inset 0 0 1px 0 var(--s-color-border-secondary);");
+    expect(less).toMatch(/\.s-color-picker-panel\s*\{[\s\S]*?width:\s*234px;[\s\S]*?border:\s*0;/);
     expect(less).toMatch(/\.s-color-picker-sat-area\s*\{[\s\S]*?height:\s*160px;/);
     expect(less).toMatch(/\.s-color-picker-slider-track\s*\{[\s\S]*?border-radius:\s*4px;/);
     expect(less).toMatch(
@@ -214,8 +214,7 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
       /\.s-tour-panel\s*\{[\s\S]*?border:\s*1px solid var\(--s-color-bg-elevated-border\);[\s\S]*?var\(--s-shadow-tertiary\)/
     );
     expect(less).toMatch(/&-primary\s*\{[\s\S]*?border-radius:\s*var\(--s-radius-lg\);/);
-    expect(less).toContain("background: rgb(240, 240, 240);");
-    expect(less).toContain("background: rgba(255, 255, 255, 0.15);");
+    expect(less).toContain("var(--s-primary-fg, #ffffff)");
     expect(less).toContain("transition:\n    color 0.2s,\n    background-color 0.2s;");
     expect(less).toContain("var(--s-color-bg-elevated-border)");
 
@@ -223,10 +222,10 @@ describe("r10 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(container).toBeTruthy();
   });
 
-  it("FloatButton aligns standalone outlined hover/active, progress ring remaining track, 2px gap, and sm description", () => {
+  it("FloatButton aligns shadow-only standalone default, progress ring remaining track, 2px gap, and sm description", () => {
     const less = readLess("src/float-button/style/index.less");
     expect(less).toMatch(
-      /&:not\(&-primary\):not\(&-in-group\)\s*\{[\s\S]*?border:\s*1px solid var\(--s-color-border\);[\s\S]*?border-color:\s*var\(--s-primary-hover\);/
+      /&:not\(&-primary\):not\(&-in-group\)\s*\{[\s\S]*?border:\s*0;[\s\S]*?color:\s*var\(--s-primary-hover\);/
     );
     expect(less).toContain("var(--s-color-border-secondary) 0");
     expect(less).toMatch(/&-content\s*\{[\s\S]*?gap:\s*2px;/);

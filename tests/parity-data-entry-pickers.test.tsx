@@ -370,7 +370,7 @@ describe("Batch 4 (data-entry-pickers) Parity", () => {
       expect(app.container.querySelector(".tp-pre")).not.toBeNull();
       expect(app.container.querySelector(".tp-suf")).not.toBeNull();
       expect(document.body.querySelector(".tp-addon")).not.toBeNull();
-      const hours = document.body.querySelectorAll('.s-picker-time-column[aria-label="Hours"] li');
+      const hours = document.body.querySelectorAll('.s-picker-time-column[aria-label="时"] li');
       expect(hours.length).toBe(21);
     });
   });

@@ -553,14 +553,16 @@ describe("Performance utilities & optimizations", () => {
     vi.spyOn(root, "getBoundingClientRect").mockReturnValue(makeRect(-20, 0, 100, 40));
     target.dispatchEvent(new Event("scroll"));
     flushRaf();
-    expect(root.style.width).toBe("100px");
+    expect(root.style.height).toBe("40px");
+    expect(fixed.style.width).toBe("100px");
     expect(fixed.style.position).toBe("fixed");
 
     const setStyleSpy = vi.spyOn(root.style, "setProperty");
     const fixedSetStyleSpy = vi.spyOn(fixed.style, "setProperty");
     target.dispatchEvent(new Event("scroll"));
     flushRaf();
-    expect(root.style.width).toBe("100px");
+    expect(root.style.height).toBe("40px");
+    expect(fixed.style.width).toBe("100px");
     expect(setStyleSpy).not.toHaveBeenCalled();
     expect(fixedSetStyleSpy).not.toHaveBeenCalled();
     appAffix.destroy();

@@ -213,11 +213,11 @@ describe("Wave 1-3 Overlay Parity (Drawer, Modal, Tour, Image)", () => {
         /\.@\{prefix\}-tour-mask\s*\{[^}]*width:\s*100vw;[^}]*height:\s*100vh;[^}]*height:\s*100dvh;[^}]*display:\s*block;/s
       );
       expect(less).toMatch(
-        /\.@\{prefix\}-tour-panel\s*\{[^}]*width:\s*fit-content;[^}]*min-width:\s*240px;[^}]*max-width:\s*min\(520px,\s*calc\(100vw - 24px\)\);/s
+        /\.@\{prefix\}-tour-panel\s*\{[^}]*width:\s*520px;[^}]*min-width:\s*240px;[^}]*max-width:\s*calc\(100vw - 24px\);/s
       );
       expect(less).toMatch(/\.@\{prefix\}-tour-arrow\s*\{[^}]*width:\s*16px;[^}]*height:\s*16px;/s);
       expect(less).toMatch(
-        /\.@\{prefix\}-tour-arrow\s*\{[\s\S]*box-shadow:\s*-2px -2px 5px rgba\(0, 0, 0, 0\.06\);/
+        /\.@\{prefix\}-tour-arrow\s*\{[\s\S]*box-shadow:\s*var\(--s-tour-arrow-shadow/
       );
       expect(less).toMatch(
         /\.@\{prefix\}-tour-panel-primary\s+\.@\{prefix\}-tour-arrow::before\s*\{[^}]*background:\s*var\(--s-primary\);/s

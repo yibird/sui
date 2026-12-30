@@ -26,14 +26,14 @@ function mount(fn: () => unknown) {
 
 describe("Form W1 Parity", () => {
   describe("validation help text height, zero-shift math, and validating color", () => {
-    it("sets explain items to 24px min-height with zero vertical padding and 0px with-help margin", () => {
+    it("sets explain items to 22px min-height with zero vertical padding and 2px with-help margin (zero-shift 24px)", () => {
       expect(formLess).toMatch(
-        /&-with-help:not\(\.@\{prefix\}-form-item-has-extra\)\s*\{[^}]*margin-bottom:\s*0;/s
+        /&-with-help:not\(\.@\{prefix\}-form-item-has-extra\)\s*\{[^}]*margin-bottom:\s*2px;/s
       );
       expect(formLess).toMatch(
-        /\.@\{prefix\}-form-item-explain-error,[\s\S]*?\.@\{prefix\}-form-item-explain-validating\s*\{[^}]*padding-top:\s*0;[^}]*padding-bottom:\s*0;[^}]*min-height:\s*24px;[^}]*line-height:\s*var\(--s-line-height\);/
+        /\.@\{prefix\}-form-item-explain-error,[\s\S]*?\.@\{prefix\}-form-item-explain-validating\s*\{[^}]*padding-top:\s*0;[^}]*padding-bottom:\s*0;[^}]*min-height:\s*22px;[^}]*line-height:\s*var\(--s-line-height\);/
       );
-      // 24px normal margin-bottom === 24px explain + 0px with-help margin-bottom (0px shift)
+      // 24px normal margin-bottom === 22px explain + 2px with-help margin-bottom (0px shift)
       const normalMargin = Number(
         formLess.match(/^\.@\{prefix\}-form-item\s*\{\s*margin-bottom:\s*(\d+)px;/m)?.[1]
       );

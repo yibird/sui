@@ -365,7 +365,7 @@ describe("W2-2 Parity: General, Layout & Navigation", () => {
       const firstWrap = menus[0].querySelector<HTMLElement>(".s-menu-item-tooltip-wrap")!;
       const firstLi = menus[0].querySelector<HTMLElement>(".s-menu-item")!;
       expect(firstWrap).toBeTruthy();
-      expect(firstLi.getAttribute("title")).toBe("Dashboard");
+      expect(firstLi.getAttribute("title")).toBeNull();
 
       firstWrap.dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));
       vi.advanceTimersByTime(150);

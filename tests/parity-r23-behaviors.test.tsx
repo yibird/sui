@@ -131,7 +131,7 @@ describe("r23 Antdv Next v1.9.0 behavioral and visual UI parity fixes", () => {
     ));
 
     const clearBtn = document.body.querySelector<HTMLButtonElement>(
-      'button.s-color-picker-clear[aria-label="Clear color"]'
+      'button.s-color-picker-clear[aria-label="清除颜色"]'
     );
     expect(clearBtn).not.toBeNull();
     expect(clearBtn?.textContent).toBe("");

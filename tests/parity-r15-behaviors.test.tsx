@@ -158,7 +158,7 @@ describe("r15 Antdv Next v1.8.7 behavioral, API, a11y & edge-case parity", () =>
     ));
     expect(container).toBeTruthy();
     expect(document.body.querySelector(".s-popup-arrow")).toBeTruthy();
-    expect(document.body.querySelector('button[aria-label="Clear color"]')).toBeTruthy();
+    expect(document.body.querySelector('button[aria-label="清除颜色"]')).toBeTruthy();
 
     const rInput = document.body.querySelector<HTMLInputElement>(".s-color-picker-inputs input")!;
     rInput.value = "100";

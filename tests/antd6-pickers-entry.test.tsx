@@ -908,9 +908,9 @@ describe("Ant Design 6 Pickers & Data Entry Parity", () => {
         ".s-picker-range-time-panels .s-picker-range-time-panel"
       );
       expect(panels.length).toBe(2);
-      expect(panels[0].querySelector('.s-picker-time-column[aria-label="Hours"]')).not.toBeNull();
-      expect(panels[0].querySelector('.s-picker-time-column[aria-label="Minutes"]')).not.toBeNull();
-      expect(panels[1].querySelector('.s-picker-time-column[aria-label="Seconds"]')).not.toBeNull();
+      expect(panels[0].querySelector('.s-picker-time-column[aria-label="时"]')).not.toBeNull();
+      expect(panels[0].querySelector('.s-picker-time-column[aria-label="分"]')).not.toBeNull();
+      expect(panels[1].querySelector('.s-picker-time-column[aria-label="秒"]')).not.toBeNull();
     });
 
     it("WeekPicker formats YYYY-wo with ISO week-year (zh-CN/en-US), parses week strings, and selects week when clicking week-num cell", () => {
@@ -959,6 +959,72 @@ describe("Ant Design 6 Pickers & Data Entry Parity", () => {
       ));
       expect(enApp.container.querySelector<HTMLInputElement>("input")!.value).toBe("2027-35th");
     });
+
+    it("supports multiple mode maxTagCount, maxTagPlaceholder, removeIcon, Backspace/Escape keys, responsive class, and non-date pickers", () => {
+      const onChange = vi.fn();
+      const onOpenChange = vi.fn();
+
+      const app = mount(() => (
+        <DatePicker
+          multiple
+          open
+          maxTagCount={2}
+          maxTagPlaceholder={(omitted) => <span class="custom-omit">+{omitted.length} more</span>}
+          removeIcon={<span class="custom-rm">x</span>}
+          defaultValue={["2026-05-01", "2026-05-04", "2026-05-10", "2026-05-15"]}
+          style={{ width: "320px" }}
+          onChange={onChange}
+          onOpenChange={onOpenChange}
+        />
+      ));
+
+      const wrap = app.container.querySelector<HTMLElement>(".s-popup-trigger-wrap")!;
+      expect(wrap.style.width).toBe("320px");
+      const root = app.container.querySelector<HTMLElement>(".s-picker-multiple")!;
+      expect(root).not.toBeNull();
+      expect(root.querySelectorAll(".s-picker-multiple-item").length).toBe(2);
+      expect(root.querySelector(".custom-omit")?.textContent).toBe("+2 more");
+      expect(root.querySelectorAll(".custom-rm").length).toBe(2);
+
+      // Backspace removes the last date
+      const multiInput = root.querySelector<HTMLInputElement>(".s-picker-multiple-input")!;
+      multiInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+      flush();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0][1]).toEqual(["2026-05-01", "2026-05-04", "2026-05-10"]);
+      expect(root.querySelector(".custom-omit")?.textContent).toBe("+1 more");
+
+      // Escape closes popup
+      multiInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      flush();
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+      app.dispose();
+
+      // Multiple mode with responsive class and month picker selection/deselection
+      const monthChange = vi.fn();
+      const monthApp = mount(() => (
+        <DatePicker
+          multiple
+          open
+          picker="month"
+          maxTagCount="responsive"
+          defaultValue={["2026-01-15", "2026-03-20"]}
+          onChange={monthChange}
+        />
+      ));
+
+      expect(monthApp.container.querySelector(".s-picker-multiple-responsive")).not.toBeNull();
+      const selectedMonths = document.body.querySelectorAll(".s-picker-grid-cell.selected");
+      expect(selectedMonths.length).toBe(2);
+
+      // Clicking January (already selected as 2026-01-15) toggles it off instead of duplicating
+      const monthCells = document.body.querySelectorAll<HTMLElement>(".s-picker-grid-cell");
+      monthCells[0].click();
+      flush();
+      expect(monthChange).toHaveBeenCalledTimes(1);
+      expect(monthChange.mock.calls[0][1]).toEqual(["2026-03"]);
+      monthApp.dispose();
+    });
   });
 
   describe("TimePicker.RangePicker", () => {
@@ -972,10 +1038,10 @@ describe("Ant Design 6 Pickers & Data Entry Parity", () => {
       const panels = document.body.querySelectorAll(".s-picker-time-columns");
       expect(panels.length).toBe(2);
       const startHours = panels[0].querySelectorAll<HTMLElement>(
-        '.s-picker-time-column[aria-label="Hours"] li'
+        '.s-picker-time-column[aria-label="时"] li'
       );
       const endHours = panels[1].querySelectorAll<HTMLElement>(
-        '.s-picker-time-column[aria-label="Hours"] li'
+        '.s-picker-time-column[aria-label="时"] li'
       );
 
       // Pick start > end intentionally to verify ordering on OK
@@ -1030,14 +1096,12 @@ describe("Ant Design 6 Pickers & Data Entry Parity", () => {
 
       // format="HH:mm" omits seconds wheel; use12Hours renders AM/PM wheels
       const allTimePanels = document.body.querySelectorAll(".s-picker-time-columns");
+      expect(allTimePanels[0].querySelector('.s-picker-time-column[aria-label="秒"]')).toBeNull();
       expect(
-        allTimePanels[0].querySelector('.s-picker-time-column[aria-label="Seconds"]')
-      ).toBeNull();
-      expect(
-        allTimePanels[2].querySelector('.s-picker-time-column[aria-label="AM/PM"]')
+        allTimePanels[2].querySelector('.s-picker-time-column[aria-label="上午/下午"]')
       ).not.toBeNull();
       expect(
-        allTimePanels[3].querySelector('.s-picker-time-column[aria-label="AM/PM"]')
+        allTimePanels[3].querySelector('.s-picker-time-column[aria-label="上午/下午"]')
       ).not.toBeNull();
 
       mainRoot.querySelector<HTMLButtonElement>(".s-picker-clear")!.click();

@@ -1016,9 +1016,10 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
       flush();
       expect(root.classList.contains("s-menu-inline-collapsed")).toBe(true);
       expect(onOpenChange).toHaveBeenLastCalledWith([]);
-      expect(app.container.querySelector('[data-menu-key="home"]')?.getAttribute("title")).toBe(
-        "Home"
-      );
+      // Native title omitted when collapsed Tooltip wrapper is active (prevents double tooltip)
+      expect(
+        app.container.querySelector('[data-menu-key="home"]')?.getAttribute("title")
+      ).toBeNull();
 
       setCollapsed(false);
       flush();
@@ -1063,7 +1064,7 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
         const itemC = app.container.querySelector<HTMLElement>('[data-menu-key="c"]')!;
         const itemD = app.container.querySelector<HTMLElement>('[data-menu-key="d"]')!;
         expect(itemA.classList.contains("s-menu-item-selected")).toBe(true);
-        expect(itemA.getAttribute("aria-selected")).toBe("true");
+        expect(itemA.getAttribute("aria-current")).toBe("page");
 
         itemA.focus();
         itemA.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
@@ -1088,9 +1089,9 @@ describe("Ant Design 6 Overlays & Navigation parity", () => {
         flush();
         expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ key: "d" }));
         expect(itemA.classList.contains("s-menu-item-selected")).toBe(false);
-        expect(itemA.getAttribute("aria-selected")).toBe("false");
+        expect(itemA.getAttribute("aria-current")).toBeNull();
         expect(itemD.classList.contains("s-menu-item-selected")).toBe(true);
-        expect(itemD.getAttribute("aria-selected")).toBe("true");
+        expect(itemD.getAttribute("aria-current")).toBe("page");
         app.dispose();
       } finally {
         if (origOffsetParent) {

@@ -389,7 +389,7 @@ describe("Round 3 performance, memory & smoothness optimizations", () => {
 
     // Selecting hour 09 when value is null produces today's date (not year 2000 sentinel)
     const hourOption = app.container.querySelector<HTMLElement>(
-      '.s-picker-time-column[aria-label="Hours"] [data-value="9"]'
+      '.s-picker-time-column[aria-label="时"] [data-value="9"]'
     )!;
     hourOption.click();
     flush();
@@ -430,7 +430,7 @@ describe("Round 3 performance, memory & smoothness optimizations", () => {
     )!;
     leafNode.querySelector<HTMLElement>(".s-tree-node-content-wrapper")?.click();
     flush();
-    expect(onChange).toHaveBeenCalledWith("a-1");
+    expect(onChange).toHaveBeenCalledWith("a-1", ["Target Leaf"], expect.any(Object));
     app.destroy();
   });
 

@@ -279,7 +279,7 @@ describe("r14 Antdv Next v1.8.7 behavioral, API, a11y, precision & token parity"
   it("Segmented exposes radiogroup aria-label and auto-populates title for string labels", () => {
     const { container } = mount(() => <Segmented options={["Daily", "Weekly", "Monthly"]} />);
     const group = container.querySelector<HTMLElement>('[role="radiogroup"]')!;
-    expect(group.getAttribute("aria-label")).toBe("segmented control");
+    expect(group.getAttribute("aria-label")).toBe("分段控制器");
     const labels = Array.from(container.querySelectorAll<HTMLLabelElement>(".s-segmented-item"));
     expect(labels[0].getAttribute("title")).toBe("Daily");
     expect(labels[1].getAttribute("title")).toBe("Weekly");

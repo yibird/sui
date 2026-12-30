@@ -252,7 +252,7 @@ describe("Batch R2-C Parity (r2-entry-pickers)", () => {
       expect(document.body.querySelectorAll(".s-picker-week-num").length).toBe(6);
 
       // Next month button fires onPickerValueChange & onPanelChange
-      document.body.querySelector<HTMLButtonElement>('button[aria-label="Next Month"]')!.click();
+      document.body.querySelector<HTMLButtonElement>('button[aria-label="下个月"]')!.click();
       flush();
       expect(onPickerValueChange).toHaveBeenCalledTimes(1);
       expect(onPickerValueChange.mock.calls[0][1]).toEqual({ source: "panel" });
@@ -272,7 +272,7 @@ describe("Batch R2-C Parity (r2-entry-pickers)", () => {
 
       // disabledTime disables hour 0 and 1
       const hourCells = document.body.querySelectorAll(
-        ".s-picker-time-column[aria-label='Hours'] .s-picker-time-cell"
+        ".s-picker-time-column[aria-label='时'] .s-picker-time-cell"
       );
       expect(hourCells[0].classList.contains("s-picker-time-cell-disabled")).toBe(true);
       expect(hourCells[1].classList.contains("s-picker-time-cell-disabled")).toBe(true);
@@ -321,7 +321,7 @@ describe("Batch R2-C Parity (r2-entry-pickers)", () => {
       flush();
       const freePopup = document.body.querySelector<HTMLElement>(".sel-free-popup")!;
       expect(freePopup.style.width).toBe("");
-      expect(freePopup.style.minWidth).toBe("");
+      expect(freePopup.style.minWidth).toBe("90px");
       // Virtual scroll disabled when popupMatchSelectWidth={false} -> all 90 options rendered
       expect(freePopup.querySelectorAll('[role="option"]').length).toBe(90);
       freeApp.dispose();

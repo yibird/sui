@@ -323,6 +323,102 @@ describe("r4-ui-parity-fixes", () => {
     expect(motion.innerHTML.length).toBe(initialLen);
   });
 
+  it("Menu with nested styles.subMenu.list keeps submenu toggle and arrow SVG stable", () => {
+    const { container } = mount(() => (
+      <Menu
+        mode="inline"
+        defaultOpenKeys={["sub1"]}
+        styles={{
+          root: { "border-radius": "10px" },
+          item: { "border-radius": "6px" },
+          subMenu: { list: { background: "var(--s-color-fill-quaternary)" } },
+        }}
+        items={[
+          { key: "1", label: "Dashboard" },
+          {
+            key: "sub1",
+            label: "Team",
+            children: [{ key: "2", label: "Members" }],
+          },
+        ]}
+      />
+    ));
+
+    const subLi = container.querySelector<HTMLElement>(".s-menu-submenu")!;
+    const subUl = container.querySelector<HTMLElement>(".s-menu-sub")!;
+    const title = container.querySelector<HTMLElement>(".s-menu-submenu-title")!;
+    const arrow = container.querySelector<HTMLElement>(".s-menu-submenu-arrow")!;
+    const motion = container.querySelector<HTMLElement>(".s-menu-sub-motion")!;
+    const members = container.querySelector<HTMLElement>('[data-menu-key="2"]')!;
+
+    // Nested subMenu.list must not leak onto parent <li> style, while applying to <ul.s-menu-sub>
+    expect(subLi.getAttribute("style")).toBeNull();
+    expect(subUl.style.background).toContain("--s-color-fill-quaternary");
+    expect(arrow.classList.contains("s-menu-submenu-arrow-inline")).toBe(true);
+    expect(arrow.classList.contains("s-menu-submenu-arrow-open")).toBe(true);
+    expect(arrow.getAttribute("aria-hidden")).toBe("true");
+
+    members.click();
+    flush();
+    expect(subLi.classList.contains("s-menu-submenu-selected")).toBe(true);
+    expect(arrow.classList.contains("s-menu-submenu-arrow-open")).toBe(true);
+
+    title.click();
+    flush();
+    expect(title.getAttribute("aria-expanded")).toBe("false");
+    expect(motion.classList.contains("s-menu-sub-motion-open")).toBe(false);
+    expect(arrow.classList.contains("s-menu-submenu-arrow-open")).toBe(false);
+
+    arrow.click();
+    flush();
+    expect(title.getAttribute("aria-expanded")).toBe("true");
+    expect(motion.classList.contains("s-menu-sub-motion-open")).toBe(true);
+    expect(arrow.classList.contains("s-menu-submenu-arrow-open")).toBe(true);
+  });
+
+  it("Steps type='panel' renders decorative chevron arrows for filled and outlined variants", () => {
+    const [current, setCurrent] = createSignal(0);
+    const items = [
+      { title: "Step 1", subTitle: "00:00", content: "This is a content." },
+      { title: "Step 2", status: "error" as const, content: "This is a content." },
+      { title: "Step 3", content: "This is a content." },
+    ];
+    const { container } = mount(() => (
+      <div>
+        <Steps type="panel" current={current()} onChange={setCurrent} items={items} />
+        <Steps
+          type="panel"
+          variant="outlined"
+          current={current()}
+          onChange={setCurrent}
+          items={items}
+        />
+      </div>
+    ));
+
+    const [filled, outlined] = container.querySelectorAll(".s-steps");
+    expect(filled.classList.contains("s-steps-type-panel")).toBe(true);
+    expect(filled.classList.contains("s-steps-variant-filled")).toBe(true);
+    expect(outlined.classList.contains("s-steps-variant-outlined")).toBe(true);
+
+    const arrows = filled.querySelectorAll("svg.s-steps-panel-arrow");
+    expect(arrows.length).toBe(2);
+    arrows.forEach((svg) => {
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      expect(svg.querySelector(".s-steps-panel-arrow-fill")).toBeTruthy();
+      expect(svg.querySelector(".s-steps-panel-arrow-stroke")).toBeTruthy();
+    });
+    expect(filled.querySelector(".s-steps-item-rail")).toBeNull();
+
+    const filledItems = filled.querySelectorAll<HTMLElement>(".s-steps-item");
+    expect(filledItems[0].getAttribute("aria-current")).toBe("step");
+    expect(filledItems[1].classList.contains("s-steps-item-error")).toBe(true);
+    filledItems[2].click();
+    flush();
+    expect(current()).toBe(2);
+    expect(filledItems[2].getAttribute("aria-current")).toBe("step");
+  });
+
   it("Tabs clears stale width when switching to vertical placement and moves ink-bar", () => {
     const [placement, setPlacement] = createSignal<"top" | "start">("top");
     const [active, setActive] = createSignal("1");

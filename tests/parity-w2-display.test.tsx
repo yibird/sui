@@ -85,7 +85,7 @@ describe("W2-3 Data Display Parity Fixes", () => {
       );
       expect(less).toMatch(/\.s-calendar-content th\s*\{[^}]*height:\s*36px;[^}]*padding:\s*0;/);
       expect(less).toMatch(
-        /\.s-calendar-content td\s*\{[^}]*padding:\s*6px 0;[^}]*height:\s*36px;/
+        /\.s-calendar-content td\s*\{[^}]*padding:\s*8px 0;[^}]*height:\s*40px;/
       );
       expect(less).toMatch(/\.s-calendar-month-cell\s*\{[^}]*height:\s*54px;/);
     });

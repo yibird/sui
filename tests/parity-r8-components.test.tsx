@@ -84,11 +84,12 @@ describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
   it("Switch aligns active inner shift, small inner font size, and loading icon color", () => {
     const less = readLess("src/switch/style/index.less");
     expect(less).toMatch(
-      /&:not\(\.s-switch-checked\)\s*\.s-switch-inner-unchecked\s*\{\s*margin-inline-start:\s*4px;/s
+      /&:not\(\.s-switch-checked\)\s*\.s-switch-inner-unchecked\s*\{\s*transform:\s*translateX\(4px\);/s
     );
-    expect(less).toMatch(
-      /\.s-switch-inner-checked\s*\{\s*margin-inline-start:\s*-4px;\s*margin-inline-end:\s*4px;/s
-    );
+    expect(less).toMatch(/\.s-switch-inner-checked\s*\{\s*transform:\s*translateX\(-4px\);/s);
+    expect(less).toContain("transform: translateX(calc(-100% - 26px));");
+    expect(less).not.toMatch(/transition:[^;]*margin-inline-/);
+    expect(less).not.toMatch(/margin-inline-(start|end)/);
     expect(less).toMatch(/&-small\s*\{[\s\S]*?\.s-switch-inner\s*\{[^}]*font-size:\s*12px;/s);
     expect(less).toMatch(/&-small\s*\{[\s\S]*?\.s-switch-loading-icon\s*\{\s*font-size:\s*9px;/s);
     expect(less).toMatch(
@@ -97,6 +98,22 @@ describe("r8 Antdv Next v1.8.7 parity across 12 components", () => {
 
     const { container } = mount(() => <Switch size="small" loading />);
     expect(container.querySelector(".s-switch-small.s-switch-loading")).toBeTruthy();
+
+    // Rapid toggling alternates aria-checked cleanly without inline width/margin growth
+    const rapid = mount(() => <Switch checkedChildren="开启" unCheckedChildren="关闭" />);
+    const btn = rapid.container.querySelector<HTMLButtonElement>('button[role="switch"]')!;
+    for (let i = 1; i <= 10; i++) {
+      btn.click();
+      flush();
+      expect(btn.getAttribute("aria-checked")).toBe(i % 2 === 1 ? "true" : "false");
+    }
+    expect(btn.style.width).toBe("");
+    expect(btn.style.marginInlineStart).toBe("");
+    expect(btn.style.marginInlineEnd).toBe("");
+    const innerChecked = btn.querySelector<HTMLElement>(".s-switch-inner-checked")!;
+    const innerUnchecked = btn.querySelector<HTMLElement>(".s-switch-inner-unchecked")!;
+    expect(innerChecked.style.marginInlineStart).toBe("");
+    expect(innerUnchecked.style.marginInlineStart).toBe("");
   });
 
   it("Slider aligns track colors, handle focus outline ring, and mark typography", () => {

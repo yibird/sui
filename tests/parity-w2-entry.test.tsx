@@ -220,8 +220,8 @@ describe("Data Entry W2 Parity", () => {
       expect(sliderDemoSrc).not.toContain('height: "220px"');
     });
 
-    it("uses 16px padding for Upload drag zone matching Antdv Next", () => {
-      expect(uploadLess).toMatch(/\.@\{prefix\}-upload-drag\s*\{[^}]*padding:\s*16px;/s);
+    it("uses 38px 16px padding for Upload drag zone matching Antdv Next", () => {
+      expect(uploadLess).toMatch(/\.@\{prefix\}-upload-drag\s*\{[^}]*padding:\s*38px 16px;/s);
     });
   });
 });

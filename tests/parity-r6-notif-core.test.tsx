@@ -207,11 +207,17 @@ describe("r6 Antdv Next parity: Notification, Table, TimePicker, Form, Upload", 
       vi.useFakeTimers();
       const onChange = vi.fn();
       const { container } = mount(() => (
-        <TimePicker defaultOpen defaultValue="00:00:00" changeOnScroll onChange={onChange} />
+        <TimePicker
+          defaultOpen
+          defaultValue="00:00:00"
+          changeOnScroll
+          needConfirm={false}
+          onChange={onChange}
+        />
       ));
 
       const hourCol = document.body.querySelector<HTMLUListElement>(
-        '.s-picker-time-column[aria-label="Hours"]'
+        '.s-picker-time-column[aria-label="时"]'
       )!;
       expect(hourCol).toBeTruthy();
       expect(container.querySelector(".s-picker")).toBeTruthy();
@@ -237,8 +243,10 @@ describe("r6 Antdv Next parity: Notification, Table, TimePicker, Form, Upload", 
       expect(less).toMatch(
         /\.s-form-large:not\(\.s-form-vertical\)\s+\.s-form-item-label:not\(\.s-form-item-label-wrap\)\s*>\s*label\s*\{\s*height:\s*var\(--s-control-height-lg\);/
       );
-      expect(less).toMatch(/&-with-help:not\(\.s-form-item-has-extra\)\s*\{\s*margin-bottom:\s*0;/);
-      expect(less).toMatch(/\.s-form-item-explain-validating\s*\{[^}]*min-height:\s*24px;/s);
+      expect(less).toMatch(
+        /&-with-help:not\(\.s-form-item-has-extra\)\s*\{\s*margin-bottom:\s*2px;/
+      );
+      expect(less).toMatch(/\.s-form-item-explain-validating\s*\{[^}]*min-height:\s*22px;/s);
       expect(less).toMatch(/\.s-form-item-vertical[\s\S]*?visibility:\s*hidden;/);
 
       const { container } = mount(() => (
@@ -259,9 +267,9 @@ describe("r6 Antdv Next parity: Notification, Table, TimePicker, Form, Upload", 
   });
 
   describe("Upload", () => {
-    it("matches Dragger 16px padding, error item visible remove & tooltip, and picture-card uploading text", () => {
+    it("matches Dragger 38px 16px padding, error item visible remove & tooltip, and picture-card uploading text", () => {
       const less = readLess("src/upload/style/index.less");
-      expect(less).toMatch(/\.s-upload-drag\s*\{[^}]*padding:\s*16px;/s);
+      expect(less).toMatch(/\.s-upload-drag\s*\{[^}]*padding:\s*38px 16px;/s);
       expect(less).toContain(".s-upload-text");
       expect(less).toContain(".s-upload-hint");
       expect(less).toMatch(

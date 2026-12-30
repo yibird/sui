@@ -166,7 +166,7 @@ describe("r2-parity-a: keyboard navigation and ARIA precision", () => {
       const item2 = host.querySelectorAll<HTMLElement>('[role="menuitem"]')[2]!;
       item2.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       flush();
-      expect(item2.getAttribute("aria-selected")).toBe("true");
+      expect(item2.getAttribute("aria-current")).toBe("page");
     } finally {
       unmount();
     }

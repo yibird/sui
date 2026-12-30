@@ -145,8 +145,8 @@ describe("r2-parity-b: precision parity fixes", () => {
       />
     ));
 
-    const minList = host.querySelector('ul[aria-label="Minutes"]');
-    const secList = host.querySelector('ul[aria-label="Seconds"]');
+    const minList = host.querySelector('ul[aria-label="分"]');
+    const secList = host.querySelector('ul[aria-label="秒"]');
     expect(minList).not.toBeNull();
     expect(secList).not.toBeNull();
     expect(minList?.querySelectorAll("li").length).toBe(58);
@@ -165,15 +165,15 @@ describe("r2-parity-b: precision parity fixes", () => {
         onChange={() => {}}
       />
     ));
-    expect(
-      host2.querySelectorAll('ul[aria-label="Hours"] li')[2].getAttribute("aria-disabled")
-    ).toBe("true");
-    expect(
-      host2.querySelectorAll('ul[aria-label="Minutes"] li')[5].getAttribute("aria-disabled")
-    ).toBe("true");
-    expect(
-      host2.querySelectorAll('ul[aria-label="Seconds"] li')[7].getAttribute("aria-disabled")
-    ).toBe("true");
+    expect(host2.querySelectorAll('ul[aria-label="时"] li')[2].getAttribute("aria-disabled")).toBe(
+      "true"
+    );
+    expect(host2.querySelectorAll('ul[aria-label="分"] li')[5].getAttribute("aria-disabled")).toBe(
+      "true"
+    );
+    expect(host2.querySelectorAll('ul[aria-label="秒"] li')[7].getAttribute("aria-disabled")).toBe(
+      "true"
+    );
     dispose2();
   });
 

@@ -399,7 +399,7 @@ describe("Behavioral, visual & animation parity regressions", () => {
     }
   });
 
-  it("Modal delays afterOpenChange(true) by 200ms and sets data-entering", async () => {
+  it("Modal delays afterOpenChange(true) by 300ms and sets data-entering", async () => {
     vi.useFakeTimers();
     try {
       const afterOpenChange = vi.fn();
@@ -417,7 +417,7 @@ describe("Behavioral, visual & animation parity regressions", () => {
       await vi.advanceTimersByTimeAsync(40);
       flush();
       expect(dlg.hasAttribute("data-entering")).toBe(false);
-      await vi.advanceTimersByTimeAsync(220);
+      await vi.advanceTimersByTimeAsync(320);
       flush();
       expect(afterOpenChange).toHaveBeenCalledWith(true);
       app.dispose();

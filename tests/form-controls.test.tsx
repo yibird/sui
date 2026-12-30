@@ -238,7 +238,7 @@ describe("Data Entry Controls", () => {
     const cbs = document.body.querySelectorAll<HTMLInputElement>('.s-tree input[type="checkbox"]');
     cbs[1].click();
     flush();
-    expect(onChange).toHaveBeenCalledWith(["a1"]);
+    expect(onChange).toHaveBeenCalledWith(["a1"], ["Leaf A1"], expect.any(Object));
     app.dispose();
   });
 
@@ -286,7 +286,7 @@ describe("Data Entry Controls", () => {
     const app = mount(() => (
       <div>
         <DatePicker open defaultValue="2026-05-10" onChange={onDateChange} />
-        <TimePicker open onChange={onTimeChange} />
+        <TimePicker open needConfirm={false} onChange={onTimeChange} />
       </div>
     ));
     const dayCells = Array.from(
@@ -297,7 +297,7 @@ describe("Data Entry Controls", () => {
     expect(onDateChange).toHaveBeenCalled();
 
     const hourCells = Array.from(
-      document.body.querySelectorAll<HTMLElement>('.s-picker-time-column[aria-label="Hours"] li')
+      document.body.querySelectorAll<HTMLElement>('.s-picker-time-column[aria-label="时"] li')
     );
     hourCells[9].click();
     flush();
@@ -389,7 +389,9 @@ describe("Data Entry Controls", () => {
 
   it("TimePicker use12Hours shows AM/PM column and disables OK when empty", () => {
     const app = mount(() => <TimePicker open use12Hours />);
-    expect(document.body.querySelector('.s-picker-time-column[aria-label="AM/PM"]')).toBeTruthy();
+    expect(
+      document.body.querySelector('.s-picker-time-column[aria-label="上午/下午"]')
+    ).toBeTruthy();
     const btns = document.body.querySelectorAll<HTMLButtonElement>(".s-picker-footer button");
     expect(btns.length).toBeGreaterThan(0);
     expect(btns[btns.length - 1].disabled).toBe(true);

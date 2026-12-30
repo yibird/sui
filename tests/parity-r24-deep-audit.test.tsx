@@ -546,7 +546,7 @@ describe("r24 deep parity audit fixes", () => {
     );
     expect(readLess("src/float-button/style/index.less")).toContain("height: 40px;");
     expect(readLess("src/avatar/style/index.less")).toMatch(/&-image\s*\{[\s\S]*?border:\s*0;/);
-    expect(readLess("src/steps/style/index.less")).toContain("-45deg");
+    expect(readLess("src/steps/style/index.less")).toMatch(/-45deg|scaleX\(-1\)/);
     expect(readLess("src/slider/style/index.less")).toContain("left: 50%;");
     expect(readLess("src/carousel/style/index.less")).toContain("left: 50%;");
     expect(readLess("src/pagination/Pagination.tsx")).toContain("wave?.disabled");

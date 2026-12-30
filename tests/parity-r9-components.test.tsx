@@ -74,7 +74,7 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
     );
     expect(less).toMatch(/&-status-dot\s*\{[\s\S]*?top:\s*-1px;[\s\S]*?vertical-align:\s*middle;/);
     expect(less).toMatch(
-      /&-status-processing\s*\{[\s\S]*?color:\s*var\(--s-primary\);[\s\S]*?border:\s*1px solid currentColor;/
+      /&-status-processing\s*\{[\s\S]*?color:\s*var\(--s-primary\);[\s\S]*?border:\s*1px solid var\(--s-primary\);/
     );
 
     const { container } = mount(() => <Badge status="processing" text="Running" />);
@@ -127,7 +127,8 @@ describe("r9 Antdv Next v1.8.7 parity across 12 components", () => {
     expect(less).toMatch(/&-small\s*\{\s*font-size:\s*15px;\s*gap:\s*8px;/s);
     expect(less).toMatch(/&-large\s*\{\s*font-size:\s*25px;\s*gap:\s*8px;/s);
     expect(less).toContain("transition: transform 0.2s;");
-    expect(less).toContain("outline: 1px dashed var(--s-color-rate-star);");
+    expect(less).toContain(".s-focus-ring();");
+    expect(less).not.toContain("outline: 1px dashed var(--s-color-rate-star);");
     expect(less).toMatch(/\.s-rate-disabled &\s*\{\s*cursor:\s*default;/s);
     expect(less).toMatch(/transition:\s*color 0\.2s,\s*transform 0\.2s;/);
 
