@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "sui";
-import type { NotificationPlacement } from "sui";
+import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "@s-design/sui";
+import type { NotificationPlacement } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -246,7 +246,7 @@ export const appDoc: ComponentDoc = {
       zh: "在应用根节点包裹 <App>（通常放在 <ConfigProvider> 内层），在子组件中调用 App.useApp() 获取实例。",
       en: "Wrap your app root with <App> inside <ConfigProvider>, then call App.useApp() in any descendant component.",
     },
-    code: `import { App, Button, ConfigProvider } from "sui";
+    code: `import { App, Button, ConfigProvider } from "@s-design/sui";
 
 function Page() {
   const { message, modal, notification } = App.useApp();
@@ -284,7 +284,7 @@ export function Root() {
         en: "Call App.useApp() inside an <App> descendant to access context-bound message, modal, and notification APIs.",
       },
       code: `import { createSignal } from "solid-js";
-import { App, Button, Flex, Space, Tag } from "sui";
+import { App, Button, Flex, Space, Tag } from "@s-design/sui";
 
 function ActionButtons() {
   const { message, modal, notification } = App.useApp();
@@ -360,7 +360,7 @@ export function BasicAppDemo() {
         en: "Toggle ConfigProvider prefixCls and colorPrimary to see message, modal.confirm, and notification from App.useApp() inherit them live.",
       },
       code: `import { createSignal } from "solid-js";
-import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "sui";
+import { App, Button, Card, ConfigProvider, Flex, Segmented, Space, Tag } from "@s-design/sui";
 
 function TriggerPanel(props: { prefix: () => string; color: () => string }) {
   const { message, modal, notification } = App.useApp();
@@ -492,8 +492,8 @@ export function AppInheritContextDemo() {
         en: "Configure shared defaults for message and notification instances directly via props on <App>.",
       },
       code: `import { createSignal } from "solid-js";
-import { App, Button, Flex, Segmented, Space } from "sui";
-import type { NotificationPlacement } from "sui";
+import { App, Button, Flex, Segmented, Space } from "@s-design/sui";
+import type { NotificationPlacement } from "@s-design/sui";
 
 function ConfiguredButtons(props: { placement: () => NotificationPlacement }) {
   const { message, notification } = App.useApp();
@@ -590,7 +590,7 @@ export function AppConfigDemo() {
         en: 'component defaults to "div". Pass an intrinsic tag name such as "section" or false to skip rendering a wrapper node.',
       },
       code: `import { createSignal } from "solid-js";
-import { App, Flex, Segmented, Tag } from "sui";
+import { App, Flex, Segmented, Tag } from "@s-design/sui";
 
 export function AppWrapperDemo() {
   const [tag, setTag] = createSignal<"div" | "section" | "none">("section");
@@ -664,7 +664,7 @@ export function AppWrapperDemo() {
         zh: "演示在嵌套子页面组件中通过 App.useApp() 同时调用 message、modal.warning 与 notification.info。",
         en: "Shows calling message, modal.warning, and notification.info together from a sub-page component using App.useApp().",
       },
-      code: `import { App, Button, Space } from "sui";
+      code: `import { App, Button, Space } from "@s-design/sui";
 
 function MyPage() {
   const { message, modal, notification } = App.useApp();
@@ -721,7 +721,7 @@ export function AppMyPageDemo() {
         zh: "配合外层 <App message={{ maxCount: 1 }} notification={{ placement: 'bottomLeft' }}> 在子页面中触发单条消息与左下角通知。",
         en: "Pairs with <App message={{ maxCount: 1 }} notification={{ placement: 'bottomLeft' }}> to restrict messages and pin notifications.",
       },
-      code: `import { App, Button, Space } from "sui";
+      code: `import { App, Button, Space } from "@s-design/sui";
 
 function MyPage2() {
   const { message, notification } = App.useApp();

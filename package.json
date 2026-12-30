@@ -1,5 +1,5 @@
 {
-  "name": "sui",
+  "name": "@s-design/sui",
   "version": "0.1.0",
   "description": "A shadcn-styled component library built with SolidJS 2.x, Less, and CSS variables, featuring Ant Design-like APIs and semantic classes/styles props.",
   "license": "MIT",
@@ -45,6 +45,9 @@
       "types": "./es/src/*/index.d.ts",
       "import": "./es/src/*/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp build -c vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/fix-dts-aliases.mjs",

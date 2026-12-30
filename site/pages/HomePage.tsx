@@ -18,7 +18,7 @@ import {
   Steps,
   Tag,
   Watermark,
-} from "sui";
+} from "@s-design/sui";
 import { BellIcon, CheckIcon, CopyIcon, SparklesIcon } from "@icons";
 import { copyToClipboard } from "../utils";
 import { navigate, t } from "../state";
@@ -31,7 +31,7 @@ export function HomePage() {
   const [copiedInstall, setCopiedInstall] = createSignal(false);
 
   const handleCopyInstall = async () => {
-    const ok = await copyToClipboard("pnpm add sui solid-js @solidjs/web");
+    const ok = await copyToClipboard("pnpm add @s-design/sui solid-js @solidjs/web");
     if (ok) {
       setCopiedInstall(true);
       message.success(t("安装命令已复制", "Install command copied"));
@@ -73,7 +73,7 @@ export function HomePage() {
 
         <div>
           <button type="button" class="site-install-pill" onClick={handleCopyInstall}>
-            <span>$ pnpm add sui solid-js @solidjs/web</span>
+            <span>$ pnpm add @s-design/sui solid-js @solidjs/web</span>
             {copiedInstall() ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Rate, Space, Typography } from "sui";
+import { Flex, Rate, Space, Typography } from "@s-design/sui";
 import { CheckCircleFilled, SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const rateDoc: ComponentDoc = {
       zh: "导入 Rate 即可渲染 5 星评分组件，支持键盘方向键与 Home/End 调节。",
       en: "Import Rate for an accessible 5-star control with full keyboard navigation.",
     },
-    code: `import { Rate } from "sui";
+    code: `import { Rate } from "@s-design/sui";
 
 export default function App() {
   return <Rate defaultValue={3} />;
@@ -46,7 +46,7 @@ export default function App() {
         en: "The simplest Rate usage with 5 stars and live onChange feedback.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Rate, Typography } from "sui";
+import { Flex, Rate, Typography } from "@s-design/sui";
 
 export default function BasicRateDemo() {
   const [value, setValue] = createSignal(3);
@@ -79,7 +79,7 @@ export default function BasicRateDemo() {
         en: "Enable allowHalf for 0.5-star increments and track live preview values with onHoverChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Rate, Typography } from "sui";
+import { Flex, Rate, Typography } from "@s-design/sui";
 
 export default function HalfRateDemo() {
   const [value, setValue] = createSignal(2.5);
@@ -122,7 +122,7 @@ export default function HalfRateDemo() {
         en: "Attach per-star hover tooltips and display the selected label alongside the stars.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Rate, Typography } from "sui";
+import { Flex, Rate, Typography } from "@s-design/sui";
 
 const desc = ["terrible", "bad", "normal", "good", "wonderful"];
 
@@ -162,7 +162,7 @@ export default function TooltipsRateDemo() {
         zh: "设置 disabled 进入只读展示态，不可点击或聚焦；同时支持 small、middle、large 三种尺寸。",
         en: "Use disabled for read-only display, alongside small, middle, and large size options.",
       },
-      code: `import { Flex, Rate, Typography } from "sui";
+      code: `import { Flex, Rate, Typography } from "@s-design/sui";
 
 export default function ReadOnlyRateDemo() {
   return (
@@ -206,7 +206,7 @@ export default function ReadOnlyRateDemo() {
         zh: "默认 allowClear={true}，再次点击当前已选星级可清零；设为 false 后不可点击清除。",
         en: "Clicking the active star clears the score when allowClear is true (default). Set false to lock clearing.",
       },
-      code: `import { Flex, Rate, Typography } from "sui";
+      code: `import { Flex, Rate, Typography } from "@s-design/sui";
 
 export default function ClearRateDemo() {
   return (
@@ -246,7 +246,7 @@ export default function ClearRateDemo() {
         zh: "character 支持传入字符串、JSX 图标，或接收 { index, value, disabled, allowHalf } 的渲染函数。",
         en: "Pass a string, icon JSX element, or render callback receiving { index, value, disabled, allowHalf }.",
       },
-      code: `import { Flex, Rate, Space, Typography } from "sui";
+      code: `import { Flex, Rate, Space, Typography } from "@s-design/sui";
 import { CheckCircleFilled, SparklesIcon, UserIcon } from "@icons";
 
 export default function CharacterRateDemo() {
@@ -327,7 +327,7 @@ export default function CharacterRateDemo() {
         zh: "character 支持传入函数，根据 index 动态渲染不同数字或字母。",
         en: "Pass a function to character to render custom glyphs per star index.",
       },
-      code: `import { Flex, Rate } from "sui";
+      code: `import { Flex, Rate } from "@s-design/sui";
 
 export default function RateCharFnDemo() {
   return (
@@ -351,7 +351,7 @@ export default function RateCharFnDemo() {
         zh: "支持 small、middle、large 三种尺寸。",
         en: "Supports small, middle, and large sizes.",
       },
-      code: `import { Flex, Rate } from "sui";
+      code: `import { Flex, Rate } from "@s-design/sui";
 
 export default function RateSizeDemo() {
   return (
@@ -377,7 +377,7 @@ export default function RateSizeDemo() {
         zh: "通过 CSS 变量定制评分星星颜色。",
         en: "Customize active star color via CSS variable --s-color-rate-star.",
       },
-      code: `import { Rate } from "sui";
+      code: `import { Rate } from "@s-design/sui";
 
 export default function RateTokenDemo() {
   return <Rate defaultValue={3} style={{ "--s-color-rate-star": "#eb2f96" }} />;

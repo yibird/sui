@@ -1,5 +1,5 @@
 import { onSettled, createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space, Switch, Tooltip, Typography, message } from "sui";
+import { Button, Flex, Segmented, Space, Switch, Tooltip, Typography, message } from "@s-design/sui";
 import { InfoCircleIcon, QuestionCircleIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -66,7 +66,7 @@ export const tooltipDoc: ComponentDoc = {
       zh: "用 Tooltip 包裹目标元素并通过 title 传入提示文案，默认在 hover 与 focus 时触发。",
       en: "Wrap the trigger element with Tooltip and pass the hint via title. Triggered on hover and focus by default.",
     },
-    code: `import { Tooltip, Button } from "sui";
+    code: `import { Tooltip, Button } from "@s-design/sui";
 
 export function App() {
   return (
@@ -84,7 +84,7 @@ export function App() {
         zh: "最简单的用法，鼠标移入文本或图标按钮即可显示文字提示。",
         en: "The simplest usage. Hover over the text or icon button to reveal the tooltip.",
       },
-      code: `import { Flex, Tooltip } from "sui";
+      code: `import { Flex, Tooltip } from "@s-design/sui";
 import { InfoCircleIcon, QuestionCircleIcon } from "@icons";
 
 export function BasicTooltipDemo() {
@@ -154,7 +154,7 @@ export function BasicTooltipDemo() {
         zh: "支持 12 个方向的定位，并会在视口边界自动翻转以避免溢出。",
         en: "Supports 12 placement directions and automatically flips at viewport boundaries.",
       },
-      code: `import { Button, Flex, Tooltip } from "sui";
+      code: `import { Button, Flex, Tooltip } from "@s-design/sui";
 
 export function TooltipPlacementDemo() {
   const text = () => <span>prompt text</span>;
@@ -274,7 +274,7 @@ export function TooltipPlacementDemo() {
         en: "Toggle arrow visibility with arrow={true/false}, or set arrow={{ pointAtCenter: true }} to point at the trigger center.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space, Tooltip } from "sui";
+import { Button, Flex, Segmented, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipArrowDemo() {
   const [mode, setMode] = createSignal<"show" | "hide" | "center">("show");
@@ -361,7 +361,7 @@ export function TooltipArrowDemo() {
         zh: "支持 13 种 Ant Design 预设色名及任意自定义 Hex 颜色，前景文字会自动计算对比色。",
         en: "Supports all 13 Ant Design preset color names and custom hex colors with automatic contrast text.",
       },
-      code: `import { Button, Flex, Space, Tooltip } from "sui";
+      code: `import { Button, Flex, Space, Tooltip } from "@s-design/sui";
 
 const PRESET_COLORS = [
   "blue",
@@ -443,7 +443,7 @@ export function ColorfulTooltipDemo() {
         zh: "通过 trigger 设置 hover、click、focus 或其数组组合。",
         en: "Configure hover, click, focus, or an array of triggers via the trigger prop.",
       },
-      code: `import { Button, Space, Tooltip } from "sui";
+      code: `import { Button, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipTriggerDemo() {
   return (
@@ -485,7 +485,7 @@ export function TooltipTriggerDemo() {
         en: "Control visibility via open and onOpenChange, and adjust enter/leave delays in seconds.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, Tooltip, message } from "sui";
+import { Button, Flex, Space, Switch, Tooltip, message } from "@s-design/sui";
 
 export function ControlledTooltipDemo() {
   const [open, setOpen] = createSignal(false);
@@ -574,7 +574,7 @@ export function ControlledTooltipDemo() {
         zh: "包裹在 Tooltip.UniqueProvider 中，在相邻触发器之间切换时共享平滑过渡。",
         en: "Wrap sibling triggers in Tooltip.UniqueProvider for coordinated transitions.",
       },
-      code: `import { Button, Space, Tooltip } from "sui";
+      code: `import { Button, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipSmoothTransitionDemo() {
   return (
@@ -610,7 +610,7 @@ export function TooltipSmoothTransitionDemo() {
         zh: "靠近边缘时自动调整位置以保持文字提示完整可见。",
         en: "Automatically shifts position near viewport edges to stay fully visible.",
       },
-      code: `import { Button, Flex, Tooltip } from "sui";
+      code: `import { Button, Flex, Tooltip } from "@s-design/sui";
 
 export function TooltipShiftDemo() {
   return (
@@ -643,7 +643,7 @@ export function TooltipShiftDemo() {
         en: "Keeps tooltip aligned as the trigger moves or resizes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tooltip } from "sui";
+import { Button, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipForceAlignDemo() {
   const [pad, setPad] = createSignal(8);
@@ -681,7 +681,7 @@ export function TooltipForceAlignDemo() {
         en: "Control whether the tooltip is enabled via title or open props.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Switch, Tooltip } from "sui";
+import { Button, Space, Switch, Tooltip } from "@s-design/sui";
 
 export function TooltipDisabledDemo() {
   const [enabled, setEnabled] = createSignal(true);
@@ -713,7 +713,7 @@ export function TooltipDisabledDemo() {
         zh: "包裹禁用状态的按钮时依然能够触发文字提示。",
         en: "Tooltips still trigger cleanly when wrapping disabled buttons.",
       },
-      code: `import { Button, Space, Tooltip } from "sui";
+      code: `import { Button, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipDisabledChildrenDemo() {
   return (
@@ -739,7 +739,7 @@ export function TooltipDisabledChildrenDemo() {
         zh: "包裹任意自定义组件以提供无障碍文字提示。",
         en: "Wrap arbitrary custom components to attach accessible tooltips.",
       },
-      code: `import { Tooltip } from "sui";
+      code: `import { Tooltip } from "@s-design/sui";
 
 const CustomBadge = (props: { label: string }) => (
   <span style={{ padding: "4px 10px", border: "1px dashed #1677ff", "border-radius": "6px" }}>
@@ -769,7 +769,7 @@ export function TooltipWrapCustomDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 Tooltip 的 root、body/container 与 arrow。",
         en: "Customize Tooltip semantic slots via object or function classes and styles.",
       },
-      code: `import { Button, Space, Tooltip } from "sui";
+      code: `import { Button, Space, Tooltip } from "@s-design/sui";
 
 export function TooltipStyleClassDemo() {
   return (
@@ -836,7 +836,7 @@ export function TooltipStyleClassDemo() {
         en: "Automatically adjusts tooltip placement when clipped by viewport or container.",
       },
       code: `import { onSettled } from "solid-js";
-import { Button, Flex, Tooltip, Typography } from "sui";
+import { Button, Flex, Tooltip, Typography } from "@s-design/sui";
 
 const getPopupContainer = (trigger?: HTMLElement) =>
   (trigger?.parentElement as HTMLElement) ?? document.body;
@@ -975,7 +975,7 @@ export function TooltipAutoAdjustOverflowDemo() {
         zh: "通过 destroyOnHidden 控制提示关闭时是否销毁 DOM 节点。",
         en: "Set destroyOnHidden to destroy tooltip DOM nodes when hidden.",
       },
-      code: `import { Tooltip } from "sui";
+      code: `import { Tooltip } from "@s-design/sui";
 
 export function TooltipDestroyOnCloseDemo() {
   return (

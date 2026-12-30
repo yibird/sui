@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, Typography } from "sui";
+import { Button, Flex, Space, Switch, Typography } from "@s-design/sui";
 import { CheckIcon, CloseIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const switchDoc: ComponentDoc = {
       zh: "导入 Switch 并使用 defaultChecked 或 checked / onChange 控制状态。",
       en: "Import Switch and use defaultChecked or controlled checked / onChange props.",
     },
-    code: `import { Switch } from "sui";
+    code: `import { Switch } from "@s-design/sui";
 
 export default function App() {
   return <Switch defaultChecked aria-label="Enable notifications" />;
@@ -46,7 +46,7 @@ export default function App() {
         en: "The simplest Switch usage, firing onChange immediately on toggle.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Switch, Typography } from "sui";
+import { Flex, Switch, Typography } from "@s-design/sui";
 
 export default function BasicSwitchDemo() {
   const [status, setStatus] = createSignal(true);
@@ -88,7 +88,7 @@ export default function BasicSwitchDemo() {
         en: "Set disabled to prevent toggling. Click the button to toggle disabled state.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Button, Switch } from "sui";
+import { Flex, Button, Switch } from "@s-design/sui";
 
 export default function DisabledSwitchDemo() {
   const [disabled, setDisabled] = createSignal(true);
@@ -132,7 +132,7 @@ export default function DisabledSwitchDemo() {
         zh: "通过 checkedChildren 和 unCheckedChildren 在开关轨道内展示文字或图标。",
         en: "Display labels or icons inside the track using checkedChildren and unCheckedChildren.",
       },
-      code: `import { Space, Switch } from "sui";
+      code: `import { Space, Switch } from "@s-design/sui";
 import { CheckIcon, CloseIcon } from "@icons";
 
 export default function SwitchChildrenDemo() {
@@ -173,7 +173,7 @@ export default function SwitchChildrenDemo() {
         zh: "size 支持 default（默认）和 small 两种尺寸，适应常规表单与紧凑表格场景。",
         en: "Two sizes are available: default and small for compact toolbars or table cells.",
       },
-      code: `import { Space, Switch } from "sui";
+      code: `import { Space, Switch } from "@s-design/sui";
 
 export default function SwitchSizeDemo() {
   return (
@@ -200,7 +200,7 @@ export default function SwitchSizeDemo() {
         en: "When loading is true, a spinner renders inside the handle and clicks are disabled.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Space, Switch, Typography } from "sui";
+import { Flex, Space, Switch, Typography } from "@s-design/sui";
 
 export default function SwitchLoadingDemo() {
   const [checked, setChecked] = createSignal(false);
@@ -276,7 +276,7 @@ export default function SwitchLoadingDemo() {
         zh: "通过 CSS 变量定制开关的轨道颜色与圆球样式。",
         en: "Customize track and handle appearance via CSS variables.",
       },
-      code: `import { Space, Switch } from "sui";
+      code: `import { Space, Switch } from "@s-design/sui";
 
 export default function SwitchTokenDemo() {
   return (
@@ -316,7 +316,7 @@ export default function SwitchTokenDemo() {
         zh: "通过 classes / styles（对象或函数）定制 root、handle、indicator、content 语义插槽。",
         en: "Use object or function classes / styles to customize root, handle, indicator, and content slots.",
       },
-      code: `import { Space, Switch } from "sui";
+      code: `import { Space, Switch } from "@s-design/sui";
 
 export default function SwitchStyleClassDemo() {
   return (
@@ -369,7 +369,7 @@ export default function SwitchStyleClassDemo() {
         en: "Drive Switch from external signals via checked and onChange. value and defaultValue aliases are also supported.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, Typography } from "sui";
+import { Button, Flex, Space, Switch, Typography } from "@s-design/sui";
 
 export default function ControlledSwitchDemo() {
   const [checked, setChecked] = createSignal(false);

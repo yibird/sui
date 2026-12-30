@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Affix, Badge, Button, Flex, message, Space, Tag } from "sui";
-import type { AffixRef } from "sui";
+import { Affix, Badge, Button, Flex, message, Space, Tag } from "@s-design/sui";
+import type { AffixRef } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -31,7 +31,7 @@ export const affixDoc: ComponentDoc = {
       zh: "包裹需要固定的元素并设置 offsetTop 或 offsetBottom；未指定二者时默认 offsetTop={0}，滚动容器默认为 window。",
       en: "Wrap the element to pin and set offsetTop or offsetBottom. Defaults to offsetTop={0} relative to window when neither is passed.",
     },
-    code: `import { Affix, Button } from "sui";
+    code: `import { Affix, Button } from "@s-design/sui";
 
 export function App() {
   return (
@@ -50,7 +50,7 @@ export function App() {
         en: "The simplest usage with offsetTop and offsetBottom.",
       },
       code: `import { createSignal } from "solid-js";
-import { Affix, Button, Flex } from "sui";
+import { Affix, Button, Flex } from "@s-design/sui";
 
 export function Demo() {
   const [top, setTop] = createSignal(10);
@@ -124,7 +124,7 @@ export function Demo() {
         en: "Callback with affixed state.",
       },
       code: `import { createSignal } from "solid-js";
-import { Affix, Badge, Button, Flex, message, Space, Tag } from "sui";
+import { Affix, Badge, Button, Flex, message, Space, Tag } from "@s-design/sui";
 
 export function Demo() {
   const [affixed, setAffixed] = createSignal(false);
@@ -218,8 +218,8 @@ export function Demo() {
         en: "Set a target for Affix to listen to its scroll event instead of window, and use ref.updatePosition() after layout shifts.",
       },
       code: `import { createSignal } from "solid-js";
-import { Affix, Button, Flex, message, Space } from "sui";
-import type { AffixRef } from "sui";
+import { Affix, Button, Flex, message, Space } from "@s-design/sui";
+import type { AffixRef } from "@s-design/sui";
 
 export function Demo() {
   const [container, setContainer] = createSignal<HTMLDivElement | null>(null);
@@ -317,7 +317,7 @@ export function Demo() {
         en: "Pin content to the bottom threshold via offsetBottom until scrolling brings its placeholder back into view.",
       },
       code: `import { createSignal } from "solid-js";
-import { Affix, Button } from "sui";
+import { Affix, Button } from "@s-design/sui";
 
 export function Demo() {
   const [container, setContainer] = createSignal<HTMLDivElement | null>(null);

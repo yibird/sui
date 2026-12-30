@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Col, Divider, Flex, Row, Segmented, Slider, Tag, useBreakpoint } from "sui";
+import { Col, Divider, Flex, Row, Segmented, Slider, Tag, useBreakpoint } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -39,7 +39,7 @@ export const gridDoc: ComponentDoc = {
       zh: "通过 Row 包裹 Col 使用 24 等分栅格；通过 gutter 控制列间距与行间距。",
       en: "Wrap Col elements in Row to build 24-column layouts with responsive gutter support.",
     },
-    code: `import { Col, Row } from "sui";
+    code: `import { Col, Row } from "@s-design/sui";
 
 export function App() {
   return (
@@ -59,7 +59,7 @@ export function App() {
         zh: "从堆叠到水平的单一一组栅格。",
         en: "Create basic 24-column horizontal grid rows.",
       },
-      code: `import { Col, Flex, Row } from "sui";
+      code: `import { Col, Flex, Row } from "@s-design/sui";
 
 export function BasicGridDemo() {
   return (
@@ -121,7 +121,7 @@ export function BasicGridDemo() {
         zh: "gutter 支持数字、CSS 单位字符串、响应式对象或 [水平, 垂直] 数组。",
         en: "Use gutter with numbers, CSS strings, breakpoint objects, or [horizontal, vertical] tuples.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function GutterGridDemo() {
   return (
@@ -154,7 +154,7 @@ export function GutterGridDemo() {
         zh: "使用 offset 将列向右侧偏置指定栅格数。",
         en: "Shift columns to the right using offset.",
       },
-      code: `import { Col, Flex, Row } from "sui";
+      code: `import { Col, Flex, Row } from "@s-design/sui";
 
 export function OffsetGridDemo() {
   return (
@@ -198,7 +198,7 @@ export function OffsetGridDemo() {
         zh: "通过 push 和 pull 改变列的视觉排列顺序。",
         en: "Reorder columns visually using push and pull.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function SortGridDemo() {
   return (
@@ -226,7 +226,7 @@ export function SortGridDemo() {
         zh: "通过 Row 的 justify 属性控制子元素水平分布。",
         en: "Distribute columns horizontally with Row justify.",
       },
-      code: `import { Col, Divider, Row } from "sui";
+      code: `import { Col, Divider, Row } from "@s-design/sui";
 
 export function FlexGridDemo() {
   return (
@@ -296,7 +296,7 @@ export function FlexGridDemo() {
         zh: "通过 Row 的 align（top / middle / bottom / stretch）控制垂直对齐。",
         en: "Align columns vertically with Row align.",
       },
-      code: `import { Col, Flex, Row } from "sui";
+      code: `import { Col, Flex, Row } from "@s-design/sui";
 
 export function FlexAlignGridDemo() {
   return (
@@ -355,7 +355,7 @@ export function FlexAlignGridDemo() {
         zh: "通过 order 来改变元素的排序。",
         en: "Change column display order with order.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function FlexOrderGridDemo() {
   return (
@@ -391,7 +391,7 @@ export function FlexOrderGridDemo() {
         zh: "Col 提供 flex 属性以支持填充排版（数字、百分比或 CSS 值）。",
         en: "Use Col flex for flexible column proportions and fixed pixel columns.",
       },
-      code: `import { Col, Flex, Row } from "sui";
+      code: `import { Col, Flex, Row } from "@s-design/sui";
 
 export function FlexStretchDemo() {
   return (
@@ -438,7 +438,7 @@ export function FlexStretchDemo() {
         zh: "预设 xs / sm / md / lg / xl / xxl / xxxl 七个响应尺寸。",
         en: "Preset xs, sm, md, lg, xl, xxl, and xxxl responsive breakpoints.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function ResponsiveGridDemo() {
   return (
@@ -474,7 +474,7 @@ export function ResponsiveGridDemo() {
         zh: "在断点对象内配置 flex 百分比实现自适应列数。",
         en: "Pass responsive flex values inside Col breakpoint objects.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function ResponsiveFlexDemo() {
   return (
@@ -509,7 +509,7 @@ export function ResponsiveFlexDemo() {
         zh: "span / pull / push / offset / order 均可通过断点对象分别定义。",
         en: "Customize span, offset, order, pull, and push per breakpoint object.",
       },
-      code: `import { Col, Row } from "sui";
+      code: `import { Col, Row } from "@s-design/sui";
 
 export function ResponsiveMoreDemo() {
   return (
@@ -542,7 +542,7 @@ export function ResponsiveMoreDemo() {
         en: "Interactively adjust horizontal/vertical gutters and column count.",
       },
       code: `import { createSignal } from "solid-js";
-import { Col, Flex, Row, Segmented, Slider } from "sui";
+import { Col, Flex, Row, Segmented, Slider } from "@s-design/sui";
 
 export function PlaygroundGridDemo() {
   const [gx, setGx] = createSignal(16);
@@ -602,7 +602,7 @@ export function PlaygroundGridDemo() {
         zh: "调用 useBreakpoint() 响应式获取当前窗口命中的断点映射。",
         en: "Use useBreakpoint() to reactively inspect matched viewport breakpoints.",
       },
-      code: `import { Flex, Tag, useBreakpoint } from "sui";
+      code: `import { Flex, Tag, useBreakpoint } from "@s-design/sui";
 
 export function BreakpointHookDemo() {
   const screens = useBreakpoint();

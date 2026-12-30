@@ -8,7 +8,7 @@ import {
   Typography,
   type RadioOptionType,
   type RadioValueType,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -41,7 +41,7 @@ export const radioDoc: ComponentDoc = {
       en: "Wrap Radio or Radio.Button inside Radio.Group, or pass an options array.",
     },
     code: `import { createSignal } from "solid-js";
-import { Radio, type RadioValueType } from "sui";
+import { Radio, type RadioValueType } from "@s-design/sui";
 
 export default function App() {
   const [value, setValue] = createSignal<RadioValueType>("a");
@@ -65,7 +65,7 @@ export default function App() {
         zh: "最简单的单个单选框用法。",
         en: "The simplest standalone Radio usage.",
       },
-      code: `import { Radio } from "sui";
+      code: `import { Radio } from "@s-design/sui";
 
 export default function BasicRadioDemo() {
   return <Radio>Radio</Radio>;
@@ -80,7 +80,7 @@ export default function BasicRadioDemo() {
         en: "Disable Radio controls individually and toggle disabled state dynamically.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Radio, Space } from "sui";
+import { Button, Flex, Radio, Space } from "@s-design/sui";
 
 export default function DisabledRadioDemo() {
   const [disabled, setDisabled] = createSignal(true);
@@ -132,7 +132,7 @@ export default function DisabledRadioDemo() {
         en: "Radio.Group flows horizontally by default. Wrap child Radio items in Flex vertical for stacked layouts with inline follow-up inputs.",
       },
       code: `import { createSignal, Show } from "solid-js";
-import { Flex, Input, Radio, Typography, type RadioValueType } from "sui";
+import { Flex, Input, Radio, Typography, type RadioValueType } from "@s-design/sui";
 
 export default function RadioGroupLayoutDemo() {
   const [horizontalVal, setHorizontalVal] = createSignal<RadioValueType>(1);
@@ -235,7 +235,7 @@ export default function RadioGroupLayoutDemo() {
         en: "Switch Radio.Button appearance between outline (default) and solid filled styles via buttonStyle.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Typography, type RadioValueType } from "sui";
+import { Flex, Radio, Typography, type RadioValueType } from "@s-design/sui";
 
 export default function RadioButtonStyleDemo() {
   const [city, setCity] = createSignal<RadioValueType>("a");
@@ -320,7 +320,7 @@ export default function RadioButtonStyleDemo() {
         zh: "Radio.Group 支持 large、middle（默认）、small 三种尺寸，自动透传给内部的 Radio.Button。",
         en: "Radio.Group supports large, middle (default), and small sizes for Radio.Button groups.",
       },
-      code: `import { Flex, Radio } from "sui";
+      code: `import { Flex, Radio } from "@s-design/sui";
 
 export default function RadioSizeDemo() {
   return (
@@ -377,7 +377,7 @@ export default function RadioSizeDemo() {
         en: "Configure items declaratively with options and optionType, disabling individual entries as needed.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Typography, type RadioOptionType, type RadioValueType } from "sui";
+import { Flex, Radio, Typography, type RadioOptionType, type RadioValueType } from "@s-design/sui";
 
 const plainOptions = ["Apple", "Pear", "Orange"];
 
@@ -449,7 +449,7 @@ export default function RadioOptionsDemo() {
         zh: "设置 block 属性后，按钮单选组将铺满父容器宽度并均分每一项。",
         en: "Set block to stretch button-style Radio.Group items evenly across the full container width.",
       },
-      code: `import { Flex, Radio, type RadioOptionType } from "sui";
+      code: `import { Flex, Radio, type RadioOptionType } from "@s-design/sui";
 
 const options: RadioOptionType[] = [
   { label: "Apple", value: "Apple" },
@@ -498,7 +498,7 @@ export default function RadioBlockDemo() {
         zh: '通过 vertical 或 orientation="vertical" 设置单选框组垂直排列。',
         en: 'Stack radio options vertically with vertical or orientation="vertical".',
       },
-      code: `import { Radio } from "sui";
+      code: `import { Radio } from "@s-design/sui";
 
 export default function RadioVerticalDemo() {
   return (
@@ -532,7 +532,7 @@ export default function RadioVerticalDemo() {
         zh: "可以为 Radio.Group 配置 name 参数，为组合内的 input 元素赋予相同的 name 属性。",
         en: "Set name on Radio.Group so every inner radio input shares the same native name attribute.",
       },
-      code: `import { Radio } from "sui";
+      code: `import { Radio } from "@s-design/sui";
 
 export default function RadioNameDemo() {
   return (
@@ -568,7 +568,7 @@ export default function RadioNameDemo() {
         zh: "实色填底的单选按钮样式。",
         en: "Solid filled style for Radio.Button.",
       },
-      code: `import { Flex, Radio } from "sui";
+      code: `import { Flex, Radio } from "@s-design/sui";
 
 export default function RadioSolidDemo() {
   return (

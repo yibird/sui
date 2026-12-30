@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, FloatButton, message, Segmented, Space, Switch } from "sui";
+import { Flex, FloatButton, message, Segmented, Space, Switch } from "@s-design/sui";
 import { ArrowUpIcon, BellIcon, FileTextIcon, PlusIcon, SearchIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -34,7 +34,7 @@ export const floatButtonDoc: ComponentDoc = {
       zh: "直接放置于页面根部即可固定在右下角；在局部容器中演示或布局时，可通过 styles.root 覆写定位。",
       en: "Place at the page root to pin to the bottom-right corner; override styles.root position when embedding inside a container.",
     },
-    code: `import { FloatButton } from "sui";
+    code: `import { FloatButton } from "@s-design/sui";
 import { FileTextIcon, PlusIcon } from "@icons";
 
 export function App() {
@@ -57,7 +57,7 @@ export function App() {
         zh: "最简单的用法。",
         en: "The simplest usage.",
       },
-      code: `import { FloatButton, message } from "sui";
+      code: `import { FloatButton, message } from "@s-design/sui";
 
 export function BasicFloatButtonDemo() {
   return (
@@ -82,7 +82,7 @@ export function BasicFloatButtonDemo() {
         zh: "通过 type 设置为 default 或 primary 按钮。",
         en: "Switch between default and primary button styles via type.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { FileTextIcon, PlusIcon } from "@icons";
 
 export function TypeFloatButtonDemo() {
@@ -117,7 +117,7 @@ export function TypeFloatButtonDemo() {
         zh: "通过 shape 设置为 circle（圆形）或 square（方形）。",
         en: "Set shape to circle or square.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { FileTextIcon, SparklesIcon } from "@icons";
 
 export function ShapeFloatButtonDemo() {
@@ -154,7 +154,7 @@ export function ShapeFloatButtonDemo() {
         zh: "通过 content（或旧版别名 description）在方形按钮中展示文字说明。",
         en: "Display concise text labels inside square buttons via content (or legacy description).",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { FileTextIcon } from "@icons";
 
 export function ContentFloatButtonDemo() {
@@ -185,7 +185,7 @@ export function ContentFloatButtonDemo() {
         zh: "悬停或聚焦查看通过 Portal 渲染的提示气泡。",
         en: "Hover or focus to reveal a portal-rendered tooltip bubble.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { FileTextIcon, PlusIcon } from "@icons";
 
 export function TooltipFloatButtonDemo() {
@@ -221,7 +221,7 @@ export function TooltipFloatButtonDemo() {
         zh: "静态展示一组关联的圆形或方形悬浮按钮。",
         en: "Display a static unified bar of circle or square float buttons.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { BellIcon, FileTextIcon, SearchIcon } from "@icons";
 
 export function GroupFloatButtonDemo() {
@@ -270,7 +270,7 @@ export function GroupFloatButtonDemo() {
         zh: '通过 trigger="click" 或 "hover" 开启可展开的菜单模式。',
         en: 'Enable collapsible menu mode with trigger="click" or "hover".',
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { BellIcon, FileTextIcon, PlusIcon, SearchIcon } from "@icons";
 
 export function GroupMenuDemo() {
@@ -318,7 +318,7 @@ export function GroupMenuDemo() {
         en: "Control menu visibility externally using open and onOpenChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, FloatButton, Space, Switch } from "sui";
+import { Flex, FloatButton, Space, Switch } from "@s-design/sui";
 import { BellIcon, PlusIcon, SearchIcon } from "@icons";
 
 export function ControlledFloatButtonDemo() {
@@ -374,7 +374,7 @@ export function ControlledFloatButtonDemo() {
         en: "Expand group menus toward top, bottom, left, or right.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, FloatButton, Segmented } from "sui";
+import { Flex, FloatButton, Segmented } from "@s-design/sui";
 import { BellIcon, PlusIcon, SearchIcon } from "@icons";
 
 export function PlacementFloatButtonDemo() {
@@ -435,7 +435,7 @@ export function PlacementFloatButtonDemo() {
         zh: "通过 target 监听指定容器滚动，在超过 visibilityHeight 后出现。",
         en: "Listen to a scroll container via target and smoothly return to the top.",
       },
-      code: `import { FloatButton } from "sui";
+      code: `import { FloatButton } from "@s-design/sui";
 
 export function BackTopDemo() {
   let boxRef: HTMLDivElement | undefined;
@@ -491,7 +491,7 @@ export function BackTopDemo() {
         en: "Use showProgress to display the current scroll progress ring around BackTop.",
       },
       code: `import { createSignal } from "solid-js";
-import { FloatButton } from "sui";
+import { FloatButton } from "@s-design/sui";
 
 export function ProgressRingBackTopDemo() {
   const [boxEl, setBoxEl] = createSignal<HTMLDivElement | null>(null);
@@ -557,7 +557,7 @@ export function ProgressRingBackTopDemo() {
         zh: "支持红点、数字计数、overflowCount 与自定义徽标颜色。",
         en: "Supports dot indicators, numeric counts, overflowCount, and custom badge colors.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { BellIcon, PlusIcon } from "@icons";
 
 export function BadgeFloatButtonDemo() {
@@ -600,7 +600,7 @@ export function BadgeFloatButtonDemo() {
         zh: "通过 classes 与 styles 自定义 FloatButton 及 FloatButton.Group 的各语义插槽。",
         en: "Customize semantic slots on FloatButton and FloatButton.Group via classes and styles.",
       },
-      code: `import { Flex, FloatButton } from "sui";
+      code: `import { Flex, FloatButton } from "@s-design/sui";
 import { BellIcon, PlusIcon, SparklesIcon } from "@icons";
 
 export function StyleClassFloatButtonDemo() {

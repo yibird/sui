@@ -8,7 +8,7 @@ import {
   Switch,
   Typography,
   type AutoCompleteOption,
-} from "sui";
+} from "@s-design/sui";
 import { SearchIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -44,7 +44,7 @@ export const autoCompleteDoc: ComponentDoc = {
         en: "Dynamically populate suggestions as the user types and display both value and last selection.",
       },
       code: `import { createSignal } from "solid-js";
-import { AutoComplete, Flex, Typography, type AutoCompleteOption } from "sui";
+import { AutoComplete, Flex, Typography, type AutoCompleteOption } from "@s-design/sui";
 
 export function BasicAutoCompleteDemo() {
   const [value, setValue] = createSignal("");
@@ -122,7 +122,7 @@ export function BasicAutoCompleteDemo() {
         en: "Detect whether input contains @ in onSearch and generate common email domain completions.",
       },
       code: `import { createSignal } from "solid-js";
-import { AutoComplete, type AutoCompleteOption } from "sui";
+import { AutoComplete, type AutoCompleteOption } from "@s-design/sui";
 
 const DOMAINS = ["gmail.com", "outlook.com", "qq.com", "163.com"];
 
@@ -186,7 +186,7 @@ export function EmailAutoCompleteDemo() {
         en: "Pass a custom filterOption predicate for case-insensitive matching or toggle strict prefix matching.",
       },
       code: `import { createSignal } from "solid-js";
-import { AutoComplete, Flex, Space, Switch, Typography, type AutoCompleteOption } from "sui";
+import { AutoComplete, Flex, Space, Switch, Typography, type AutoCompleteOption } from "@s-design/sui";
 
 const CITIES: AutoCompleteOption[] = [
   { value: "Hangzhou" },
@@ -259,7 +259,7 @@ export function FilterAutoCompleteDemo() {
         zh: "在选项的 label 属性中传入 JSX 元素，展示图标、描述和统计计数等富文本内容。",
         en: "Pass JSX elements to each option's label to render icons, descriptions, and result counts.",
       },
-      code: `import { AutoComplete, Badge, Flex, type AutoCompleteOption } from "sui";
+      code: `import { AutoComplete, Badge, Flex, type AutoCompleteOption } from "@s-design/sui";
 import { SearchIcon, UserIcon } from "@icons";
 
 const OPTIONS: AutoCompleteOption[] = [
@@ -368,7 +368,7 @@ export function CustomOptionAutoCompleteDemo() {
         zh: "完整支持 outlined / filled / borderless / underlined 变体、三档尺寸以及 error / warning 状态。",
         en: "Supports all four variants, three sizes, and error/warning validation statuses.",
       },
-      code: `import { AutoComplete, Flex, Space } from "sui";
+      code: `import { AutoComplete, Flex, Space } from "@s-design/sui";
 
 const OPTIONS = [
   { value: "React" },
@@ -436,7 +436,7 @@ export function VariantsAutoCompleteDemo() {
         en: "Enable allowClear for quick reset, disable individual options, and use backfill to preview highlighted options with arrow keys.",
       },
       code: `import { createSignal } from "solid-js";
-import { AutoComplete, Flex, Typography, type AutoCompleteOption } from "sui";
+import { AutoComplete, Flex, Typography, type AutoCompleteOption } from "@s-design/sui";
 
 const OPTIONS: AutoCompleteOption[] = [
   { value: "alpha.example.com" },
@@ -503,7 +503,7 @@ export function BackfillAutoCompleteDemo() {
         zh: "结合自定义 label 与 popupRender 构建带分类标题与底栏链接的搜索补全菜单。",
         en: "Combine custom labels and popupRender to build a categorized lookup dropdown.",
       },
-      code: `import { AutoComplete, Typography } from "sui";
+      code: `import { AutoComplete, Typography } from "@s-design/sui";
 
 export default function CertainCategoryDemo() {
   const options = [
@@ -587,7 +587,7 @@ export default function CertainCategoryDemo() {
         en: "Dynamically generate lookup suggestions based on user input.",
       },
       code: `import { createSignal } from "solid-js";
-import { AutoComplete, type AutoCompleteOption } from "sui";
+import { AutoComplete, type AutoCompleteOption } from "@s-design/sui";
 
 export default function UncertainCategoryDemo() {
   const [options, setOptions] = createSignal<AutoCompleteOption[]>([]);
@@ -631,7 +631,7 @@ export default function UncertainCategoryDemo() {
         zh: "使用 status 为 AutoComplete 添加 error 或 warning 校验状态。",
         en: "Use status to indicate error or warning states.",
       },
-      code: `import { AutoComplete, Flex } from "sui";
+      code: `import { AutoComplete, Flex } from "@s-design/sui";
 
 export default function AutoCompleteStatusDemo() {
   return (
@@ -663,7 +663,7 @@ export default function AutoCompleteStatusDemo() {
         zh: "通过 classes / styles（含嵌套 popup: { root, list, listItem }）定制语义插槽。",
         en: "Customize root, input, prefix, clear, and nested popup slots via classes / styles.",
       },
-      code: `import { AutoComplete } from "sui";
+      code: `import { AutoComplete } from "@s-design/sui";
 
 export default function AutoCompleteStyleClassDemo() {
   return (
@@ -703,7 +703,7 @@ export default function AutoCompleteStyleClassDemo() {
         zh: "在不同尺寸下与 Select 并排展示，验证两者高度与垂直对齐一致性。",
         en: "Compare AutoComplete side by side with Select across small, medium, and large sizes.",
       },
-      code: `import { AutoComplete, Flex, Select } from "sui";
+      code: `import { AutoComplete, Flex, Select } from "@s-design/sui";
 
 const sizes = ["small", "medium", "large"] as const;
 

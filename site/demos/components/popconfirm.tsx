@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Segmented, Space, Switch, Tag, Typography } from "sui";
+import { Button, Flex, message, Popconfirm, Segmented, Space, Switch, Tag, Typography } from "@s-design/sui";
 import { QuestionCircleIcon, TrashIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -47,7 +47,7 @@ export const popconfirmDoc: ComponentDoc = {
       zh: "将触发元素包裹在 <Popconfirm> 内，配置 title、description 与 onConfirm / onCancel 回调即可。",
       en: "Wrap any trigger element inside <Popconfirm> and provide title, optional description, and onConfirm/onCancel handlers.",
     },
-    code: `import { Button, message, Popconfirm } from "sui";
+    code: `import { Button, message, Popconfirm } from "@s-design/sui";
 
 export function App() {
   return (
@@ -72,7 +72,7 @@ export function App() {
         zh: "点击按钮弹出确认气泡，支持分别监听确认（onConfirm）与取消（onCancel）回调。",
         en: "Click the trigger to open an inline confirmation bubble with separate onConfirm and onCancel callbacks.",
       },
-      code: `import { Button, message, Popconfirm } from "sui";
+      code: `import { Button, message, Popconfirm } from "@s-design/sui";
 
 export function BasicPopconfirmDemo() {
   return (
@@ -116,7 +116,7 @@ export function BasicPopconfirmDemo() {
         en: "Returning a Promise from onConfirm shows a loading spinner and locks dismissal. If the Promise rejects, the popconfirm stays open so the user can retry.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Space, Switch } from "sui";
+import { Button, Flex, message, Popconfirm, Space, Switch } from "@s-design/sui";
 
 export function AsyncPopconfirmDemo() {
   const [simulateError, setSimulateError] = createSignal(false);
@@ -199,8 +199,8 @@ export function AsyncPopconfirmDemo() {
         zh: "基于 Popover 引擎，支持上、下、左、右四个方向各三个对齐方位（共 12 种常用位置）。",
         en: "Inherits Popover positioning with 12 standard placements across top, bottom, left, and right edges.",
       },
-      code: `import { Button, Flex, message, Popconfirm } from "sui";
-import type { PopconfirmProps } from "sui";
+      code: `import { Button, Flex, message, Popconfirm } from "@s-design/sui";
+import type { PopconfirmProps } from "@s-design/sui";
 
 export function PlacementsPopconfirmDemo() {
   const confirm = () => message.success("Confirmed");
@@ -281,7 +281,7 @@ export function PlacementsPopconfirmDemo() {
         zh: "通过 icon 替换或传入 null 隐藏左侧图标；使用 okButtonProps={{ danger: true }} 或 okType 设置确认按钮风格；showCancel={false} 可隐藏取消按钮。",
         en: "Replace or hide the icon via icon={null}. Style the confirm button with okType and okButtonProps={{ danger: true }}, and hide Cancel with showCancel={false}.",
       },
-      code: `import { Button, message, Popconfirm, Space } from "sui";
+      code: `import { Button, message, Popconfirm, Space } from "@s-design/sui";
 import { QuestionCircleIcon, TrashIcon } from "@icons";
 
 export function CustomPopconfirmDemo() {
@@ -384,7 +384,7 @@ export function CustomPopconfirmDemo() {
         en: "Control visibility via open and onOpenChange. Setting disabled forces the popover closed, ideal for conditionally skipping confirmation.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Space, Switch, Tag } from "sui";
+import { Button, Flex, message, Popconfirm, Space, Switch, Tag } from "@s-design/sui";
 
 export function ControlledPopconfirmDemo() {
   const [open, setOpen] = createSignal(false);
@@ -500,7 +500,7 @@ export function ControlledPopconfirmDemo() {
         zh: "使用 okText 和 cancelText 自定义按钮文字。",
         en: "Use okText and cancelText props to customize the button labels.",
       },
-      code: `import { Popconfirm } from "sui";
+      code: `import { Popconfirm } from "@s-design/sui";
 
 export function PopconfirmLocaleDemo() {
   return (
@@ -534,7 +534,7 @@ export function PopconfirmLocaleDemo() {
         zh: "当气泡靠近视口边缘时自动调整位置以保持可见。",
         en: "Automatically shifts the popup to remain visible near viewport edges.",
       },
-      code: `import { Button, Popconfirm } from "sui";
+      code: `import { Button, Popconfirm } from "@s-design/sui";
 
 export function PopconfirmShiftDemo() {
   return (
@@ -560,7 +560,7 @@ export function PopconfirmShiftDemo() {
         en: "Make it pop up under specific conditions.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Switch } from "sui";
+import { Button, Flex, message, Popconfirm, Switch } from "@s-design/sui";
 
 export function PopconfirmDynamicTriggerDemo() {
   const [open, setOpen] = createSignal(false);
@@ -639,7 +639,7 @@ export function PopconfirmDynamicTriggerDemo() {
         zh: "onConfirm 返回 Promise 时，自动展示按钮 loading 并在 resolve 后关闭。",
         en: "When onConfirm returns a Promise, the OK button shows loading until resolved.",
       },
-      code: `import { Button, Popconfirm } from "sui";
+      code: `import { Button, Popconfirm } from "@s-design/sui";
 
 export function PopconfirmPromiseDemo() {
   const confirm = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
@@ -666,7 +666,7 @@ export function PopconfirmPromiseDemo() {
         zh: "通过 classes 与 styles 定制气泡各语义节点。",
         en: "Customize Popconfirm semantic DOM slots with classes and styles.",
       },
-      code: `import { Button, Popconfirm } from "sui";
+      code: `import { Button, Popconfirm } from "@s-design/sui";
 
 export function PopconfirmStyleClassDemo() {
   return (
@@ -699,7 +699,7 @@ export function PopconfirmStyleClassDemo() {
         en: "Switch trigger behavior between click, hover, focus, and contextMenu, and configure arrows with false or { pointAtCenter: true }.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, message, Popconfirm, Segmented, Space, Typography } from "sui";
+import { Button, Flex, message, Popconfirm, Segmented, Space, Typography } from "@s-design/sui";
 
 export function TriggerArrowPopconfirmDemo() {
   const [arrowMode, setArrowMode] = createSignal("default");

@@ -1,4 +1,4 @@
-import { Button, ConfigProvider, Empty, message } from "sui";
+import { Button, ConfigProvider, Empty, message } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -29,7 +29,7 @@ export const emptyDoc: ComponentDoc = {
       zh: "直接渲染 <Empty /> 即可显示本地化默认占位图，也可以自定义 image、description 和底部 children 操作区。",
       en: "Render <Empty /> for a localized default placeholder, or customize image, description, and footer children.",
     },
-    code: `import { Empty } from "sui";
+    code: `import { Empty } from "@s-design/sui";
 
 export function App() {
 return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
@@ -43,7 +43,7 @@ return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
         zh: "右上角切换中/英文观察默认文案自动更新。",
         en: "Toggle ZH/EN in the header to see the default description update.",
       },
-      code: `import { Empty } from "sui";
+      code: `import { Empty } from "@s-design/sui";
 
 export function EmptyBasicDemo() {
 return <Empty />;
@@ -57,7 +57,7 @@ return <Empty />;
         zh: "使用 Empty.PRESENTED_IMAGE_SIMPLE 适用于紧凑卡片与弹窗。",
         en: "Compact built-in SVG suited for cards and popovers.",
       },
-      code: `import { Empty } from "sui";
+      code: `import { Empty } from "@s-design/sui";
 
 export function EmptySimpleDemo() {
 return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
@@ -71,7 +71,7 @@ return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
         zh: "通过 image、description 与 children 定制空态引导。",
         en: "Provide custom SVG/image, rich description, and call-to-action children.",
       },
-      code: `import { Button, Empty, message } from "sui";
+      code: `import { Button, Empty, message } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 
 export function EmptyCustomizeDemo() {
@@ -112,7 +112,7 @@ return (
         zh: "通过 ConfigProvider 的 empty.image 或 renderEmpty 统一配置全局空状态占位。",
         en: "Configure default empty state globally via ConfigProvider empty or renderEmpty.",
       },
-      code: `import { ConfigProvider, Empty } from "sui";
+      code: `import { ConfigProvider, Empty } from "@s-design/sui";
 
 export function EmptyConfigProviderDemo() {
   return (
@@ -134,7 +134,7 @@ export function EmptyConfigProviderDemo() {
         zh: "通过 classes 和 styles（支持对象与函数）自定义 root、image、description、footer。",
         en: "Customize root, image, description, and footer slots via object or function classes/styles.",
       },
-      code: `import { Empty } from "sui";
+      code: `import { Empty } from "@s-design/sui";
 
 export function EmptyStyleClassDemo() {
   return (
@@ -168,7 +168,7 @@ export function EmptyStyleClassDemo() {
         zh: "设置 description={false} 隐藏默认文本。",
         en: "Hide description text with description={false}.",
       },
-      code: `import { Empty } from "sui";
+      code: `import { Empty } from "@s-design/sui";
 
 export function EmptyNoDescriptionDemo() {
 return <Empty description={false} />;

@@ -52,7 +52,7 @@
 ## 安装
 
 ```bash
-pnpm add sui solid-js @solidjs/web
+pnpm add @s-design/sui solid-js @solidjs/web
 ```
 
 > 对等依赖：`solid-js >= 2.0.0`、`@solidjs/web >= 2.0.0`。
@@ -62,8 +62,8 @@ pnpm add sui solid-js @solidjs/web
 ### 全量引入
 
 ```tsx
-import { Button, Card, ConfigProvider, zhCN } from "sui";
-import "sui/style.css";
+import { Button, Card, ConfigProvider, zhCN } from "@s-design/sui";
+import "@s-design/sui/style.css";
 
 export function App() {
   return (
@@ -91,9 +91,9 @@ export function App() {
 每个组件子路径都会自动引入对应的拆分样式：
 
 ```tsx
-import Button from "sui/button";
-import Card from "sui/card";
-import zhCN from "sui/locale/zh_CN";
+import Button from "@s-design/sui/button";
+import Card from "@s-design/sui/card";
+import zhCN from "@s-design/sui/locale/zh_CN";
 ```
 
 ### 语义化 `classes` / `styles`

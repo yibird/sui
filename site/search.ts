@@ -60,8 +60,8 @@ const GUIDE_SEEDS: GuideDocSeed[] = [
     parentEn: "Installation & Tree-Shaking",
     titleZh: "安装依赖",
     titleEn: "Install",
-    contentZh: "使用 pnpm 安装 sui 组件库与 SolidJS 2.x 依赖：pnpm add sui solid-js @solidjs/web",
-    contentEn: "Install sui and SolidJS 2.x dependencies: pnpm add sui solid-js @solidjs/web",
+    contentZh: "使用 pnpm 安装 sui 组件库与 SolidJS 2.x 依赖：pnpm add @s-design/sui solid-js @solidjs/web",
+    contentEn: "Install sui and SolidJS 2.x dependencies: pnpm add @s-design/sui solid-js @solidjs/web",
     keywords: "pnpm add npm install solid-js @solidjs/web",
   },
   {
@@ -72,10 +72,10 @@ const GUIDE_SEEDS: GuideDocSeed[] = [
     titleZh: "全量引入",
     titleEn: "Standard Import",
     contentZh:
-      '全量引入组件与样式：import { Button, Card, ConfigProvider, zhCN } from "sui"; import "sui/style.css";',
+      '全量引入组件与样式：import { Button, Card, ConfigProvider, zhCN } from "@s-design/sui"; import "@s-design/sui/style.css";',
     contentEn:
-      'Import components and combined stylesheet: import { Button, Card, ConfigProvider, zhCN } from "sui"; import "sui/style.css";',
-    keywords: "sui/style.css standard import bundle",
+      'Import components and combined stylesheet: import { Button, Card, ConfigProvider, zhCN } from "@s-design/sui"; import "@s-design/sui/style.css";',
+    keywords: "@s-design/sui/style.css standard import bundle",
   },
   {
     section: "installation",
@@ -85,10 +85,10 @@ const GUIDE_SEEDS: GuideDocSeed[] = [
     titleZh: "按需加载",
     titleEn: "On-Demand Import",
     contentZh:
-      '每个组件入口会自动引入对应拆分后的 CSS 文件，实现开箱即用按需加载。import Button from "sui/button"; import Card from "sui/card"; import zhCN from "sui/locale/zh_CN";',
+      '每个组件入口会自动引入对应拆分后的 CSS 文件，实现开箱即用按需加载。import Button from "@s-design/sui/button"; import Card from "@s-design/sui/card"; import zhCN from "@s-design/sui/locale/zh_CN";',
     contentEn:
-      'Every component entry auto-imports its own split stylesheet for zero-config tree-shaking. import Button from "sui/button"; import Card from "sui/card"; import zhCN from "sui/locale/zh_CN";',
-    keywords: "tree-shaking on-demand sui/button sui/locale/zh_CN",
+      'Every component entry auto-imports its own split stylesheet for zero-config tree-shaking. import Button from "@s-design/sui/button"; import Card from "@s-design/sui/card"; import zhCN from "@s-design/sui/locale/zh_CN";',
+    keywords: "tree-shaking on-demand @s-design/sui/button @s-design/sui/locale/zh_CN",
   },
   {
     section: "config-provider",

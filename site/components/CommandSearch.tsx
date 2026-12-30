@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { Modal } from "sui";
+import { Modal } from "@s-design/sui";
 import { CloseIcon, SearchIcon } from "@icons";
 import { lang, navigate, searchOpen, setSearchOpen, t } from "../state";
 import {

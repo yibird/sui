@@ -1,4 +1,4 @@
-import { Card, Tag } from "sui";
+import { Card, Tag } from "@s-design/sui";
 import { CodeBlock } from "../components/CodeBlock";
 import { t } from "../state";
 
@@ -28,11 +28,11 @@ export function DocsIntroPage(props: { section: string }) {
       {props.section === "installation" && (
         <>
           <h2 id="install-deps">{t("安装依赖", "Install")}</h2>
-          <CodeBlock lang="bash" code="pnpm add sui solid-js @solidjs/web" />
+          <CodeBlock lang="bash" code="pnpm add @s-design/sui solid-js @solidjs/web" />
           <h2 id="standard-import">{t("全量引入", "Standard Import")}</h2>
           <CodeBlock
-            code={`import { Button, Card, ConfigProvider, zhCN } from "sui";
-import "sui/style.css";`}
+            code={`import { Button, Card, ConfigProvider, zhCN } from "@s-design/sui";
+import "@s-design/sui/style.css";`}
           />
           <h2 id="on-demand">{t("按需加载", "On-Demand Import")}</h2>
           <p>
@@ -42,9 +42,9 @@ import "sui/style.css";`}
             )}
           </p>
           <CodeBlock
-            code={`import Button from "sui/button";
-import Card from "sui/card";
-import zhCN from "sui/locale/zh_CN";`}
+            code={`import Button from "@s-design/sui/button";
+import Card from "@s-design/sui/card";
+import zhCN from "@s-design/sui/locale/zh_CN";`}
           />
         </>
       )}
@@ -58,7 +58,7 @@ import zhCN from "sui/locale/zh_CN";`}
             )}
           </p>
           <CodeBlock
-            code={`import { ConfigProvider, zhCN } from "sui";
+            code={`import { ConfigProvider, zhCN } from "@s-design/sui";
 
 <ConfigProvider
   global
@@ -118,7 +118,7 @@ import zhCN from "sui/locale/zh_CN";`}
             )}
           </p>
           <CodeBlock
-            code={`import { ConfigProvider, zhCN, enUS } from "sui";
+            code={`import { ConfigProvider, zhCN, enUS } from "@s-design/sui";
 
 <ConfigProvider locale={lang() === "zh" ? zhCN : enUS}>
   <App />

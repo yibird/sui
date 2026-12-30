@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Radio, Space, TreeSelect, type DataNode } from "sui";
+import { Flex, Radio, Space, TreeSelect, type DataNode } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -54,7 +54,7 @@ export const treeSelectDoc: ComponentDoc = {
       zh: "通过 treeData 传入树形节点数据，配合 value / onChange 控制选中项。",
       en: "Pass treeData nodes and control selection with value / onChange.",
     },
-    code: `import { TreeSelect } from "sui";
+    code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return <TreeSelect treeData={treeData} placeholder="Please select" style={{ width: "260px" }} />;
@@ -65,7 +65,7 @@ export default function App() {
       id: "basic",
       title: { zh: "基本", en: "Basic" },
       description: { zh: "最简单的用法。", en: "The most basic usage." },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -94,7 +94,7 @@ export default function App() {
       id: "multiple",
       title: { zh: "多选", en: "Multiple Selection" },
       description: { zh: "多选的树选择。", en: "Multiple selection usage." },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -128,7 +128,7 @@ export default function App() {
         zh: "使用 treeDataSimpleMode 从扁平数组直接生成树。",
         en: "Build a tree from flat records using treeDataSimpleMode.",
       },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 const simpleData = [
   { id: 1, pId: 0, value: "1", title: "Expand to load" },
@@ -170,7 +170,7 @@ export default function App() {
         zh: "使用勾选框实现多选功能，并可配置回填策略。",
         en: "Multiple selection with checkboxes and checked strategy.",
       },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -202,7 +202,7 @@ export default function App() {
       title: { zh: "异步加载", en: "Asynchronous loading" },
       description: { zh: "异步加载树节点。", en: "Load tree nodes asynchronously via loadData." },
       code: `import { createSignal } from "solid-js";
-import { TreeSelect, type DataNode } from "sui";
+import { TreeSelect, type DataNode } from "@s-design/sui";
 
 export default function App() {
   const [data, setData] = createSignal<DataNode[]>([
@@ -269,7 +269,7 @@ export default function App() {
         zh: "通过 treeLine 配置连接线样式。",
         en: "Show connecting lines between tree nodes.",
       },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return <TreeSelect treeLine treeDefaultExpandAll style={{ width: "100%" }} treeData={treeData} />;
@@ -292,7 +292,7 @@ export default function App() {
         en: "Manually specify popup placement.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, TreeSelect } from "sui";
+import { Flex, Radio, TreeSelect } from "@s-design/sui";
 
 export default function App() {
   const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
@@ -344,7 +344,7 @@ export default function App() {
         zh: "四种形态变体：outlined、filled、borderless、underlined。",
         en: "Outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { Space, TreeSelect } from "sui";
+      code: `import { Space, TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -389,7 +389,7 @@ export default function App() {
       id: "status",
       title: { zh: "状态", en: "Status" },
       description: { zh: "校验状态：error / warning。", en: "Validation status: error / warning." },
-      code: `import { Flex, TreeSelect } from "sui";
+      code: `import { Flex, TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -418,7 +418,7 @@ export default function App() {
         zh: "通过 maxCount 限制最多可选节点数。",
         en: "Limit selectable items using maxCount.",
       },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -452,7 +452,7 @@ export default function App() {
         zh: "当 showCheckedStrategy 为 SHOW_PARENT 或 SHOW_ALL（非 treeCheckStrictly）时 maxCount 不生效。",
         en: "maxCount has no effect when showCheckedStrategy is SHOW_PARENT or SHOW_ALL without treeCheckStrictly.",
       },
-      code: `import { TreeSelect } from "sui";
+      code: `import { TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -483,7 +483,7 @@ export default function App() {
       id: "suffix",
       title: { zh: "前后缀", en: "Prefix and Suffix" },
       description: { zh: "自定义 prefix 与 suffix。", en: "Customize prefix and suffix." },
-      code: `import { Space, TreeSelect } from "sui";
+      code: `import { Space, TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -517,7 +517,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构。",
         en: "Customize semantic DOM slots using objects or functions.",
       },
-      code: `import { Flex, TreeSelect } from "sui";
+      code: `import { Flex, TreeSelect } from "@s-design/sui";
 
 export default function App() {
   return (

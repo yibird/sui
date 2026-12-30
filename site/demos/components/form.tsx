@@ -30,7 +30,7 @@ import {
   useForm,
   useFormInstance,
   useWatch,
-} from "sui";
+} from "@s-design/sui";
 import {
   AlertTriangleIcon,
   ArrowUpIcon,
@@ -139,7 +139,7 @@ export const formDoc: ComponentDoc = {
       zh: "通过 useForm 创建表单实例，搭配 Form.Item 的 name 与 rules 即可自动完成数据绑定与校验。",
       en: "Create a form instance with useForm and bind controls automatically using Form.Item name and rules.",
     },
-    code: `import { Button, Form, Input, message, useForm } from "sui";
+    code: `import { Button, Form, Input, message, useForm } from "@s-design/sui";
 
 export function QuickStartForm() {
   const [form] = useForm<{ email: string }>();
@@ -173,7 +173,7 @@ export function QuickStartForm() {
         en: 'Classic login form demonstrating required rules, Input.Password, and Checkbox bound with valuePropName="checked".',
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Checkbox, Form, Input, message } from "sui";
+import { Button, Checkbox, Form, Input, message } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 interface LoginValues {
@@ -308,7 +308,7 @@ export function BasicLoginFormDemo() {
         en: "Switch between horizontal, vertical, and inline layouts, with labelCol and wrapperCol grid proportions.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Form, Input, Segmented } from "sui";
+import { Button, Flex, Form, Input, Segmented } from "@s-design/sui";
 
 type LayoutMode = "horizontal" | "vertical" | "inline";
 
@@ -393,7 +393,7 @@ export function FormLayoutsDemo() {
         en: "Programmatically populate, validate, read, and reset fields using useForm methods.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Form, Input, Select, Space, message, useForm } from "sui";
+import { Button, Flex, Form, Input, Select, Space, message, useForm } from "@s-design/sui";
 
 interface ProfileValues {
   name: string;
@@ -559,7 +559,7 @@ import {
   Space,
   Switch,
   Typography,
-} from "sui";
+} from "@s-design/sui";
 
 export function FormPropagationDemo() {
   const [disabled, setDisabled] = createSignal(false);
@@ -704,7 +704,7 @@ export function FormPropagationDemo() {
         en: 'Toggle between default asterisk (true), hidden (false), optional text ("optional"), and a custom render function.',
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Form, Input, Radio, Tag } from "sui";
+import { Flex, Form, Input, Radio, Tag } from "@s-design/sui";
 
 type MarkMode = "default" | "hidden" | "optional" | "custom";
 
@@ -818,7 +818,7 @@ export function RequiredMarkDemo() {
         zh: "useWatch(namePath, form) 返回细粒度响应式 Accessor，无需手动维护额外 state 即可实时计算汇总；子组件可通过 useFormInstance 获取表单实例。",
         en: "useWatch(namePath, form) returns a fine-grained Accessor for live derived calculations, while child components access the form via useFormInstance.",
       },
-      code: `import { Button, Flex, Form, Input, InputNumber, Select, Typography, useForm, useFormInstance, useWatch } from "sui";
+      code: `import { Button, Flex, Form, Input, InputNumber, Select, Typography, useForm, useFormInstance, useWatch } from "@s-design/sui";
 
 function PresetEnterpriseButton() {
   const form = useFormInstance();
@@ -951,7 +951,7 @@ export function UseWatchDemo() {
         en: "Manage repeatable rows with add, remove, and move. In SolidJS 2.0, fields is a plain FormListFieldData[] array (not a signal), so iterate with fields.map((field, idx) => ...).",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Form, Input, Select, message } from "sui";
+import { Button, Flex, Form, Input, Select, message } from "@s-design/sui";
 import { ArrowUpIcon, ChevronDownIcon, PlusIcon } from "@icons";
 
 function MinusCircleIcon() {
@@ -1206,7 +1206,7 @@ export function DynamicListFormDemo() {
         zh: "展示必填、正则 pattern、异步 validator（检查保留用户名如 admin）以及 warningOnly 非阻塞提示规则。",
         en: "Combine required, pattern regex, async validator (rejecting reserved usernames like admin), and warningOnly non-blocking warnings.",
       },
-      code: `import { Button, Form, Input, message } from "sui";
+      code: `import { Button, Form, Input, message } from "@s-design/sui";
 
 const RESERVED = new Set(["admin", "root", "system"]);
 
@@ -1322,7 +1322,7 @@ export function ValidationRulesDemo() {
         en: "Re-validate confirm password via dependencies and collect structured objects using nested array NamePath values.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Form, Input, Space, message } from "sui";
+import { Button, Form, Input, Space, message } from "@s-design/sui";
 
 export function DependenciesNestedDemo() {
   const [payload, setPayload] = createSignal("");
@@ -1482,7 +1482,7 @@ export function DependenciesNestedDemo() {
         en: "Wrap named forms in Form.Provider to react to submissions and field changes across forms.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Form, Input, Typography, message } from "sui";
+import { Button, Flex, Form, Input, Typography, message } from "@s-design/sui";
 
 export function FormProviderDemo() {
   const [log, setLog] = createSignal("Submit Form A to sync its value into Form B");
@@ -1581,7 +1581,7 @@ export function FormProviderDemo() {
         zh: "通过 validateStatus、hasFeedback、help 与 extra 手动接管校验反馈，子组件可通过 Form.Item.useStatus() 读取当前状态。",
         en: "Manually control validateStatus, hasFeedback, help, and extra, and inspect live field state with Form.Item.useStatus().",
       },
-      code: `import { DatePicker, Form, Input, InputNumber, Select, Typography } from "sui";
+      code: `import { DatePicker, Form, Input, InputNumber, Select, Typography } from "@s-design/sui";
 
 function StatusReadout() {
   const info = Form.Item.useStatus();
@@ -1728,7 +1728,7 @@ import {
   Upload,
   message,
   useForm,
-} from "sui";
+} from "@s-design/sui";
 import { UploadIcon } from "@icons";
 
 export function IntegratedFormDemo() {
@@ -2080,7 +2080,7 @@ export function IntegratedFormDemo() {
         zh: "使用 useForm 创建并绑定表单实例。",
         en: "Create and bind a form instance with useForm.",
       },
-      code: `import { Button, Form, Input, Space, useForm } from "sui";
+      code: `import { Button, Form, Input, Space, useForm } from "@s-design/sui";
 export default function App() {
   const [form] = useForm();
   return (
@@ -2117,7 +2117,7 @@ export default function App() {
         zh: "设置 name 后字段 id 自动以 name_ 为前缀。",
         en: "Field IDs are prefixed with form name_.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form name="account">
@@ -2140,7 +2140,7 @@ export default function App() {
         zh: "通过 ref 调用 focusField、clearValidate 等表单方法。",
         en: "Invoke focusField and clearValidate via Form ref.",
       },
-      code: `import { Button, Form, Input, Space, type FormRef } from "sui";
+      code: `import { Button, Form, Input, Space, type FormRef } from "@s-design/sui";
 export default function App() {
   let formRef: FormRef | undefined;
   return (
@@ -2177,7 +2177,7 @@ export default function App() {
         zh: "通过 Form.Item 的 layout 属性覆盖整体布局。",
         en: "Override Form layout per Form.Item.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="horizontal">
@@ -2205,7 +2205,7 @@ export default function App() {
         en: "Disable all nested controls at once.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Form, Input, Switch } from "sui";
+import { Checkbox, Form, Input, Switch } from "@s-design/sui";
 export default function App() {
   const [disabled, setDisabled] = createSignal(true);
   return (
@@ -2245,7 +2245,7 @@ export default function App() {
         en: "Apply outlined, filled, borderless, or underlined globally.",
       },
       code: `import { createSignal } from "solid-js";
-import { Form, Input, Segmented } from "sui";
+import { Form, Input, Segmented } from "@s-design/sui";
 export default function App() {
   const [variant, setVariant] = createSignal<"outlined" | "filled" | "borderless" | "underlined">("filled");
   return (
@@ -2283,7 +2283,7 @@ export default function App() {
         en: "Control nested field sizes via Form size.",
       },
       code: `import { createSignal } from "solid-js";
-import { Form, Input, Radio } from "sui";
+import { Form, Input, Radio } from "@s-design/sui";
 export default function App() {
   const [size, setSize] = createSignal<"small" | "middle" | "large">("middle");
   return (
@@ -2319,7 +2319,7 @@ export default function App() {
         zh: "启用 labelWrap 允许长标签自动换行。",
         en: "Allow long labels to wrap cleanly.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form labelWrap labelCol={{ span: 6 }} wrapperCol={{ span: 18 }}>
@@ -2348,7 +2348,7 @@ export default function App() {
         zh: "规则配置 warningOnly 后仅警告不阻止提交。",
         en: "Use warningOnly rules for non-blocking warnings.",
       },
-      code: `import { Button, Form, Input } from "sui";
+      code: `import { Button, Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical">
@@ -2387,7 +2387,7 @@ export default function App() {
         zh: "通过 validateTrigger 控制在 onBlur 等时机触发校验。",
         en: "Trigger validation onBlur or custom events.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical">
@@ -2418,7 +2418,7 @@ export default function App() {
         en: "Validate quietly without showing error UI.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Form, Input, useForm } from "sui";
+import { Button, Form, Input, useForm } from "@s-design/sui";
 export default function App() {
   const [form] = useForm();
   const [ok, setOk] = createSignal(false);
@@ -2460,7 +2460,7 @@ export default function App() {
         zh: "使用 messageVariables 注入自定义校验模板变量。",
         en: "Inject custom template variables via messageVariables.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical">
@@ -2490,7 +2490,7 @@ export default function App() {
         zh: "通过 validator 函数轻松对接 Zod 或自定义 Schema 校验。",
         en: "Integrate Zod or custom schema checks via async validator.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical">
@@ -2525,7 +2525,7 @@ export default function App() {
         zh: "使用数组 NamePath 绑定嵌套对象属性。",
         en: "Bind nested object fields with array NamePath.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form initialValues={{ user: { first: "Neo", last: "Anderson" } }} layout="inline">
@@ -2552,7 +2552,7 @@ export default function App() {
         zh: "使用 Form.List 管理对象数组字段。",
         en: "Manage arrays of nested objects with Form.List.",
       },
-      code: `import { Button, Form, Input, Space } from "sui";
+      code: `import { Button, Form, Input, Space } from "@s-design/sui";
 export default function App() {
   return (
     <Form initialValues={{ users: [{ first: "Alice" }] }}>
@@ -2601,7 +2601,7 @@ export default function App() {
         zh: "Form.List 配合多列字段与校验规则。",
         en: "Form.List with multi-field rows and validation.",
       },
-      code: `import { Button, Form, Input, Space } from "sui";
+      code: `import { Button, Form, Input, Space } from "@s-design/sui";
 export default function App() {
   return (
     <Form initialValues={{ pairs: [{ key: "env", val: "prod" }] }}>
@@ -2654,7 +2654,7 @@ export default function App() {
         zh: "通过 validateMessages 自定义全局校验提示文案。",
         en: "Customize default validation messages via validateMessages.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form validateMessages={{ required: "\${label} cannot be blank!" }} layout="vertical">
@@ -2677,7 +2677,7 @@ export default function App() {
         zh: "在 Form.Item 中组合多个紧凑表单项。",
         en: "Compose multiple inputs inside a single form row.",
       },
-      code: `import { Form, Input, Select, Space } from "sui";
+      code: `import { Form, Input, Select, Space } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="inline">
@@ -2718,7 +2718,7 @@ export default function App() {
         zh: "使用 render-prop 接入任意自定义控件。",
         en: "Connect custom controls via Form.Item render prop.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form initialValues={{ tag: "custom" }} layout="vertical">
@@ -2752,7 +2752,7 @@ export default function App() {
         en: "Sync form field metadata with parent state via onFieldsChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Form, Input, Typography } from "sui";
+import { Form, Input, Typography } from "@s-design/sui";
 export default function App() {
   const [text, setText] = createSignal("");
   return (
@@ -2781,7 +2781,7 @@ export default function App() {
         zh: "适用于顶栏或紧凑区域的水平内联登录表单。",
         en: "Compact inline login bar.",
       },
-      code: `import { Button, Form, Input } from "sui";
+      code: `import { Button, Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="inline">
@@ -2812,7 +2812,7 @@ export default function App() {
         zh: "带记住我选项的常规登录表单。",
         en: "Standard login form with remember me checkbox.",
       },
-      code: `import { Button, Checkbox, Form, Input } from "sui";
+      code: `import { Button, Checkbox, Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical" style={{ "max-width": "320px" }}>
@@ -2847,7 +2847,7 @@ export default function App() {
         zh: "包含邮箱、密码、确认密码依赖校验的注册表单。",
         en: "Registration form with email and confirm password validation.",
       },
-      code: `import { Button, Form, Input } from "sui";
+      code: `import { Button, Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical" style={{ "max-width": "360px" }}>
@@ -2878,7 +2878,7 @@ export default function App() {
         zh: "配合展开/收起按钮构建筛选搜索面板。",
         en: "Collapsible filter form panel.",
       },
-      code: `import { Button, Form, Input, Space } from "sui";
+      code: `import { Button, Form, Input, Space } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="inline">
@@ -2908,7 +2908,7 @@ export default function App() {
         en: "Embed a Form inside Modal and validate on confirm.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Form, Input, Modal, useForm } from "sui";
+import { Button, Form, Input, Modal, useForm } from "@s-design/sui";
 export default function App() {
   const [open, setOpen] = createSignal(false);
   const [form] = useForm();
@@ -2957,7 +2957,7 @@ export default function App() {
         zh: "在 Form 中配合 DatePicker 与 TimePicker 使用。",
         en: "Bind DatePicker and TimePicker inside Form.",
       },
-      code: `import { DatePicker, Form, TimePicker } from "sui";
+      code: `import { DatePicker, Form, TimePicker } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="inline">
@@ -2985,7 +2985,7 @@ export default function App() {
         en: "Manage validateStatus and help manually.",
       },
       code: `import { createSignal } from "solid-js";
-import { Form, InputNumber } from "sui";
+import { Form, InputNumber } from "@s-design/sui";
 export default function App() {
   const [val, setVal] = createSignal(11);
   return (
@@ -3016,7 +3016,7 @@ export default function App() {
       title: { zh: "动态校验规则", en: "Dynamic Rules" },
       description: { zh: "根据状态动态切换必填规则。", en: "Toggle validation rules dynamically." },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Form, Input } from "sui";
+import { Checkbox, Form, Input } from "@s-design/sui";
 export default function App() {
   const [req, setReq] = createSignal(false);
   return (
@@ -3047,7 +3047,7 @@ export default function App() {
         zh: "使用 normalize 对输入值进行归一化转换。",
         en: "Normalize incoming field values before storing.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form layout="vertical">
@@ -3076,7 +3076,7 @@ export default function App() {
         zh: "启用 scrollToFirstError 在提交失败时自动滚动并聚焦首个错误项。",
         en: "Automatically scroll and focus the first invalid field.",
       },
-      code: `import { Button, Form, Input } from "sui";
+      code: `import { Button, Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form scrollToFirstError layout="vertical">
@@ -3103,7 +3103,7 @@ export default function App() {
         zh: "通过 classes / styles（对象或函数）定制 root、label、content、help、helpItem、extra 语义插槽。",
         en: "Customize root, label, content, help, helpItem, and extra slots via classes / styles.",
       },
-      code: `import { Form, Input } from "sui";
+      code: `import { Form, Input } from "@s-design/sui";
 export default function App() {
   return (
     <Form
@@ -3150,7 +3150,7 @@ export default function App() {
         zh: "通过 ConfigProvider 的主题变量覆盖 Form 的标签颜色与项间距。",
         en: "Customize Form label color and item spacing via ConfigProvider theme tokens.",
       },
-      code: `import { Button, ConfigProvider, Form, Input } from "sui";
+      code: `import { Button, ConfigProvider, Form, Input } from "@s-design/sui";
 
 export default function FormComponentTokenDemo() {
   return (
@@ -3202,7 +3202,7 @@ export default function FormComponentTokenDemo() {
         zh: "通过 Form 的 feedbackIcons 或 Form.Item 的 hasFeedback={{ icons }} 自定义校验状态反馈图标，设为 false 可隐藏指定状态图标。",
         en: "Customize validation feedback icons via Form feedbackIcons or Form.Item hasFeedback={{ icons }}, or return false to hide a status icon.",
       },
-      code: `import { Button, Form, Input, Mentions, Tooltip } from "sui";
+      code: `import { Button, Form, Input, Mentions, Tooltip } from "@s-design/sui";
 import { AlertTriangleIcon, CloseCircleFilled } from "@icons";
 
 function renderErrorLines(errors?: unknown[]) {
@@ -3315,7 +3315,7 @@ export default function FormCustomFeedbackIconsDemo() {
         en: "Combine multiple dynamic fields inline using Form.Item with noStyle.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Form, Input, Space } from "sui";
+import { Button, Form, Input, Space } from "@s-design/sui";
 import { PlusIcon, TrashIcon } from "@icons";
 
 export default function DynamicFormItemsNoStyleDemo() {
@@ -3419,7 +3419,7 @@ export default function DynamicFormItemsNoStyleDemo() {
         zh: "通过 ref 获取 Form.Item 内输入框实例并在按钮点击时主动聚焦。",
         en: "Hold refs to inputs inside Form.Item and focus them imperatively.",
       },
-      code: `import { Button, Form, Input, Space } from "sui";
+      code: `import { Button, Form, Input, Space } from "@s-design/sui";
 
 export default function FormRefItemDemo() {
   const list = ["light"];

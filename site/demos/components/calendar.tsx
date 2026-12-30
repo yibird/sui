@@ -11,7 +11,7 @@ import {
   message,
   type BadgeStatus,
   type CalendarMode,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -72,7 +72,7 @@ export const calendarDoc: ComponentDoc = {
       zh: "直接渲染 <Calendar /> 即得全屏月/年日历；设置 fullscreen={false} 可嵌入侧边栏或卡片容器。",
       en: "Render <Calendar /> for a full month/year grid, or set fullscreen={false} for a compact 300px card view.",
     },
-    code: `import { Calendar } from "sui";
+    code: `import { Calendar } from "@s-design/sui";
 
 export function App() {
   return <Calendar />;
@@ -86,7 +86,7 @@ export function App() {
         zh: "一个通用的日历面板，支持在月/年视图之间切换。",
         en: "A general-purpose fullscreen calendar supporting month and year panel modes.",
       },
-      code: `import { Calendar, message } from "sui";
+      code: `import { Calendar, message } from "@s-design/sui";
 
 export function BasicCalendarDemo() {
   return (
@@ -112,7 +112,7 @@ export function BasicCalendarDemo() {
         zh: "设置 fullscreen={false} 用于嵌套在空间有限的容器或侧边栏中。",
         en: "Use fullscreen={false} to fit the calendar cleanly inside a compact 300px card.",
       },
-      code: `import { Calendar, message } from "sui";
+      code: `import { Calendar, message } from "@s-design/sui";
 
 export function CardCalendarDemo() {
   return (
@@ -140,7 +140,7 @@ export function CardCalendarDemo() {
         zh: "使用 cellRender 配合 Badge 在日期与月份单元格内展示日程状态点与摘要列表。",
         en: "Use cellRender with Badge to render event status markers inside date and month cells.",
       },
-      code: `import { Badge, Calendar, type BadgeStatus } from "sui";
+      code: `import { Badge, Calendar, type BadgeStatus } from "@s-design/sui";
 
 interface NoticeItem {
   type: BadgeStatus;
@@ -252,7 +252,7 @@ export function NoticeCalendarDemo() {
         en: "Track the selected date with value and onSelect and surface it in an Alert.",
       },
       code: `import { createSignal } from "solid-js";
-import { Alert, Calendar, Flex } from "sui";
+import { Alert, Calendar, Flex } from "@s-design/sui";
 
 const formatIso = (d: Date) =>
   \`\${d.getFullYear()}-\${String(d.getMonth() + 1).padStart(2, "0")}-\${String(d.getDate()).padStart(2, "0")}\`;
@@ -300,8 +300,8 @@ export function SelectableCalendarDemo() {
         zh: "通过 headerRender 完全自定义顶部控制栏布局与交互控件。",
         en: "Take full control of the calendar toolbar layout using headerRender.",
       },
-      code: `import { Calendar, Flex, RadioGroup, Select } from "sui";
-import type { CalendarMode } from "sui";
+      code: `import { Calendar, Flex, RadioGroup, Select } from "@s-design/sui";
+import type { CalendarMode } from "@s-design/sui";
 
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -447,7 +447,7 @@ export function CustomHeaderCalendarDemo() {
         en: "Restrict selectable dates with validRange ([Date, Date]) and combine with disabledDate to block weekends.",
       },
       code: `import { createSignal } from "solid-js";
-import { Calendar, Flex, Space, Switch } from "sui";
+import { Calendar, Flex, Space, Switch } from "@s-design/sui";
 
 export function ValidRangeCalendarDemo() {
   const [disableWeekends, setDisableWeekends] = createSignal(true);
@@ -506,7 +506,7 @@ export function ValidRangeCalendarDemo() {
         zh: "通过 cellRender 自定义日期单元格事件徽章与月份备注。",
         en: "Customize date cell event badges and month notes using cellRender.",
       },
-      code: `import { Badge, Calendar } from "sui";
+      code: `import { Badge, Calendar } from "@s-design/sui";
 
 export function CalendarNoticeDemo() {
   return (
@@ -548,7 +548,7 @@ export function CalendarNoticeDemo() {
         en: "Select dates and reflect the current selection in an Alert.",
       },
       code: `import { createSignal } from "solid-js";
-import { Alert, Calendar, Flex } from "sui";
+import { Alert, Calendar, Flex } from "@s-design/sui";
 
 export function CalendarSelectDemo() {
   const [val, setVal] = createSignal(new Date());
@@ -576,7 +576,7 @@ export function CalendarSelectDemo() {
         zh: "使用 fullCellRender 完全自定义日期与月份单元格渲染。",
         en: "Completely override date and month cells using fullCellRender.",
       },
-      code: `import { Calendar } from "sui";
+      code: `import { Calendar } from "@s-design/sui";
 
 export function CalendarLunarDemo() {
   return (
@@ -614,7 +614,7 @@ export function CalendarLunarDemo() {
         zh: "设置 showWeek 在左侧显示 ISO 周序号列。",
         en: "Enable showWeek to display ISO week numbers alongside each row.",
       },
-      code: `import { Calendar } from "sui";
+      code: `import { Calendar } from "@s-design/sui";
 
 export function CalendarWeekDemo() {
   return <Calendar fullscreen={false} showWeek />;
@@ -628,7 +628,7 @@ export function CalendarWeekDemo() {
         zh: "使用 headerRender 自定义日历顶部年月与视图切换控件。",
         en: "Customize the calendar header controls using headerRender.",
       },
-      code: `import { Calendar, RadioGroup, Space } from "sui";
+      code: `import { Calendar, RadioGroup, Space } from "@s-design/sui";
 
 export function CalendarCustomizeHeaderDemo() {
   return (
@@ -679,7 +679,7 @@ export function CalendarCustomizeHeaderDemo() {
         zh: "通过 classes 与 styles（对象或函数）定制 root、header、body、content、item 与 itemContent。",
         en: "Customize Calendar semantic slots using object or function classes and styles.",
       },
-      code: `import { Calendar } from "sui";
+      code: `import { Calendar } from "@s-design/sui";
 
 export function CalendarStyleClassDemo() {
   return (

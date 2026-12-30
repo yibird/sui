@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Segmented, Space } from "sui";
+import { Button, Divider, Flex, Segmented, Space } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -31,7 +31,7 @@ export const spaceDoc: ComponentDoc = {
       zh: "包裹任意相邻子元素并设置 size、direction 或 split；紧凑连接场景使用 Space.Compact。",
       en: "Wrap sibling elements with Space to apply size, direction, or split; use Space.Compact for joined control groups.",
     },
-    code: `import { Button, Divider, Space } from "sui";
+    code: `import { Button, Divider, Space } from "@s-design/sui";
 
 export function App() {
 return (
@@ -53,7 +53,7 @@ return (
         zh: "相邻组件水平间距。",
         en: "Crowded components horizontal spacing.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function BasicSpaceDemo() {
   return (
@@ -81,7 +81,7 @@ export function BasicSpaceDemo() {
         zh: '设置 orientation="vertical"（或 vertical 简写）让子项垂直排列并占满容器宽度。',
         en: 'Use orientation="vertical" (or vertical shorthand) for stacked full-width items.',
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function VerticalSpaceDemo() {
   return (
@@ -108,7 +108,7 @@ export function VerticalSpaceDemo() {
         en: "Switch between small (8px), middle (16px), large (24px), or a numeric pixel gap.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space } from "sui";
+import { Button, Flex, Segmented, Space } from "@s-design/sui";
 
 export function SizeSpaceDemo() {
   const [size, setSize] = createSignal<"small" | "middle" | "large" | number>("small");
@@ -155,7 +155,7 @@ export function SizeSpaceDemo() {
         zh: "对比 start / center / end / baseline / stretch 五种交叉轴对齐效果。",
         en: "Compare start, center, end, baseline, and stretch cross-axis alignments.",
       },
-      code: `import { Button, Flex, Space } from "sui";
+      code: `import { Button, Flex, Space } from "@s-design/sui";
 
 const modes = ["start", "center", "end", "baseline", "stretch"] as const;
 
@@ -231,7 +231,7 @@ export function AlignSpaceDemo() {
         zh: "自动换行并支持 [columnGap, rowGap] 双向间距元组。",
         en: "Automatically wraps items across rows with optional [columnGap, rowGap] tuple.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function WrapSpaceDemo() {
   return (
@@ -257,7 +257,7 @@ export function WrapSpaceDemo() {
         zh: "通过 separator（或别名 split）在相邻组件间插入分隔元素。",
         en: "Insert separator nodes between children using separator (or its alias split).",
       },
-      code: `import { Button, Divider, Space } from "sui";
+      code: `import { Button, Divider, Space } from "@s-design/sui";
 
 export function SeparatorSpaceDemo() {
   return (
@@ -287,7 +287,7 @@ export function SeparatorSpaceDemo() {
         zh: "使用 Space.Compact 将表单控件与按钮无缝拼接为一体。",
         en: "Combine controls seamlessly using Space.Compact.",
       },
-      code: `import { Button, Flex, Space } from "sui";
+      code: `import { Button, Flex, Space } from "@s-design/sui";
 
 export function CompactSpaceDemo() {
   return (
@@ -327,7 +327,7 @@ export function CompactSpaceDemo() {
         zh: "演示实心主按钮与默认按钮在紧凑组合中的无缝衔接与分割线。",
         en: "Shows joined solid and outlined buttons inside Space.Compact.",
       },
-      code: `import { Button, Flex, Space } from "sui";
+      code: `import { Button, Flex, Space } from "@s-design/sui";
 
 export function CompactButtonsDemo() {
   return (
@@ -369,7 +369,7 @@ export function CompactButtonsDemo() {
         zh: '设置 orientation="vertical" 或 vertical 让紧凑按钮组纵向排列。',
         en: 'Use orientation="vertical" or vertical for stacked compact buttons.',
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function VerticalCompactDemo() {
   return (
@@ -409,7 +409,7 @@ export function VerticalCompactDemo() {
         zh: "通过 classes 与 styles（对象或函数）定制 root、item、separator 插槽。",
         en: "Customize root, item, and separator slots via object or function classes and styles.",
       },
-      code: `import { Button, Divider, Space } from "sui";
+      code: `import { Button, Divider, Space } from "@s-design/sui";
 
 export function SemanticSpaceDemo() {
   return (

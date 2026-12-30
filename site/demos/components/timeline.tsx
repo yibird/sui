@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { ConfigProvider, Flex, Segmented, Space, Switch, Tag, Timeline, Typography } from "sui";
+import { ConfigProvider, Flex, Segmented, Space, Switch, Tag, Timeline, Typography } from "@s-design/sui";
 import { CheckCircleFilled, ClockIcon, ExclamationCircleFilled, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -32,7 +32,7 @@ export const timelineDoc: ComponentDoc = {
       zh: "推荐通过 items 数据数组传入事件节点；也支持使用 Timeline.Item 声明式组合。",
       en: "Pass timeline entries via the items array (recommended) or compose declaratively with Timeline.Item children.",
     },
-    code: `import { Timeline } from "sui";
+    code: `import { Timeline } from "@s-design/sui";
 
 export function App() {
   return (
@@ -55,7 +55,7 @@ export function App() {
         zh: "支持 preset 颜色（blue / green / red / orange / gray / grey）以及任意合法 CSS 颜色值。",
         en: "Use preset color keywords (blue, green, red, orange, gray, grey) or any valid CSS color string.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function BasicTimelineDemo() {
   return (
@@ -113,7 +113,7 @@ export function BasicTimelineDemo() {
         en: "Switch variant between outlined (hollow ring) and filled (solid dot), and orientation between vertical and horizontal.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Timeline } from "sui";
+import { Flex, Segmented, Space, Timeline } from "@s-design/sui";
 
 export function VariantOrientationTimelineDemo() {
   const [variant, setVariant] = createSignal<"outlined" | "filled">("filled");
@@ -213,7 +213,7 @@ export function VariantOrientationTimelineDemo() {
         en: "Append a dashed pending item with pending (customize its icon with pendingDot). Enabling reverse flips the full list including the pending item.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Space, Switch, Timeline } from "sui";
+import { Flex, Space, Switch, Timeline } from "@s-design/sui";
 
 export function PendingReverseTimelineDemo() {
   const [reverse, setReverse] = createSignal(false);
@@ -277,7 +277,7 @@ export function PendingReverseTimelineDemo() {
         en: "Switch mode across start, end, and alternate (left/right aliases supported). Items with title trigger a 3-column layout where titleSpan sets the title column width.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Timeline, type TimelineMode } from "sui";
+import { Flex, Segmented, Space, Timeline, type TimelineMode } from "@s-design/sui";
 
 export function ModesTimelineDemo() {
   const [mode, setMode] = createSignal<TimelineMode>("alternate");
@@ -381,7 +381,7 @@ export function ModesTimelineDemo() {
         zh: "通过 icon（或 dot 别名）替换为自定义图标，也可为单个节点设置 loading: true 显示内置旋转加载图标。",
         en: "Replace timeline dots via icon (or dot alias), or set loading: true on an individual item to render the built-in spinner.",
       },
-      code: `import { Icon, Timeline } from "sui";
+      code: `import { Icon, Timeline } from "@s-design/sui";
 
 export function CustomIconTimelineDemo() {
   return (
@@ -451,7 +451,7 @@ export function CustomIconTimelineDemo() {
         zh: "通过 dotRender、labelRender 与 contentRender 统一接管节点图标、标题与内容渲染，无需逐项重复拼接 JSX。",
         en: "Centralize dot, title, and content formatting across structured items using dotRender, labelRender, and contentRender.",
       },
-      code: `import { Tag, Timeline, Typography } from "sui";
+      code: `import { Tag, Timeline, Typography } from "@s-design/sui";
 
 const releases = [
   { key: "v2.1", title: "v2.1.0", content: "Added adaptiveHeight support", color: "green" },
@@ -530,7 +530,7 @@ export function RendererTimelineDemo() {
         zh: "当未传入 items 属性时，可使用 Timeline.Item 子组件声明节点，支持 dot、label 与丰富 JSX 内容。",
         en: "Compose nodes declaratively with Timeline.Item when the items prop is omitted, supporting dot, label, and rich JSX children.",
       },
-      code: `import { Tag, Timeline } from "sui";
+      code: `import { Tag, Timeline } from "@s-design/sui";
 
 export function DeclarativeTimelineDemo() {
   return (
@@ -569,7 +569,7 @@ export function DeclarativeTimelineDemo() {
         zh: "支持 outlined 与 filled 两种节点形态。",
         en: "Switch between outlined and filled dot variants.",
       },
-      code: `import { Space, Timeline } from "sui";
+      code: `import { Space, Timeline } from "@s-design/sui";
 
 export function TimelineVariantDemo() {
   const items = [
@@ -603,7 +603,7 @@ export function TimelineVariantDemo() {
         zh: "在 filled 模式下展示自定义实心图标。",
         en: "Display custom filled icons in filled variant mode.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 import { CheckCircleFilled, ExclamationCircleFilled } from "@icons";
 
 export function TimelineFilledIconDemo() {
@@ -638,7 +638,7 @@ export function TimelineFilledIconDemo() {
         zh: "通过 pending 展示进行中节点，配合 reverse 倒序排列。",
         en: "Use pending for an in-progress node and reverse to toggle ordering.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelinePendingDemo() {
   return (
@@ -670,7 +670,7 @@ export function TimelinePendingDemo() {
         zh: "内容在时间轴两侧交替出现。",
         en: "Alternate timeline entries on both sides of the axis.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineAlternateDemo() {
   return (
@@ -702,7 +702,7 @@ export function TimelineAlternateDemo() {
         zh: "设置 orientation='horizontal' 实现水平时间轴布局。",
         en: "Set orientation='horizontal' for horizontal timeline layout.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineHorizontalDemo() {
   return (
@@ -734,7 +734,7 @@ export function TimelineHorizontalDemo() {
         zh: "可以设置为图标或其他自定义元素。",
         en: "Set a node's icon to a custom icon or element.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 import { ClockIcon } from "@icons";
 
 export function TimelineCustomDemo() {
@@ -763,7 +763,7 @@ export function TimelineCustomDemo() {
         zh: "通过 dotRender({ item, index }) 统一渲染点位图标，返回空值时回退到 item.icon。",
         en: "Use dotRender({ item, index }) to customize dots globally with fallback to item.icon.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 import { CheckCircleFilled, ExclamationCircleFilled } from "@icons";
 
 export function TimelineDotRenderDemo() {
@@ -808,7 +808,7 @@ export function TimelineDotRenderDemo() {
         zh: "使用 Timeline.Item 子组件声明时间轴节点。",
         en: "Declare timeline entries with Timeline.Item children.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineSfcDemo() {
   return (
@@ -832,7 +832,7 @@ export function TimelineSfcDemo() {
         zh: "设置 mode='end' 将内容展示在右侧（时间轴居右）。",
         en: "Use mode='end' to align timeline content on the end side.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineEndDemo() {
   return (
@@ -862,7 +862,7 @@ export function TimelineEndDemo() {
         zh: "使用 title 在时间轴另一侧展示时间标签。",
         en: "Display date or stage labels on the opposite side via title.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineTitleDemo() {
   return (
@@ -890,7 +890,7 @@ export function TimelineTitleDemo() {
         zh: "使用 titleSpan 指定时间标签列的宽度。",
         en: "Control the width of the title column using titleSpan.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineTitleSpanDemo() {
   return (
@@ -920,7 +920,7 @@ export function TimelineTitleSpanDemo() {
         zh: "通过 classes 与 styles（对象或函数）定制 Timeline 各语义插槽。",
         en: "Customize Timeline semantic slots via object or function classes and styles.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineStyleClassDemo() {
   return (
@@ -956,7 +956,7 @@ export function TimelineStyleClassDemo() {
         zh: "展示 item、itemIcon、itemRail、itemHeader、itemTitle、itemContent 语义插槽的函数式样式。",
         en: "Demonstrates function-based semantic styles across Timeline item slots.",
       },
-      code: `import { Timeline } from "sui";
+      code: `import { Timeline } from "@s-design/sui";
 
 export function TimelineSemanticDemo() {
   return (
@@ -994,7 +994,7 @@ export function TimelineSemanticDemo() {
         zh: "通过 ConfigProvider 主题变量与语义样式定制时间轴线条与节点样式。",
         en: "Customize Timeline rail and icon appearance using ConfigProvider theme tokens and semantic styles.",
       },
-      code: `import { ConfigProvider, Timeline } from "sui";
+      code: `import { ConfigProvider, Timeline } from "@s-design/sui";
 
 const items = [
   { content: "Create a services site 2015-09-01" },

@@ -8,7 +8,7 @@ import {
   Space,
   Typography,
   type MentionsOptionProps,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -57,7 +57,7 @@ export const mentionsDoc: ComponentDoc = {
         en: "Type @ to open the suggestion list; navigate with arrow keys, confirm with Enter, and dismiss with Escape.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Mentions, Typography, type MentionsOptionProps } from "sui";
+import { Flex, Mentions, Typography, type MentionsOptionProps } from "@s-design/sui";
 
 const USERS: MentionsOptionProps[] = [
   { value: "alice", label: "Alice Chen" },
@@ -111,7 +111,7 @@ export function BasicMentionsDemo() {
         en: 'Pass prefix={["@", "#"]} to support multiple trigger characters and switch options based on the active prefix.',
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Mentions, Typography, type MentionsOptionProps } from "sui";
+import { Flex, Mentions, Typography, type MentionsOptionProps } from "@s-design/sui";
 
 const USERS: MentionsOptionProps[] = [
   { value: "alice", label: "Alice Chen" },
@@ -169,7 +169,7 @@ export function MultiPrefixMentionsDemo() {
         en: "Combine loading and filterOption={false} to fetch remote suggestions asynchronously.",
       },
       code: `import { createSignal } from "solid-js";
-import { Mentions, type MentionsOptionProps } from "sui";
+import { Mentions, type MentionsOptionProps } from "@s-design/sui";
 
 const DIRECTORY = ["alice.chen", "bob.wang", "carol.lin", "david.xu", "emma.zhao"];
 
@@ -245,7 +245,7 @@ export function AsyncMentionsDemo() {
         en: "Switch popup placement (top, bottom, topLeft, bottomLeft) and set textarea height with rows (Mentions currently exposes rows rather than autoSize).",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Mentions, Radio, type MentionsOptionProps } from "sui";
+import { Flex, Mentions, Radio, type MentionsOptionProps } from "@s-design/sui";
 
 const OPTIONS: MentionsOptionProps[] = [
   { value: "alice", label: "Alice Chen" },
@@ -315,7 +315,7 @@ export function PlacementMentionsDemo() {
         zh: "展示 outlined / filled / borderless / underlined 变体、error / warning 状态、allowClear 以及 disabled / readOnly。",
         en: "Demonstrates all four variants, error/warning validation statuses, allowClear, disabled, and readOnly.",
       },
-      code: `import { Flex, Mentions, type MentionsOptionProps } from "sui";
+      code: `import { Flex, Mentions, type MentionsOptionProps } from "@s-design/sui";
 
 const OPTIONS: MentionsOptionProps[] = [
   { value: "alice", label: "Alice Chen" },
@@ -357,7 +357,7 @@ export function StatesMentionsDemo() {
         en: 'Control the value explicitly with value/onChange and set split="," to insert a comma delimiter after each mention.',
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Mentions, Space, Typography, type MentionsOptionProps } from "sui";
+import { Button, Flex, Mentions, Space, Typography, type MentionsOptionProps } from "@s-design/sui";
 
 const OPTIONS: MentionsOptionProps[] = [
   { value: "alice", label: "Alice Chen" },
@@ -427,7 +427,7 @@ export function ControlledSplitMentionsDemo() {
         zh: "支持 small、middle、large 三种尺寸。",
         en: "Supports small, middle, and large sizes.",
       },
-      code: `import { Flex, Mentions } from "sui";
+      code: `import { Flex, Mentions } from "@s-design/sui";
 
 export default function MentionsSizeDemo() {
   const options = [{ value: "alice", label: "Alice" }];
@@ -457,7 +457,7 @@ export default function MentionsSizeDemo() {
         zh: "在 Form.Item 中自动双向绑定值与校验状态。",
         en: "Binds cleanly with Form.Item validation.",
       },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsFormDemo() {
   return <Mentions options={[{ value: "neo", label: "Neo" }]} placeholder="Mention someone" />;
@@ -476,7 +476,7 @@ export default function MentionsFormDemo() {
       id: "readonly",
       title: { zh: "只读", en: "Readonly" },
       description: { zh: "设置 readOnly 禁止编辑。", en: "Prevent editing with readOnly." },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsReadonlyDemo() {
   return <Mentions readOnly defaultValue="Hi @alice" options={[{ value: "alice" }]} />;
@@ -490,7 +490,7 @@ export default function MentionsReadonlyDemo() {
         zh: "使用 popupRender 包装下拉选项列表。",
         en: "Wrap dropdown menu with popupRender.",
       },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsPopupRenderDemo() {
   return (
@@ -528,7 +528,7 @@ export default function MentionsPopupRenderDemo() {
       id: "allow-clear",
       title: { zh: "带移除图标", en: "Allow Clear" },
       description: { zh: "设置 allowClear 显示清空按钮。", en: "Show clear icon with allowClear." },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsAllowClearDemo() {
   return <Mentions allowClear defaultValue="Hello @alice" options={[{ value: "alice" }]} />;
@@ -544,7 +544,7 @@ export default function MentionsAllowClearDemo() {
         zh: "设置 autoSize 自动适应内容高度。",
         en: "Auto-adjust height based on content.",
       },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsAutoSizeDemo() {
   return <Mentions autoSize={{ minRows: 2, maxRows: 5 }} placeholder="Auto-resizing mentions" />;
@@ -564,7 +564,7 @@ export default function MentionsAutoSizeDemo() {
         zh: "使用 status 设置 error 或 warning 状态。",
         en: "Set error or warning validation status.",
       },
-      code: `import { Flex, Mentions } from "sui";
+      code: `import { Flex, Mentions } from "@s-design/sui";
 
 export default function MentionsStatusDemo() {
   return (
@@ -588,7 +588,7 @@ export default function MentionsStatusDemo() {
         zh: "通过 classes / styles（对象或函数）定制 root、textarea、popup、suffix 语义插槽。",
         en: "Customize root, textarea, popup, and suffix slots via object or function classes / styles.",
       },
-      code: `import { Mentions } from "sui";
+      code: `import { Mentions } from "@s-design/sui";
 
 export default function MentionsStyleClassDemo() {
   return (
@@ -621,7 +621,7 @@ export default function MentionsStyleClassDemo() {
         en: "Customize Mentions appearance via ConfigProvider theme tokens.",
       },
       code: `import { createSignal } from "solid-js";
-import { ConfigProvider, Mentions, type MentionsOptionProps } from "sui";
+import { ConfigProvider, Mentions, type MentionsOptionProps } from "@s-design/sui";
 
 const options: MentionsOptionProps[] = [
   { value: "afc163", label: "afc163" },

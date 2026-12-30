@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Divider, Flex, message, Steps } from "sui";
+import { Divider, Flex, message, Steps } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -70,7 +70,7 @@ export const stepsDoc: ComponentDoc = {
       zh: "通过 items 与 current 驱动步骤展示，支持 default / dot / navigation / inline / panel 等多种形态及 filled / outlined 变体。",
       en: "Configure items and current with default, dot, navigation, inline, or panel layouts and filled/outlined variants.",
     },
-    code: `import { Steps } from "sui";
+    code: `import { Steps } from "@s-design/sui";
 
 export function App() {
   return (
@@ -90,7 +90,7 @@ export function App() {
       id: "basic",
       title: { zh: "基本用法", en: "Basic" },
       description: { zh: "简单的步骤条。", en: "The most basic step bar." },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -133,7 +133,7 @@ export function Demo() {
         zh: "使用 status 指定当前步骤的状态。",
         en: "Use status to specify error state.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -167,7 +167,7 @@ export function Demo() {
         zh: "简单的竖直方向的步骤条（orientation='vertical'）。",
         en: "A simple vertical steps bar.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -202,7 +202,7 @@ export function Demo() {
         en: "Setting onChange makes Steps clickable and keyboard navigable.",
       },
       code: `import { createSignal } from "solid-js";
-import { Divider, Steps } from "sui";
+import { Divider, Steps } from "@s-design/sui";
 
 export function Demo() {
   const [current, setCurrent] = createSignal(0);
@@ -243,7 +243,7 @@ export function Demo() {
         en: "Panel style steps supporting filled and outlined variants.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Steps } from "sui";
+import { Flex, Steps } from "@s-design/sui";
 
 export function Demo() {
   const [current, setCurrent] = createSignal(0);
@@ -293,7 +293,7 @@ export function Demo() {
         zh: "通过 items.icon 自定义步骤图标。",
         en: "Customize icons via items.icon.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -323,7 +323,7 @@ export function Demo() {
         zh: "设置 titlePlacement='vertical' 将标题放在图标下方，并配合 percent 显示进度环。",
         en: "Vertical title placement with percent ring.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -359,7 +359,7 @@ export function Demo() {
         zh: "设置 progressDot 或 type='dot' 展示点状进度。",
         en: "Steps with progress dots.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -394,7 +394,7 @@ export function Demo() {
         en: "Navigation style steps.",
       },
       code: `import { createSignal } from "solid-js";
-import { Steps } from "sui";
+import { Steps } from "@s-design/sui";
 
 export function Demo() {
   const [current, setCurrent] = createSignal(0);
@@ -446,7 +446,7 @@ export function Demo() {
         zh: "适合嵌入表格或紧凑区域的胶囊式步骤条。",
         en: "Compact inline pill steps.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -481,7 +481,7 @@ export function Demo() {
         zh: "对比 filled 与 outlined 两种图标变体及 maxCount 省略折叠。",
         en: "Compare filled vs outlined variants and maxCount collapsing.",
       },
-      code: `import { Flex, Steps } from "sui";
+      code: `import { Flex, Steps } from "@s-design/sui";
 
 export function Demo() {
   const items = [
@@ -521,7 +521,7 @@ export function Demo() {
         zh: "使用 variant='filled' 配合 iconRender 自定义图标渲染。",
         en: "Filled variant combined with iconRender.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -560,7 +560,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）定制 root、item、itemIcon、itemTitle、itemContent 等语义槽。",
         en: "Customize root, item, itemIcon, itemTitle, itemContent slots.",
       },
-      code: `import { Steps } from "sui";
+      code: `import { Steps } from "@s-design/sui";
 
 export function Demo() {
   return (

@@ -1,5 +1,5 @@
 import { createMemo, For, onSettled, Show } from "solid-js";
-import { ConfigProvider, Drawer } from "sui";
+import { ConfigProvider, Drawer } from "@s-design/sui";
 import { SiteHeader } from "./components/SiteHeader";
 import { SiteSidebar } from "./components/SiteSidebar";
 import { CommandSearch } from "./components/CommandSearch";

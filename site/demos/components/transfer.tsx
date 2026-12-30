@@ -10,7 +10,7 @@ import {
   Transfer,
   Tree,
   type TransferItem,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -61,7 +61,7 @@ export const transferDoc: ComponentDoc = {
       en: "Pass dataSource, targetKeys, and onChange to control the dual-pane transfer.",
     },
     code: `import { createSignal } from "solid-js";
-import { Transfer } from "sui";
+import { Transfer } from "@s-design/sui";
 
 export default function App() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>([]);
@@ -83,7 +83,7 @@ export default function App() {
         en: "Basic dual-pane transfer demonstrating dataSource, targetKeys, render, onChange, onSelectChange, and onScroll.",
       },
       code: `import { createSignal } from "solid-js";
-import { message, Transfer, type TransferItem } from "sui";
+import { message, Transfer, type TransferItem } from "@s-design/sui";
 
 const dataSource: TransferItem[] = Array.from({ length: 10 }, (_, i) => ({
   key: String(i + 1),
@@ -135,7 +135,7 @@ export default function App() {
         en: "Use oneWay to render Transfer in one-way mode with per-item remove buttons in the target pane.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Switch, Transfer } from "sui";
+import { Flex, Switch, Transfer } from "@s-design/sui";
 
 export default function OneWayTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["2", "5"]);
@@ -187,7 +187,7 @@ export default function OneWayTransferDemo() {
         en: "Transfer with a search box and custom filterOption predicate.",
       },
       code: `import { createSignal } from "solid-js";
-import { Transfer } from "sui";
+import { Transfer } from "@s-design/sui";
 
 export default function SearchTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["read"]);
@@ -235,7 +235,7 @@ export default function SearchTransferDemo() {
         en: "Customize operations text, pane dimensions via listStyle, and footer controls.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Transfer } from "sui";
+import { Button, Transfer } from "@s-design/sui";
 
 export default function AdvancedTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["2"]);
@@ -285,7 +285,7 @@ export default function AdvancedTransferDemo() {
         en: "Render rich item layouts with label/value objects or JSX elements.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Tag, Transfer } from "sui";
+import { Flex, Tag, Transfer } from "@s-design/sui";
 
 export default function CustomItemTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["write"]);
@@ -337,7 +337,7 @@ export default function CustomItemTransferDemo() {
         en: "Customize transfer action buttons via the actions prop (strings or custom elements).",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Transfer } from "sui";
+import { Button, Transfer } from "@s-design/sui";
 
 export default function CustomActionsTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["2", "3"]);
@@ -379,7 +379,7 @@ export default function CustomActionsTransferDemo() {
         en: "Enable pagination for large datasets.",
       },
       code: `import { createSignal } from "solid-js";
-import { Transfer } from "sui";
+import { Transfer } from "@s-design/sui";
 
 export default function PaginationTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["1", "2", "3"]);
@@ -413,7 +413,7 @@ export default function PaginationTransferDemo() {
         en: "Compose a Table inside each Transfer pane using the children render prop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Table, Tag, Transfer } from "sui";
+import { Checkbox, Table, Tag, Transfer } from "@s-design/sui";
 
 export default function TableTransferDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["write"]);
@@ -505,7 +505,7 @@ export default function TableTransferDemo() {
         en: "Use Tree inside the source pane via the children render prop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Transfer, Tree } from "sui";
+import { Transfer, Tree } from "@s-design/sui";
 
 const treeItems = [
   { key: "0-0", title: "0-0" },
@@ -629,7 +629,7 @@ export default function TreeTransferDemo() {
         zh: "使用 status 为 Transfer 添加状态，可选 error 或者 warning。",
         en: "Add validation status to Transfer with error or warning.",
       },
-      code: `import { Flex, Transfer } from "sui";
+      code: `import { Flex, Transfer } from "@s-design/sui";
 
 export default function StatusTransferDemo() {
   return (
@@ -653,7 +653,7 @@ export default function StatusTransferDemo() {
         zh: "通过 classes 和 styles 传入对象或函数，自定义 Transfers 的语义化结构样式。",
         en: "Customize semantic DOM structures of Transfer using objects or functions via classes and styles.",
       },
-      code: `import { Flex, Transfer } from "sui";
+      code: `import { Flex, Transfer } from "@s-design/sui";
 
 export default function StyleClassTransferDemo() {
   return (
@@ -714,7 +714,7 @@ export default function StyleClassTransferDemo() {
         en: "Customize the header select-all labels for source and target panes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Transfer } from "sui";
+import { Transfer } from "@s-design/sui";
 
 export default function CustomSelectAllLabelsDemo() {
   const [targetKeys, setTargetKeys] = createSignal<string[]>(["2", "5"]);

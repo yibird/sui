@@ -13,7 +13,7 @@ import {
   Typography,
   type QRErrorLevel,
   type QRCodeStatus,
-} from "sui";
+} from "@s-design/sui";
 import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -83,7 +83,7 @@ export const qrCodeDoc: ComponentDoc = {
       zh: "传入 value 字符串或字符串数组即可生成二维码，默认以 HiDPI Canvas 渲染。",
       en: "Pass a value string (or string array joined by newlines) to render a HiDPI canvas QR code by default.",
     },
-    code: `import { QRCode } from "sui";
+    code: `import { QRCode } from "@s-design/sui";
 
 export function App() {
   return <QRCode value="https://github.com/solidjs/solid" />;
@@ -98,7 +98,7 @@ export function App() {
         en: "Generate a QR code reactively from text input.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, QRCode } from "sui";
+import { Flex, Input, QRCode } from "@s-design/sui";
 
 export function BasicQRCodeDemo() {
   const [text, setText] = createSignal("https://www.solidjs.com");
@@ -130,7 +130,7 @@ export function BasicQRCodeDemo() {
         zh: "在 Canvas 模式下导出 PNG 文件下载。",
         en: "Export the canvas QR code as a downloadable PNG image.",
       },
-      code: `import { Button, Flex, message, QRCode } from "sui";
+      code: `import { Button, Flex, message, QRCode } from "@s-design/sui";
 
 export function DownloadQRCodeDemo() {
   const handleDownload = () => {
@@ -165,7 +165,7 @@ export function DownloadQRCodeDemo() {
         en: "Adjust QRCode dimensions with the size prop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, QRCode, Slider } from "sui";
+import { Flex, QRCode, Slider } from "@s-design/sui";
 
 export function CustomSizeQRCodeDemo() {
   const [size, setSize] = createSignal(160);
@@ -195,7 +195,7 @@ export function CustomSizeQRCodeDemo() {
         zh: "结合卡片或气泡容器展示二维码。",
         en: "Display a QRCode inside a compact card or popover container.",
       },
-      code: `import { QRCode, Space, Typography } from "sui";
+      code: `import { QRCode, Space, Typography } from "@s-design/sui";
 
 export function QRCodePopoverDemo() {
   return (
@@ -220,7 +220,7 @@ export function QRCodePopoverDemo() {
         en: "Generate a QR code reactively from text input. Passing a string array joins entries with newlines.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, QRCode } from "sui";
+import { Flex, Input, QRCode } from "@s-design/sui";
 
 export function BasicQRCodeDemo() {
   const [text, setText] = createSignal("https://www.solidjs.com");
@@ -261,7 +261,7 @@ export function BasicQRCodeDemo() {
         zh: '默认使用 HiDPI Canvas；切换 type="svg" 时输出单个矢量 <path>，适合无损缩放与打印。',
         en: 'Renders to a HiDPI canvas by default; type="svg" outputs a single crisp vector <path> for lossless scaling and print.',
       },
-      code: `import { Flex, QRCode, Typography } from "sui";
+      code: `import { Flex, QRCode, Typography } from "@s-design/sui";
 
 export function RenderTypeQRCodeDemo() {
   return (
@@ -298,7 +298,7 @@ export function RenderTypeQRCodeDemo() {
         en: "Configure errorLevel between L (7%), M (15%), Q (25%), and H (30%). boostLevel defaults to true to upgrade correction capacity automatically when space allows.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, QRCode, Segmented, Switch, Typography, type QRErrorLevel } from "sui";
+import { Flex, QRCode, Segmented, Switch, Typography, type QRErrorLevel } from "@s-design/sui";
 
 export function ErrorLevelQRCodeDemo() {
   const [level, setLevel] = createSignal<QRErrorLevel>("M");
@@ -364,7 +364,7 @@ export function ErrorLevelQRCodeDemo() {
         en: 'Passing icon excavates the center modules automatically for scannability; pair with errorLevel="H". iconSize accepts a number or { width, height }.',
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, QRCode, Segmented, Typography } from "sui";
+import { Flex, QRCode, Segmented, Typography } from "@s-design/sui";
 
 const BRAND_ICON =
   "data:image/svg+xml;utf8," +
@@ -456,7 +456,7 @@ export function IconQRCodeDemo() {
         en: "Customize foreground and background colors with color and bgColor, adjust quiet-zone padding via marginSize, and toggle the outer frame with bordered.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, QRCode, Slider, Switch, Typography } from "sui";
+import { Flex, QRCode, Slider, Switch, Typography } from "@s-design/sui";
 
 export function ColorsMarginQRCodeDemo() {
   const [margin, setMargin] = createSignal(2);
@@ -543,7 +543,7 @@ export function ColorsMarginQRCodeDemo() {
         en: "Switch overlay states with status. Expired mode renders a built-in refresh action invoking onRefresh.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, message, QRCode, Segmented, type QRCodeStatus } from "sui";
+import { Flex, message, QRCode, Segmented, type QRCodeStatus } from "@s-design/sui";
 
 export function StatusQRCodeDemo() {
   const [status, setStatus] = createSignal<QRCodeStatus>("expired");
@@ -613,7 +613,7 @@ export function StatusQRCodeDemo() {
         zh: "传入 statusRender 完全定制非 active 状态的遮罩内容，回调提供 status、locale 与 onRefresh。",
         en: "Override non-active overlay content using statusRender, which receives status, locale, and onRefresh.",
       },
-      code: `import { Button, Flex, message, QRCode, Space, Tag } from "sui";
+      code: `import { Button, Flex, message, QRCode, Space, Tag } from "@s-design/sui";
 import { CheckCircleFilled, CloseCircleFilled, LoaderIcon } from "@icons";
 
 export function CustomStatusQRCodeDemo() {
@@ -698,7 +698,7 @@ export function CustomStatusQRCodeDemo() {
         zh: "通过 classes 与 styles（支持对象或函数）定制二维码容器与遮罩层。",
         en: "Customize QRCode root and cover slots using object or function classes and styles.",
       },
-      code: `import { Flex, QRCode } from "sui";
+      code: `import { Flex, QRCode } from "@s-design/sui";
 
 export function QRCodeStyleClassDemo() {
   return (

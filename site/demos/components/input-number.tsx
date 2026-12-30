@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, InputNumber, Select, Space, Switch, Typography, message } from "sui";
+import { Button, Flex, InputNumber, Select, Space, Switch, Typography, message } from "@s-design/sui";
 import { ClockIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -35,7 +35,7 @@ export const inputNumberDoc: ComponentDoc = {
         en: "Configure min, max, and decimal step with exact arithmetic and listen to onChange and onStep events.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, InputNumber, Space, Typography } from "sui";
+import { Flex, InputNumber, Space, Typography } from "@s-design/sui";
 
 export function BasicInputNumberDemo() {
   const [count, setCount] = createSignal<number | string | null>(3);
@@ -106,7 +106,7 @@ export function BasicInputNumberDemo() {
         zh: "提供 large（40px）、middle（32px，默认）和 small（24px）三种高度。",
         en: "Available in large (40px), middle (32px default), and small (24px) heights.",
       },
-      code: `import { InputNumber, Space } from "sui";
+      code: `import { InputNumber, Space } from "@s-design/sui";
 
 export function InputNumberSizesDemo() {
   return (
@@ -150,7 +150,7 @@ export function InputNumberSizesDemo() {
         zh: "通过 variant 属性切换 outlined、filled、borderless 与 underlined 四种视觉形态。",
         en: "Switch between outlined, filled, borderless, and underlined visual variants.",
       },
-      code: `import { Flex, InputNumber } from "sui";
+      code: `import { Flex, InputNumber } from "@s-design/sui";
 
 export function InputNumberVariantsDemo() {
   return (
@@ -179,7 +179,7 @@ export function InputNumberVariantsDemo() {
         en: "Render icons or units inside the control with prefix and suffix. InputNumber does not expose addonBefore/addonAfter props; compose external addons with Space.Compact instead.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, InputNumber, Select, Space, message } from "sui";
+import { Button, Flex, InputNumber, Select, Space, message } from "@s-design/sui";
 import { ClockIcon, UserIcon } from "@icons";
 
 export function InputNumberAffixDemo() {
@@ -271,7 +271,7 @@ export function InputNumberAffixDemo() {
         en: "Combine formatter and parser to present currency or percentages while preserving numeric values.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, InputNumber, Space, Typography } from "sui";
+import { Flex, InputNumber, Space, Typography } from "@s-design/sui";
 
 export function InputNumberFormatterDemo() {
   const [price, setPrice] = createSignal<number | string | null>(1280);
@@ -343,7 +343,7 @@ export function InputNumberFormatterDemo() {
         en: "Lock decimal places with precision and enable mouse wheel stepping while focused using changeOnWheel.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, InputNumber, Space, Switch, Typography } from "sui";
+import { Flex, InputNumber, Space, Switch, Typography } from "@s-design/sui";
 
 export function InputNumberPrecisionDemo() {
   const [wheel, setWheel] = createSignal(true);
@@ -430,7 +430,7 @@ export function InputNumberPrecisionDemo() {
         en: "Toggle disabled, readOnly, stepper buttons (controls), and Arrow/Home/End keyboard shortcuts (keyboard).",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, InputNumber, Space, Switch, Typography } from "sui";
+import { Flex, InputNumber, Space, Switch, Typography } from "@s-design/sui";
 
 export function InputNumberControlsDemo() {
   const [disabled, setDisabled] = createSignal(false);
@@ -506,7 +506,7 @@ export function InputNumberControlsDemo() {
         zh: "通过 status 为输入框添加 error 或 warning 状态样式，也可自动继承 Form.Item 的校验状态。",
         en: "Apply error or warning states directly with status or inherit them automatically inside Form.Item.",
       },
-      code: `import { Flex, InputNumber } from "sui";
+      code: `import { Flex, InputNumber } from "@s-design/sui";
 
 export function InputNumberStatusDemo() {
   return (
@@ -544,7 +544,7 @@ export function InputNumberStatusDemo() {
       id: "disabled",
       title: { zh: "不可用", en: "Disabled" },
       description: { zh: "切换 disabled 禁用输入。", en: "Toggle disabled state." },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberDisabledDemo() {
   return <InputNumber disabled defaultValue={3} />;
@@ -558,7 +558,7 @@ export default function InputNumberDisabledDemo() {
         zh: "通过 keyboard 属性控制是否启用上下方向键增减。",
         en: "Control keyboard arrow stepping.",
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberKeyboardDemo() {
   return <InputNumber keyboard defaultValue={5} min={1} max={10} />;
@@ -572,7 +572,7 @@ export default function InputNumberKeyboardDemo() {
         zh: "开启 changeOnWheel 后聚焦时可用滚轮调整数值。",
         en: "Adjust value using mouse wheel while focused.",
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberWheelDemo() {
   return <InputNumber changeOnWheel defaultValue={3} />;
@@ -586,7 +586,7 @@ export default function InputNumberWheelDemo() {
         zh: '设置 mode="spinner" 将加减按钮置于左右两侧。',
         en: 'Use mode="spinner" to place minus/plus buttons on both sides.',
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberSpinnerDemo() {
   return <InputNumber mode="spinner" defaultValue={3} min={0} max={10} />;
@@ -600,7 +600,7 @@ export default function InputNumberSpinnerDemo() {
         zh: "受控值超出 min/max 时显示错误高亮。",
         en: "Highlights input when value is outside min/max.",
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberRangeDemo() {
   return <InputNumber min={1} max={10} value={99} />;
@@ -614,7 +614,7 @@ export default function InputNumberRangeDemo() {
         zh: "设置 allowClear 可一键清空数值。",
         en: "Clear value with allowClear button.",
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberAllowClearDemo() {
   return <InputNumber allowClear defaultValue={42} style={{ width: "160px" }} />;
@@ -628,7 +628,7 @@ export default function InputNumberAllowClearDemo() {
         zh: "通过 ref 调用 focus 方法聚焦输入框。",
         en: "Programmatically focus via ref handle.",
       },
-      code: `import { Button, Flex, InputNumber, type InputNumberRef } from "sui";
+      code: `import { Button, Flex, InputNumber, type InputNumberRef } from "@s-design/sui";
 
 export default function InputNumberFocusDemo() {
   let numRef: InputNumberRef | undefined;
@@ -656,7 +656,7 @@ export default function InputNumberFocusDemo() {
         zh: "通过 classes / styles（对象或函数）定制语义插槽。",
         en: "Customize root, input, prefix, suffix, clear, actions, and action slots.",
       },
-      code: `import { InputNumber } from "sui";
+      code: `import { InputNumber } from "@s-design/sui";
 
 export default function InputNumberStyleClassDemo() {
   return (
@@ -689,7 +689,7 @@ export default function InputNumberStyleClassDemo() {
         en: "Configure fixed prefix and suffix addons with addonBefore and addonAfter.",
       },
       code: `import { createSignal } from "solid-js";
-import { InputNumber, Space } from "sui";
+import { InputNumber, Space } from "@s-design/sui";
 
 export default function InputNumberAddonDemo() {
   const [value, setValue] = createSignal<number | string | null>(100);

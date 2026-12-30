@@ -20,8 +20,8 @@
     "@solidjs/web": "^2.0.6",
     "minisearch": "^7.3.0",
     "solid-js": "^2.0.6",
-    "sui": "link:..",
-    "sui-icons": "link:../../sui-icons"
+    "@s-design/sui": "link:..",
+    "@s-design/sui-icons": "link:../../sui-icons"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",

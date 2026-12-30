@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Cascader, Divider, Flex, Radio, Space, Typography, type CascaderOption } from "sui";
+import { Cascader, Divider, Flex, Radio, Space, Typography, type CascaderOption } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -113,7 +113,7 @@ export const cascaderDoc: ComponentDoc = {
       zh: "通过 options 传入树形选项数组，配合 value / onChange 监听选中路径。",
       en: "Pass hierarchical options and handle selected path updates via value / onChange.",
     },
-    code: `import { Cascader } from "sui";
+    code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={options} placeholder="Please select" />;
@@ -127,7 +127,7 @@ export default function App() {
         zh: "省市区级联。",
         en: "Cascade selection box for selecting province/city/district.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={options} placeholder="Please select" />;
@@ -147,7 +147,7 @@ export default function App() {
         zh: "默认值通过数组的方式指定。",
         en: "Specify default value as an array path.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader defaultValue={["zhejiang", "hangzhou", "xihu"]} options={options} />;
@@ -168,7 +168,7 @@ export default function App() {
         en: "Separate the trigger element and displayed result.",
       },
       code: `import { createSignal } from "solid-js";
-import { Cascader, Typography } from "sui";
+import { Cascader, Typography } from "@s-design/sui";
 
 export default function App() {
   const [text, setText] = createSignal("Unselect");
@@ -214,7 +214,7 @@ export default function App() {
         zh: "通过移入展开下级菜单，点击完成选择。",
         en: "Hover to expand sub menus, click to select.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={options} expandTrigger="hover" placeholder="Please select" />;
@@ -235,7 +235,7 @@ export default function App() {
         zh: "通过指定 options 里的 disabled 字段。",
         en: "Disable options via the disabled field.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={disabledOptions} placeholder="Please select" />;
@@ -255,7 +255,7 @@ export default function App() {
         zh: "这种交互允许只选中父级选项。",
         en: "Allow selecting intermediate parent options.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={options} changeOnSelect placeholder="Please select" />;
@@ -273,7 +273,7 @@ export default function App() {
       id: "multiple",
       title: { zh: "多选", en: "Multiple" },
       description: { zh: "一次性选择多个选项。", en: "Select multiple hierarchical paths." },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader options={multiOptions} multiple maxTagCount="responsive" style={{ width: "100%" }} />;
@@ -294,7 +294,7 @@ export default function App() {
         zh: "通过 showCheckedStrategy 指定回填父节点还是子节点。",
         en: "Control checked value strategy: SHOW_PARENT or SHOW_CHILD.",
       },
-      code: `import { Cascader, Flex } from "sui";
+      code: `import { Cascader, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -325,7 +325,7 @@ export default function App() {
       id: "size",
       title: { zh: "大小", en: "Size" },
       description: { zh: "不同大小的级联选择器。", en: "Large, medium, and small sizes." },
-      code: `import { Cascader, Flex } from "sui";
+      code: `import { Cascader, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -351,7 +351,7 @@ export default function App() {
         zh: "例如给最后一项加上邮编链接。",
         en: "Customize the rendered text of selected options via displayRender.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -375,7 +375,7 @@ export default function App() {
       id: "search",
       title: { zh: "搜索", en: "Search" },
       description: { zh: "可以直接搜索选项并选择。", en: "Search and select options directly." },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -409,7 +409,7 @@ export default function App() {
         en: "Load child options lazily with loadData.",
       },
       code: `import { createSignal } from "solid-js";
-import { Cascader, type CascaderOption } from "sui";
+import { Cascader, type CascaderOption } from "@s-design/sui";
 
 export default function App() {
   const [opts, setOpts] = createSignal<CascaderOption[]>([
@@ -466,7 +466,7 @@ export default function App() {
         zh: "自定义字段名：name / code / items。",
         en: "Customize label, value, and children field names.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -503,7 +503,7 @@ export default function App() {
         zh: "自定义前缀、后缀及展开图标。",
         en: "Customize prefix, suffix, and expandIcon.",
       },
-      code: `import { Cascader, Space } from "sui";
+      code: `import { Cascader, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -538,7 +538,7 @@ export default function App() {
         zh: "使用 popupRender 对下拉菜单进行自由扩展。",
         en: "Customize popup content via popupRender.",
       },
-      code: `import { Cascader, Divider } from "sui";
+      code: `import { Cascader, Divider } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -581,7 +581,7 @@ export default function App() {
       title: { zh: "弹出位置", en: "Placement" },
       description: { zh: "通过 placement 手动指定弹出的位置。", en: "Specify popup placement." },
       code: `import { createSignal } from "solid-js";
-import { Cascader, Flex, Radio } from "sui";
+import { Cascader, Flex, Radio } from "@s-design/sui";
 
 export default function App() {
   const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
@@ -628,7 +628,7 @@ export default function App() {
         zh: "四种形态变体：outlined、filled、borderless、underlined。",
         en: "Outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { Cascader, Space } from "sui";
+      code: `import { Cascader, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -676,7 +676,7 @@ export default function App() {
         zh: "使用 status 添加校验状态：error 或 warning。",
         en: "Add validation status using error or warning.",
       },
-      code: `import { Cascader, Flex } from "sui";
+      code: `import { Cascader, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -705,7 +705,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构（支持函数与嵌套 popup 插槽）。",
         en: "Customize semantic DOM slots including nested popup slots via objects or functions.",
       },
-      code: `import { Cascader, Flex } from "sui";
+      code: `import { Cascader, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -748,7 +748,7 @@ export default function App() {
       id: "panel",
       title: { zh: "面板使用", en: "Panel" },
       description: { zh: "独立使用 Cascader.Panel 组件。", en: "Standalone Cascader.Panel usage." },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export default function App() {
   return <Cascader.Panel options={options} />;
@@ -772,7 +772,7 @@ export default function App() {
         zh: "通过 CSS 变量定制级联选择器的选中背景与面板样式 Token。",
         en: "Customize Cascader selected option background and popup tokens via CSS custom properties.",
       },
-      code: `import { Cascader } from "sui";
+      code: `import { Cascader } from "@s-design/sui";
 
 export function CascaderTokenDemo() {
   return (

@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import "sui/style.css";
+import "@s-design/sui/style.css";
 import "./styles/site.less";
 import { App } from "./App";
 

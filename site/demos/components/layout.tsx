@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Layout } from "sui";
+import { Button, Flex, Layout } from "@s-design/sui";
 import { MenuIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -63,7 +63,7 @@ export const layoutDoc: ComponentDoc = {
       zh: "自由嵌套 Layout 及其子组件 Header / Sider / Content / Footer。",
       en: "Nest Layout with Header, Sider, Content, and Footer to build any page shell.",
     },
-    code: `import { Layout } from "sui";
+    code: `import { Layout } from "@s-design/sui";
 const { Header, Sider, Content, Footer } = Layout;
 
 export function App() {
@@ -84,7 +84,7 @@ export function App() {
       id: "basic",
       title: { zh: "基本结构", en: "Basic Structure" },
       description: { zh: "典型的页面布局组合。", en: "Classic page layout combinations." },
-      code: `import { Flex, Layout } from "sui";
+      code: `import { Flex, Layout } from "@s-design/sui";
 const { Header, Footer, Sider, Content } = Layout;
 
 export function BasicLayoutDemo() {
@@ -130,7 +130,7 @@ export function BasicLayoutDemo() {
       id: "top",
       title: { zh: "上中下布局", en: "Header-Content-Footer" },
       description: { zh: "最基本的上-中-下结构。", en: "The most basic top-middle-bottom layout." },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Header, Content, Footer } = Layout;
 
 export function TopLayoutDemo() {
@@ -165,7 +165,7 @@ export function TopLayoutDemo() {
         zh: "拥有顶部导航及侧边栏的页面。",
         en: "Top navigation combined with a content sidebar.",
       },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Header, Sider, Content, Footer } = Layout;
 
 export function TopSideDemo() {
@@ -221,7 +221,7 @@ export function TopSideDemo() {
         zh: "同样拥有顶部导航及侧边栏，侧边栏贴合页面边缘。",
         en: "Full-bleed header and sidebar layout.",
       },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Header, Sider, Content } = Layout;
 
 export function TopSide2Demo() {
@@ -277,7 +277,7 @@ export function TopSide2Demo() {
         en: "Collapsible sidebar layout with built-in trigger.",
       },
       code: `import { createSignal } from "solid-js";
-import { Layout } from "sui";
+import { Layout } from "@s-design/sui";
 const { Header, Sider, Content, Footer } = Layout;
 
 export function SideLayoutDemo() {
@@ -344,7 +344,7 @@ export function SideLayoutDemo() {
         en: "Hide the built-in trigger with trigger={null} and control collapse externally.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Layout } from "sui";
+import { Button, Layout } from "@s-design/sui";
 import { MenuIcon } from "@icons";
 const { Header, Sider, Content } = Layout;
 
@@ -420,7 +420,7 @@ export function CustomTriggerDemo() {
         en: "Overlay sidebar drawer that expands without reflowing main content.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Layout } from "sui";
+import { Button, Layout } from "@s-design/sui";
 const { Sider, Content } = Layout;
 
 export function CollapsibleOverlayDemo() {
@@ -487,7 +487,7 @@ export function CollapsibleOverlayDemo() {
         zh: "设置 breakpoint 与 collapsedWidth={0} 在小屏自动收起并显示外凸触发按钮。",
         en: "Collapse automatically at breakpoint with a protruding zero-width trigger.",
       },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Sider, Content } = Layout;
 
 export function ResponsiveLayoutDemo() {
@@ -525,7 +525,7 @@ export function ResponsiveLayoutDemo() {
         zh: "头部固定在滚动容器顶部。",
         en: "Keep header pinned at the top while scrolling content.",
       },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Header, Content } = Layout;
 
 export function FixedHeaderDemo() {
@@ -575,7 +575,7 @@ export function FixedHeaderDemo() {
         zh: "长内容区域独立滚动，左侧导航固定可视。",
         en: "Pin the sidebar while the main content scrolls independently.",
       },
-      code: `import { Layout } from "sui";
+      code: `import { Layout } from "@s-design/sui";
 const { Sider, Content } = Layout;
 
 export function FixedSiderDemo() {

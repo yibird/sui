@@ -14,7 +14,7 @@ import {
   Typography,
   type ListyRef,
   type ListyScrollAlign,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -209,7 +209,7 @@ export const listyDoc: ComponentDoc = {
       zh: "传入 items 与 itemRender 即可渲染基础列表；同时设置 virtual 与数值型 height 即可开启虚拟滚动。",
       en: "Provide items and itemRender for a standard list; combine virtual with a numeric height to activate virtualization.",
     },
-    code: `import { Listy } from "sui";
+    code: `import { Listy } from "@s-design/sui";
 
 interface Task {
   id: string;
@@ -243,7 +243,7 @@ export function App() {
         zh: "通过 items、rowKey 与 itemRender 自定义每行内容，默认开启悬停高亮。",
         en: "Render custom row content via items, rowKey, and itemRender with row hover highlights enabled by default.",
       },
-      code: `import { Avatar, Flex, Listy, Tag, Typography } from "sui";
+      code: `import { Avatar, Flex, Listy, Tag, Typography } from "@s-design/sui";
 
 interface MemberItem {
   id: string;
@@ -328,7 +328,7 @@ export function BasicListyDemo() {
         en: "Set virtual alongside numeric height={320} and itemHeight to render only visible rows plus a 6-row overscan buffer.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Listy, Tag, Typography } from "sui";
+import { Flex, Listy, Tag, Typography } from "@s-design/sui";
 
 interface LogRow {
   id: string;
@@ -454,7 +454,7 @@ export function VirtualListyDemo() {
         en: "Group items via group.key and group.title, and enable sticky to keep the active group header pinned while scrolling in either standard or virtual mode.",
       },
       code: `import { createSignal } from "solid-js";
-import { Avatar, Flex, Listy, Switch, Tag, Typography } from "sui";
+import { Avatar, Flex, Listy, Switch, Tag, Typography } from "@s-design/sui";
 
 interface Contact {
   id: string;
@@ -571,7 +571,7 @@ export function GroupedListyDemo() {
         en: "Acquire a ListyRef via ref and call scrollTo with a pixel offset, { top, left }, { key, align, offset }, or { groupKey, align, offset }.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Listy, message, Segmented, Space, Tag, type ListyRef, type ListyScrollAlign } from "sui";
+import { Button, Flex, Listy, message, Segmented, Space, Tag, type ListyRef, type ListyScrollAlign } from "@s-design/sui";
 
 interface LogRow {
   id: string;
@@ -724,7 +724,7 @@ export function ScrollToListyDemo() {
         en: "Enable horizontal scrolling for wide rows via scrollWidth and toggle row hover highlights with rowHoverable.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Listy, Switch, Tag, Typography } from "sui";
+import { Flex, Listy, Switch, Tag, Typography } from "@s-design/sui";
 
 interface EndpointRow {
   id: string;
@@ -851,7 +851,7 @@ export function WideListyDemo() {
         zh: "通过 styles 或 classes 精确覆盖 root、groupHeader 与 item 三个语义化插槽。",
         en: "Target the root, groupHeader, and item slots cleanly using styles or classes.",
       },
-      code: `import { Flex, Listy, Typography } from "sui";
+      code: `import { Flex, Listy, Typography } from "@s-design/sui";
 
 const ITEMS = [
   { id: "s-1", team: "Core", name: "Button", status: "Stable" },
@@ -934,7 +934,7 @@ export function SemanticListyDemo() {
         zh: "结合头像、标签、描述与操作按钮渲染富内容列表项。",
         en: "Compose avatars, tags, descriptions, and actions inside list items.",
       },
-      code: `import { Avatar, Button, Flex, Listy, Tag, Typography } from "sui";
+      code: `import { Avatar, Button, Flex, Listy, Tag, Typography } from "@s-design/sui";
 
 const members = [
   { id: "1", name: "Alice", role: "Frontend", tag: "Lead", color: "#1677ff" },
@@ -1009,7 +1009,7 @@ export function ListyRichDemo() {
         en: "Reorder Listy rows interactively using HTML5 drag-and-drop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Listy, Typography } from "sui";
+import { Flex, Listy, Typography } from "@s-design/sui";
 
 export function ListyDragSortingDemo() {
   const [rows, setRows] = createSignal(["Design Spec", "Component API", "Unit Tests", "Release"]);
@@ -1093,7 +1093,7 @@ export function ListyDragSortingDemo() {
         en: "Listen to onScroll and append additional rows when nearing the bottom.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Listy } from "sui";
+import { Button, Flex, Listy } from "@s-design/sui";
 
 export function ListyInfiniteDemo() {
   const [items, setItems] = createSignal(Array.from({ length: 12 }, (_, i) => "Item #" + (i + 1)));
@@ -1168,7 +1168,7 @@ import {
   Typography,
   type ListyRef,
   type ListyScrollAlign,
-} from "sui";
+} from "@s-design/sui";
 
 interface ScrollItem {
   id: number;

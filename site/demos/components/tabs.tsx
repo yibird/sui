@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Input, message, Segmented, Space, Tabs } from "sui";
-import type { TabItemType, TabPlacement } from "sui";
+import { Button, Flex, Input, message, Segmented, Space, Tabs } from "@s-design/sui";
+import type { TabItemType, TabPlacement } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -56,7 +56,7 @@ export const tabsDoc: ComponentDoc = {
       zh: "推荐使用 items 数组定义标签页内容，并配合 activeKey / defaultActiveKey 与 onChange 控制切换。",
       en: "Pass items with activeKey/defaultActiveKey and onChange to control switching.",
     },
-    code: `import { Tabs } from "sui";
+    code: `import { Tabs } from "@s-design/sui";
 
 export function App() {
   return (
@@ -76,7 +76,7 @@ export function App() {
       id: "basic",
       title: { zh: "基本", en: "Basic" },
       description: { zh: "默认选中第一项。", en: "Default activate first tab." },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs defaultActiveKey="1" items={[{ key: "1", label: "Tab 1", content: "Content 1" }, { key: "2", label: "Tab 2", content: "Content 2" }]} />;
@@ -87,7 +87,7 @@ export function Demo() {
       id: "disabled",
       title: { zh: "禁用", en: "Disabled" },
       description: { zh: "禁用某一项。", en: "Disable a tab." },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -116,7 +116,7 @@ export function Demo() {
       id: "centered",
       title: { zh: "居中", en: "Centered" },
       description: { zh: "标签居中展示。", en: "Center tabs." },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs centered defaultActiveKey="1" items={[]} />;
@@ -127,7 +127,7 @@ export function Demo() {
       id: "icon",
       title: { zh: "图标", en: "Icon" },
       description: { zh: "有图标的标签。", en: "The tab with an icon." },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs defaultActiveKey="1" items={[{ key: "1", label: "Featured", content: "Featured view" }]} />;
@@ -150,7 +150,7 @@ export function Demo() {
         en: "Customize indicator size and alignment.",
       },
       code: `import { createSignal } from "solid-js";
-import { Segmented, Tabs } from "sui";
+import { Segmented, Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [align, setAlign] = createSignal<"start" | "center" | "end">("center");
@@ -185,7 +185,7 @@ export function Demo() {
         zh: "切换标签时通过 scrollPosition 控制滚动对齐策略。",
         en: "Control active tab scroll alignment with scrollPosition.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs scrollPosition="center" items={[]} />;
@@ -211,7 +211,7 @@ export function Demo() {
         zh: "超出容器宽度时支持左右滑动及更多菜单。",
         en: "Tabs scroll horizontally with overflow menu.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs defaultActiveKey="1" tabPlacement="top" items={[]} />;
@@ -225,7 +225,7 @@ export function Demo() {
         zh: "可以在页签两边添加附加操作。",
         en: "Add extra actions on left/right of the tab bar.",
       },
-      code: `import { Button, Tabs } from "sui";
+      code: `import { Button, Tabs } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -256,7 +256,7 @@ export function Demo() {
         en: "Small, medium, and large sizes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Segmented, Tabs } from "sui";
+import { Segmented, Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [size, setSize] = createSignal<"small" | "medium" | "large">("medium");
@@ -289,7 +289,7 @@ export function Demo() {
         en: "Top, bottom, start, and end placements.",
       },
       code: `import { createSignal } from "solid-js";
-import { Segmented, Tabs } from "sui";
+import { Segmented, Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [placement, setPlacement] = createSignal<"top" | "bottom" | "start" | "end">("top");
@@ -322,7 +322,7 @@ export function Demo() {
         en: "Add search filter to overflow dropdown using more.popupRender.",
       },
       code: `import { createSignal } from "solid-js";
-import { Input, Tabs } from "sui";
+import { Input, Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [keyword, setKeyword] = createSignal("");
@@ -367,7 +367,7 @@ export function Demo() {
       id: "card",
       title: { zh: "卡片式页签", en: "Card type tab" },
       description: { zh: "另一种样式的页签。", en: "Card styled tabs." },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs type="card" items={[]} />;
@@ -382,7 +382,7 @@ export function Demo() {
         en: "Add and remove tabs in editable-card mode.",
       },
       code: `import { createSignal } from "solid-js";
-import { Tabs } from "sui";
+import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [items, setItems] = createSignal([{ key: "1", label: "Tab 1", content: "Content 1" }]);
@@ -445,7 +445,7 @@ export function Demo() {
         en: "Hide built-in add button and provide a custom trigger.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tabs } from "sui";
+import { Button, Space, Tabs } from "@s-design/sui";
 
 export function Demo() {
   const [items, setItems] = createSignal([{ key: "1", label: "Tab 1", content: "Content 1" }]);
@@ -494,7 +494,7 @@ export function Demo() {
         zh: "使用 renderTabBar 包裹默认导航栏实现吸顶等效果。",
         en: "Wrap DefaultTabBar via renderTabBar.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -532,7 +532,7 @@ export function Demo() {
         zh: "通过 labelRender 为标签头注入自定义徽标或交互。",
         en: "Customize each tab header via labelRender.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -562,7 +562,7 @@ export function Demo() {
         zh: "支持独立控制指示条滑动与面板淡入动画。",
         en: "Toggle inkBar and tabPane animations independently.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return <Tabs animated={{ inkBar: true, tabPane: true }} items={[]} />;
@@ -576,7 +576,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）定制 root、header、item、indicator、body、content、popup.root。",
         en: "Customize semantic slots including popup.root.",
       },
-      code: `import { Tabs } from "sui";
+      code: `import { Tabs } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -612,7 +612,7 @@ export function Demo() {
         zh: "用于容器顶部，需要一点额外的样式覆盖。",
         en: "Should be placed at the top of container, needs to override styles.",
       },
-      code: `import { Tabs, type TabItemType } from "sui";
+      code: `import { Tabs, type TabItemType } from "@s-design/sui";
 
 const cardTopItems: TabItemType[] = Array.from({ length: 3 }).map((_, i) => {
   const id = String(i + 1);

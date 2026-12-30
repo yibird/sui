@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Splitter, Tabs } from "sui";
+import { Button, Flex, Splitter, Tabs } from "@s-design/sui";
 import { ChevronLeftIcon, ChevronRightIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -40,7 +40,7 @@ export const splitterDoc: ComponentDoc = {
       zh: "在 Splitter 内放置多个 Splitter.Panel，按需配置 defaultSize / size / min / max / collapsible。",
       en: "Place Splitter.Panel children inside Splitter and configure size bounds or collapsible behavior.",
     },
-    code: `import { Splitter } from "sui";
+    code: `import { Splitter } from "@s-design/sui";
 
 export function App() {
   return (
@@ -59,7 +59,7 @@ export function App() {
         zh: "拖拽分隔条实时调整面板尺寸，支持最小/最大限制。",
         en: "Drag the divider bar to resize panels within min/max constraints.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function SizeSplitterDemo() {
   return (
@@ -93,7 +93,7 @@ export function SizeSplitterDemo() {
         zh: '使用 orientation="vertical"（或 vertical 简写）实现上下分割。',
         en: 'Use orientation="vertical" or vertical for top-bottom splitting.',
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function VerticalSplitterDemo() {
   return (
@@ -129,7 +129,7 @@ export function VerticalSplitterDemo() {
         en: "Control panel sizes externally via size and onResize.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Splitter } from "sui";
+import { Button, Flex, Splitter } from "@s-design/sui";
 
 export function ControlSplitterDemo() {
   const [sizes, setSizes] = createSignal<(number | string)[]>(["50%", "50%"]);
@@ -178,7 +178,7 @@ export function ControlSplitterDemo() {
         zh: "启用 collapsible 显示快速折叠按钮并附带平滑动画。",
         en: "Enable collapsible on panels for one-click expand/collapse with motion.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function CollapsibleSplitterDemo() {
   return (
@@ -213,7 +213,7 @@ export function CollapsibleSplitterDemo() {
         zh: "通过 collapsibleIcon 或 collapsible.icon 自定义展开/收起图标。",
         en: "Customize start/end collapse button icons via collapsibleIcon.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 import { ChevronLeftIcon, ChevronRightIcon } from "@icons";
 
 export function CollapsibleIconDemo() {
@@ -257,7 +257,7 @@ export function CollapsibleIconDemo() {
         zh: "同时包含三个及以上可拖拽调整面板。",
         en: "Coordinate three or more resizable panels.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function MultipleSplitterDemo() {
   return (
@@ -295,7 +295,7 @@ export function MultipleSplitterDemo() {
         zh: "嵌套水平与垂直 Splitter 构建复杂工作台。",
         en: "Nest horizontal and vertical splitters for IDE-like layouts.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function GroupSplitterDemo() {
   return (
@@ -341,7 +341,7 @@ export function GroupSplitterDemo() {
         zh: "混用固定像素与百分比尺寸。",
         en: "Mix pixel values with percentage sizes across panels.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function SizeMixSplitterDemo() {
   return (
@@ -379,7 +379,7 @@ export function SizeMixSplitterDemo() {
         zh: "拖拽过程中仅移动预览条，松开鼠标后更新面板尺寸。",
         en: "Preview bar moves during drag and commits panel sizes on release.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function LazySplitterDemo() {
   return (
@@ -415,7 +415,7 @@ export function LazySplitterDemo() {
         en: "Double-click the dragger bar to reset sizes to initial defaults.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Splitter } from "sui";
+import { Flex, Splitter } from "@s-design/sui";
 
 export function ResetSplitterDemo() {
   const [note, setNote] = createSignal("Drag divider then double-click it to reset");
@@ -464,7 +464,7 @@ export function ResetSplitterDemo() {
         zh: "通过 classes 与 styles（支持 dragger.default / dragger.active）定制插槽。",
         en: "Customize root, panel, bar, and dragger (default/active) semantic slots.",
       },
-      code: `import { Splitter } from "sui";
+      code: `import { Splitter } from "@s-design/sui";
 
 export function StyleClassSplitterDemo() {
   return (
@@ -516,7 +516,7 @@ export function StyleClassSplitterDemo() {
         zh: "在 Tab 面板切换时自动通过 ResizeObserver 同步尺寸。",
         en: "Automatically recalculates sizes via ResizeObserver inside Tabs.",
       },
-      code: `import { Splitter, Tabs } from "sui";
+      code: `import { Splitter, Tabs } from "@s-design/sui";
 
 export function NestedInTabsDemo() {
   return (

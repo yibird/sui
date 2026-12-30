@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Segmented } from "sui";
+import { Button, Flex, Segmented } from "@s-design/sui";
 import { BellIcon, FileTextIcon, SearchIcon, SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const segmentedDoc: ComponentDoc = {
       en: "Pass string/number primitives or SegmentedLabeledOption objects to options, and control state with value and onChange.",
     },
     code: `import { createSignal } from "solid-js";
-import { Segmented } from "sui";
+import { Segmented } from "@s-design/sui";
 
 export function App() {
 const [period, setPeriod] = createSignal("Weekly");
@@ -54,7 +54,7 @@ return (
         en: "Wraps tightly around labels by default or stretches evenly with block.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented } from "sui";
+import { Flex, Segmented } from "@s-design/sui";
 
 export function SegmentedBasicBlockDemo() {
 const [val, setVal] = createSignal("weekly");
@@ -117,7 +117,7 @@ return (
         zh: "键盘导航自动跳过被禁用的选项。",
         en: "Keyboard arrow navigation skips disabled items automatically.",
       },
-      code: `import { Flex, Segmented } from "sui";
+      code: `import { Flex, Segmented } from "@s-design/sui";
 
 export function SegmentedDisabledDemo() {
 return (
@@ -156,7 +156,7 @@ return (
         en: "Adding options preserves accurate thumb alignment.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented } from "sui";
+import { Button, Flex, Segmented } from "@s-design/sui";
 
 export function SegmentedDynamicDemo() {
 const [opts, setOpts] = createSignal(["Daily", "Weekly", "Monthly"]);
@@ -203,7 +203,7 @@ return (
         zh: "支持图标文字混排或紧凑纯图标切换器。",
         en: "Supports icon+label items and compact icon-only switchers.",
       },
-      code: `import { Flex, Segmented } from "sui";
+      code: `import { Flex, Segmented } from "@s-design/sui";
 import { BellIcon, FileTextIcon, SearchIcon, SparklesIcon, UserIcon } from "@icons";
 
 export function SegmentedIconsDemo() {
@@ -256,7 +256,7 @@ return (
         zh: '高度对齐 Antd 5：24px / 32px / 40px，支持 shape="round"。',
         en: "Heights match Antd 5 (24/32/40px) with optional round pill shape.",
       },
-      code: `import { Flex, Segmented } from "sui";
+      code: `import { Flex, Segmented } from "@s-design/sui";
 
 export function SegmentedSizesRoundDemo() {
 return (
@@ -282,7 +282,7 @@ return (
         zh: "block 属性使其适合父元素宽度。",
         en: "block property will make the Segmented fit to its parent width.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 
 export function SegmentedBlockDemo() {
   return <Segmented block options={["Daily", "Weekly", "Monthly", "Quarterly", "Yearly"]} />;
@@ -298,7 +298,7 @@ export function SegmentedBlockDemo() {
         zh: '使用 shape="round" 展示圆润胶囊风格。',
         en: 'Use shape="round" for pill-shaped Segmented controls.',
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 
 export function SegmentedShapeDemo() {
   return <Segmented shape="round" options={["Daily", "Weekly", "Monthly"]} />;
@@ -312,7 +312,7 @@ export function SegmentedShapeDemo() {
         zh: "自定义每一个 Segmented Item 的内容。",
         en: "Custom each Segmented item label.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 
 export function SegmentedCustomDemo() {
   return (
@@ -342,7 +342,7 @@ export function SegmentedCustomDemo() {
         zh: "仅传 icon 与 tooltip，适合紧凑工具栏。",
         en: "Icon-only options with tooltips for compact toolbars.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 import { FileTextIcon, SearchIcon } from "@icons";
 
 export function SegmentedIconOnlyDemo() {
@@ -371,7 +371,7 @@ export function SegmentedIconOnlyDemo() {
         zh: "为内部单选按钮组指定原生 name 属性。",
         en: "Assign a native name attribute to the underlying radio inputs.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 
 export function SegmentedWithNameDemo() {
   return <Segmented name="period" options={["Daily", "Weekly", "Monthly"]} />;
@@ -385,7 +385,7 @@ export function SegmentedWithNameDemo() {
         zh: "通过 classes 和 styles 自定义 root、group、thumb、item、icon、label。",
         en: "Customize root, group, thumb, item, icon, and label semantic slots.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 
 export function SegmentedStyleClassDemo() {
   return (
@@ -417,7 +417,7 @@ export function SegmentedStyleClassDemo() {
         zh: "聚焦后使用上下方向键切换选项。",
         en: "Supports Up/Down arrow navigation when vertical.",
       },
-      code: `import { Segmented } from "sui";
+      code: `import { Segmented } from "@s-design/sui";
 import { BellIcon, FileTextIcon, UserIcon } from "@icons";
 
 export function SegmentedVerticalDemo() {

@@ -10,8 +10,8 @@ import {
   message,
   Segmented,
   Space,
-} from "sui";
-import type { DrawerPlacement } from "sui";
+} from "@s-design/sui";
+import type { DrawerPlacement } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -59,7 +59,7 @@ export const drawerDoc: ComponentDoc = {
         en: "Close icon sits before the title by default (start) or after it (end).",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, message, Segmented, Space } from "sui";
+import { Button, Drawer, message, Segmented, Space } from "@s-design/sui";
 
 export function DrawerBasicCloseDemo() {
 const [open, setOpen] = createSignal(false);
@@ -132,8 +132,8 @@ return (
         en: "Slide in from top, right, bottom, or left edges.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Flex, Segmented } from "sui";
-import type { DrawerPlacement } from "sui";
+import { Button, Drawer, Flex, Segmented } from "@s-design/sui";
+import type { DrawerPlacement } from "@s-design/sui";
 
 export function DrawerPlacementsDemo() {
 const [open, setOpen] = createSignal(false);
@@ -204,7 +204,7 @@ return (
         en: "Combine extra actions, footer buttons, maskless mode, or mask object options for blur and closable.",
       },
       code: `import { createSignal } from "solid-js";
-import { Alert, Button, Drawer, message, Space } from "sui";
+import { Alert, Button, Drawer, message, Space } from "@s-design/sui";
 
 export function DrawerExtraFooterMaskDemo() {
 const [open, setOpen] = createSignal(false);
@@ -377,7 +377,7 @@ return (
         en: "Exact Antd 5 default (378px) and large (736px) preset sizes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Space } from "sui";
+import { Button, Drawer, Space } from "@s-design/sui";
 
 export function DrawerSizesDemo() {
 const [open, setOpen] = createSignal(false);
@@ -455,7 +455,7 @@ return (
         en: "Enable resizable to drag the drawer edge and resize dynamically.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerResizableDemo() {
   const [open, setOpen] = createSignal(false);
@@ -503,7 +503,7 @@ export function DrawerResizableDemo() {
         en: "Render inside the current container via getContainer={false}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerRenderInCurrentDemo() {
   const [open, setOpen] = createSignal(false);
@@ -559,7 +559,7 @@ export function DrawerRenderInCurrentDemo() {
         en: "Use a form inside Drawer to create or edit records.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Flex, Input, Space } from "sui";
+import { Button, Drawer, Flex, Input, Space } from "@s-design/sui";
 
 export function DrawerFormDemo() {
   const [open, setOpen] = createSignal(false);
@@ -630,7 +630,7 @@ export function DrawerFormDemo() {
         en: "Quickly preview user details alongside a list.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Descriptions, Drawer } from "sui";
+import { Button, Descriptions, Drawer } from "@s-design/sui";
 
 export function DrawerUserProfileDemo() {
   const [open, setOpen] = createSignal(false);
@@ -681,7 +681,7 @@ export function DrawerUserProfileDemo() {
         en: "Enable frosted backdrop blur with mask={{ blur: true }} or hide mask via mask={false}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Space } from "sui";
+import { Button, Drawer, Space } from "@s-design/sui";
 
 export function DrawerMaskDemo() {
   const [mode, setMode] = createSignal<"none" | "blur" | "off">("none");
@@ -727,7 +727,7 @@ export function DrawerMaskDemo() {
         en: "Place the close button on the trailing side via closable={{ placement: 'end' }}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerClosablePlacementDemo() {
   const [open, setOpen] = createSignal(false);
@@ -772,7 +772,7 @@ export function DrawerClosablePlacementDemo() {
         en: "Customize Drawer semantic DOM slots with classes and styles.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerStyleClassDemo() {
   const [open, setOpen] = createSignal(false);
@@ -822,7 +822,7 @@ export function DrawerStyleClassDemo() {
         en: "Displays skeleton lines while simulating asynchronous content loading.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerLoadingDemo() {
 const [open, setOpen] = createSignal(false);
@@ -893,7 +893,7 @@ return (
         en: "Supports nested multi-level drawers with push offset and scoped getContainer={false}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Flex } from "sui";
+import { Button, Drawer, Flex } from "@s-design/sui";
 
 export function DrawerNestedInlineDemo() {
 const [lvl1, setLvl1] = createSignal(false);
@@ -1026,7 +1026,7 @@ return (
         en: "Compare preserved state vs destroyOnHidden={true}, which unmounts content after closing.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Space } from "sui";
+import { Button, Drawer, Space } from "@s-design/sui";
 
 function CounterSample(props: { label: string }) {
 const [count, setCount] = createSignal(0);
@@ -1106,7 +1106,7 @@ return (
         en: "Mount Drawer inside a scoped DOM container via ConfigProvider getPopupContainer.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, ConfigProvider, Drawer } from "sui";
+import { Button, ConfigProvider, Drawer } from "@s-design/sui";
 
 export function DrawerConfigProviderDemo() {
   const [open, setOpen] = createSignal(false);
@@ -1192,7 +1192,7 @@ export function DrawerConfigProviderDemo() {
         en: "Remove the backdrop mask by setting mask={false}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer } from "sui";
+import { Button, Drawer } from "@s-design/sui";
 
 export function DrawerNoMaskDemo() {
   const [open, setOpen] = createSignal(false);

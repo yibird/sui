@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { Component } from "solid-js";
-import { Button, Card, Empty, Flex, Input, message, Segmented, Space, Tag, Typography } from "sui";
+import { Button, Card, Empty, Flex, Input, message, Segmented, Space, Tag, Typography } from "@s-design/sui";
 import Icon, {
   AccountBookFilled,
   AccountBookOutlined,
@@ -209,7 +209,7 @@ import Icon, {
   ZoomOutOutlined,
   type AntdIconProps,
   type CustomIconComponentProps,
-} from "sui-icons";
+} from "@s-design/sui-icons";
 import { copyToClipboard } from "../../utils";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -1005,7 +1005,7 @@ export const iconDoc: ComponentDoc = {
       zh: "安装配套包 sui-icons，并按需导入具体图标组件或核心工具方法。",
       en: "Install the companion sui-icons package and import icon components on demand.",
     },
-    code: `pnpm add sui-icons
+    code: `pnpm add @s-design/sui-icons
 
 import Icon, {
   HomeOutlined,
@@ -1013,7 +1013,7 @@ import Icon, {
   SmileTwoTone,
   createFromIconfontCN,
   setTwoToneColor,
-} from "sui-icons";
+} from "@s-design/sui-icons";
 
 export function App() {
   return (
@@ -1033,7 +1033,7 @@ export function App() {
         zh: "支持切换线框、实底与双色风格，按分类筛选或搜索图标名称，点击即可复制 JSX 代码。",
         en: "Switch between Outlined, Filled, and TwoTone styles, filter by category, search by name, and click any icon to copy its JSX.",
       },
-      code: `import { HomeOutlined, SettingFilled, SmileTwoTone } from "sui-icons";
+      code: `import { HomeOutlined, SettingFilled, SmileTwoTone } from "@s-design/sui-icons";
 
 export function IconListDemo() {
   return (
@@ -1053,14 +1053,14 @@ export function IconListDemo() {
         zh: "展示常用图标、spin 旋转动画、LoadingOutlined 自动旋转以及 rotate 角度旋转。",
         en: "Basic icons with spin animation, automatic spin on LoadingOutlined, and custom rotate angles.",
       },
-      code: `import { Space } from "sui";
+      code: `import { Space } from "@s-design/sui";
 import {
   HomeOutlined,
   LoadingOutlined,
   SettingFilled,
   SmileOutlined,
   SyncOutlined,
-} from "sui-icons";
+} from "@s-design/sui-icons";
 
 export function BasicIconDemo() {
   return (
@@ -1092,14 +1092,14 @@ export function BasicIconDemo() {
         zh: "双色图标支持通过 twoToneColor 设置单色或 [主色, 辅色] 元组，也支持通过 setTwoToneColor 响应式修改全局默认双色主色。",
         en: "Customize TwoTone icons per instance via twoToneColor (string or [primary, secondary] tuple) or globally via setTwoToneColor.",
       },
-      code: `import { Space } from "sui";
+      code: `import { Space } from "@s-design/sui";
 import {
   CheckCircleTwoTone,
   HeartTwoTone,
   SettingTwoTone,
   SmileTwoTone,
   setTwoToneColor,
-} from "sui-icons";
+} from "@s-design/sui-icons";
 
 setTwoToneColor("#1677ff");
 
@@ -1122,8 +1122,8 @@ export function TwoToneDemo() {
         zh: "通过 Icon 的 component 属性或 children 插槽接入自定义 SVG，并复用旋转与颜色继承能力。",
         en: "Render custom SVG assets via the component prop or inline children with shared sizing, color inheritance, spin, and rotate.",
       },
-      code: `import { Space } from "sui";
-import Icon, { SuiOutlined, type CustomIconComponentProps } from "sui-icons";
+      code: `import { Space } from "@s-design/sui";
+import Icon, { SuiOutlined, type CustomIconComponentProps } from "@s-design/sui-icons";
 
 const HeartSvg = (props: CustomIconComponentProps) => (
   <svg width={props.width} height={props.height} fill={props.fill} viewBox="0 0 1024 1024">
@@ -1161,8 +1161,8 @@ export function CustomIconDemo() {
         zh: "调用 createFromIconfontCN({ scriptUrl }) 即可加载一个或多个来自 iconfont.cn 的 SVG Symbol 资源，并自动去重。",
         en: "Use createFromIconfontCN({ scriptUrl }) to load one or more deduplicated SVG symbol scripts from iconfont.cn.",
       },
-      code: `import { Space } from "sui";
-import { createFromIconfontCN } from "sui-icons";
+      code: `import { Space } from "@s-design/sui";
+import { createFromIconfontCN } from "@s-design/sui-icons";
 
 const IconFont = createFromIconfontCN({
   scriptUrl: [
@@ -1208,8 +1208,8 @@ export function IconFontDemo() {
         zh: "通过 IconContextProvider 统一配置 prefixCls、rootClass、csp.nonce、layer 与 zeroRuntime。",
         en: "Configure prefixCls, rootClass, csp.nonce, layer, and zeroRuntime for a subtree via IconContextProvider.",
       },
-      code: `import { Space } from "sui";
-import { HomeOutlined, IconContextProvider, SettingOutlined } from "sui-icons";
+      code: `import { Space } from "@s-design/sui";
+import { HomeOutlined, IconContextProvider, SettingOutlined } from "@s-design/sui-icons";
 
 export function ContextDemo() {
   return (
@@ -1406,8 +1406,8 @@ export function ContextDemo() {
         en: "Do I need extra bundler setup for tree-shaking?",
       },
       answer: {
-        zh: '不需要。sui-icons 声明了 "sideEffects": false，直接 import { HomeOutlined } from "sui-icons" 或从 "sui-icons/icons/HomeOutlined" 引入即可自动按需打包。',
-        en: 'No. sui-icons declares "sideEffects": false, so named imports from "sui-icons" or direct imports from "sui-icons/icons/HomeOutlined" tree-shake cleanly.',
+        zh: '不需要。sui-icons 声明了 "sideEffects": false，直接 import { HomeOutlined } from "@s-design/sui-icons" 或从 "sui-icons/icons/HomeOutlined" 引入即可自动按需打包。',
+        en: 'No. sui-icons declares "sideEffects": false, so named imports from "@s-design/sui-icons" or direct imports from "@s-design/sui-icons/icons/HomeOutlined" tree-shake cleanly.',
       },
     },
   ],

@@ -13,7 +13,7 @@ import {
   Switch,
   Tag,
   Typography,
-} from "sui";
+} from "@s-design/sui";
 import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -54,7 +54,7 @@ export const statisticDoc: ComponentDoc = {
       zh: "通过 title 与 value 展示基础指标；使用 Statistic.Timer 渲染实时倒计时或正计时。",
       en: "Pass title and value for numeric KPIs, or use Statistic.Timer for countdown and countup clocks.",
     },
-    code: `import { Statistic } from "sui";
+    code: `import { Statistic } from "@s-design/sui";
 
 export function App() {
   return <Statistic title="Active Users" value={112893} />;
@@ -68,7 +68,7 @@ export function App() {
         zh: "展示等宽数字统计值，配合 precision 指定小数位数并自动应用千分位分隔。",
         en: "Displays tabular numerals with automatic thousand grouping and optional fixed decimal precision.",
       },
-      code: `import { Button, Col, Row, Statistic } from "sui";
+      code: `import { Button, Col, Row, Statistic } from "@s-design/sui";
 
 export function BasicStatisticDemo() {
   return (
@@ -122,7 +122,7 @@ export function BasicStatisticDemo() {
         en: "Adapt numeric display to regional conventions with precision, groupSeparator, and decimalSeparator.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, InputNumber, Segmented, Statistic, Typography } from "sui";
+import { Flex, InputNumber, Segmented, Statistic, Typography } from "@s-design/sui";
 
 export function FormattingStatisticDemo() {
   const [precision, setPrecision] = createSignal(2);
@@ -216,7 +216,7 @@ export function FormattingStatisticDemo() {
         zh: "通过 prefix、suffix 与 valueStyle 在统计卡片中搭配图标与状态色。",
         en: "Pair icons, units, and semantic value colors inside cards using prefix, suffix, and valueStyle.",
       },
-      code: `import { Card, Col, Row, Statistic } from "sui";
+      code: `import { Card, Col, Row, Statistic } from "@s-design/sui";
 import { ArrowUpIcon, CheckCircleIcon, SparklesIcon } from "@icons";
 
 export function CardStatisticDemo() {
@@ -306,7 +306,7 @@ export function CardStatisticDemo() {
         en: "Set loading={true} to show an active single-row Skeleton placeholder while metrics load.",
       },
       code: `import { createSignal } from "solid-js";
-import { Col, Flex, Row, Statistic, Switch, Typography } from "sui";
+import { Col, Flex, Row, Statistic, Switch, Typography } from "@s-design/sui";
 
 export function LoadingStatisticDemo() {
   const [loading, setLoading] = createSignal(true);
@@ -364,7 +364,7 @@ export function LoadingStatisticDemo() {
         zh: "通过 formatter 完全自定义数值呈现方式，例如紧凑单位缩写或内联徽标。",
         en: "Use formatter to completely customize how the value renders, such as compact notation or inline status tags.",
       },
-      code: `import { Col, Row, Space, Statistic, Tag } from "sui";
+      code: `import { Col, Row, Space, Statistic, Tag } from "@s-design/sui";
 
 const formatCompact = (val: string | number) => {
   const num = Number(val);
@@ -432,7 +432,7 @@ export function FormatterStatisticDemo() {
         en: 'Statistic.Timer defaults to countdown mode and supports type="countup", custom format tokens (including S milliseconds and [escaped] text), and onFinish. Statistic.Countdown is also provided as an alias.',
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Col, Row, Statistic, message } from "sui";
+import { Button, Col, Row, Statistic, message } from "@s-design/sui";
 
 export function TimerStatisticDemo() {
   const [deadline, setDeadline] = createSignal(Date.now() + 1000 * 60 * 60 * 2 + 1000 * 30);
@@ -526,7 +526,7 @@ export function TimerStatisticDemo() {
         zh: "通过 prefix 和 suffix 添加前缀图标和后缀单位。",
         en: "Add prefix icons and suffix units with prefix and suffix props.",
       },
-      code: `import { Col, Row, Statistic } from "sui";
+      code: `import { Col, Row, Statistic } from "@s-design/sui";
 import { CheckCircleIcon } from "@icons";
 
 export function StatisticUnitDemo() {
@@ -563,7 +563,7 @@ export function StatisticUnitDemo() {
         zh: "在卡片中展示统计数值与涨跌趋势。",
         en: "Display statistic metrics inside cards with trend styling.",
       },
-      code: `import { Card, Col, Row, Statistic } from "sui";
+      code: `import { Card, Col, Row, Statistic } from "@s-design/sui";
 import { ArrowUpIcon } from "@icons";
 
 export function StatisticCardDemo() {
@@ -632,7 +632,7 @@ export function StatisticCardDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 Statistic 标题、内容与数值样式。",
         en: "Customize Statistic semantic slots using object or function classes and styles.",
       },
-      code: `import { Space, Statistic } from "sui";
+      code: `import { Space, Statistic } from "@s-design/sui";
 
 export function StatisticStyleClassDemo() {
   return (

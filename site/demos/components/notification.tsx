@@ -9,7 +9,7 @@ import {
   Switch,
   Typography,
   useNotification,
-} from "sui";
+} from "@s-design/sui";
 import { SparklesIcon, XCircleIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -51,7 +51,7 @@ export const notificationDoc: ComponentDoc = {
       zh: "既可以直接调用静态 notification.open/info/success/warning/error，也推荐在组件内使用 useNotification() 获取 [api, ContextHolder] 以继承 ConfigProvider 主题与语言。",
       en: "Call static notification helpers directly, or prefer useNotification() returning [api, ContextHolder] to inherit ConfigProvider theme and locale.",
     },
-    code: `import { Button, notification } from "sui";
+    code: `import { Button, notification } from "@s-design/sui";
 
 export function App() {
   return (
@@ -77,7 +77,7 @@ export function App() {
         zh: "最简单的用法，4.5 秒后自动关闭。",
         en: "The simplest usage that closes the notification box after 4.5s.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationBasicDemo() {
   return (
@@ -118,7 +118,7 @@ export function NotificationBasicDemo() {
         zh: "通知提醒框左侧有图标。",
         en: "A notification box with an icon at the left side.",
       },
-      code: `import { Button, notification, Space } from "sui";
+      code: `import { Button, notification, Space } from "@s-design/sui";
 
 export function NotificationWithIconDemo() {
   return (
@@ -182,7 +182,7 @@ export function NotificationWithIconDemo() {
         zh: "图标可以被设置为任意自定义内容。",
         en: "The icon can be customized to any node.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationCustomIconDemo() {
   return (
@@ -222,7 +222,7 @@ export function NotificationCustomIconDemo() {
         zh: "使用 style 与 class 自定义通知框样式。",
         en: "Use style and class to customize the notification box.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationCustomStyleDemo() {
   return (
@@ -262,7 +262,7 @@ export function NotificationCustomStyleDemo() {
         zh: "通过唯一的 key 来更新已展示的通知内容。",
         en: "Update content with a unique key.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationUpdateDemo() {
   const key = "updatable";
@@ -306,7 +306,7 @@ export function NotificationUpdateDemo() {
         zh: "设置 showProgress 展示自动关闭倒计时进度条。",
         en: "Show an auto-dismiss countdown progress bar via showProgress.",
       },
-      code: `import { Button, notification, Space } from "sui";
+      code: `import { Button, notification, Space } from "@s-design/sui";
 
 export function NotificationProgressDemo() {
   return (
@@ -381,7 +381,7 @@ export function NotificationProgressDemo() {
         zh: "通过 styles.progress 自定义倒计时进度条颜色。",
         en: "Customize the countdown progress bar via styles.progress.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationProgressColorDemo() {
   return (
@@ -423,7 +423,7 @@ export function NotificationProgressColorDemo() {
         zh: "通过 classes 与 styles 对象或函数定制各语义节点。",
         en: "Customize Notification semantic DOM slots with classes and styles.",
       },
-      code: `import { Button, notification } from "sui";
+      code: `import { Button, notification } from "@s-design/sui";
 
 export function NotificationStyleClassDemo() {
   return (
@@ -463,7 +463,7 @@ export function NotificationStyleClassDemo() {
         zh: "使用 notification.open 展示纯文本通知，或使用 info / success / warning / error 展示带语义图标的提醒。",
         en: "Use notification.open for neutral notices, or info, success, warning, and error to display semantic status icons.",
       },
-      code: `import { Button, notification, Space } from "sui";
+      code: `import { Button, notification, Space } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function NotificationTypesDemo() {
@@ -626,8 +626,8 @@ export function NotificationTypesDemo() {
         zh: "通过 placement 指定通知从 top / topLeft / topRight / bottom / bottomLeft / bottomRight 任意位置弹出。",
         en: "Control screen anchoring with top, topLeft, topRight, bottom, bottomLeft, or bottomRight.",
       },
-      code: `import { Button, Flex, notification, Space } from "sui";
-import type { NotificationPlacement } from "sui";
+      code: `import { Button, Flex, notification, Space } from "@s-design/sui";
+import type { NotificationPlacement } from "@s-design/sui";
 
 export function NotificationPlacementsDemo() {
   const openAt = (placement: NotificationPlacement) => {
@@ -693,7 +693,7 @@ export function NotificationPlacementsDemo() {
         en: "Enable showProgress for a countdown bar synced with duration (0, false, or null disables auto-close). Toggle pauseOnHover to pause both timer and bar animation on pointer hover.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, useNotification } from "sui";
+import { Button, Flex, Space, Switch, useNotification } from "@s-design/sui";
 
 export function ProgressNotificationDemo() {
   const [api, ContextHolder] = useNotification();
@@ -822,7 +822,7 @@ export function ProgressNotificationDemo() {
         zh: "通过 actions（或别名 btn）注入操作按钮，并通过 closeIcon / closable 控制关闭交互，同时支持监听 onClick 与 onClose。",
         en: "Render custom buttons via actions (alias btn), customize or disable the close icon with closeIcon and closable, and listen to onClick and onClose callbacks.",
       },
-      code: `import { Button, message, Space, useNotification } from "sui";
+      code: `import { Button, message, Space, useNotification } from "@s-design/sui";
 import { XCircleIcon } from "@icons";
 
 export function CustomActionNotificationDemo() {
@@ -962,7 +962,7 @@ export function CustomActionNotificationDemo() {
         en: "When notices in a placement exceed stack.threshold (default 3), older cards fold into a compact deck and expand smoothly on hover or focus.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, useNotification } from "sui";
+import { Button, Space, useNotification } from "@s-design/sui";
 import { BellIcon } from "@icons";
 
 export function StackedNotificationDemo() {
@@ -1067,7 +1067,7 @@ export function StackedNotificationDemo() {
         zh: "通过相同的 key 再次调用 api.open / api.success 可原地更新已有通知内容并重置进度条。",
         en: "Calling api.open or api.success with the same key updates the existing card in place and resets its countdown progress.",
       },
-      code: `import { Button, Flex, Space, Typography, useNotification } from "sui";
+      code: `import { Button, Flex, Space, Typography, useNotification } from "@s-design/sui";
 
 export function UseNotificationDemo() {
   const [api, ContextHolder] = useNotification({

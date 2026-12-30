@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
-import { ConfigProvider } from "sui";
+import { ConfigProvider } from "@s-design/sui";
 import { ALL_COMPONENT_DOCS } from "../demos";
 import { ComponentPage } from "../pages/ComponentPage";
 import { setLang } from "../state";

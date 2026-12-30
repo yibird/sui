@@ -39,7 +39,7 @@ function injectOnDemandCss(): Plugin {
         }
       }
 
-      // Inject per-component CSS import into each entry so `import { Button } from "sui/button"` pulls its CSS automatically
+      // Inject per-component CSS import into each entry so `import { Button } from "@s-design/sui/button"` pulls its CSS automatically
       for (const name of componentDirs) {
         if (!cssNames.has(name)) continue;
         const entryPath = path.join(outDir, "src", name, "index.js");
@@ -52,7 +52,7 @@ function injectOnDemandCss(): Plugin {
         }
       }
 
-      // Build combined es/style.css for full-library imports (`import "sui/style.css"`)
+      // Build combined es/style.css for full-library imports (`import "@s-design/sui/style.css"`)
       const baseCssPath = path.join(outDir, "assets", "config-provider.css");
       const chunks: string[] = [];
       if (fs.existsSync(baseCssPath)) {

@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js";
-import { Alert, Button, ConfigProvider, Flex, message, Space, Switch } from "sui";
+import { Alert, Button, ConfigProvider, Flex, message, Space, Switch } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -33,7 +33,7 @@ export const alertDoc: ComponentDoc = {
         zh: "最简单的用法，适用于简短的警告提示。",
         en: "The simplest usage for short messages.",
       },
-      code: `import { Alert } from "sui";
+      code: `import { Alert } from "@s-design/sui";
 
 export function AlertBasicDemo() {
   return <Alert title="Success Text" type="success" />;
@@ -47,7 +47,7 @@ export function AlertBasicDemo() {
         zh: "info / success / warning / error 对应 Antd 5 柔和底色。",
         en: "Soft Antd 5 surface tints for info, success, warning, and error.",
       },
-      code: `import { Alert, Flex } from "sui";
+      code: `import { Alert, Flex } from "@s-design/sui";
 
 export function AlertTypesDemo() {
 return (
@@ -75,7 +75,7 @@ return (
         zh: "showIcon 展示实心状态图标，搭配 description 提供更详尽的上下文解释。",
         en: "Pair showIcon filled icons with descriptive copy for richer feedback.",
       },
-      code: `import { Alert, Flex } from "sui";
+      code: `import { Alert, Flex } from "@s-design/sui";
 
 export function AlertDescriptionIconDemo() {
 return (
@@ -155,7 +155,7 @@ return (
         zh: '通过 variant="filled" 隐藏边框。',
         en: 'Hide the border with variant="filled".',
       },
-      code: `import { Alert } from "sui";
+      code: `import { Alert } from "@s-design/sui";
 
 export function AlertFilledDemo() {
   return <Alert title="Info Text" type="info" variant="filled" />;
@@ -169,7 +169,7 @@ export function AlertFilledDemo() {
         zh: "可口的图标让信息类型更加醒目。",
         en: "A relevant icon makes information clearer and more friendly.",
       },
-      code: `import { Alert, Flex } from "sui";
+      code: `import { Alert, Flex } from "@s-design/sui";
 
 export function AlertIconDemo() {
   return (
@@ -197,7 +197,7 @@ export function AlertIconDemo() {
         zh: "结合 banner 与自定义内容实现顶部滚动公告栏。",
         en: "Combine banner with marquee content to build a looping announcement bar.",
       },
-      code: `import { Alert } from "sui";
+      code: `import { Alert } from "@s-design/sui";
 
 export function AlertLoopBannerDemo() {
   return (
@@ -233,7 +233,7 @@ export function AlertLoopBannerDemo() {
         en: "Smoothly unmount Alert upon close and toggle it back with Switch.",
       },
       code: `import { createSignal, Show } from "solid-js";
-import { Alert, Flex, Switch } from "sui";
+import { Alert, Flex, Switch } from "@s-design/sui";
 
 export function AlertSmoothClosedDemo() {
   const [visible, setVisible] = createSignal(true);
@@ -286,7 +286,7 @@ export function AlertSmoothClosedDemo() {
         en: "Smooth CSS grid collapse animation firing afterClose, supporting closable object config or closeText.",
       },
       code: `import { createSignal, For } from "solid-js";
-import { Alert, Button, Flex, message } from "sui";
+import { Alert, Button, Flex, message } from "@s-design/sui";
 
 export function AlertClosableDemo() {
 const [key, setKey] = createSignal(0);
@@ -363,7 +363,7 @@ return (
         zh: "通过 icon 属性替换默认实心状态图标，仍受 showIcon 控制显示。",
         en: "Override the default status icon via icon when showIcon is enabled.",
       },
-      code: `import { Alert } from "sui";
+      code: `import { Alert } from "@s-design/sui";
 
 function SparkIcon() {
 return (
@@ -404,7 +404,7 @@ return (
         zh: "无边框直角设计，未指定 type 与 showIcon 时默认 warning 并显示图标。",
         en: "Edge-to-edge banner defaulting to warning with icon unless overridden.",
       },
-      code: `import { Alert, Flex } from "sui";
+      code: `import { Alert, Flex } from "@s-design/sui";
 
 export function AlertBannerDemo() {
 return (
@@ -444,7 +444,7 @@ return (
         zh: "通过 action 插槽在提示条右侧放置按钮或按钮组。",
         en: "Embed action controls directly inside the alert bar via the action prop.",
       },
-      code: `import { Alert, Button, Flex, message, Space } from "sui";
+      code: `import { Alert, Button, Flex, message, Space } from "@s-design/sui";
 
 export function AlertActionDemo() {
 return (
@@ -529,7 +529,7 @@ return (
         zh: "通过 styles / classes 精准控制 root、icon、title、description、action 与 close 插槽。",
         en: "Target root, icon, title, description, action, and close slots cleanly with classes and styles.",
       },
-      code: `import { Alert, Button, message } from "sui";
+      code: `import { Alert, Button, message } from "@s-design/sui";
 
 export function AlertSemanticDemo() {
 return (
@@ -584,7 +584,7 @@ return (
         zh: "通过 ConfigProvider 的 theme.components 或 CSS 变量自定义 Alert 的图标尺寸与内边距。",
         en: "Customize Alert icon size and padding via ConfigProvider theme tokens.",
       },
-      code: `import { Alert, ConfigProvider } from "sui";
+      code: `import { Alert, ConfigProvider } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function AlertComponentTokenDemo() {

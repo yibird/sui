@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Card, Flex, Masonry, Segmented, Space, Tag, Typography } from "sui";
+import { Button, Card, Flex, Masonry, Segmented, Space, Tag, Typography } from "@s-design/sui";
 import { PlusIcon, TrashIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -111,7 +111,7 @@ export const masonryDoc: ComponentDoc = {
       zh: "向 items 传入带唯一 key 与 data 的数组，并指定 columns 与 gutter。",
       en: "Pass an array of keyed items with data, plus columns and gutter values.",
     },
-    code: `import { Card, Masonry } from "sui";
+    code: `import { Card, Masonry } from "@s-design/sui";
 
 export function App() {
   return (
@@ -140,7 +140,7 @@ export function App() {
         en: "Packs cards into the shortest column by default, or round-robin order with sequential.",
       },
       code: `import { createSignal } from "solid-js";
-import { Card, Flex, Masonry, Segmented } from "sui";
+import { Card, Flex, Masonry, Segmented } from "@s-design/sui";
 
 export function BasicMasonryDemo() {
   const [sequential, setSequential] = createSignal(false);
@@ -222,7 +222,7 @@ export function BasicMasonryDemo() {
         zh: "向 columns 与 gutter 传入断点对象，自动适配不同视口宽度。",
         en: "Pass responsive breakpoint maps to columns and gutter.",
       },
-      code: `import { Card, Masonry } from "sui";
+      code: `import { Card, Masonry } from "@s-design/sui";
 
 export function ResponsiveMasonryDemo() {
   return (
@@ -266,7 +266,7 @@ export function ResponsiveMasonryDemo() {
         zh: "展示不等高视觉媒体卡片画廊（离线使用渐变海报卡片替代外链图片）。",
         en: "Variable-height visual media gallery.",
       },
-      code: `import { Masonry } from "sui";
+      code: `import { Masonry } from "@s-design/sui";
 
 export function ImageMasonryDemo() {
   return (
@@ -325,7 +325,7 @@ export function ImageMasonryDemo() {
         en: "Dynamically append and remove masonry items with smooth fade transitions.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Card, Flex, Masonry } from "sui";
+import { Button, Card, Flex, Masonry } from "@s-design/sui";
 
 export function DynamicMasonryDemo() {
   const [items, setItems] = createSignal(initial);
@@ -401,7 +401,7 @@ export function DynamicMasonryDemo() {
         zh: "通过 classes 与 styles（对象或函数）定制 root 与 item 插槽。",
         en: "Customize root and item semantic slots via object or function classes and styles.",
       },
-      code: `import { Masonry, Typography } from "sui";
+      code: `import { Masonry, Typography } from "@s-design/sui";
 
 export function StyleClassMasonryDemo() {
   return (
@@ -474,7 +474,7 @@ export function StyleClassMasonryDemo() {
         en: "With fresh enabled, every update bypasses the column cache and re-packs shortest columns.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Card, Flex, Masonry } from "sui";
+import { Button, Card, Flex, Masonry } from "@s-design/sui";
 
 export function FreshMasonryDemo() {
   const [flip, setFlip] = createSignal(false);

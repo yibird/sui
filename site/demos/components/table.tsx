@@ -19,7 +19,7 @@ import {
   type SorterResult,
   type TableKey,
   type TablePaginationConfig,
-} from "sui";
+} from "@s-design/sui";
 import { SearchIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -182,7 +182,7 @@ export const tableDoc: ComponentDoc = {
       zh: "通过 dataSource 指定数据源，columns 定义列配置（或搭配 Table.Summary 渲染汇总行）。默认以 record.key 作为行唯一标识，也可通过 rowKey 自定义。",
       en: "Pass records to dataSource and column definitions to columns (optionally pairing Table.Summary for totals). Each row defaults to record.key, or configure rowKey for a custom unique field.",
     },
-    code: `import { Table, type ColumnsType } from "sui";
+    code: `import { Table, type ColumnsType } from "@s-design/sui";
 
 interface User {
   key: string;
@@ -214,7 +214,7 @@ export default function App() {
         zh: "简单的表格，最后一列是各种操作。",
         en: "Simple table with status tags and row-level actions in the last column.",
       },
-      code: `import { Button, message, Space, Table, Tag, type ColumnsType } from "sui";
+      code: `import { Button, message, Space, Table, Tag, type ColumnsType } from "@s-design/sui";
 
 interface User {
   key: string;
@@ -401,7 +401,7 @@ export default function App() {
         en: "Switch between checkbox and radio selection modes, with disabled rows configured through getCheckboxProps.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Table, type ColumnsType, type TableKey } from "sui";
+import { Flex, Radio, Table, type ColumnsType, type TableKey } from "@s-design/sui";
 
 interface User {
   key: string;
@@ -522,7 +522,7 @@ export default function App() {
         en: "Configure built-in Table.SELECTION_ALL, Table.SELECTION_INVERT, and Table.SELECTION_NONE alongside custom dropdown selection items.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Table, type ColumnsType, type TableKey } from "sui";
+import { Flex, Table, type ColumnsType, type TableKey } from "@s-design/sui";
 
 interface User {
   key: string;
@@ -644,7 +644,7 @@ export default function App() {
         en: "Filter and sort columns with defaultFilteredValue, defaultSortOrder, sortDirections, and single-choice filters via filterMultiple: false.",
       },
       code: `import { createSignal } from "solid-js";
-import { Alert, Flex, Table, type ColumnsType } from "sui";
+import { Alert, Flex, Table, type ColumnsType } from "@s-design/sui";
 
 interface Person {
   key: string;
@@ -792,7 +792,7 @@ export default function App() {
         en: "Use sorter: { compare, multiple } to enable multi-column sorting where larger multiple numbers take higher priority.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Table, type ColumnsType } from "sui";
+import { Flex, Table, type ColumnsType } from "@s-design/sui";
 
 interface ScoreRecord {
   key: string;
@@ -926,7 +926,7 @@ import {
   type ColumnsType,
   type FilterValue,
   type SorterResult,
-} from "sui";
+} from "@s-design/sui";
 
 interface Person {
   key: string;
@@ -1098,7 +1098,7 @@ export default function App() {
         zh: '同时演示自定义 filterDropdown 搜索面板、filterMode: "tree" 树形筛选菜单以及 filterSearch: true 可搜索列表。',
         en: 'Combines a custom filterDropdown search input, hierarchical tree filter (filterMode: "tree"), and searchable filterSearch menu.',
       },
-      code: `import { Button, Flex, Input, Space, Table, type ColumnsType } from "sui";
+      code: `import { Button, Flex, Input, Space, Table, type ColumnsType } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 
 interface Staff {
@@ -1319,7 +1319,7 @@ export default function App() {
         en: "Render detail panels via expandable.expandedRowRender, guard rows with rowExpandable, and toggle expandRowByClick.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Space, Switch, Table, Tag, type ColumnsType } from "sui";
+import { Flex, Space, Switch, Table, Tag, type ColumnsType } from "@s-design/sui";
 
 interface Member {
   key: string;
@@ -1474,7 +1474,7 @@ export default function App() {
         en: "Records containing a children array render hierarchically automatically, with configurable indentation via expandable.indentSize.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Table, type ColumnsType, type TableKey } from "sui";
+import { Flex, Segmented, Space, Table, type ColumnsType, type TableKey } from "@s-design/sui";
 
 interface TreeNode {
   key: string;
@@ -1620,7 +1620,7 @@ export default function App() {
         zh: "配置 scroll={{ x, y }} 启用横向与纵向滚动区域，结合列的 fixed 属性实现左右列与表头同时固定，并在滚动时呈现阴影提示。",
         en: 'Combine scroll={{ x, y }} with column fixed: "left" / "right" to pin headers and outer columns with edge ping shadows.',
       },
-      code: `import { Button, message, Table, type ColumnsType } from "sui";
+      code: `import { Button, message, Table, type ColumnsType } from "@s-design/sui";
 
 interface FixedRow {
   key: string;
@@ -1746,7 +1746,7 @@ export default function App() {
         zh: "在 columns 中嵌套 children 字段实现多级合并表头，并支持与 bordered 及固定列同时使用。",
         en: "Nest children inside column definitions to build multi-level grouped headers alongside borders and fixed outer columns.",
       },
-      code: `import { Table, type ColumnsType } from "sui";
+      code: `import { Table, type ColumnsType } from "@s-design/sui";
 
 interface GroupRow {
   key: string;
@@ -1924,7 +1924,7 @@ export default function App() {
         zh: "表头合并可通过列的 colSpan 设置；单元格行列合并在 sui Table 中建议通过 render 返回 { children, props: { colSpan, rowSpan } }（值为 0 时自动省略对应 td），onCell 用于绑定单元格属性与事件。",
         en: "Header merging uses column.colSpan. For body cell merging in sui Table, return { children, props: { colSpan, rowSpan } } from render (0 automatically omits the cell), while onCell attaches DOM attributes and click handlers.",
       },
-      code: `import { message, Table, type ColumnsType } from "sui";
+      code: `import { message, Table, type ColumnsType } from "@s-design/sui";
 
 interface SpanRow {
   key: string;
@@ -2107,7 +2107,7 @@ export default function App() {
         en: "Use summary with Table.Summary, Table.Summary.Row, and Table.Summary.Cell to display aggregate totals, optionally pinned with fixed.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Space, Switch, Table, Tag, type ColumnsType } from "sui";
+import { Flex, Space, Switch, Table, Tag, type ColumnsType } from "@s-design/sui";
 
 interface LoanRow {
   key: string;
@@ -2256,7 +2256,7 @@ import {
   Table,
   type ColumnsType,
   type TablePaginationConfig,
-} from "sui";
+} from "@s-design/sui";
 
 interface RowItem {
   key: string;
@@ -2461,7 +2461,7 @@ export default function App() {
         en: "Truncate long text with column.ellipsis (with showTitle control), enable sticky header positioning, and override locale.emptyText.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Empty, Flex, Space, Switch, Table, type ColumnsType } from "sui";
+import { Button, Empty, Flex, Space, Switch, Table, type ColumnsType } from "@s-design/sui";
 
 interface DocRow {
   key: string;
@@ -2591,7 +2591,7 @@ export default function App() {
         en: "Enable virtual scrolling with scroll={{ y }} and rowHeight to slice visible rows. Activates automatically when pagination is off, row count exceeds 40, and expandable.expandedRowRender is not set (1,000 rows shown).",
       },
       code: `import { createMemo, createSignal } from "solid-js";
-import { Flex, Segmented, Space, Switch, Table, Tag, type ColumnsType } from "sui";
+import { Flex, Segmented, Space, Switch, Table, Tag, type ColumnsType } from "@s-design/sui";
 
 interface MetricRow {
   key: string;
@@ -2771,7 +2771,7 @@ export default function App() {
         zh: "添加表格边框线、页头和页脚。",
         en: "Add border, title, and footer to the table.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableBorderedDemo() {
   return (
@@ -2810,7 +2810,7 @@ export function TableBorderedDemo() {
         en: "Simulate server-side pagination with loading feedback.",
       },
       code: `import { createSignal } from "solid-js";
-import { Table } from "sui";
+import { Table } from "@s-design/sui";
 
 export function TableAjaxDemo() {
   const [loading, setLoading] = createSignal(false);
@@ -2862,7 +2862,7 @@ export function TableAjaxDemo() {
         zh: "通过 pagination.position 控制分页器在表格上方或下方显示。",
         en: "Configure top/bottom pagination placement.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TablePaginationDemo() {
   const data = Array.from({ length: 12 }, (_, i) => ({ key: String(i), name: \`Item \${i + 1}\` }));
@@ -2893,7 +2893,7 @@ export function TablePaginationDemo() {
         en: "Three table density presets: large, middle (medium), and small.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented, Table } from "sui";
+import { Flex, Segmented, Table } from "@s-design/sui";
 
 export function TableSizeDemo() {
   const [size, setSize] = createSignal<"large" | "middle" | "small">("small");
@@ -2933,7 +2933,7 @@ export function TableSizeDemo() {
         zh: "设置 sticky={{ offsetHeader }} 固定表头并支持自定义偏移。",
         en: "Keep table header sticky with customizable offsetHeader.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableStickyDemo() {
   const data = Array.from({ length: 10 }, (_, i) => ({ key: String(i), name: \`Row \${i}\` }));
@@ -2955,7 +2955,7 @@ export function TableStickyDemo() {
         zh: "设置 scroll={{ y }} 固定表头并启用纵向滚动。",
         en: "Set scroll={{ y }} for a fixed header with scrollable body.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFixedHeaderDemo() {
   const data = Array.from({ length: 12 }, (_, i) => ({ key: String(i), name: \`Record \${i}\`, age: 20 + i }));
@@ -2984,7 +2984,7 @@ export function TableFixedHeaderDemo() {
         zh: "通过容器 max-height 与 scroll={{ y }} 配合实现自适应表格高度。",
         en: "Combine scroll={{ y }} with flexible container sizing.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableAutoHeightDemo() {
   const data = Array.from({ length: 8 }, (_, i) => ({ key: String(i), name: \`Item \${i}\` }));
@@ -3009,7 +3009,7 @@ export function TableAutoHeightDemo() {
         zh: "设置 column.fixed 将列固定在左侧或右侧。",
         en: "Pin columns to the left or right edge during horizontal scrolling.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFixedColumnsDemo() {
   return (
@@ -3047,7 +3047,7 @@ export function TableFixedColumnsDemo() {
         zh: "同时固定表头和左右列，适合二维大数据浏览。",
         en: "Pin header and edge columns simultaneously.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFixedColumnsHeaderDemo() {
   const data = Array.from({ length: 8 }, (_, i) => ({ key: String(i), name: \`Row \${i}\`, c1: "Data A", c2: "Data B", act: "View" }));
@@ -3092,7 +3092,7 @@ export function TableFixedColumnsHeaderDemo() {
         zh: "展示多个固定列与横向滚动列混排。",
         en: "Multiple fixed columns alongside horizontally scrollable columns.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFixedGappedColumnsDemo() {
   return (
@@ -3132,7 +3132,7 @@ export function TableFixedGappedColumnsDemo() {
         zh: "在较窄容器中通过 scroll={{ x }} 自动启用横向滚动。",
         en: "Graceful horizontal scrolling inside a narrow container.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableNarrowDemo() {
   return (
@@ -3170,7 +3170,7 @@ export function TableNarrowDemo() {
         zh: "结合隐藏列开关与横向滚动适配不同屏幕宽度。",
         en: "Adapt columns across screen sizes with horizontal scroll and toggles.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableResponsiveDemo() {
   return (
@@ -3202,7 +3202,7 @@ export function TableResponsiveDemo() {
         zh: "通过 summary 属性配合 Table.Summary 添加汇总行。",
         en: "Render footer summary rows using summary and Table.Summary.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableSummaryDemo() {
   const data = [{ key: "1", name: "A", amount: 100 }, { key: "2", name: "B", amount: 250 }];
@@ -3255,7 +3255,7 @@ export function TableSummaryDemo() {
         zh: "通过 locale.emptyText 自定义无数据占位内容。",
         en: "Customize the empty state placeholder with locale.emptyText.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableCustomEmptyDemo() {
   return (
@@ -3281,7 +3281,7 @@ export function TableCustomEmptyDemo() {
         zh: "通过 filterDropdown 与 filterIcon 实现自定义搜索筛选面板。",
         en: "Build custom search filter panels via filterDropdown and filterIcon.",
       },
-      code: `import { Button, Flex, Input, Table } from "sui";
+      code: `import { Button, Flex, Input, Table } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 
 export function TableCustomFilterPanelDemo() {
@@ -3355,7 +3355,7 @@ export function TableCustomFilterPanelDemo() {
         zh: "设置 filterOnClose 在筛选浮层关闭时自动应用当前草稿。",
         en: "Enable filterOnClose to apply selections when closing the dropdown.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFilterOnCloseDemo() {
   return (
@@ -3403,7 +3403,7 @@ export function TableFilterOnCloseDemo() {
         zh: "设置 filterSearch 允许在筛选菜单内搜索筛选项。",
         en: "Enable filterSearch to search inside column filter menus.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFilterSearchDemo() {
   return (
@@ -3451,7 +3451,7 @@ export function TableFilterSearchDemo() {
         zh: "设置 filterMode='tree' 使用树形结构筛选。",
         en: "Use filterMode='tree' to display hierarchical filter choices.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableFilterInTreeDemo() {
   return (
@@ -3507,7 +3507,7 @@ export function TableFilterInTreeDemo() {
         zh: "对某一列同时启用排序与筛选。",
         en: "Combine column sorting and filtering on a single table.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableHeadDemo() {
   return (
@@ -3542,7 +3542,7 @@ export function TableHeadDemo() {
         zh: "通过 sortDirections 与 defaultSortOrder 控制默认排序行为。",
         en: "Configure sortDirections and defaultSortOrder per column.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableOrderColumnDemo() {
   return (
@@ -3582,7 +3582,7 @@ export function TableOrderColumnDemo() {
         en: "Dynamically toggle column visibility with column.hidden.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Flex, Table } from "sui";
+import { Checkbox, Flex, Table } from "@s-design/sui";
 
 export function TableHiddenColumnsDemo() {
   const [hideAge, setHideAge] = createSignal(true);
@@ -3624,7 +3624,7 @@ export function TableHiddenColumnsDemo() {
         en: "Reorder table rows via onRow and native drag interactions.",
       },
       code: `import { createSignal } from "solid-js";
-import { Table } from "sui";
+import { Table } from "@s-design/sui";
 
 export function TableDragSortingDemo() {
   const [rows, setRows] = createSignal([{ key: "1", name: "Row A" }, { key: "2", name: "Row B" }]);
@@ -3676,7 +3676,7 @@ export function TableDragSortingDemo() {
         zh: "为每一行渲染独立的排序操作手柄列。",
         en: "Provide a dedicated handle column for row reordering.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableDragSortingHandlerDemo() {
   return (
@@ -3713,7 +3713,7 @@ export function TableDragSortingHandlerDemo() {
         en: "Adjust column widths reactively.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Table } from "sui";
+import { Button, Flex, Table } from "@s-design/sui";
 
 export function TableResizableColumnDemo() {
   const [w, setW] = createSignal(160);
@@ -3752,7 +3752,7 @@ export function TableResizableColumnDemo() {
         en: "Toggle inline editing mode per table row.",
       },
       code: `import { createSignal, Show } from "solid-js";
-import { Button, Input, Table } from "sui";
+import { Button, Input, Table } from "@s-design/sui";
 
 export function TableEditRowDemo() {
   const [editingKey, setEditingKey] = createSignal<string | null>(null);
@@ -3829,7 +3829,7 @@ export function TableEditRowDemo() {
         en: "Edit cell values directly inline.",
       },
       code: `import { createSignal } from "solid-js";
-import { Input, Table } from "sui";
+import { Input, Table } from "@s-design/sui";
 
 export function TableEditCellDemo() {
   const [val, setVal] = createSignal("Editable text");
@@ -3873,7 +3873,7 @@ export function TableEditCellDemo() {
         zh: "设置 column.ellipsis 自动省略超长文本并显示原生 title。",
         en: "Truncate overflowing cell text with ellipsis and native title tooltip.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableEllipsisDemo() {
   return (
@@ -3910,7 +3910,7 @@ export function TableEllipsisDemo() {
         zh: "结合 ellipsis={{ showTitle: false }} 与 Tooltip 定制悬停提示。",
         en: "Combine ellipsis={{ showTitle: false }} with Tooltip for rich overflow hints.",
       },
-      code: `import { Table, Tooltip } from "sui";
+      code: `import { Table, Tooltip } from "@s-design/sui";
 
 export function TableEllipsisTooltipDemo() {
   return (
@@ -3961,7 +3961,7 @@ export function TableEllipsisTooltipDemo() {
         zh: "通过 expandable.expandedRowRender 展示额外详情。",
         en: "Reveal extra row details with expandable.expandedRowRender.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableExpandDemo() {
   return (
@@ -3989,7 +3989,7 @@ export function TableExpandDemo() {
         zh: "使用 defaultExpandAllRows 默认展开所有行。",
         en: "Expand all rows on initial mount with defaultExpandAllRows.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableExpandAllDemo() {
   return (
@@ -4023,7 +4023,7 @@ export function TableExpandAllDemo() {
         zh: "结合 expandable 与 scroll={{ y }} 在滚动时保留固定表头。",
         en: "Combine expandable rows with a fixed sticky header.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableExpandStickyDemo() {
   return (
@@ -4056,7 +4056,7 @@ export function TableExpandStickyDemo() {
         zh: "在 expandedRowRender 内嵌套子级 Table。",
         en: "Render nested child tables inside expanded rows.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableNestedDemo() {
   return (
@@ -4098,7 +4098,7 @@ export function TableNestedDemo() {
         en: "Toggle row selection when clicking anywhere on a row.",
       },
       code: `import { createSignal } from "solid-js";
-import { Table, type TableKey } from "sui";
+import { Table, type TableKey } from "@s-design/sui";
 
 export function TableRowSelectionClickDemo() {
   const [keys, setKeys] = createSignal<TableKey[]>([]);
@@ -4142,7 +4142,7 @@ export function TableRowSelectionClickDemo() {
         zh: "通过 rowSelection.selections 添加全选、反选与自定义选项。",
         en: "Customize the header selection dropdown menu.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableRowSelectionCustomDemo() {
   return (
@@ -4176,7 +4176,7 @@ export function TableRowSelectionCustomDemo() {
         en: "Show bulk actions above the table when rows are selected.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Table, type TableKey } from "sui";
+import { Button, Space, Table, type TableKey } from "@s-design/sui";
 
 export function TableRowSelectionOpDemo() {
   const [keys, setKeys] = createSignal<TableKey[]>([]);
@@ -4227,7 +4227,7 @@ export function TableRowSelectionOpDemo() {
         en: "Control filteredValue and sortOrder externally with reset buttons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Table } from "sui";
+import { Button, Flex, Table } from "@s-design/sui";
 
 export function TableResetFilterDemo() {
   const [sort, setSort] = createSignal<"ascend" | "descend" | null>(null);
@@ -4277,7 +4277,7 @@ export function TableResetFilterDemo() {
         zh: "开启 virtual 并设置 scroll={{ y }} 高性能渲染海量行。",
         en: "Render large datasets smoothly with virtual scrolling.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableVirtualListDemo() {
   const data = Array.from({ length: 200 }, (_, i) => ({ key: String(i), name: \`Row \${i}\` }));
@@ -4304,7 +4304,7 @@ export function TableVirtualListDemo() {
         zh: "通过 classes 与 styles（含嵌套 header / body / pagination 对象与函数形式）定制 Table 各语义插槽。",
         en: "Customize Table semantic slots including nested header, body, and pagination objects or functions.",
       },
-      code: `import { Table } from "sui";
+      code: `import { Table } from "@s-design/sui";
 
 export function TableStyleClassDemo() {
   return (
@@ -4343,7 +4343,7 @@ export function TableStyleClassDemo() {
         zh: "通过 columns.render 与 Tag 等组件自定义单元格展示。",
         en: "Customize cell content cleanly using column render functions.",
       },
-      code: `import { Table, Tag } from "sui";
+      code: `import { Table, Tag } from "@s-design/sui";
 
 export function TableCellSlotDemo() {
   return (
@@ -4380,8 +4380,8 @@ export function TableCellSlotDemo() {
         en: "Demonstrates ellipsis truncation and fixed start column alignment in tree-structured table data.",
       },
       code: `import { createMemo, createSignal } from "solid-js";
-import { Space, Switch, Table } from "sui";
-import type { ColumnsType } from "sui";
+import { Space, Switch, Table } from "@s-design/sui";
+import type { ColumnsType } from "@s-design/sui";
 
 interface DataType {
   key: number;
@@ -4519,8 +4519,8 @@ export function TreeTableEllipsisDemo() {
         en: "Demonstrates cross-page selection preservation in treeData tables with checkStrictly and preserveSelectedRowKeys.",
       },
       code: `import { createMemo, createSignal } from "solid-js";
-import { Space, Switch, Table } from "sui";
-import type { ColumnsType } from "sui";
+import { Space, Switch, Table } from "@s-design/sui";
+import type { ColumnsType } from "@s-design/sui";
 
 interface DataType {
   key: string;

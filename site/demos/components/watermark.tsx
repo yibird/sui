@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Drawer, Flex, message, Modal, Space, Watermark } from "sui";
+import { Button, Drawer, Flex, message, Modal, Space, Watermark } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -38,7 +38,7 @@ export const watermarkDoc: ComponentDoc = {
         zh: "切换明暗主题时自动反色重绘。",
         en: "Automatically adapts ink color between light and dark themes.",
       },
-      code: `import { Watermark } from "sui";
+      code: `import { Watermark } from "@s-design/sui";
 
 export function WatermarkBasicDemo() {
 return (
@@ -87,7 +87,7 @@ return (
         zh: "传入 image 绘制品牌徽标，加载失败时自动回退到 content 文本。",
         en: "Draws logo images and automatically falls back to content text on load errors.",
       },
-      code: `import { Watermark } from "sui";
+      code: `import { Watermark } from "@s-design/sui";
 
 const WATERMARK_SVG =
 "data:image/svg+xml;utf8," +
@@ -144,7 +144,7 @@ return (
         zh: "结合 offset、gap、zIndex 与 font 精细控制水印排版和层级。",
         en: "Fine-tune placement, tiling density, stacking order, and typography with offset, gap, zIndex, and font.",
       },
-      code: `import { Watermark } from "sui";
+      code: `import { Watermark } from "@s-design/sui";
 
 export function WatermarkOffsetFontDemo() {
 return (
@@ -218,7 +218,7 @@ return (
         en: "Tune content, rotation, fontSize, gap, and color live.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Watermark } from "sui";
+import { Button, Flex, Watermark } from "@s-design/sui";
 
 export function WatermarkPlaygroundDemo() {
 const [text, setText] = createSignal("sui Internal");
@@ -414,7 +414,7 @@ return (
         zh: "通过 content 设置字符串数组指定多行文字水印内容。",
         en: "Use content as a string array to specify multi-line text watermark content.",
       },
-      code: `import { Watermark } from "sui";
+      code: `import { Watermark } from "@s-design/sui";
 
 export function WatermarkMultiLineDemo() {
   return (
@@ -437,7 +437,7 @@ export function WatermarkMultiLineDemo() {
         en: "Use Watermark with Modal and Drawer, controlling inheritance via inherit.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Drawer, Modal, Space, Watermark } from "sui";
+import { Button, Drawer, Modal, Space, Watermark } from "@s-design/sui";
 
 export function WatermarkPortalDemo() {
   const [showModal, setShowModal] = createSignal(false);
@@ -551,7 +551,7 @@ export function WatermarkPortalDemo() {
         zh: "点击测试按钮模拟删除水印 DOM 节点，观察 MutationObserver 立即重建水印层。",
         en: "Simulate deleting the watermark layer node and watch MutationObserver immediately restore it.",
       },
-      code: `import { Button, Flex, message, Watermark } from "sui";
+      code: `import { Button, Flex, message, Watermark } from "@s-design/sui";
 
 export function WatermarkAntiTamperDemo() {
 let boxEl: HTMLDivElement | undefined;

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Popover, Space } from "sui";
+import { Button, Flex, Popover, Space } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -47,7 +47,7 @@ export const popoverDoc: ComponentDoc = {
       zh: "包裹触发节点并传入 title 与 content（均支持函数懒渲染），默认触发方式为 hover。",
       en: "Wrap a trigger element and provide title and content (both accept lazy render functions). Defaults to hover trigger.",
     },
-    code: `import { Button, Popover } from "sui";
+    code: `import { Button, Popover } from "@s-design/sui";
 
 export function App() {
   const content = (
@@ -72,7 +72,7 @@ export function App() {
         zh: "最简单的用法，浮层大小由内容区域决定。",
         en: "The simplest usage. The floating card size adapts to its content.",
       },
-      code: `import { Button, Popover } from "sui";
+      code: `import { Button, Popover } from "@s-design/sui";
 
 export function BasicPopoverDemo() {
   const content = (
@@ -109,7 +109,7 @@ export function BasicPopoverDemo() {
         zh: "鼠标移入（hover）、聚焦（focus）、点击（click）。",
         en: "Trigger the popover by hover, focus, or click.",
       },
-      code: `import { Button, Popover, Space } from "sui";
+      code: `import { Button, Popover, Space } from "@s-design/sui";
 
 export function PopoverTriggerDemo() {
   const content = (
@@ -166,7 +166,7 @@ export function PopoverTriggerDemo() {
         zh: "支持 12 个方向的气泡卡片定位。",
         en: "Supports all 12 placement directions around the trigger element.",
       },
-      code: `import { Button, Flex, Popover } from "sui";
+      code: `import { Button, Flex, Popover } from "@s-design/sui";
 
 export function PopoverPlacementDemo() {
   const title = () => <span>Title</span>;
@@ -339,7 +339,7 @@ export function PopoverPlacementDemo() {
         en: "Use open and onOpenChange to close the popover from an interactive control inside it.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Popover } from "sui";
+import { Button, Flex, Popover } from "@s-design/sui";
 
 export function ControlledPopoverDemo() {
   const [open, setOpen] = createSignal(false);
@@ -404,7 +404,7 @@ export function ControlledPopoverDemo() {
         zh: "通过 arrow={false} 隐藏指示箭头，并使用 styles 自定义 container、title、content 等语义化插槽。",
         en: "Hide the pointer with arrow={false} and customize container, title, and content via semantic styles.",
       },
-      code: `import { Button, Popover, Space } from "sui";
+      code: `import { Button, Popover, Space } from "@s-design/sui";
 
 export function PopoverSemanticDemo() {
   return (
@@ -482,7 +482,7 @@ export function PopoverSemanticDemo() {
         zh: "鼠标移入、聚集、点击。",
         en: "Mouse hover, focus, and click triggers.",
       },
-      code: `import { Button, Popover, Space } from "sui";
+      code: `import { Button, Popover, Space } from "@s-design/sui";
 
 export function PopoverTriggerTypeDemo() {
   return (
@@ -520,7 +520,7 @@ export function PopoverTriggerTypeDemo() {
         zh: "支持隐藏箭头或让箭头始终指向目标元素中心。",
         en: "Hide the arrow or point it toward the center of the trigger.",
       },
-      code: `import { Button, Popover, Space } from "sui";
+      code: `import { Button, Popover, Space } from "@s-design/sui";
 
 export function PopoverArrowDemo() {
   return (
@@ -558,7 +558,7 @@ export function PopoverArrowDemo() {
         zh: "气泡卡片靠近视口边缘时自动调整位置以保持可见。",
         en: "Popover automatically shifts position near viewport edges to remain visible.",
       },
-      code: `import { Button, Flex, Popover } from "sui";
+      code: `import { Button, Flex, Popover } from "@s-design/sui";
 
 export function PopoverShiftDemo() {
   return (
@@ -595,7 +595,7 @@ export function PopoverShiftDemo() {
         en: "Control visibility via the open prop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Popover } from "sui";
+import { Button, Popover } from "@s-design/sui";
 
 export function PopoverControlDemo() {
   const [open, setOpen] = createSignal(false);
@@ -637,7 +637,7 @@ export function PopoverControlDemo() {
         zh: "组合 trigger={['hover', 'click']}，移入预览、点击固定并展示更多操作。",
         en: "Combine hover and click triggers so users can preview on hover and pin on click.",
       },
-      code: `import { Button, Popover } from "sui";
+      code: `import { Button, Popover } from "@s-design/sui";
 
 export function PopoverHoverWithClickDemo() {
   return (
@@ -667,7 +667,7 @@ export function PopoverHoverWithClickDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 Popover 各语义插槽。",
         en: "Customize Popover semantic slots via object or function classes and styles.",
       },
-      code: `import { Button, Popover, Space } from "sui";
+      code: `import { Button, Popover, Space } from "@s-design/sui";
 
 export function PopoverStyleClassDemo() {
   return (

@@ -14,7 +14,7 @@ import {
   Steps,
   Switch,
   Tag,
-} from "sui";
+} from "@s-design/sui";
 import { copyToClipboard, THEME_PRESETS } from "../utils";
 import { CopyIcon } from "@icons";
 import { CodeBlock } from "../components/CodeBlock";

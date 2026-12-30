@@ -12,7 +12,7 @@ import {
   Typography,
   type LabeledValue,
   type SelectOptionType,
-} from "sui";
+} from "@s-design/sui";
 import { PlusIcon, SearchIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -73,7 +73,7 @@ export const selectDoc: ComponentDoc = {
       zh: "通过 options 数组配置选项，配合 value / onChange 控制选中值。",
       en: "Pass options as an array and control the selected value with value / onChange.",
     },
-    code: `import { Select } from "sui";
+    code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -96,7 +96,7 @@ export default function App() {
         zh: "基本使用，包含禁用、加载与清除状态。",
         en: "Basic usage with disabled, loading, and allowClear.",
       },
-      code: `import { Select, Space } from "sui";
+      code: `import { Select, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -121,7 +121,7 @@ export default function App() {
       id: "search",
       title: { zh: "带搜索框", en: "Select with search field" },
       description: { zh: "展开后可对选项进行搜索。", en: "Search the options while expanded." },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -151,7 +151,7 @@ export default function App() {
         zh: "optionFilterProp 支持数组，按 OR 逻辑匹配多个字段。",
         en: "Pass an array to optionFilterProp to match multiple fields using OR logic.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 const opts = [
   { value: "alice", label: "Alice", code: "ENG-01" },
@@ -190,7 +190,7 @@ export default function App() {
         zh: "使用 filterOption 自定义筛选逻辑。",
         en: "Customize search filtering via filterOption.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -237,7 +237,7 @@ export default function App() {
         zh: "多选模式，从已有条目中选择。",
         en: "Multiple selection from existing items.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -270,7 +270,7 @@ export default function App() {
         en: "Large, medium, and small sizes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Select } from "sui";
+import { Flex, Radio, Select } from "@s-design/sui";
 
 export default function App() {
   const [size, setSize] = createSignal<"small" | "medium" | "large">("medium");
@@ -322,7 +322,7 @@ export default function App() {
         zh: "使用 optionRender 自定义下拉选项内容。",
         en: "Customize option content via optionRender.",
       },
-      code: `import { Select, Space } from "sui";
+      code: `import { Select, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -369,7 +369,7 @@ export default function App() {
         zh: "使用 filterSort 对搜索结果进行排序。",
         en: "Sort filtered results via filterSort.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -412,7 +412,7 @@ export default function App() {
         zh: "tags 模式允许用户自由创建新标签。",
         en: "Tags mode lets users create custom entries.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -440,7 +440,7 @@ export default function App() {
         zh: "使用 options 嵌套结构进行选项分组。",
         en: "Group options using nested options arrays.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -482,7 +482,7 @@ export default function App() {
         en: "Coordinating province and city selectors.",
       },
       code: `import { createSignal } from "solid-js";
-import { Select, Space } from "sui";
+import { Select, Space } from "@s-design/sui";
 
 export default function App() {
   const [province, setProvince] = createSignal("Zhejiang");
@@ -539,7 +539,7 @@ export default function App() {
       title: { zh: "搜索框", en: "Search Box" },
       description: { zh: "搜索和远程数据结合。", en: "Search combined with dynamic filtering." },
       code: `import { createSignal } from "solid-js";
-import { Select } from "sui";
+import { Select } from "@s-design/sui";
 
 export default function App() {
   const [opts, setOpts] = createSignal(baseOptions);
@@ -589,7 +589,7 @@ export default function App() {
         en: "Set labelInValue to receive { value, label } objects.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Select, Typography, type LabeledValue } from "sui";
+import { Flex, Select, Typography, type LabeledValue } from "@s-design/sui";
 
 export default function App() {
   const [val, setVal] = createSignal<LabeledValue>({ value: "lucy", label: "Lucy" });
@@ -629,7 +629,7 @@ export default function App() {
         zh: "尝试复制 `a,b,c` 并粘贴到输入框中。",
         en: "Try pasting `a,b,c` into the tags input.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -657,7 +657,7 @@ export default function App() {
       title: { zh: "搜索用户", en: "Search and Select Users" },
       description: { zh: "模拟异步远程搜索用户场景。", en: "Simulated async remote user search." },
       code: `import { createSignal } from "solid-js";
-import { Select, Spin } from "sui";
+import { Select, Spin } from "@s-design/sui";
 
 export default function App() {
   const [fetching, setFetching] = createSignal(false);
@@ -720,7 +720,7 @@ export default function App() {
         zh: "通过 prefix 和 suffix（支持函数）自定义前后缀。",
         en: "Customize prefix and suffix (including render function).",
       },
-      code: `import { Select, Space } from "sui";
+      code: `import { Select, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -755,7 +755,7 @@ export default function App() {
         en: "Extend the popup menu with popupRender.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Divider, Input, Select, Space } from "sui";
+import { Button, Divider, Input, Select, Space } from "@s-design/sui";
 
 export default function App() {
   const [items, setItems] = createSignal(["jack", "lucy"]);
@@ -831,7 +831,7 @@ export default function App() {
         en: "Filter out already selected options from the dropdown list.",
       },
       code: `import { createSignal } from "solid-js";
-import { Select } from "sui";
+import { Select } from "@s-design/sui";
 
 const OPTIONS = ["Apples", "Nails", "Bananas", "Helicopters"];
 
@@ -873,7 +873,7 @@ export default function App() {
         zh: "支持 outlined、filled、borderless、underlined 四种变体。",
         en: "Supports outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { Select, Space } from "sui";
+      code: `import { Select, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -921,7 +921,7 @@ export default function App() {
         zh: "使用 tagRender 自定义多选标签渲染。",
         en: "Customize tag rendering in multiple mode with tagRender.",
       },
-      code: `import { Select, Tag } from "sui";
+      code: `import { Select, Tag } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -975,7 +975,7 @@ export default function App() {
         zh: "使用 labelRender 自定义当前选中项的展示内容。",
         en: "Customize the displayed selected label via labelRender.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1009,7 +1009,7 @@ export default function App() {
         zh: "通过 maxTagCount 与 maxTagPlaceholder 控制标签折叠展示。",
         en: "Collapse overflow tags with maxTagCount and maxTagPlaceholder.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1041,7 +1041,7 @@ export default function App() {
         zh: "内置虚拟滚动，轻松渲染 1000+ 选项。",
         en: "Built-in virtual scrolling handles 1,000+ options smoothly.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1069,7 +1069,7 @@ export default function App() {
         zh: "使用 status 为 Select 添加状态，可选 error 或者 warning。",
         en: "Add validation status using error or warning.",
       },
-      code: `import { Flex, Select } from "sui";
+      code: `import { Flex, Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1104,7 +1104,7 @@ export default function App() {
         en: "Manually specify popup placement.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Radio, Select } from "sui";
+import { Flex, Radio, Select } from "@s-design/sui";
 
 export default function App() {
   const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
@@ -1156,7 +1156,7 @@ export default function App() {
         zh: "通过 maxCount 限制最多可选择的项目数。",
         en: "Limit the maximum selectable items with maxCount.",
       },
-      code: `import { Select } from "sui";
+      code: `import { Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1188,7 +1188,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义包括 popup.root / popup.list / popup.listItem 在内的语义化结构。",
         en: "Customize semantic DOM structures including nested popup.root / popup.list / popup.listItem slots.",
       },
-      code: `import { Flex, Select } from "sui";
+      code: `import { Flex, Select } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -1252,7 +1252,7 @@ export default function App() {
         zh: "将选项标签与输入内容在不同高度、前缀和状态下垂直居中对齐。",
         en: "Vertically center-align option labels and prefixes across heights, modes, and statuses.",
       },
-      code: `import { Flex, Input, Select, Space } from "sui";
+      code: `import { Flex, Input, Select, Space } from "@s-design/sui";
 
 const options = [
   { value: "long", label: "long, long, long piece of text" },

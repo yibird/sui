@@ -1,4 +1,4 @@
-import { Divider } from "sui";
+import { Divider } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -29,7 +29,7 @@ export const dividerDoc: ComponentDoc = {
       zh: '直接渲染 <Divider /> 即可生成水平实线，传入子元素自动切换为带文字分割线，设置 type="vertical" 用于行内分隔。',
       en: 'Render <Divider /> for a horizontal rule, pass children to display an inline label, or set type="vertical" for inline separators.',
     },
-    code: `import { Divider } from "sui";
+    code: `import { Divider } from "@s-design/sui";
 
 export function App() {
 return (
@@ -54,7 +54,7 @@ return (
         zh: "默认为水平分割线，可在中间加入文字，或设置 dashed / variant。",
         en: "Divider is horizontal by default. You can add text within Divider.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function HorizontalDividerDemo() {
   return (
@@ -99,7 +99,7 @@ export function HorizontalDividerDemo() {
         zh: "分割线中带有文字，可以用 titlePlacement 指定文字位置（start / center / end）。",
         en: "Divider with inner title, set titlePlacement to start, center, or end.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function WithTextDividerDemo() {
   return (
@@ -137,7 +137,7 @@ export function WithTextDividerDemo() {
         zh: '使用 orientation="vertical" 或 vertical 简写设置为行内垂直分割线。',
         en: 'Use orientation="vertical" or the vertical shorthand for inline vertical dividers.',
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function VerticalDividerDemo() {
   return (
@@ -175,7 +175,7 @@ export function VerticalDividerDemo() {
         zh: "使用 plain 可以设置为更轻量的分割文字样式。",
         en: "Use plain to render inner divider text in regular body typography.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function PlainDividerDemo() {
   return (
@@ -209,7 +209,7 @@ export function PlainDividerDemo() {
         zh: "通过 variant 设置实线 solid、虚线 dashed 与点线 dotted。",
         en: "Set line style with variant: solid, dashed, or dotted.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function VariantDividerDemo() {
   return (
@@ -243,7 +243,7 @@ export function VariantDividerDemo() {
         zh: "设置 small、middle（或 medium）、large 调整上下间距。",
         en: "Control divider vertical margin via small, middle (or medium), and large.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function SizeDividerDemo() {
   return (
@@ -277,7 +277,7 @@ export function SizeDividerDemo() {
         zh: "通过 style 或 styles.rail / styles.content 自定义颜色、线宽与文字风格。",
         en: "Customize divider border color, thickness, and label styling via styles.rail and styles.content.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function CustomizeStyleDividerDemo() {
   return (
@@ -326,7 +326,7 @@ export function CustomizeStyleDividerDemo() {
         zh: "通过 classes 与 styles（对象或函数）定制 root、rail、content 语义插槽。",
         en: "Customize root, rail, and content slots via object or function classes and styles.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function SemanticDividerDemo() {
   return (
@@ -392,7 +392,7 @@ export function SemanticDividerDemo() {
         zh: "通过 ConfigProvider 的 CSS 变量定制分割线颜色与字体排印。",
         en: "Override Divider color and typography tokens via CSS custom properties.",
       },
-      code: `import { Divider } from "sui";
+      code: `import { Divider } from "@s-design/sui";
 
 export function TokenDividerDemo() {
   return (

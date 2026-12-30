@@ -1,4 +1,4 @@
-import { Breadcrumb, Flex, message, Select } from "sui";
+import { Breadcrumb, Flex, message, Select } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -62,7 +62,7 @@ export const breadcrumbDoc: ComponentDoc = {
       zh: "推荐使用 items 数组配置导航路径；也支持 Breadcrumb.Item 与 Breadcrumb.Separator 声明式写法。",
       en: "Prefer the data-driven items array, or compose Breadcrumb.Item / Breadcrumb.Separator.",
     },
-    code: `import { Breadcrumb } from "sui";
+    code: `import { Breadcrumb } from "@s-design/sui";
 
 export function App() {
   return (
@@ -84,7 +84,7 @@ export function App() {
         zh: "最简单的用法。",
         en: "The simplest usage.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -116,7 +116,7 @@ export function Demo() {
         zh: "图标放在文字前面。",
         en: "The icon should be placed in front of the text.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -154,7 +154,7 @@ export function Demo() {
         zh: "通过 params 对路径与标题中的 :param 占位符进行插值替换。",
         en: "Interpolate :param tokens inside titles and hrefs via params.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -185,7 +185,7 @@ export function Demo() {
         zh: "使用 separator='>' 可以自定义分隔符。",
         en: "The separator can be customized by setting the separator property.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -219,7 +219,7 @@ export function Demo() {
         zh: "面包屑项支持通过 menu 属性展示下拉菜单，并可透传 dropdownProps。",
         en: "Breadcrumb items support dropdown menus via menu and dropdownProps.",
       },
-      code: `import { Breadcrumb, message } from "sui";
+      code: `import { Breadcrumb, message } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -269,7 +269,7 @@ export function Demo() {
         zh: "使用 separator='' 配合 items 中的 { type: 'separator' } 自定义每处分隔符。",
         en: "Customize each separator individually using type: 'separator'.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -309,7 +309,7 @@ export function Demo() {
         zh: "通过 Breadcrumb.Item 与 Breadcrumb.Separator 组合编写。",
         en: "Compose using Breadcrumb.Item and Breadcrumb.Separator.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -337,7 +337,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）自定义 root、list、item、link、separator 等节点。",
         en: "Customize root, list, item, link, and separator slots with classes/styles.",
       },
-      code: `import { Breadcrumb } from "sui";
+      code: `import { Breadcrumb } from "@s-design/sui";
 
 export function Demo() {
   return (

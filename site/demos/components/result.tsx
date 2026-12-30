@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, message, Result, Segmented, Space, Typography } from "sui";
+import { Button, Flex, message, Result, Segmented, Space, Typography } from "@s-design/sui";
 import { CloseCircleFilled, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const resultDoc: ComponentDoc = {
       zh: "通过 status 选择预设状态图标或异常插画，配合 title、subTitle、extra 与 children 组织结果页面。",
       en: "Pick a built-in status icon or exception illustration via status, and compose title, subTitle, extra, and children.",
     },
-    code: `import { Button, Result } from "sui";
+    code: `import { Button, Result } from "@s-design/sui";
 
 export function App() {
   return (
@@ -55,7 +55,7 @@ export function App() {
         zh: "展示操作顺利完成的结果提示，并在 extra 区域提供后续操作入口。",
         en: "Shows a completed action state with follow-up actions in the extra slot.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function ResultSuccessDemo() {
   return (
@@ -103,7 +103,7 @@ export function ResultSuccessDemo() {
         zh: "默认的 info 状态，适合展示中性确认或处理中说明。",
         en: "The default info status for neutral confirmations and operational updates.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function ResultInfoDemo() {
   return (
@@ -145,7 +145,7 @@ export function ResultInfoDemo() {
         zh: "提示当前流程存在需要注意的问题或前置条件尚未满足。",
         en: "Highlights an operational issue or unmet prerequisite requiring attention.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function ResultWarningDemo() {
   return (
@@ -187,7 +187,7 @@ export function ResultWarningDemo() {
         zh: "内置主题响应式的 403 SVG 插画，适用于无访问权限页面。",
         en: "Built-in theme-aware 403 SVG illustration for unauthorized access pages.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function Result403Demo() {
   return (
@@ -226,7 +226,7 @@ export function Result403Demo() {
         zh: "内置 404 SVG 插画，适用于路由缺失或资源已删除场景。",
         en: "Built-in 404 SVG illustration for missing routes or removed resources.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function Result404Demo() {
   return (
@@ -262,7 +262,7 @@ export function Result404Demo() {
         zh: "内置 500 SVG 插画，适用于服务端异常或上游超时页面。",
         en: "Built-in 500 SVG illustration for server failures or upstream timeouts.",
       },
-      code: `import { Button, message, Result } from "sui";
+      code: `import { Button, message, Result } from "@s-design/sui";
 
 export function Result500Demo() {
   return (
@@ -304,7 +304,7 @@ export function Result500Demo() {
         zh: '在 status="error" 下通过 children 展示具体错误原因与修复入口，渲染在浅灰底色内容区（.s-result-content）。',
         en: 'Combine status="error" with children to render structured error reasons inside the .s-result-content panel.',
       },
-      code: `import { Button, Flex, message, Result, Typography } from "sui";
+      code: `import { Button, Flex, message, Result, Typography } from "@s-design/sui";
 import { CloseCircleFilled } from "@icons";
 
 export function ResultErrorDetailDemo() {
@@ -407,7 +407,7 @@ export function ResultErrorDetailDemo() {
         en: "Replace the default status icon via icon, or pass icon={null} to omit the icon container completely.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, message, Result, Segmented } from "sui";
+import { Button, Flex, message, Result, Segmented } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function ResultCustomIconDemo() {
@@ -491,7 +491,7 @@ export function ResultCustomIconDemo() {
         zh: "通过 styles 精准控制 root、icon、title、subTitle、extra 与 body 六个插槽。",
         en: "Target root, icon, title, subTitle, extra, and body directly via styles and classes.",
       },
-      code: `import { Button, message, Result, Space } from "sui";
+      code: `import { Button, message, Result, Space } from "@s-design/sui";
 
 export function ResultSemanticDemo() {
   return (

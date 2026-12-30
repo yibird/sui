@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
-import { ConfigProvider } from "sui";
-import { setTwoToneColor } from "sui-icons";
+import { ConfigProvider } from "@s-design/sui";
+import { setTwoToneColor } from "@s-design/sui-icons";
 import { App } from "../App";
 import { SiteSidebar } from "../components/SiteSidebar";
 import { ALL_COMPONENT_DOCS } from "../demos";

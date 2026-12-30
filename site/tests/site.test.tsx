@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
-import { ConfigProvider } from "sui";
+import { ConfigProvider } from "@s-design/sui";
 import { App } from "../App";
 import { HighlightedCode } from "../components/CodeBlock";
 import { ALL_COMPONENT_DOCS } from "../demos";
@@ -176,7 +176,7 @@ describe("SiteHeader controls", () => {
 
     dispose();
 
-    const bash = "pnpm add sui solid-js @solidjs/web";
+    const bash = "pnpm add @s-design/sui solid-js @solidjs/web";
     const bashEl = document.createElement("div");
     const disposeBash = render(() => <HighlightedCode code={bash} lang="bash" />, bashEl);
     flush();

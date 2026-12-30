@@ -1,5 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
-import { Breadcrumb, Button } from "sui";
+import { Breadcrumb, Button } from "@s-design/sui";
 import { CodeBlock } from "../components/CodeBlock";
 import { DemoBox } from "../components/DemoBox";
 import { DesignTokensTable, PropsTable, SemanticSlotsTable } from "../components/PropsTable";

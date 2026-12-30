@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Space, TimePicker, Typography } from "sui";
+import { Button, Flex, Space, TimePicker, Typography } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -23,7 +23,7 @@ export const timePickerDoc: ComponentDoc = {
       zh: "直接使用 <TimePicker /> 或 <TimePicker.RangePicker />。",
       en: "Render <TimePicker /> or <TimePicker.RangePicker />.",
     },
-    code: `import { TimePicker } from "sui";
+    code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker defaultValue="12:08:23" />;
@@ -34,7 +34,7 @@ export default function App() {
       id: "basic",
       title: { zh: "基本", en: "Basic" },
       description: { zh: "点击 TimePicker 选择时间。", en: "Basic usage." },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker defaultValue="00:00:00" />;
@@ -49,7 +49,7 @@ export default function App() {
         en: "Controlled time picker with value and onChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Space, TimePicker, Typography } from "sui";
+import { Space, TimePicker, Typography } from "@s-design/sui";
 
 export default function App() {
   const [val, setVal] = createSignal("12:30:00");
@@ -78,7 +78,7 @@ export default function App() {
         en: "Emit formatted strings via valueFormat.",
       },
       code: `import { createSignal } from "solid-js";
-import { Space, TimePicker, Typography } from "sui";
+import { Space, TimePicker, Typography } from "@s-design/sui";
 
 export default function App() {
   const [val, setVal] = createSignal("09:15");
@@ -108,7 +108,7 @@ export default function App() {
       id: "size",
       title: { zh: "三种大小", en: "Three Sizes" },
       description: { zh: "large / medium / small。", en: "Large, medium, and small sizes." },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -134,7 +134,7 @@ export default function App() {
         zh: "点击确定按钮后才提交更改。",
         en: "Commit selection only after clicking OK.",
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker needConfirm />;
@@ -148,7 +148,7 @@ export default function App() {
         zh: "禁用整个时间选择器或指定时段。",
         en: "Disable the picker or specific hours/minutes.",
       },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -178,7 +178,7 @@ export default function App() {
         zh: '通过 format="HH:mm" 隐藏秒列。',
         en: 'Hide the seconds column using format="HH:mm".',
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker defaultValue="12:08" format="HH:mm" />;
@@ -192,7 +192,7 @@ export default function App() {
         zh: "设置 minuteStep 与 secondStep 调整可选步长。",
         en: "Customize step increments with minuteStep and secondStep.",
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker minuteStep={15} secondStep={10} hourStep={1} />;
@@ -207,7 +207,7 @@ export default function App() {
         en: "Add custom actions at the bottom of the panel.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, TimePicker } from "sui";
+import { Button, TimePicker } from "@s-design/sui";
 
 export default function App() {
   const [open, setOpen] = createSignal(false);
@@ -243,7 +243,7 @@ export default function App() {
         zh: "开启 use12Hours 展示 AM/PM 选择列。",
         en: "Enable 12-hour clock with AM/PM column.",
       },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -269,7 +269,7 @@ export default function App() {
         zh: "通过 changeOnScroll 属性配置滚动更新行为。",
         en: "Configure changeOnScroll behavior.",
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker changeOnScroll needConfirm={false} />;
@@ -283,7 +283,7 @@ export default function App() {
         zh: "使用 TimePicker.RangePicker 选择时间段。",
         en: "Select a time range with TimePicker.RangePicker.",
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return <TimePicker.RangePicker defaultValue={["08:00:00", "18:00:00"]} />;
@@ -297,7 +297,7 @@ export default function App() {
         zh: "outlined / filled / borderless / underlined。",
         en: "Outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -322,7 +322,7 @@ export default function App() {
       id: "status",
       title: { zh: "自定义状态", en: "Status" },
       description: { zh: "校验状态：error / warning。", en: "Validation status: error / warning." },
-      code: `import { Flex, TimePicker } from "sui";
+      code: `import { Flex, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -345,7 +345,7 @@ export default function App() {
       id: "suffix",
       title: { zh: "前后缀", en: "Prefix and Suffix" },
       description: { zh: "自定义 prefix 与 suffixIcon。", en: "Customize prefix and suffixIcon." },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -369,7 +369,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构。",
         en: "Customize semantic DOM slots using objects or functions.",
       },
-      code: `import { Space, TimePicker } from "sui";
+      code: `import { Space, TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -403,7 +403,7 @@ export default function App() {
         zh: "将自定义 class 传给 TimePicker 弹框。",
         en: "Pass a custom class name to the TimePicker popup.",
       },
-      code: `import { TimePicker } from "sui";
+      code: `import { TimePicker } from "@s-design/sui";
 
 export default function App() {
   return (

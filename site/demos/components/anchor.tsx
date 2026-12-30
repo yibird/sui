@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Anchor, Flex, message, Space, Tag, Typography } from "sui";
+import { Anchor, Flex, message, Space, Tag, Typography } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -46,7 +46,7 @@ export const anchorDoc: ComponentDoc = {
       zh: "推荐使用 items 配置锚点数据（支持 children 嵌套）；也支持 Anchor.Link 声明式子组件。",
       en: "Use items for structured anchor links (supports nested children), or compose Anchor.Link children.",
     },
-    code: `import { Anchor } from "sui";
+    code: `import { Anchor } from "@s-design/sui";
 
 export function App() {
   return (
@@ -69,7 +69,7 @@ export function App() {
         en: "The simplest usage listening to a scrollable container.",
       },
       code: `import { createSignal } from "solid-js";
-import { Anchor, Flex } from "sui";
+import { Anchor, Flex } from "@s-design/sui";
 
 export function Demo() {
   const [box, setBox] = createSignal<HTMLDivElement | null>(null);
@@ -137,7 +137,7 @@ export function Demo() {
         zh: "横向排列的锚点导航，指示条平滑横向滑动。",
         en: "Horizontal anchor navigation with sliding underline indicator.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -205,7 +205,7 @@ export function Demo() {
         zh: "不浮动，状态不随页面滚动变化。",
         en: "Do not change state when page is scrolling.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -254,7 +254,7 @@ export function Demo() {
         zh: "点击锚点不记录历史。",
         en: "Clicking on an anchor does not record history.",
       },
-      code: `import { Anchor, message } from "sui";
+      code: `import { Anchor, message } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -301,7 +301,7 @@ export function Demo() {
         zh: "通过 getCurrentAnchor 强制指定高亮链接。",
         en: "Force highlight target using getCurrentAnchor.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -336,7 +336,7 @@ export function Demo() {
         zh: "通过 targetOffset 与 bounds 精确控制滚动触发位置。",
         en: "Control active scroll threshold with targetOffset and bounds.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -395,7 +395,7 @@ export function Demo() {
         en: "Listen for active anchor changes via onChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Anchor, Space, Tag } from "sui";
+import { Anchor, Space, Tag } from "@s-design/sui";
 
 export function Demo() {
   const [active, setActive] = createSignal("#chg-1");
@@ -439,7 +439,7 @@ export function Demo() {
         zh: "设置 replace 后点击锚点会替换浏览器历史记录而非推入新记录。",
         en: "Replace browser history entry instead of pushing a new one.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -472,7 +472,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）定制 root、item、itemTitle、indicator 等语义节点。",
         en: "Customize root, item, itemTitle, and indicator using classes/styles.",
       },
-      code: `import { Anchor } from "sui";
+      code: `import { Anchor } from "@s-design/sui";
 
 export function Demo() {
   return (

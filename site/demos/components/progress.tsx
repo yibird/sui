@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Progress, Segmented, Slider, Space, Tag, Typography } from "sui";
+import { Button, Flex, Progress, Segmented, Slider, Space, Tag, Typography } from "@s-design/sui";
 import { MinusIcon, PlusIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const progressDoc: ComponentDoc = {
       zh: "通过 type 选择 line（默认）、circle 或 dashboard，并传入 0 到 100 的 percent 数值即可渲染；组件会自动将越界数值裁剪至 [0, 100]。",
       en: "Choose type as line (default), circle, or dashboard and pass a percent value between 0 and 100 (automatically clamped).",
     },
-    code: `import { Flex, Progress } from "sui";
+    code: `import { Flex, Progress } from "@s-design/sui";
 
 export function App() {
   return (
@@ -51,7 +51,7 @@ export function App() {
         zh: '支持 type="line"（默认）、"circle" 与 "dashboard" 三种形态，并可通过 format 自定义中心或右侧文本。',
         en: "Render line (default), circle, or dashboard styles and customize the readout with format.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function BasicProgressDemo() {
   return (
@@ -93,7 +93,7 @@ export function BasicProgressDemo() {
         zh: "圈形的进度。",
         en: "A circular progress bar.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressCircleDemo() {
   return (
@@ -119,7 +119,7 @@ export function ProgressCircleDemo() {
         zh: "适合放在较狭窄的区域内。",
         en: "Appropriate for a narrow area.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressLineMiniDemo() {
   return (
@@ -147,7 +147,7 @@ export function ProgressLineMiniDemo() {
         zh: "极小尺寸进度圈适合嵌入表格行或文字旁。",
         en: "Compact circular progress suitable for inline or table cells.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressCircleMicroDemo() {
   return (
@@ -178,7 +178,7 @@ export function ProgressCircleMicroDemo() {
         zh: "小一号的圈形进度。",
         en: "A smaller circular progress bar.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressCircleMiniDemo() {
   return (
@@ -204,7 +204,7 @@ export function ProgressCircleMiniDemo() {
         zh: "format 属性指定格式。",
         en: "You can set a custom text by setting the format prop.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressFormatDemo() {
   return (
@@ -232,7 +232,7 @@ export function ProgressFormatDemo() {
         zh: '通过设置 type="dashboard"，可以很方便地实现仪表盘样式的进度条。',
         en: 'By setting type="dashboard", you can get a dashboard style of progress easily.',
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressDashboardDemo() {
   return (
@@ -256,7 +256,7 @@ export function ProgressDashboardDemo() {
         zh: '通过设定 strokeLinecap="butt" 可以调整进度条边缘的形状。',
         en: 'By setting strokeLinecap="butt", you can change the linecaps from round to square.',
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressLinecapDemo() {
   return (
@@ -286,7 +286,7 @@ export function ProgressLinecapDemo() {
         zh: "圆形与仪表盘同样支持 steps 分段配置。",
         en: "Circle and dashboard types also support segmented steps.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressCircleStepsDemo() {
   return (
@@ -315,7 +315,7 @@ export function ProgressCircleStepsDemo() {
         zh: "通过 classes 和 styles 定制进度条各语义结构。",
         en: "Customize Progress semantic DOM slots with classes and styles.",
       },
-      code: `import { Flex, Progress } from "sui";
+      code: `import { Flex, Progress } from "@s-design/sui";
 
 export function ProgressStyleClassDemo() {
   return (
@@ -359,7 +359,7 @@ export function ProgressStyleClassDemo() {
         zh: "支持 normal、active（流光动画）、exception、success 四种状态；当 percent 达到 100 且未显式指定 status 时自动切换为 success。",
         en: "Use normal, active (animated shimmer), exception, and success. Reaching 100% automatically switches to success unless status is overridden.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function StatusProgressDemo() {
   return (
@@ -399,7 +399,7 @@ export function StatusProgressDemo() {
         zh: "size 支持预设（small / middle / large）、数字（条形为高度，环形为直径），或 [宽, 高] 元组；也可通过 strokeWidth 单独指定粗细。",
         en: "size accepts presets (small, middle, large), a number (height for line, diameter for circle), or a [width, height] tuple.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function ProgressSizesDemo() {
   return (
@@ -446,7 +446,7 @@ export function ProgressSizesDemo() {
         en: "Bind percent to a reactive signal to drive smooth animated transitions across line, circle, and dashboard progress indicators.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Progress, Space } from "sui";
+import { Button, Flex, Progress, Space } from "@s-design/sui";
 import { MinusIcon, PlusIcon } from "@icons";
 
 export function DynamicProgressDemo() {
@@ -507,7 +507,7 @@ export function DynamicProgressDemo() {
         zh: "strokeColor 支持 { from, to, direction } 或百分比色标对象；结合 railColor（兼容别名 trailColor）与 strokeLinecap 定制视觉细节。",
         en: "Pass { from, to, direction } or percentage stop objects to strokeColor, and customize railColor (alias trailColor) and strokeLinecap.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function GradientProgressDemo() {
   const twoColors = { "0%": "#108ee9", "100%": "#87d068" };
@@ -564,7 +564,7 @@ export function GradientProgressDemo() {
         zh: "steps 支持数字或 { count, gap } 对象；当 strokeColor 为字符串数组时可为每个分段单独着色。",
         en: "Pass a step count or { count, gap } to steps. Passing an array of colors to strokeColor styles each active segment individually.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function StepsProgressDemo() {
   const palette = ["#ff4d4f", "#fa8c16", "#faad14", "#52c41a", "#52c41a"];
@@ -621,7 +621,7 @@ export function StepsProgressDemo() {
         zh: "通过 success={{ percent, strokeColor }} 在主进度条上叠加已成功子段，适合展示“已下载 / 已校验”双层进度。",
         en: "Overlay a secondary completed segment via success={{ percent, strokeColor }} to visualize two-stage totals such as downloaded vs. verified.",
       },
-      code: `import { Flex, Progress, Space } from "sui";
+      code: `import { Flex, Progress, Space } from "@s-design/sui";
 
 export function SuccessSegmentDemo() {
   return (
@@ -678,8 +678,8 @@ export function SuccessSegmentDemo() {
         en: "Position line labels with percentPosition ({ type, align }); values below 12% automatically shift outside so text stays legible. Configure ring openings via gapDegree and gapPlacement.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Progress, Segmented, Slider, Space, Typography } from "sui";
-import type { ProgressGapPlacement } from "sui";
+import { Flex, Progress, Segmented, Slider, Space, Typography } from "@s-design/sui";
+import type { ProgressGapPlacement } from "@s-design/sui";
 
 export function PercentPositionGapDemo() {
   const [gapDegree, setGapDegree] = createSignal(90);

@@ -10,7 +10,7 @@ import {
   message,
   type DataNode,
   type TreeKey,
-} from "sui";
+} from "@s-design/sui";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -291,7 +291,7 @@ export const treeDoc: ComponentDoc = {
       zh: "通过 treeData 传入结构化节点数组，按需开启 checkable、draggable、showLine、showIcon 或使用 Tree.DirectoryTree。",
       en: "Pass hierarchical nodes via treeData and enable checkable, draggable, showLine, showIcon, or use Tree.DirectoryTree.",
     },
-    code: `import { Tree, type DataNode } from "sui";
+    code: `import { Tree, type DataNode } from "@s-design/sui";
 
 const treeData: DataNode[] = [
   {
@@ -316,7 +316,7 @@ export function App() {
         zh: "最简单的用法，展示可勾选、可选中、可展开、禁用节点及禁用复选框节点。",
         en: "Shows checkable, selectable, expandable, disabled, and disableCheckbox nodes.",
       },
-      code: `import { Tree, message, type DataNode } from "sui";
+      code: `import { Tree, message, type DataNode } from "@s-design/sui";
 
 const TREE_DATA: DataNode[] = [
   {
@@ -394,7 +394,7 @@ export function BasicTreeDemo() {
         en: "Manage expandedKeys, checkedKeys, and selectedKeys externally, with a toggle for checkStrictly mode.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch, Tag, Tree, type DataNode, type TreeKey } from "sui";
+import { Button, Flex, Space, Switch, Tag, Tree, type DataNode, type TreeKey } from "@s-design/sui";
 
 const TREE_DATA: DataNode[] = [
   {
@@ -513,7 +513,7 @@ export function ControlledTreeDemo() {
         en: "Enable draggable and handle onDrop to reparent nodes safely (descendant drop cycles are automatically blocked).",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Tree, message, type DataNode, type TreeKey } from "sui";
+import { Button, Flex, Tree, message, type DataNode, type TreeKey } from "@s-design/sui";
 
 const INITIAL_DATA: DataNode[] = [
   {
@@ -623,7 +623,7 @@ export function DraggableTreeDemo() {
         en: "Provide loadData to fetch children lazily with a built-in spinner before expanding the node.",
       },
       code: `import { createSignal } from "solid-js";
-import { Tree, type DataNode, type TreeKey } from "sui";
+import { Tree, type DataNode, type TreeKey } from "@s-design/sui";
 
 const INITIAL_NODES: DataNode[] = [
   { title: "Expand to load (Region A)", key: "region-a" },
@@ -694,7 +694,7 @@ export function AsyncTreeDemo() {
         en: "Combine Input, filterTreeNode, and titleRender to highlight matching substrings and auto-expand parent branches.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Tree, type DataNode, type TreeKey } from "sui";
+import { Flex, Input, Tree, type DataNode, type TreeKey } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 
 const SEARCH_DATA: DataNode[] = [
@@ -820,7 +820,7 @@ export function SearchableTreeDemo() {
         en: "Enable showLine to display hierarchy connectors and customize the expand/collapse glyph via switcherIcon.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Space, Switch, Tree, type DataNode } from "sui";
+import { Flex, Space, Switch, Tree, type DataNode } from "@s-design/sui";
 import { ChevronDownIcon, ChevronRightIcon } from "@icons";
 
 const LINE_DATA: DataNode[] = [
@@ -907,7 +907,7 @@ export function ShowLineTreeDemo() {
         zh: "开启 showIcon 后，可在节点对象或全局 icon 属性中传入静态图标或状态感知渲染函数。",
         en: "When showIcon is enabled, supply static icons or state-aware render functions per node or globally.",
       },
-      code: `import { Tree, type DataNode } from "sui";
+      code: `import { Tree, type DataNode } from "@s-design/sui";
 import { FileTextIcon, FolderIcon, FolderOpenIcon, GlobeIcon, SparklesIcon } from "@icons";
 
 const ICON_DATA: DataNode[] = [
@@ -950,7 +950,7 @@ export function CustomIconTreeDemo() {
         zh: "Tree.DirectoryTree 内置 blockNode 与文件夹/文件图标；普通 Tree 也可通过 blockNode 让节点占据整行。",
         en: "Tree.DirectoryTree enables blockNode and folder/file icons by default. Regular Tree also accepts blockNode.",
       },
-      code: `import { Flex, Tree, message, type DataNode } from "sui";
+      code: `import { Flex, Tree, message, type DataNode } from "@s-design/sui";
 import { FileIcon } from "@icons";
 
 const FILES: DataNode[] = [
@@ -1034,7 +1034,7 @@ export function DirectoryTreeDemo() {
         zh: "同时设置 height 与 virtual 且展开可见节点超过 60 条时，自动启用窗口化虚拟滚动（行高 28px）。",
         en: "When height and virtual are set and visible nodes exceed 60, Tree automatically enables windowed scrolling (28px row height).",
       },
-      code: `import { Flex, Tag, Tree, type DataNode } from "sui";
+      code: `import { Flex, Tag, Tree, type DataNode } from "@s-design/sui";
 
 const LARGE_TREE: DataNode[] = Array.from({ length: 20 }, (_, i) => ({
   title: \`Department \${i + 1}\`,
@@ -1080,7 +1080,7 @@ export function VirtualTreeDemo() {
         en: "Fully controlled expandedKeys, checkedKeys, and selectedKeys.",
       },
       code: `import { createSignal } from "solid-js";
-import { Tree, type TreeKey } from "sui";
+import { Tree, type TreeKey } from "@s-design/sui";
 
 export function TreeBasicControlledDemo() {
   const [expanded, setExpanded] = createSignal<TreeKey[]>(["0-0"]);
@@ -1136,7 +1136,7 @@ export function TreeBasicControlledDemo() {
         en: "Lazy-load child nodes asynchronously via loadData.",
       },
       code: `import { createSignal } from "solid-js";
-import { Tree, type DataNode } from "sui";
+import { Tree, type DataNode } from "@s-design/sui";
 
 export function TreeDynamicDemo() {
   const [data, setData] = createSignal<DataNode[]>([
@@ -1190,7 +1190,7 @@ export function TreeDynamicDemo() {
         en: "Combine Input and filterTreeNode to highlight matching nodes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Tree } from "sui";
+import { Flex, Input, Tree } from "@s-design/sui";
 
 export function TreeSearchDemo() {
   const [q, setQ] = createSignal("");
@@ -1245,7 +1245,7 @@ export function TreeSearchDemo() {
         zh: "设置 showLine 展示层级连接线及可选的叶子图标。",
         en: "Enable showLine to display tree connector lines and optional leaf icons.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeLineDemo() {
   const data = [{ key: "0", title: "Root", children: [{ key: "0-0", title: "Child" }] }];
@@ -1266,7 +1266,7 @@ export function TreeLineDemo() {
         zh: "设置 showIcon 并自定义节点图标。",
         en: "Set showIcon and supply custom node icons.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 import { FileTextIcon, FolderIcon } from "@icons";
 
 export function TreeCustomizedIconDemo() {
@@ -1297,7 +1297,7 @@ export function TreeCustomizedIconDemo() {
         zh: "通过 switcherIcon 自定义展开收起图标。",
         en: "Customize the expand/collapse switcher icon with switcherIcon.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 import { ChevronRightIcon } from "@icons";
 
 export function TreeSwitcherIconDemo() {
@@ -1324,7 +1324,7 @@ export function TreeSwitcherIconDemo() {
         zh: "设置 virtual 与 height 在大数据量下保持流畅滚动。",
         en: "Use virtual and height to render large trees efficiently.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeVirtualScrollDemo() {
   const data = Array.from({ length: 120 }, (_, i) => ({ key: \`k-\${i}\`, title: \`Node \${i}\` }));
@@ -1348,7 +1348,7 @@ export function TreeVirtualScrollDemo() {
         zh: "通过 Tree 实例 ref 调用 scrollTo({ key }) 滚动定位到指定节点。",
         en: "Use ref.scrollTo({ key }) to programmatically scroll to a tree node.",
       },
-      code: `import { Button, Flex, Tree, type TreeRef } from "sui";
+      code: `import { Button, Flex, Tree, type TreeRef } from "@s-design/sui";
 
 export function TreeScrollToDemo() {
   let treeRef: TreeRef | undefined;
@@ -1383,7 +1383,7 @@ export function TreeScrollToDemo() {
         zh: "设置 blockNode 让节点标题占据整行宽度。",
         en: "Set blockNode so tree node labels span the full row width.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeBlockNodeDemo() {
   return (
@@ -1415,7 +1415,7 @@ export function TreeBlockNodeDemo() {
         zh: "使用虚拟滚动展示数百个层级节点。",
         en: "Render hundreds of nested nodes smoothly with virtual scrolling.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeBigDataDemo() {
   return <Tree checkable virtual height={220} defaultExpandAll treeData={[]} />;
@@ -1431,7 +1431,7 @@ export function TreeBigDataDemo() {
         zh: "展示包含较长多行文本的树节点布局。",
         en: "Display tree nodes with wrapped multi-line content.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeMultipleLineDemo() {
   const data = [
@@ -1461,7 +1461,7 @@ export function TreeMultipleLineDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 root、item、itemSwitcher、itemIcon 与 itemTitle。",
         en: "Customize Tree semantic slots via object or function classes and styles.",
       },
-      code: `import { Tree } from "sui";
+      code: `import { Tree } from "@s-design/sui";
 
 export function TreeStyleClassDemo() {
   return (

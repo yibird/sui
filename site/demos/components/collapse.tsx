@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Collapse, Flex, message, Segmented, Tag } from "sui";
+import { Button, Collapse, Flex, message, Segmented, Tag } from "@s-design/sui";
 import { PlusIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const collapseDoc: ComponentDoc = {
       zh: "推荐通过 items 数组配置面板，也兼容 Collapse.Panel 声明式子组件；注意 items 优先级高于子元素。",
       en: "Configure panels via the items array (recommended) or declarative Collapse.Panel children. Passing items takes precedence over children.",
     },
-    code: `import { Collapse } from "sui";
+    code: `import { Collapse } from "@s-design/sui";
 
 export function App() {
 return (
@@ -54,7 +54,7 @@ return (
         en: "Switch sizes and expand multiple panels simultaneously.",
       },
       code: `import { createSignal } from "solid-js";
-import { Collapse, Flex, Segmented } from "sui";
+import { Collapse, Flex, Segmented } from "@s-design/sui";
 
 export function CollapseSizesDemo() {
 const [size, setSize] = createSignal<"small" | "middle" | "large">("middle");
@@ -119,7 +119,7 @@ return (
         zh: "每次只允许打开一个面板，同时支持 Collapse.Panel 声明式写法。",
         en: "Only one panel stays open at a time; also supports Collapse.Panel children.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseAccordionDemo() {
 return (
@@ -172,7 +172,7 @@ return (
         zh: "灵活适应详情抽屉与轻量 FAQ 页面。",
         en: "Adaptable for nested settings, borderless lists, and ghost FAQs.",
       },
-      code: `import { Collapse, Flex } from "sui";
+      code: `import { Collapse, Flex } from "@s-design/sui";
 
 export function CollapseNestedGhostDemo() {
 return (
@@ -280,7 +280,7 @@ return (
         zh: '标题采用 role="button" div，因此 extra 内可安全放置 <Button> 而不触发折叠。',
         en: "Headers use div[role='button'], allowing real <Button> controls in extra safely.",
       },
-      code: `import { Button, Collapse, Tag, message } from "sui";
+      code: `import { Button, Collapse, Tag, message } from "@s-design/sui";
 import { PlusIcon } from "@icons";
 
 export function CollapseIconExtraDemo() {
@@ -372,7 +372,7 @@ return (
         zh: "可以同时展开多个面板，这个例子默认展开了第一个。",
         en: "By default, any number of panels can be expanded at a time.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseBasicDemo() {
   return (
@@ -419,7 +419,7 @@ export function CollapseBasicDemo() {
         zh: "一套没有边框的简洁样式。",
         en: "A borderless style of Collapse.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseBorderlessDemo() {
   return (
@@ -451,7 +451,7 @@ export function CollapseBorderlessDemo() {
         zh: "自定义各个面板的背景色、圆角、边距和图标。",
         en: "Customize the background, border, margin, and icon of each panel.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseCustomDemo() {
   return (
@@ -501,7 +501,7 @@ export function CollapseCustomDemo() {
         zh: "通过 expandIcon 自定义展开图标，expandIconPlacement 切换位置。",
         en: "Customize expand icon via expandIcon and position with expandIconPlacement.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 import { PlusIcon } from "@icons";
 
 export function CollapseIconDemo() {
@@ -550,7 +550,7 @@ export function CollapseIconDemo() {
         zh: "使用 Collapse.Panel 子组件声明式配置折叠面板。",
         en: "Configure panels declaratively with Collapse.Panel children.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseDeclarativeDemo() {
   return (
@@ -582,7 +582,7 @@ export function CollapseDeclarativeDemo() {
         zh: "通过 showArrow={false} 隐藏折叠面板的箭头图标。",
         en: "You can hide the arrow icon by passing showArrow={false}.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseNoArrowDemo() {
   return (
@@ -621,7 +621,7 @@ export function CollapseNoArrowDemo() {
         zh: "将折叠面板的背景变成透明。",
         en: "Making collapse's background to transparent.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseGhostDemo() {
   return (
@@ -661,7 +661,7 @@ export function CollapseGhostDemo() {
         zh: "通过 classes 和 styles 自定义 root、header、title、body、icon 等语义插槽。",
         en: "Customize root, header, title, body, and icon semantic slots.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseStyleClassDemo() {
   return (
@@ -703,7 +703,7 @@ export function CollapseStyleClassDemo() {
         zh: "限制仅点击箭头可展开，或完全禁用某项。",
         en: "Restrict toggling to the icon or disable specific panels.",
       },
-      code: `import { Collapse } from "sui";
+      code: `import { Collapse } from "@s-design/sui";
 
 export function CollapseCollapsibleDemo() {
 return (

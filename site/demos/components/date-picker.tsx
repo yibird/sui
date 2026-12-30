@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { DatePicker, Flex, Radio, Select, Space, Typography, type PickerMode } from "sui";
+import { DatePicker, Flex, Radio, Select, Space, Typography, type PickerMode } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -29,7 +29,7 @@ export const datePickerDoc: ComponentDoc = {
       zh: "直接使用 <DatePicker /> 或 <DatePicker.RangePicker />，支持通过 valueFormat 输出格式化字符串。",
       en: "Render <DatePicker /> or <DatePicker.RangePicker />. Optionally set valueFormat to emit formatted strings.",
     },
-    code: `import { DatePicker } from "sui";
+    code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker />;
@@ -43,7 +43,7 @@ export default function App() {
         zh: "基本使用，包含 date/week/month/quarter/year。",
         en: "Basic date, week, month, quarter, and year pickers.",
       },
-      code: `import { DatePicker, Space } from "sui";
+      code: `import { DatePicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -70,7 +70,7 @@ export default function App() {
       id: "range-picker",
       title: { zh: "范围选择器", en: "Range Picker" },
       description: { zh: "通过范围选择器选择时间段。", en: "Pick a date range with RangePicker." },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -96,7 +96,7 @@ export default function App() {
         zh: "多选日期并以标签形式展示，支持自动换行、maxTagCount 折叠以及不同尺寸。",
         en: "Select multiple dates displayed as tags with natural wrapping, maxTagCount collapse, and size variants.",
       },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -162,7 +162,7 @@ export default function App() {
         zh: "开启 needConfirm 后需点击确定按钮提交更改。",
         en: "Require clicking OK to commit selection.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker needConfirm />;
@@ -177,7 +177,7 @@ export default function App() {
         en: "Switch between date, week, month, quarter, and year pickers.",
       },
       code: `import { createSignal } from "solid-js";
-import { DatePicker, Select, Space, type PickerMode } from "sui";
+import { DatePicker, Select, Space, type PickerMode } from "@s-design/sui";
 
 export default function App() {
   const [type, setType] = createSignal<PickerMode>("date");
@@ -227,7 +227,7 @@ export default function App() {
         zh: "通过 format 自定义显示格式。",
         en: "Customize display format via format prop.",
       },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -252,7 +252,7 @@ export default function App() {
         en: "Emit formatted strings from onChange when valueFormat is configured.",
       },
       code: `import { createSignal } from "solid-js";
-import { DatePicker, Space, Typography } from "sui";
+import { DatePicker, Space, Typography } from "@s-design/sui";
 
 export default function App() {
   const [val, setVal] = createSignal("2026-05-10");
@@ -284,7 +284,7 @@ export default function App() {
         zh: "开启 showTime 提供时间选择面板。",
         en: "Enable time selection with showTime.",
       },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -308,7 +308,7 @@ export default function App() {
         zh: "指定格式并开启 inputReadOnly 控制输入行为。",
         en: "Use format with inputReadOnly for structured input.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker format="YYYY-MM-DD" inputReadOnly defaultValue="2026-05-10" />;
@@ -322,7 +322,7 @@ export default function App() {
         zh: "通过 minDate 与 maxDate 限定可选日期区间。",
         en: "Restrict selectable range via minDate and maxDate.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker minDate="2026-05-05" maxDate="2026-05-20" defaultValue="2026-05-10" />;
@@ -335,7 +335,7 @@ export default function App() {
       id: "disabled",
       title: { zh: "禁用", en: "Disabled" },
       description: { zh: "禁用选择框。", en: "Disabled picker state." },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -359,7 +359,7 @@ export default function App() {
         zh: "使用 disabledDate 禁用周末或特定日期。",
         en: "Disable specific dates using disabledDate.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker disabledDate={(d) => d.getDay() === 0 || d.getDay() === 6} />;
@@ -373,7 +373,7 @@ export default function App() {
         zh: "通过 allowEmpty 允许范围选择器部分留空。",
         en: "Allow start or end field to remain empty.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker.RangePicker allowEmpty={[false, true]} placeholder={["Start", "Optional End"]} />;
@@ -392,7 +392,7 @@ export default function App() {
         zh: "配合 RangePicker 提示可选窗口。",
         en: "Guide users to pick dates within a bounded span.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker.RangePicker minDate="2026-05-01" maxDate="2026-05-14" />;
@@ -406,7 +406,7 @@ export default function App() {
         zh: "通过 presets 提供快捷日期选项。",
         en: "Provide quick preset dates or ranges.",
       },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -450,7 +450,7 @@ export default function App() {
         zh: "通过 renderExtraFooter 添加面板底部自定义区域。",
         en: "Add extra footer content via renderExtraFooter.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker renderExtraFooter={() => <span>Extra footer</span>} />;
@@ -463,7 +463,7 @@ export default function App() {
       id: "size",
       title: { zh: "三种大小", en: "Three Sizes" },
       description: { zh: "large、medium、small 三种尺寸。", en: "Large, medium, and small sizes." },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -489,7 +489,7 @@ export default function App() {
         zh: "通过 cellRender 自定义日期单元格样式。",
         en: "Customize date cell appearance with cellRender.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -525,7 +525,7 @@ export default function App() {
         zh: "通过 panelRender 自定义包裹弹出面板。",
         en: "Customize the popup panel wrapper via panelRender.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -550,7 +550,7 @@ export default function App() {
         en: "Control panel visibility externally with open and onOpenChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { DatePicker } from "sui";
+import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   const [open, setOpen] = createSignal(false);
@@ -568,7 +568,7 @@ export default function App() {
         zh: "通过自定义 format 展示特定历法标签。",
         en: "Format date display with custom format strings.",
       },
-      code: `import { DatePicker } from "sui";
+      code: `import { DatePicker } from "@s-design/sui";
 
 export default function App() {
   return <DatePicker defaultValue="2026-05-10" format="YYYY/MM/DD" />;
@@ -579,7 +579,7 @@ export default function App() {
       id: "status",
       title: { zh: "自定义状态", en: "Status" },
       description: { zh: "校验状态：error / warning。", en: "Validation status: error / warning." },
-      code: `import { DatePicker, Flex } from "sui";
+      code: `import { DatePicker, Flex } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -605,7 +605,7 @@ export default function App() {
         zh: "outlined / filled / borderless / underlined。",
         en: "Outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { DatePicker, Space } from "sui";
+      code: `import { DatePicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -633,7 +633,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构。",
         en: "Customize semantic DOM slots using objects or functions.",
       },
-      code: `import { DatePicker, Space } from "sui";
+      code: `import { DatePicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -665,7 +665,7 @@ export default function App() {
       title: { zh: "弹出位置", en: "Placement" },
       description: { zh: "手动指定弹出的位置。", en: "Manually specify popup placement." },
       code: `import { createSignal } from "solid-js";
-import { DatePicker, Flex, Radio } from "sui";
+import { DatePicker, Flex, Radio } from "@s-design/sui";
 
 export default function App() {
   const [placement, setPlacement] = createSignal<"topLeft" | "topRight" | "bottomLeft" | "bottomRight">("topLeft");
@@ -709,7 +709,7 @@ export default function App() {
       id: "suffix",
       title: { zh: "前后缀", en: "Prefix and Suffix" },
       description: { zh: "自定义 prefix 与 suffixIcon。", en: "Customize prefix and suffixIcon." },
-      code: `import { DatePicker, Space } from "sui";
+      code: `import { DatePicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (

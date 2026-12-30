@@ -8,7 +8,7 @@ import {
   Upload,
   type UploadFile,
   type UploadListType,
-} from "sui";
+} from "@s-design/sui";
 import { LoaderIcon, PaperclipIcon, PlusIcon, UploadIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -115,7 +115,7 @@ export const uploadDoc: ComponentDoc = {
       zh: "使用 <Upload> 包裹触发按钮，通过 customRequest 或 action 接入上传服务。",
       en: "Wrap a trigger element in <Upload> and connect via customRequest or action.",
     },
-    code: `import { Button, Upload } from "sui";
+    code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -133,7 +133,7 @@ export default function App() {
         zh: "经典款式，用户点击按钮弹出文件选择框。",
         en: "Classic mode: click button to pick files.",
       },
-      code: `import { Button, message, Upload } from "sui";
+      code: `import { Button, message, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -164,7 +164,7 @@ export default function App() {
         en: "Upload a user avatar with format validation.",
       },
       code: `import { createSignal } from "solid-js";
-import { Upload } from "sui";
+import { Upload } from "@s-design/sui";
 
 export default function App() {
   const [url, setUrl] = createSignal<string>("");
@@ -205,7 +205,7 @@ export default function App() {
         zh: "使用 defaultFileList 设置已上传的内容。",
         en: "Initialize uploaded files via defaultFileList.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -227,7 +227,7 @@ export default function App() {
         zh: "用户可以上传图片并在列表中显示缩略图。",
         en: "Display uploaded images in a thumbnail grid.",
       },
-      code: `import { Upload } from "sui";
+      code: `import { Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -255,7 +255,7 @@ export default function App() {
         zh: '设置 listType="picture-circle" 展示圆形缩略图。',
         en: 'Use listType="picture-circle" for circular thumbnails.',
       },
-      code: `import { Upload } from "sui";
+      code: `import { Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -284,7 +284,7 @@ export default function App() {
         en: "Control the uploaded file list via fileList and onChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Upload, type UploadFile } from "sui";
+import { Button, Upload, type UploadFile } from "@s-design/sui";
 
 export default function App() {
   const [list, setList] = createSignal<UploadFile[]>(initialFiles);
@@ -310,7 +310,7 @@ export default function App() {
         zh: "把文件拖入指定区域，完成上传。",
         en: "Drag files into the drop area to upload.",
       },
-      code: `import { Typography, Upload } from "sui";
+      code: `import { Typography, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -340,7 +340,7 @@ export default function App() {
         zh: "开启 pastable 后可直接粘贴剪贴板中的文件。",
         en: "Enable pastable to upload files pasted from clipboard.",
       },
-      code: `import { Typography, Upload } from "sui";
+      code: `import { Typography, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -361,7 +361,7 @@ export default function App() {
       id: "directory",
       title: { zh: "文件夹上传", en: "Upload directory" },
       description: { zh: "支持上传整个文件夹。", en: "Select and upload an entire directory." },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -384,7 +384,7 @@ export default function App() {
         en: "Return false from beforeUpload to queue files and upload manually.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, message, Space, Upload, type UploadFile } from "sui";
+import { Button, message, Space, Upload, type UploadFile } from "@s-design/sui";
 
 export default function App() {
   const [list, setList] = createSignal<UploadFile[]>([]);
@@ -433,7 +433,7 @@ export default function App() {
         zh: "beforeUpload 返回 Upload.LIST_IGNORE 忽略非 PNG 文件。",
         en: "Return Upload.LIST_IGNORE from beforeUpload to ignore non-PNG files.",
       },
-      code: `import { Button, message, Upload } from "sui";
+      code: `import { Button, message, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -469,7 +469,7 @@ export default function App() {
         zh: '设置 listType="picture" 展示图文列表。',
         en: "Render files with thumbnails in list layout.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -491,7 +491,7 @@ export default function App() {
         zh: "通过 previewFile 自定义缩略图/预览数据生成。",
         en: "Customize file preview generation with previewFile.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -515,7 +515,7 @@ export default function App() {
         zh: "通过 maxCount 限制最大上传文件数；为 1 时始终替换最新文件。",
         en: "Limit file count with maxCount (1 replaces latest file).",
       },
-      code: `import { Button, Space, Upload } from "sui";
+      code: `import { Button, Space, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -543,7 +543,7 @@ export default function App() {
         zh: "在 beforeUpload 中返回新的 File/Blob 以在上传前处理文件。",
         en: "Return a new File/Blob from beforeUpload to transform before uploading.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -573,7 +573,7 @@ export default function App() {
         zh: "通过动态 data 与 customRequest 接入对象存储签名直传。",
         en: "Use dynamic data and customRequest for signed OSS direct uploads.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -605,7 +605,7 @@ export default function App() {
         zh: "通过 showUploadList 自定义操作图标及额外信息。",
         en: "Customize action icons and extra metadata via showUploadList.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -647,7 +647,7 @@ export default function App() {
         zh: "使用 itemRender 为列表项自定义渲染与排序能力。",
         en: "Use itemRender to customize upload list items with custom ordering.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -679,7 +679,7 @@ export default function App() {
         zh: "可在 beforeUpload 阶段接入图片裁切弹窗。",
         en: "Integrate an image crop step inside beforeUpload.",
       },
-      code: `import { Upload } from "sui";
+      code: `import { Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -704,7 +704,7 @@ export default function App() {
         zh: "通过 progress 配置进度条高度与渐变色。",
         en: "Customize progress bar thickness and gradient via progress prop.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -732,7 +732,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构。",
         en: "Customize semantic DOM slots using objects or functions.",
       },
-      code: `import { Button, Upload } from "sui";
+      code: `import { Button, Upload } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -766,7 +766,7 @@ export default function App() {
         zh: "根据文件扩展名默认显示对应的类型图标。",
         en: "Render file-type icons by file extension via iconRender.",
       },
-      code: `import { Upload, type UploadFile, type UploadListType } from "sui";
+      code: `import { Upload, type UploadFile, type UploadListType } from "@s-design/sui";
 import { LoaderIcon, PaperclipIcon, PlusIcon } from "@icons";
 
 const renderBadge = (label: string, color: string) => (
@@ -817,7 +817,7 @@ export default function App() {
         zh: "通过 CSS 变量定制上传列表操作按钮与进度条颜色 Token。",
         en: "Customize Upload action button and progress bar tokens via CSS custom properties.",
       },
-      code: `import { Button, Upload, type UploadFile } from "sui";
+      code: `import { Button, Upload, type UploadFile } from "@s-design/sui";
 import { UploadIcon } from "@icons";
 
 const defaultFileList: UploadFile[] = [

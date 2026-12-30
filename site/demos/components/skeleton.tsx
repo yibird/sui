@@ -10,7 +10,7 @@ import {
   Skeleton,
   Space,
   Switch,
-} from "sui";
+} from "@s-design/sui";
 import { SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -48,7 +48,7 @@ export const skeletonDoc: ComponentDoc = {
       zh: "直接使用 Skeleton 作为占位，或通过 loading 属性包裹真实内容，也可单独组合 Button/Avatar/Input/Image/Node 子组件。",
       en: "Render Skeleton directly, wrap real content with loading, or compose Skeleton.Button/Avatar/Input/Image/Node individually.",
     },
-    code: `import { Skeleton } from "sui";
+    code: `import { Skeleton } from "@s-design/sui";
 
 export function App() {
   return <Skeleton active avatar paragraph={{ rows: 4 }} />;
@@ -62,7 +62,7 @@ export function App() {
         zh: "最简单的占位效果，默认包含标题与三行段落。",
         en: "The simplest placeholder with a title and three paragraph rows.",
       },
-      code: `import { Skeleton } from "sui";
+      code: `import { Skeleton } from "@s-design/sui";
 
 export function BasicSkeletonDemo() {
   return <Skeleton />;
@@ -76,7 +76,7 @@ export function BasicSkeletonDemo() {
         zh: "更复杂的组合，包含圆形头像与 4 行段落。",
         en: "A richer placeholder combining an avatar and four paragraph rows.",
       },
-      code: `import { Skeleton } from "sui";
+      code: `import { Skeleton } from "@s-design/sui";
 
 export function ComplexSkeletonDemo() {
   return <Skeleton avatar paragraph={{ rows: 4 }} />;
@@ -90,7 +90,7 @@ export function ComplexSkeletonDemo() {
         zh: "设置 active 开启流光闪烁动画；在系统开启减弱动画偏好时会自动停用。",
         en: "Enable the shimmer animation with active. Automatically disabled when prefers-reduced-motion is set.",
       },
-      code: `import { Flex, Skeleton } from "sui";
+      code: `import { Flex, Skeleton } from "@s-design/sui";
 
 export function ActiveSkeletonDemo() {
   return (
@@ -120,7 +120,7 @@ export function ActiveSkeletonDemo() {
         en: "Compose standalone Skeleton.Button, Skeleton.Avatar, Skeleton.Input, Skeleton.Image, and Skeleton.Node elements.",
       },
       code: `import { createSignal } from "solid-js";
-import { Divider, Flex, RadioGroup, Skeleton, Space, Switch } from "sui";
+import { Divider, Flex, RadioGroup, Skeleton, Space, Switch } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function SkeletonElementsDemo() {
@@ -271,7 +271,7 @@ export function SkeletonElementsDemo() {
         en: "Switch seamlessly between placeholder skeleton and loaded children via loading.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Skeleton } from "sui";
+import { Button, Flex, Skeleton } from "@s-design/sui";
 
 export function SkeletonChildrenDemo() {
   const [loading, setLoading] = createSignal(false);
@@ -335,7 +335,7 @@ export function SkeletonChildrenDemo() {
         en: "Compose Skeleton inside card/list layouts to match real data geometry before loading completes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Avatar, Card, Flex, Skeleton, Space, Switch } from "sui";
+import { Avatar, Card, Flex, Skeleton, Space, Switch } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 const ARTICLES = [
@@ -415,7 +415,7 @@ export function SkeletonListDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 Skeleton 各语义插槽。",
         en: "Customize Skeleton semantic slots via object or function classes and styles.",
       },
-      code: `import { Flex, Skeleton } from "sui";
+      code: `import { Flex, Skeleton } from "@s-design/sui";
 
 export function SkeletonStyleClassDemo() {
   return (
@@ -475,7 +475,7 @@ export function SkeletonStyleClassDemo() {
         zh: "通过 ConfigProvider 主题变量自定义骨架屏的圆角与配色。",
         en: "Customize Skeleton appearance using ConfigProvider theme tokens and semantic styles.",
       },
-      code: `import { ConfigProvider, Skeleton } from "sui";
+      code: `import { ConfigProvider, Skeleton } from "@s-design/sui";
 
 export function SkeletonComponentTokenDemo() {
   return (

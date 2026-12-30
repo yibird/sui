@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Image, Skeleton, Space, message } from "sui";
+import { Button, Flex, Image, Skeleton, Space, message } from "@s-design/sui";
 import { EyeIcon, UndoIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -95,7 +95,7 @@ export const imageDoc: ComponentDoc = {
       zh: "传入 src、width 等属性即可默认开启点击放大预览；传入 preview={false} 可禁用。",
       en: "Pass src and dimensions to enable click-to-preview automatically, or set preview={false} to disable it.",
     },
-    code: `import { Image } from "sui";
+    code: `import { Image } from "@s-design/sui";
 
 export function App() {
   return (
@@ -115,7 +115,7 @@ export function App() {
         zh: "单击图片打开全屏毛玻璃预览灯箱，支持滚轮缩放、拖动平移及快捷键（+ / - / 0 / Esc）。",
         en: "Click the image to open the frosted-glass lightbox supporting wheel zoom, dragging, and keyboard shortcuts (+ / - / 0 / Esc).",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 
 const SAMPLE_SRC =
   "data:image/svg+xml;utf8," +
@@ -135,7 +135,7 @@ export function BasicImageDemo() {
         zh: "加载失败时自动切换到 fallback 指定的备用图片地址，且避免进入损坏预览。",
         en: "Automatically displays the fallback image source when the primary image fails to load.",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 
 const FALLBACK_SRC =
   "data:image/svg+xml;utf8," +
@@ -172,7 +172,7 @@ export function FallbackImageDemo() {
         en: "Displays the placeholder node until onLoad fires. Click the button to simulate a delayed reload.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Image, Skeleton, Space } from "sui";
+import { Button, Flex, Image, Skeleton, Space } from "@s-design/sui";
 
 const FINAL_SRC =
   "data:image/svg+xml;utf8," +
@@ -260,7 +260,7 @@ export function PlaceholderImageDemo() {
         zh: "使用 Image.PreviewGroup 包裹多张图片实现左右切换预览，并通过 toolbarRender 在默认工具栏旁注入重置按钮。",
         en: "Wrap multiple Images in Image.PreviewGroup for gallery navigation, and extend the lightbox toolbar via toolbarRender.",
       },
-      code: `import { Button, Image, Space, message } from "sui";
+      code: `import { Button, Image, Space, message } from "@s-design/sui";
 import { UndoIcon } from "@icons";
 
 const GALLERY = [
@@ -341,7 +341,7 @@ export function PreviewGroupDemo() {
         en: "Drive the lightbox from an external button with preview.open / onOpenChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Image } from "sui";
+import { Button, Flex, Image } from "@s-design/sui";
 import { EyeIcon } from "@icons";
 
 export function ControlledImageDemo() {
@@ -398,7 +398,7 @@ export function ControlledImageDemo() {
         en: "Open a multi-image gallery preview from a single trigger.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Image } from "sui";
+import { Button, Image } from "@s-design/sui";
 
 export function AlbumPreviewDemo() {
   const [open, setOpen] = createSignal(false);
@@ -435,7 +435,7 @@ export function AlbumPreviewDemo() {
         zh: "通过 preview.src 指定与缩略图不同的高清预览地址。",
         en: "Specify a separate high-resolution image via preview.src.",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 
 export function PreviewSrcDemo() {
   return <Image width={200} src={IMG_FOREST} preview={{ src: IMG_ALPINE }} alt="Thumbnail" />;
@@ -451,7 +451,7 @@ export function PreviewSrcDemo() {
         zh: "通过 preview.actionsRender（或 toolbarRender）自定义操作栏与按钮。",
         en: "Customize lightbox actions via preview.actionsRender or toolbarRender.",
       },
-      code: `import { Button, Image, Space } from "sui";
+      code: `import { Button, Image, Space } from "@s-design/sui";
 
 export function ToolbarRenderDemo() {
   return (
@@ -494,7 +494,7 @@ export function ToolbarRenderDemo() {
         zh: "通过 preview.imageRender 包装或替换预览节点。",
         en: "Wrap or replace the preview media element via preview.imageRender.",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 
 export function ImageRenderDemo() {
   return (
@@ -536,7 +536,7 @@ export function ImageRenderDemo() {
         zh: "通过 preview.cover 自定义悬停遮罩内容，或通过 preview.mask 控制预览背景遮罩。",
         en: "Customize hover cover via preview.cover and lightbox backdrop via preview.mask.",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 import { EyeIcon } from "@icons";
 
 export function ImageMaskDemo() {
@@ -575,7 +575,7 @@ export function ImageMaskDemo() {
         zh: "支持 root、image、cover 及嵌套 popup.{root,mask,body,footer,actions,close}。",
         en: "Supports root, image, cover, and nested popup.{root,mask,body,footer,actions,close}.",
       },
-      code: `import { Image } from "sui";
+      code: `import { Image } from "@s-design/sui";
 
 export function ImageStyleClassDemo() {
   return (
@@ -608,7 +608,7 @@ export function ImageStyleClassDemo() {
         zh: "在容器或预览组内嵌套多张图片。",
         en: "Nested images inside a PreviewGroup container.",
       },
-      code: `import { Image, Space } from "sui";
+      code: `import { Image, Space } from "@s-design/sui";
 
 export function ImageNestedDemo() {
   return (

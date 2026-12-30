@@ -1,5 +1,5 @@
 import { createEffect, createSignal, Show } from "solid-js";
-import { Button, message } from "sui";
+import { Button, message } from "@s-design/sui";
 import { copyToClipboard } from "../utils";
 import { CheckIcon, CopyIcon } from "@icons";
 import { t } from "../state";

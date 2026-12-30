@@ -10,7 +10,7 @@ import {
   Typography,
   type CarouselRef,
   type DotPlacement,
-} from "sui";
+} from "@s-design/sui";
 import { ArrowLeftIcon, ArrowRightIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -55,7 +55,7 @@ export const carouselDoc: ComponentDoc = {
       en: "Pass each slide as a direct child of Carousel; pagination dots and arrow-key navigation are generated automatically.",
     },
     code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Tag } from "sui";
+import { Carousel, Flex, Tag } from "@s-design/sui";
 
 const slideStyle = {
   height: "160px",
@@ -89,7 +89,7 @@ export function App() {
         en: "Simple slide deck with clickable dots and keyboard Left/Right navigation; read the current slide index via afterChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Tag } from "sui";
+import { Carousel, Flex, Tag } from "@s-design/sui";
 
 const colors = ["#364d79", "#2f54eb", "#0958d9", "#1d39c4"];
 
@@ -148,7 +148,7 @@ export function BasicCarouselDemo() {
         en: "dotPlacement supports top, bottom, start, and end (overrides dotPosition). start/end orient dots vertically while slide motion remains horizontal.",
       },
       code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Segmented, Space, Switch, type DotPlacement } from "sui";
+import { Carousel, Flex, Segmented, Space, Switch, type DotPlacement } from "@s-design/sui";
 
 export function DotPlacementCarouselDemo() {
   const [placement, setPlacement] = createSignal<DotPlacement>("bottom");
@@ -214,7 +214,7 @@ export function DotPlacementCarouselDemo() {
         en: "Pass autoplay={{ dotDuration: true }} to display a linear progress bar inside the active dot; hovering or dragging automatically pauses playback.",
       },
       code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Segmented, Space, Typography } from "sui";
+import { Carousel, Flex, Segmented, Space, Typography } from "@s-design/sui";
 
 export function AutoplayProgressDemo() {
   const [speed, setSpeed] = createSignal(3000);
@@ -280,7 +280,7 @@ export function AutoplayProgressDemo() {
         zh: "定时切换下一张。",
         en: "Timing of scrolling to the next card/picture.",
       },
-      code: `import { Carousel } from "sui";
+      code: `import { Carousel } from "@s-design/sui";
 
 export function AutoplayCarouselDemo() {
   return (
@@ -309,7 +309,7 @@ export function AutoplayCarouselDemo() {
         en: "Show previous/next arrows with arrows, customize them via prevArrow / nextArrow, and disable infinite to auto-disable boundary arrows.",
       },
       code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Space, Switch } from "sui";
+import { Carousel, Flex, Space, Switch } from "@s-design/sui";
 
 export function ArrowsCarouselDemo() {
   const [infinite, setInfinite] = createSignal(false);
@@ -361,7 +361,7 @@ export function ArrowsCarouselDemo() {
         en: 'Set effect="fade" for crossfade transitions and tune duration in milliseconds with speed.',
       },
       code: `import { createSignal } from "solid-js";
-import { Carousel, Flex, Segmented, Space } from "sui";
+import { Carousel, Flex, Segmented, Space } from "@s-design/sui";
 
 export function FadeCarouselDemo() {
   const [speed, setSpeed] = createSignal(500);
@@ -420,7 +420,7 @@ export function FadeCarouselDemo() {
         zh: "开启 draggable 允许鼠标/触控横向拖动翻页（内部按钮与链接自动豁免）；adaptiveHeight 借助 ResizeObserver 动态过渡容器高度。",
         en: "Enable draggable for pointer swipe navigation (interactive child elements are excluded) and adaptiveHeight to animate container height via ResizeObserver.",
       },
-      code: `import { Carousel } from "sui";
+      code: `import { Carousel } from "@s-design/sui";
 
 export function DraggableAdaptiveDemo() {
   return (
@@ -467,7 +467,7 @@ export function DraggableAdaptiveDemo() {
         en: "Capture the { goTo, next, prev } API via ref callback (pass dontAnimate for instant jumps) and observe beforeChange / afterChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Carousel, Flex, Space, Switch, Tag, type CarouselRef } from "sui";
+import { Button, Carousel, Flex, Space, Switch, Tag, type CarouselRef } from "@s-design/sui";
 
 export function ImperativeCarouselDemo() {
   let carouselApi: CarouselRef | undefined;

@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Menu, message, Space, Switch } from "sui";
-import type { ItemType, MenuMode, MenuTheme } from "sui";
+import { Button, Divider, Flex, Menu, message, Space, Switch } from "@s-design/sui";
+import type { ItemType, MenuMode, MenuTheme } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -158,7 +158,7 @@ export const menuDoc: ComponentDoc = {
       zh: "推荐使用 items 数组配置菜单结构；支持 horizontal / vertical / inline 三种模式、light / dark 主题及子菜单折叠动画。",
       en: "Use items array for menu configuration across horizontal, vertical, and inline modes with light/dark themes.",
     },
-    code: `import { Menu } from "sui";
+    code: `import { Menu } from "@s-design/sui";
 
 export function App() {
   return (
@@ -180,7 +180,7 @@ export function App() {
       title: { zh: "顶部导航", en: "Top Navigation" },
       description: { zh: "水平的顶部导航菜单。", en: "Horizontal top navigation menu." },
       code: `import { createSignal } from "solid-js";
-import { Menu } from "sui";
+import { Menu } from "@s-design/sui";
 
 export function Demo() {
   const [current, setCurrent] = createSignal("mail");
@@ -216,7 +216,7 @@ export function Demo() {
         zh: "垂直菜单，子菜单内嵌在菜单区域。",
         en: "Vertical menu with inline submenus.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -247,7 +247,7 @@ export function Demo() {
       title: { zh: "缩起内嵌菜单", en: "Collapsed inline menu" },
       description: { zh: "内嵌菜单可以被缩起/展开。", en: "Inline menu could be collapsed." },
       code: `import { createSignal } from "solid-js";
-import { Button, Menu } from "sui";
+import { Button, Menu } from "@s-design/sui";
 
 export function Demo() {
   const [collapsed, setCollapsed] = createSignal(false);
@@ -309,7 +309,7 @@ export function Demo() {
         zh: "inlineCollapsed 时通过 tooltip={false} 可禁用悬浮标题提示。",
         en: "Disable collapsed item title tooltips with tooltip={false}.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -354,7 +354,7 @@ export function Demo() {
         en: "Accordion behavior via controlled openKeys.",
       },
       code: `import { createSignal } from "solid-js";
-import { Menu } from "sui";
+import { Menu } from "@s-design/sui";
 
 export function Demo() {
   const [openKeys, setOpenKeys] = createSignal(["sub1"]);
@@ -388,7 +388,7 @@ export function Demo() {
       id: "vertical",
       title: { zh: "垂直菜单", en: "Vertical menu" },
       description: { zh: "子菜单是弹出的形式。", en: "Submenus open as floating popups." },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -409,7 +409,7 @@ export function Demo() {
       title: { zh: "主题", en: "Menu Themes" },
       description: { zh: "内建 light 和 dark 两套主题。", en: "Built-in light and dark themes." },
       code: `import { createSignal } from "solid-js";
-import { Menu, Switch } from "sui";
+import { Menu, Switch } from "@s-design/sui";
 
 export function Demo() {
   const [theme, setTheme] = createSignal<"light" | "dark">("dark");
@@ -449,7 +449,7 @@ export function Demo() {
         zh: "通过 SubMenu.theme 单独覆盖子菜单的主题色。",
         en: "Override theme per SubMenu.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -495,7 +495,7 @@ export function Demo() {
         en: "Switch between inline and vertical modes dynamically.",
       },
       code: `import { createSignal } from "solid-js";
-import { Menu, Switch } from "sui";
+import { Menu, Switch } from "@s-design/sui";
 
 export function Demo() {
   const [mode, setMode] = createSignal<"inline" | "vertical">("inline");
@@ -544,7 +544,7 @@ export function Demo() {
         zh: "使用 Menu.Item / Menu.SubMenu / Menu.ItemGroup / Menu.Divider 组合。",
         en: "Compose using Menu.Item, Menu.SubMenu, Menu.ItemGroup, and Menu.Divider.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -589,7 +589,7 @@ export function Demo() {
         zh: "通过 labelRender、iconRender、extraRender 统一自定义菜单项。",
         en: "Customize items uniformly with labelRender, iconRender, and extraRender.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -627,7 +627,7 @@ export function Demo() {
         zh: "通过 classes / styles 支持 root、list、item、itemIcon、itemTitle、subMenu.*、popup 语义槽。",
         en: "Customize semantic slots including nested subMenu.* and popup.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -673,7 +673,7 @@ export function Demo() {
         zh: "通过 popupRender 包裹垂直/水平模式下的子菜单弹出容器。",
         en: "Wrap floating submenu popups with popupRender.",
       },
-      code: `import { Menu } from "sui";
+      code: `import { Menu } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -740,7 +740,7 @@ export function Demo() {
         en: "Horizontal dark top navigation menu.",
       },
       code: `import { createSignal } from "solid-js";
-import { Menu, type ItemType } from "sui";
+import { Menu, type ItemType } from "@s-design/sui";
 
 const items: ItemType[] = [
   { label: "Navigation One", key: "mail" },

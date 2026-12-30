@@ -28,7 +28,7 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     server: {
       deps: {
-        inline: [/^sui($|\/)/],
+        inline: [/^@s-design\/sui($|\/)/],
       },
     },
   },

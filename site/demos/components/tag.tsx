@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js";
-import { Button, Divider, Flex, message, Space, Tag } from "sui";
+import { Button, Divider, Flex, message, Space, Tag } from "@s-design/sui";
 import {
   CheckCircleFilled,
   CloseCircleFilled,
@@ -37,7 +37,7 @@ export const tagDoc: ComponentDoc = {
       zh: "预设色默认浅底描边，自定义 Hex 色值默认实心白字（可通过 variant 显式切换 outlined / filled / solid）。",
       en: "Preset colors render tinted outlined pills, while custom hex colors default to solid fills. Override anytime with variant.",
     },
-    code: `import { Space, Tag } from "sui";
+    code: `import { Space, Tag } from "@s-design/sui";
 
 export function App() {
 return (
@@ -59,7 +59,7 @@ return (
         en: "Dismiss tags or append new ones dynamically.",
       },
       code: `import { createSignal, For } from "solid-js";
-import { Button, Space, Tag, message } from "sui";
+import { Button, Space, Tag, message } from "@s-design/sui";
 import { PlusIcon } from "@icons";
 
 export function TagDynamicDemo() {
@@ -124,7 +124,7 @@ return (
         zh: "预设色默认浅底描边，自定义 Hex 默认实心白字（完全对齐 Antd 5）。",
         en: "Presets render tinted outlined pills; custom hex colors default to solid.",
       },
-      code: `import { Flex, Space, Tag } from "sui";
+      code: `import { Flex, Space, Tag } from "@s-design/sui";
 
 export function TagColorfulDemo() {
 return (
@@ -184,7 +184,7 @@ return (
         zh: "语义色配合 Antd 实心状态图标。",
         en: "Pair semantic colors with Antd filled status icons.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from "@icons";
 
 export function TagStatusIconsDemo() {
@@ -231,7 +231,7 @@ return (
         zh: "对比描边、无框填充与实心三种视觉风格。",
         en: "Compare outlined, filled/borderless, and solid tag treatments.",
       },
-      code: `import { Flex, Space, Tag } from "sui";
+      code: `import { Flex, Space, Tag } from "@s-design/sui";
 
 export function TagVariantsDemo() {
 return (
@@ -312,7 +312,7 @@ return (
         en: "Interactive multi-select tag strip for filtering.",
       },
       code: `import { createSignal } from "solid-js";
-import { Space, Tag } from "sui";
+import { Space, Tag } from "@s-design/sui";
 
 const categories = ["SolidJS 2.0", "TypeScript 7", "Less", "Vite 8", "Vitest"];
 
@@ -363,7 +363,7 @@ return (
         zh: "基本标签的用法，支持链接跳转与关闭回调。",
         en: "Usage of basic Tag, including links and close callbacks.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 
 export function TagBasicDemo() {
   return (
@@ -398,7 +398,7 @@ export function TagBasicDemo() {
         en: "Generate a set of tags dynamically from an array.",
       },
       code: `import { createSignal, For } from "solid-js";
-import { Button, Space, Tag } from "sui";
+import { Button, Space, Tag } from "@s-design/sui";
 import { PlusIcon } from "@icons";
 
 export function TagControlDemo() {
@@ -451,7 +451,7 @@ export function TagControlDemo() {
         zh: "当需要在 Tag 内嵌入 Icon 时，可以设置 icon 属性。",
         en: "Embed icons directly inside Tag using the icon prop.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 import { CheckCircleFilled, InfoCircleFilled } from "@icons";
 
 export function TagIconDemo() {
@@ -480,7 +480,7 @@ export function TagIconDemo() {
         zh: "预设五种状态颜色，可以通过设置 color 为 success、processing、error、default、warning 来代表不同的状态。",
         en: "Preset status colors for success, processing, error, default, and warning.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from "@icons";
 
 export function TagStatusDemo() {
@@ -519,7 +519,7 @@ export function TagStatusDemo() {
         zh: "可用 closeIcon 自定义关闭按钮图标或配置 closable 对象。",
         en: "Customize the close icon using closeIcon or closable config object.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 import { CloseCircleFilled } from "@icons";
 
 export function TagCustomizeDemo() {
@@ -546,7 +546,7 @@ export function TagCustomizeDemo() {
         zh: "添加 disabled 属性禁用标签、链接和关闭按钮。",
         en: "Use disabled to disable tags, links, and close actions.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 
 export function TagDisabledDemo() {
   return (
@@ -580,7 +580,7 @@ export function TagDisabledDemo() {
         zh: "通过 classes 与 styles（对象或函数）精细定制 Tag 的 root、icon、content 与 close 插槽。",
         en: "Customize Tag semantic slots via object or function classes and styles.",
       },
-      code: `import { Space, Tag } from "sui";
+      code: `import { Space, Tag } from "@s-design/sui";
 import { CheckCircleFilled } from "@icons";
 
 export function TagStyleClassDemo() {
@@ -641,7 +641,7 @@ export function TagStyleClassDemo() {
         zh: "通过 bordered={false} 去掉标签边框。",
         en: "Remove tag borders by setting bordered={false}.",
       },
-      code: `import { Divider, Flex, Tag } from "sui";
+      code: `import { Divider, Flex, Tag } from "@s-design/sui";
 
 export function TagBorderlessDemo() {
   return (

@@ -1,4 +1,4 @@
-import { Button, message, Space } from "sui";
+import { Button, message, Space } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -52,7 +52,7 @@ export const messageDoc: ComponentDoc = {
       zh: "推荐通过 message.useMessage() 获取 API 与 contextHolder 挂载节点；简单场景也可直接调用静态方法 message.success()。",
       en: "Prefer message.useMessage() to obtain an instance API and contextHolder element; static message.success() also works for quick calls.",
     },
-    code: `import { Button, message } from "sui";
+    code: `import { Button, message } from "@s-design/sui";
 
 export function App() {
 const [msgApi, contextHolder] = message.useMessage({ top: 72 });
@@ -75,7 +75,7 @@ return (
         zh: "信息提醒反馈。",
         en: "Normal message for information.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 export function MessageInfoDemo() {
   return (
@@ -100,7 +100,7 @@ export function MessageInfoDemo() {
         zh: "悬停或聚焦提示时自动暂停自动关闭倒计时，error 类型会以高优先级播报给屏幕阅读器。",
         en: "Hovering or focusing a toast pauses its auto-dismiss timer; error announcements use high screen-reader priority.",
       },
-      code: `import { Button, message, Space } from "sui";
+      code: `import { Button, message, Space } from "@s-design/sui";
 
 export function MessageTypesDemo() {
 return (
@@ -147,7 +147,7 @@ return (
         zh: "继承 ConfigProvider 上下文语义样式与 Locale，并支持局部配置（top / duration / maxCount / prefixCls）。",
         en: "Inherits ConfigProvider context and locale, with per-hook top, duration, maxCount, and prefixCls overrides.",
       },
-      code: `import { Button, message, Space } from "sui";
+      code: `import { Button, message, Space } from "@s-design/sui";
 
 export function MessageHooksDemo() {
 const [msgApi, contextHolder] = message.useMessage({ top: 72, maxCount: 3 });
@@ -222,7 +222,7 @@ return (
         zh: "duration={0} 不自动关闭，可通过关闭按钮、返回的关闭句柄函数或 message.destroy() 手动移除。",
         en: "Set duration={0} for persistent toasts dismissed via close button, returned handle, or message.destroy().",
       },
-      code: `import { Button, message, Space } from "sui";
+      code: `import { Button, message, Space } from "@s-design/sui";
 
 export function MessageDurationDestroyDemo() {
 const openManualHandle = () => {
@@ -289,7 +289,7 @@ return (
         zh: "每条消息返回可 await / .then() 的 MessageTypeHandle 句柄，在提示关闭动画完成后 resolve。",
         en: "Every call returns a MessageTypeHandle supporting .then() and await after the notice exits.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 export function MessagePromiseDemo() {
 const runSequence = () => {
@@ -321,7 +321,7 @@ return <Button onClick={runSequence}>Run Promise Sequence</Button>;
         zh: "复用同一个 key 将 Loading 原地切换为 Success，不产生重复节点。",
         en: "Reuse key to morph a loading toast into success in place without duplicates.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 export function MessageUpdatableDemo() {
 const syncConfig = () => {
@@ -366,7 +366,7 @@ return (
         zh: "进行全局 loading，异步自行移除。",
         en: "Display a global loading indicator that removes itself asynchronously.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 export function MessageLoadingDemo() {
   const show = () => {
@@ -393,7 +393,7 @@ export function MessageLoadingDemo() {
         zh: "连续触发多条消息时自动垂直排列并平滑过渡。",
         en: "Multiple messages stack smoothly with vertical glide transitions.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 export function MessageStackDemo() {
   let count = 0;
@@ -431,7 +431,7 @@ export function MessageStackDemo() {
         zh: "通过 classes 与 styles 传入对象或函数定制语义节点。",
         en: "Customize semantic DOM slots using classes and styles as objects or functions.",
       },
-      code: `import { Button, message, Space } from "sui";
+      code: `import { Button, message, Space } from "@s-design/sui";
 
 export function MessageStyleClassDemo() {
   return (
@@ -506,7 +506,7 @@ export function MessageStyleClassDemo() {
         zh: "使用 open() 传入 icon、onClick 以及 classes / styles 定制单条提示外观。",
         en: "Use open() with icon, onClick, and semantic classes / styles to customize individual notices.",
       },
-      code: `import { Button, message } from "sui";
+      code: `import { Button, message } from "@s-design/sui";
 
 function SparkIcon() {
 return (

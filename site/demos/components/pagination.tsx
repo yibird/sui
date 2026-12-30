@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, ConfigProvider, Flex, message, Pagination, Select, Space, Tag } from "sui";
+import { Button, ConfigProvider, Flex, message, Pagination, Select, Space, Tag } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -25,7 +25,7 @@ export const paginationDoc: ComponentDoc = {
       zh: "传入 total 与默认/受控 current、pageSize，并监听 onChange(page, pageSize, info)。",
       en: "Pass total with controlled or uncontrolled current/pageSize and handle onChange.",
     },
-    code: `import { Pagination } from "sui";
+    code: `import { Pagination } from "@s-design/sui";
 
 export function App() {
   return <Pagination defaultCurrent={1} total={50} />;
@@ -36,7 +36,7 @@ export function App() {
       id: "basic",
       title: { zh: "基本", en: "Basic" },
       description: { zh: "基础分页。", en: "Basic pagination." },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return <Pagination defaultCurrent={1} total={50} />;
@@ -50,7 +50,7 @@ export function Demo() {
         zh: "通过 align 设置 start / center / end 对齐方式。",
         en: "Change alignment with align prop.",
       },
-      code: `import { Flex, Pagination } from "sui";
+      code: `import { Flex, Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -76,7 +76,7 @@ export function Demo() {
         zh: "更多分页，悬停省略号可向前/向后跳转 5 页。",
         en: "More pages with jump-prev / jump-next.",
       },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return <Pagination defaultCurrent={6} total={500} />;
@@ -90,7 +90,7 @@ export function Demo() {
         zh: "改变每页显示条目数，并在 onChange 第三参数接收 info.recommendPage。",
         en: "Change pageSize with info.recommendPage callback.",
       },
-      code: `import { Pagination, message } from "sui";
+      code: `import { Pagination, message } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -126,7 +126,7 @@ export function Demo() {
       id: "jump",
       title: { zh: "跳转", en: "Jumper" },
       description: { zh: "快速跳转到某一页。", en: "Jump to a page directly." },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return <Pagination showQuickJumper defaultCurrent={2} total={500} />;
@@ -142,7 +142,7 @@ export function Demo() {
       id: "mini",
       title: { zh: "迷你", en: "Mini size" },
       description: { zh: "迷你版本。", en: "Mini size pagination." },
-      code: `import { Flex, Pagination } from "sui";
+      code: `import { Flex, Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -176,7 +176,7 @@ export function Demo() {
         zh: "简单的翻页，支持 readOnly 配置。",
         en: "Simple mode with optional readOnly input.",
       },
-      code: `import { Flex, Pagination } from "sui";
+      code: `import { Flex, Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -199,7 +199,7 @@ export function Demo() {
       title: { zh: "受控", en: "Controlled" },
       description: { zh: "受控制的页码。", en: "Controlled page number." },
       code: `import { createSignal } from "solid-js";
-import { Pagination } from "sui";
+import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   const [current, setCurrent] = createSignal(3);
@@ -222,7 +222,7 @@ export function Demo() {
         zh: "通过设置 showTotal 展示总共有多少数据。",
         en: "Show total items and current range via showTotal.",
       },
-      code: `import { Flex, Pagination } from "sui";
+      code: `import { Flex, Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -253,7 +253,7 @@ export function Demo() {
       id: "all",
       title: { zh: "全部展示", en: "Show All" },
       description: { zh: "展示所有配置项。", en: "Show all configured options." },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -281,7 +281,7 @@ export function Demo() {
         zh: "修改上一步和下一步为文字链接。",
         en: "Use text link for prev and next buttons.",
       },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -313,7 +313,7 @@ export function Demo() {
         zh: "通过 components.sizeChanger 替换分页条数选择器。",
         en: "Replace the page size selector via components.sizeChanger.",
       },
-      code: `import { Pagination, Select } from "sui";
+      code: `import { Pagination, Select } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -360,7 +360,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）定制 root 和 item 节点。",
         en: "Customize root and item slots with classes/styles.",
       },
-      code: `import { Pagination } from "sui";
+      code: `import { Pagination } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -399,7 +399,7 @@ export function Demo() {
         zh: "线框化样式展示，可通过 ConfigProvider 配合边框化的项样式实现经典线框分页效果。",
         en: "Wireframe style pagination with bordered page items.",
       },
-      code: `import { ConfigProvider, Pagination, Space } from "sui";
+      code: `import { ConfigProvider, Pagination, Space } from "@s-design/sui";
 
 export function PaginationWireframeDemo() {
   const wireframeStyles = {

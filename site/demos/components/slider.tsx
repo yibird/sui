@@ -10,7 +10,7 @@ import {
   Switch,
   Typography,
   type SliderMarks,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -73,7 +73,7 @@ export const sliderDoc: ComponentDoc = {
       zh: "导入 Slider，单滑块使用数字值，开启 range 后使用 number[] 数组。",
       en: "Import Slider. Pass a number for single mode or a number[] array when range is enabled.",
     },
-    code: `import { Slider } from "sui";
+    code: `import { Slider } from "@s-design/sui";
 
 export default function App() {
   return <Slider defaultValue={30} />;
@@ -88,7 +88,7 @@ export default function App() {
         en: "Basic slider. When range is true, render as dual thumb mode. When disabled is true, the slider will not be interactable.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Slider, Switch, Typography } from "sui";
+import { Flex, Slider, Switch, Typography } from "@s-design/sui";
 
 export default function BasicSliderDemo() {
   const [disabled, setDisabled] = createSignal(false);
@@ -126,7 +126,7 @@ export default function BasicSliderDemo() {
         en: "Synchronize Slider with InputNumber for both tactile dragging and exact integer/decimal entry.",
       },
       code: `import { createSignal } from "solid-js";
-import { Col, Flex, InputNumber, Row, Slider } from "sui";
+import { Col, Flex, InputNumber, Row, Slider } from "@s-design/sui";
 
 export default function SliderInputNumberDemo() {
   const [intValue, setIntValue] = createSignal(8);
@@ -250,7 +250,7 @@ export default function SliderInputNumberDemo() {
         en: "You can add an icon beside the slider to make it meaningful.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Slider } from "sui";
+import { Flex, Slider } from "@s-design/sui";
 
 export default function IconSliderDemo() {
   const [val, setVal] = createSignal(0);
@@ -310,7 +310,7 @@ export default function IconSliderDemo() {
         zh: "使用 tooltip.formatter 可以格式化 Tooltip 的内容，设置 tooltip.formatter 为 null，则隐藏 Tooltip。",
         en: "Use tooltip.formatter to format content of Tooltip. If tooltip.formatter is null, hide it.",
       },
-      code: `import { Flex, Slider } from "sui";
+      code: `import { Flex, Slider } from "@s-design/sui";
 
 export default function SliderTipFormatterDemo() {
   return (
@@ -335,7 +335,7 @@ export default function SliderTipFormatterDemo() {
         en: "The onChange callback fires as the value changes. The onChangeComplete callback fires on mouseup or keyup.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Slider, Typography } from "sui";
+import { Flex, Slider, Typography } from "@s-design/sui";
 
 export default function SliderEventDemo() {
   const [singleVal, setSingleVal] = createSignal(30);
@@ -403,7 +403,7 @@ export default function SliderEventDemo() {
         zh: "使用 marks 属性标注分段式滑块，使用 included=false 表明不同标记间为并列关系，使用 step=null 只允许吸附至刻度。",
         en: "Use marks to label points, included=false for discrete values, and step=null to snap strictly to marks.",
       },
-      code: `import { Flex, Slider, Typography, type SliderMarks } from "sui";
+      code: `import { Flex, Slider, Typography, type SliderMarks } from "@s-design/sui";
 
 const marks: SliderMarks = {
   0: "0°C",
@@ -484,7 +484,7 @@ export default function SliderMarksDemo() {
         zh: "垂直方向的 Slider。",
         en: "The vertical Slider.",
       },
-      code: `import { Flex, Slider, type SliderMarks } from "sui";
+      code: `import { Flex, Slider, type SliderMarks } from "@s-design/sui";
 
 const marks: SliderMarks = {
   0: "0°C",
@@ -531,7 +531,7 @@ export default function VerticalSliderDemo() {
         zh: "当 tooltip.open 为 true 时，将始终显示 ToolTip；为 false 时始终不显示。",
         en: "When tooltip.open is true, ToolTip always shows; when false, it never shows even while hovering or dragging.",
       },
-      code: `import { Flex, Slider } from "sui";
+      code: `import { Flex, Slider } from "@s-design/sui";
 
 export default function ShowTooltipDemo() {
   return (
@@ -556,7 +556,7 @@ export default function ShowTooltipDemo() {
         en: "Using reverse to render slider reversely.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Slider, Space, Switch, Typography } from "sui";
+import { Flex, Slider, Space, Switch, Typography } from "@s-design/sui";
 
 export default function SliderReverseDemo() {
   const [reverse, setReverse] = createSignal(true);
@@ -593,7 +593,7 @@ export default function SliderReverseDemo() {
         zh: "可以设置 range.draggableTrack，使得范围刻度整体可拖拽。",
         en: "Make range track draggable by setting range.draggableTrack.",
       },
-      code: `import { Slider } from "sui";
+      code: `import { Slider } from "@s-design/sui";
 
 export default function DraggableTrackDemo() {
   return <Slider range={{ draggableTrack: true }} defaultValue={[20, 50]} />;
@@ -608,7 +608,7 @@ export default function DraggableTrackDemo() {
         en: "Multiple handles combination with gradient styling applied via styles.tracks.",
       },
       code: `import { createSignal } from "solid-js";
-import { Slider } from "sui";
+import { Slider } from "@s-design/sui";
 
 function getGradientColor(percentage: number) {
   const startColor = [135, 208, 104];
@@ -667,7 +667,7 @@ export default function MultipleSliderDemo() {
         en: "Click rail to add a node, drag out or press Delete / Backspace to remove a node.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Slider, Typography } from "sui";
+import { Flex, Slider, Typography } from "@s-design/sui";
 
 export default function EditableSliderDemo() {
   const [value, setValue] = createSignal<number[]>([20, 80]);
@@ -714,7 +714,7 @@ export default function EditableSliderDemo() {
         en: "In Range mode, disabled accepts a boolean array to disable specific handles individually.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Flex, Slider } from "sui";
+import { Checkbox, Flex, Slider } from "@s-design/sui";
 
 export default function DisabledHandleDemo() {
   const [value, setValue] = createSignal<number[]>([20, 50, 80]);
@@ -786,7 +786,7 @@ export default function DisabledHandleDemo() {
         zh: "通过 classes 和 styles 传入对象或函数，自定义 Slider 的语义化结构样式。",
         en: "Customize semantic DOM structures of Slider by passing objects or functions through classes and styles.",
       },
-      code: `import { Flex, Slider } from "sui";
+      code: `import { Flex, Slider } from "@s-design/sui";
 
 export default function SliderStyleClassDemo() {
   return (
@@ -850,7 +850,7 @@ export default function SliderStyleClassDemo() {
         zh: "通过 CSS 变量定制滑块轨道、滑块手柄、刻度点与禁用态颜色。",
         en: "Customize Slider rail, track, handle, dot, and disabled colors via CSS custom properties.",
       },
-      code: `import { Slider, type SliderMarks } from "sui";
+      code: `import { Slider, type SliderMarks } from "@s-design/sui";
 
 const marks: SliderMarks = {
   0: "0°C",

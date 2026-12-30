@@ -52,7 +52,7 @@
 ## Installation
 
 ```bash
-pnpm add sui solid-js @solidjs/web
+pnpm add @s-design/sui solid-js @solidjs/web
 ```
 
 > Peer dependencies: `solid-js >= 2.0.0` and `@solidjs/web >= 2.0.0`.
@@ -62,8 +62,8 @@ pnpm add sui solid-js @solidjs/web
 ### Standard Import
 
 ```tsx
-import { Button, Card, ConfigProvider, zhCN } from "sui";
-import "sui/style.css";
+import { Button, Card, ConfigProvider, zhCN } from "@s-design/sui";
+import "@s-design/sui/style.css";
 
 export function App() {
   return (
@@ -91,9 +91,9 @@ export function App() {
 Each component subpath automatically imports its corresponding split CSS bundle:
 
 ```tsx
-import Button from "sui/button";
-import Card from "sui/card";
-import enUS from "sui/locale/en_US";
+import Button from "@s-design/sui/button";
+import Card from "@s-design/sui/card";
+import enUS from "@s-design/sui/locale/en_US";
 ```
 
 ### Semantic `classes` / `styles`

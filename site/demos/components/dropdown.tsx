@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Divider, Dropdown, Flex, message, Space } from "sui";
-import type { MenuProps } from "sui";
+import { Button, Divider, Dropdown, Flex, message, Space } from "@s-design/sui";
+import type { MenuProps } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -37,7 +37,7 @@ export const dropdownDoc: ComponentDoc = {
       zh: "通过 menu={{ items }} 配置下拉菜单项，支持 hover / click / contextMenu 触发方式、多级子菜单、popupRender 扩展与 Dropdown.Button 组合按钮。",
       en: "Pass menu={{ items }} to Dropdown, supporting hover/click/contextMenu triggers, nested submenus, popupRender, and Dropdown.Button.",
     },
-    code: `import { Dropdown, Button } from "sui";
+    code: `import { Dropdown, Button } from "@s-design/sui";
 
 export function App() {
   return (
@@ -60,7 +60,7 @@ export function App() {
       id: "basic",
       title: { zh: "基本", en: "Basic" },
       description: { zh: "最简单的下拉菜单。", en: "The most basic dropdown menu." },
-      code: `import { Dropdown, Button } from "sui";
+      code: `import { Dropdown, Button } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -91,7 +91,7 @@ export function Demo() {
         zh: "在菜单项右侧展示快捷键等辅助信息。",
         en: "Display extra node like shortcuts on the right side.",
       },
-      code: `import { Dropdown, Button } from "sui";
+      code: `import { Dropdown, Button } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -130,7 +130,7 @@ export function Demo() {
       id: "placement",
       title: { zh: "弹出位置", en: "Placement" },
       description: { zh: "支持 12 个方向的弹出位置。", en: "Supports 12 placement directions." },
-      code: `import { Button, Dropdown, Space } from "sui";
+      code: `import { Button, Dropdown, Space } from "@s-design/sui";
 
 export function Demo() {
   const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
@@ -186,7 +186,7 @@ export function Demo() {
       id: "arrow",
       title: { zh: "箭头", en: "Arrow" },
       description: { zh: "可以展示一个箭头。", en: "Display an arrow pointing to the trigger." },
-      code: `import { Button, Dropdown, Space } from "sui";
+      code: `import { Button, Dropdown, Space } from "@s-design/sui";
 
 export function Demo() {
   const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
@@ -227,7 +227,7 @@ export function Demo() {
         zh: "分割线、虚线分割线和禁用菜单项。",
         en: "Divider and disabled menu items.",
       },
-      code: `import { Button, Dropdown } from "sui";
+      code: `import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -269,7 +269,7 @@ export function Demo() {
         zh: "设置 arrow={{ pointAtCenter: true }} 使箭头指向触发元素中心。",
         en: "Arrow points to center of trigger element.",
       },
-      code: `import { Button, Dropdown, Space } from "sui";
+      code: `import { Button, Dropdown, Space } from "@s-design/sui";
 
 export function Demo() {
   const menu = { items: [{ key: "1", label: "Item 1" }, { key: "2", label: "Item 2" }] };
@@ -310,7 +310,7 @@ export function Demo() {
         zh: "通过 trigger=['click'] 改为点击触发。",
         en: "Click to trigger dropdown menu.",
       },
-      code: `import { Button, Dropdown } from "sui";
+      code: `import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -332,7 +332,7 @@ export function Demo() {
         zh: "通过 onMenuClick 或 menu.onClick 监听点击菜单项事件。",
         en: "Handle menu item clicks via onMenuClick.",
       },
-      code: `import { Button, Dropdown, message } from "sui";
+      code: `import { Button, Dropdown, message } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -366,7 +366,7 @@ export function Demo() {
         zh: "左边是按钮，右边是额外的相关功能菜单。",
         en: "Split button with a dropdown menu.",
       },
-      code: `import { Dropdown, Space, message } from "sui";
+      code: `import { Dropdown, Space, message } from "@s-design/sui";
 
 export function Demo() {
   const menu = {
@@ -421,7 +421,7 @@ export function Demo() {
         zh: "使用 popupRender 对弹出内容进行自由扩展。",
         en: "Customize dropdown content using popupRender.",
       },
-      code: `import { Button, Divider, Dropdown, Space } from "sui";
+      code: `import { Button, Divider, Dropdown, Space } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -479,7 +479,7 @@ export function Demo() {
       id: "sub-menu",
       title: { zh: "多级菜单", en: "Cascading menu" },
       description: { zh: "传入的菜单里有多个层级。", en: "Nested submenus inside dropdown." },
-      code: `import { Button, Dropdown } from "sui";
+      code: `import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -540,7 +540,7 @@ export function Demo() {
         en: "Control menu visibility with open and onOpenChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Dropdown } from "sui";
+import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   const [open, setOpen] = createSignal(false);
@@ -594,7 +594,7 @@ export function Demo() {
         zh: "设置 trigger={['contextmenu']} 启用右键触发菜单。",
         en: "Right click on the region to open dropdown.",
       },
-      code: `import { Dropdown } from "sui";
+      code: `import { Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -639,7 +639,7 @@ export function Demo() {
         en: "Dropdown.Button with loading indicator.",
       },
       code: `import { createSignal } from "solid-js";
-import { Dropdown, Space } from "sui";
+import { Dropdown, Space } from "@s-design/sui";
 
 export function Demo() {
   const [loading, setLoading] = createSignal(false);
@@ -693,7 +693,7 @@ export function Demo() {
         zh: "配置 menu.selectable 与 defaultSelectedKeys 启用选中高亮。",
         en: "Enable selectable state inside dropdown menu.",
       },
-      code: `import { Button, Dropdown } from "sui";
+      code: `import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (
@@ -735,7 +735,7 @@ export function Demo() {
         zh: "通过 classes / styles（对象或函数）定制 root、menu、item、itemTitle、itemIcon 等槽位。",
         en: "Customize root, menu, item, itemTitle, itemIcon slots.",
       },
-      code: `import { Button, Dropdown } from "sui";
+      code: `import { Button, Dropdown } from "@s-design/sui";
 
 export function Demo() {
   return (

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Avatar, Badge, Button, Flex, Space } from "sui";
+import { Avatar, Badge, Button, Flex, Space } from "@s-design/sui";
 import { SparklesIcon, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -37,7 +37,7 @@ export const avatarDoc: ComponentDoc = {
       zh: "支持传入 src 图片地址、icon 图标或子文本，也可以通过 Avatar.Group 统一控制尺寸、形状和最大显示人数。",
       en: "Pass an image URL via src, an icon element, or short text children. Group multiple avatars with Avatar.Group.",
     },
-    code: `import { Avatar, Space } from "sui";
+    code: `import { Avatar, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function App() {
@@ -59,7 +59,7 @@ return (
         zh: "头像有三种尺寸，两种形状可选。",
         en: "Three sizes and two shapes are available.",
       },
-      code: `import { Avatar, Flex } from "sui";
+      code: `import { Avatar, Flex } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function AvatarSizesDemo() {
@@ -96,7 +96,7 @@ return (
         zh: "支持三种类型：图片、Icon 以及字符，其中 Icon 和字符型可以自定义图标颜色及背景色。",
         en: "Image, Icon and letter are supported, and the latter two kinds avatar can have custom colors and background colors.",
       },
-      code: `import { Avatar, Space } from "sui";
+      code: `import { Avatar, Space } from "@s-design/sui";
 import { SparklesIcon, UserIcon } from "@icons";
 
 const avatarUrl =
@@ -138,7 +138,7 @@ return (
         en: "Toggle usernames and gap padding to see automatic font scaling.",
       },
       code: `import { createSignal } from "solid-js";
-import { Avatar, Button, Space } from "sui";
+import { Avatar, Button, Space } from "@s-design/sui";
 
 const names = ["U", "Tom", "Edward", "AntDesign"];
 
@@ -186,7 +186,7 @@ return (
         zh: "常用于显示未读消息数或在线状态红点。",
         en: "Combine Avatar with Badge for unread counts or presence dots.",
       },
-      code: `import { Avatar, Badge, Space } from "sui";
+      code: `import { Avatar, Badge, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function AvatarWithBadgeDemo() {
@@ -219,7 +219,7 @@ return (
         zh: "悬停或点击 +2 弹出 Portal 浮层展示被折叠的头像。",
         en: "Hover or click +2 to inspect hidden avatars inside a portal popover.",
       },
-      code: `import { Avatar, Flex } from "sui";
+      code: `import { Avatar, Flex } from "@s-design/sui";
 
 export function AvatarGroupDemo() {
 return (
@@ -251,7 +251,7 @@ return (
         zh: "设置 max.count 与点击触发 Popover 样式自定义。",
         en: "Configure max.count and excess popover trigger/placement.",
       },
-      code: `import { Avatar } from "sui";
+      code: `import { Avatar } from "@s-design/sui";
 
 export function AvatarMaxCountDemo() {
   return (
@@ -291,7 +291,7 @@ export function AvatarMaxCountDemo() {
         zh: "size 支持按 xs / sm / md / lg / xl / xxl 断点对象动态调整尺寸。",
         en: "Responsive avatar size across viewport breakpoints.",
       },
-      code: `import { Avatar } from "sui";
+      code: `import { Avatar } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function AvatarResponsiveDemo() {
@@ -316,7 +316,7 @@ export function AvatarResponsiveDemo() {
         zh: "图片不存在时，如果 src 本身是个元素会尝试回退到 src，否则尝试回退到 icon，最后回退到显示 children。",
         en: "When the image fails to load, falls back to icon or children text.",
       },
-      code: `import { Avatar, Space } from "sui";
+      code: `import { Avatar, Space } from "@s-design/sui";
 
 export function AvatarFallbackDemo() {
   return (

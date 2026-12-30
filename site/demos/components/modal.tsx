@@ -11,7 +11,7 @@ import {
   Switch,
   Tag,
   Typography,
-} from "sui";
+} from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -117,7 +117,7 @@ export const modalDoc: ComponentDoc = {
       en: "Control declarative dialogs with open, onOk, and onCancel. For imperative confirms, prefer Modal.useModal() to inherit app context, or call static helpers like Modal.confirm.",
     },
     code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function App() {
   const [open, setOpen] = createSignal(false);
@@ -148,7 +148,7 @@ export function App() {
         en: "Use footer render function with { OkBtn, CancelBtn } to extend the default footer.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function ModalFooterRenderDemo() {
   const [open, setOpen] = createSignal(false);
@@ -209,7 +209,7 @@ export function ModalFooterRenderDemo() {
         en: "Use okText and cancelText props to customize the button's labels.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal, Space } from "sui";
+import { Button, Modal, Space } from "@s-design/sui";
 
 export function ModalLocaleDemo() {
   const [open, setOpen] = createSignal(false);
@@ -274,7 +274,7 @@ export function ModalLocaleDemo() {
         zh: "手动更新和移除通过 Modal.success 创建的对话框。",
         en: "Manually updating and destroying a modal through the returned instance.",
       },
-      code: `import { Button, Modal } from "sui";
+      code: `import { Button, Modal } from "@s-design/sui";
 
 export function ModalManualDemo() {
   const countDown = () => {
@@ -332,7 +332,7 @@ export function ModalManualDemo() {
         en: "Passing okButtonProps and cancelButtonProps will customize the OK and Cancel buttons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function ModalButtonPropsDemo() {
   const [open, setOpen] = createSignal(false);
@@ -383,7 +383,7 @@ export function ModalButtonPropsDemo() {
         en: "Use modalRender to wrap or customize the dialog container node.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function ModalRenderDemo() {
   const [open, setOpen] = createSignal(false);
@@ -440,7 +440,7 @@ export function ModalRenderDemo() {
         en: "Supports numeric, string, and responsive breakpoint width objects.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function ModalWidthDemo() {
   const [open, setOpen] = createSignal(false);
@@ -490,7 +490,7 @@ export function ModalWidthDemo() {
         zh: "使用 confirm() 可以快捷地弹出确认框。",
         en: "Use confirm() to show a confirmation modal dialog.",
       },
-      code: `import { Button, Modal, Space } from "sui";
+      code: `import { Button, Modal, Space } from "@s-design/sui";
 
 export function ModalConfirmDemo() {
   return (
@@ -538,7 +538,7 @@ export function ModalConfirmDemo() {
         zh: "使用 Modal.destroyAll() 可以销毁弹出的确认窗。",
         en: "Modal.destroyAll() will destroy all confirmation modal dialogs.",
       },
-      code: `import { Button, Modal } from "sui";
+      code: `import { Button, Modal } from "@s-design/sui";
 
 export function ModalConfirmRouterDemo() {
   const showConfirm = () => {
@@ -576,7 +576,7 @@ export function ModalConfirmRouterDemo() {
         en: "Customize Modal semantic DOM slots with classes and styles.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Modal } from "sui";
+import { Button, Modal } from "@s-design/sui";
 
 export function ModalStyleClassDemo() {
   const [open, setOpen] = createSignal(false);
@@ -632,7 +632,7 @@ export function ModalStyleClassDemo() {
         en: "Drive dialog visibility with the open signal. Clicking OK, Cancel, the close icon, or pressing Escape invokes the matching callback.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, message, Modal, Typography } from "sui";
+import { Button, message, Modal, Typography } from "@s-design/sui";
 
 export function BasicModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -704,7 +704,7 @@ export function BasicModalDemo() {
         en: "Set confirmLoading={true} while an async submission runs, then close the modal once the operation completes.",
       },
       code: `import { createSignal, onSettled } from "solid-js";
-import { Button, message, Modal, Typography } from "sui";
+import { Button, message, Modal, Typography } from "@s-design/sui";
 
 export function AsyncModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -816,7 +816,7 @@ export function AsyncModalDemo() {
         en: "Use footer={(originNode, { OkBtn, CancelBtn }) => ...} to compose extra actions alongside the built-in buttons, or pass footer={null} to hide the footer.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, message, Modal, Space, Typography } from "sui";
+import { Button, message, Modal, Space, Typography } from "@s-design/sui";
 
 export function CustomFooterModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -967,7 +967,7 @@ export function CustomFooterModalDemo() {
         en: "Enable centered to align the dialog vertically. Pass a breakpoint map to width to adapt across xs, sm, md, lg, xl, and xxl viewports.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Modal, Segmented, Tag, Typography } from "sui";
+import { Button, Flex, Modal, Segmented, Tag, Typography } from "@s-design/sui";
 
 export function ResponsiveModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -1070,7 +1070,7 @@ export function ResponsiveModalDemo() {
         zh: "调用 Modal.info / success / error / warning / confirm 可快速弹出信息框或确认框；onOk 返回 Promise 时会自动进入按钮加载状态。",
         en: "Use Modal.info, success, error, warning, and confirm for quick imperative dialogs. Returning a Promise from onOk automatically shows loading state on the OK button.",
       },
-      code: `import { Button, message, Modal, Space } from "sui";
+      code: `import { Button, message, Modal, Space } from "@s-design/sui";
 
 export function StaticModalDemo() {
   const showInfo = () => {
@@ -1152,7 +1152,7 @@ export function StaticModalDemo() {
         zh: "Modal.useModal() 返回 [modal, ContextHolder]，在组件树内挂载 ContextHolder 后可继承 ConfigProvider 主题与国际化，并支持实例 update / destroy 动态更新内容。",
         en: "Modal.useModal() returns [modal, ContextHolder]. Rendering ContextHolder keeps dialogs inside ConfigProvider theme and locale context while supporting live instance.update() and destroy().",
       },
-      code: `import { Button, message, Modal, Space, Tag } from "sui";
+      code: `import { Button, message, Modal, Space, Tag } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function UseModalHookDemo() {
@@ -1289,7 +1289,7 @@ export function UseModalHookDemo() {
         en: "Setting loading={true} replaces the modal body with an animated Skeleton placeholder while detail data is fetched.",
       },
       code: `import { createSignal, onSettled } from "solid-js";
-import { Button, Flex, Modal, Tag, Typography } from "sui";
+import { Button, Flex, Modal, Tag, Typography } from "@s-design/sui";
 
 export function LoadingModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -1394,7 +1394,7 @@ export function LoadingModalDemo() {
         en: "Pass an object { enabled, blur, closable } to mask to toggle frosted-glass backdrop blur, click-to-close behavior, or a maskless non-blocking dialog.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Modal, Space, Switch, Typography } from "sui";
+import { Button, Flex, Modal, Space, Switch, Typography } from "@s-design/sui";
 
 export function MaskBlurModalDemo() {
   const [open, setOpen] = createSignal(false);
@@ -1500,7 +1500,7 @@ export function MaskBlurModalDemo() {
         en: "Demonstrates stacking order for Select popups, static modals, and hook message/notification APIs inside nested modals.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, message, Modal, notification, Select, Space, Switch } from "sui";
+import { Button, message, Modal, notification, Select, Space, Switch } from "@s-design/sui";
 
 const options = [
   { label: "Option 1", value: "1" },

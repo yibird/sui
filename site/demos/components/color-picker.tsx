@@ -9,7 +9,7 @@ import {
   type ColorFormat,
   type ColorPreset,
   type SuiColor,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -50,7 +50,7 @@ export const colorPickerDoc: ComponentDoc = {
       zh: '直接使用 <ColorPicker defaultValue="#1677ff" /> 即可渲染色块触发器。',
       en: 'Render <ColorPicker defaultValue="#1677ff" /> for a swatch trigger and popup panel.',
     },
-    code: `import { ColorPicker } from "sui";
+    code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" />;
@@ -61,7 +61,7 @@ export default function App() {
       id: "basic",
       title: { zh: "基本使用", en: "Basic Usage" },
       description: { zh: "最简单的使用方法。", en: "Basic usage." },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" />;
@@ -75,7 +75,7 @@ export default function App() {
         zh: "支持 small、medium、large 三种尺寸。",
         en: "Supports small, medium, and large trigger sizes.",
       },
-      code: `import { ColorPicker, Space } from "sui";
+      code: `import { ColorPicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -102,7 +102,7 @@ export default function App() {
         en: "Control the color value with value and onChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { ColorPicker, Space, Typography } from "sui";
+import { ColorPicker, Space, Typography } from "@s-design/sui";
 
 export default function App() {
   const [color, setColor] = createSignal("#1677ff");
@@ -130,7 +130,7 @@ export default function App() {
         zh: '设置 mode="gradient" 或 ["single", "gradient"] 支持渐变色选择。',
         en: 'Set mode to "gradient" or ["single", "gradient"] for gradient selection.',
       },
-      code: `import { ColorPicker, Space } from "sui";
+      code: `import { ColorPicker, Space } from "@s-design/sui";
 
 const DEFAULT_COLOR = [
   { color: "rgb(16, 142, 233)", percent: 0 },
@@ -165,7 +165,7 @@ export default function App() {
         zh: "通过 showText 展示默认文本或自定义渲染函数。",
         en: "Display default text or custom renderer via showText.",
       },
-      code: `import { ColorPicker, Space } from "sui";
+      code: `import { ColorPicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -189,7 +189,7 @@ export default function App() {
       id: "disabled",
       title: { zh: "禁用", en: "Disable" },
       description: { zh: "禁用颜色选择器。", en: "Disabled state." },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" showText disabled />;
@@ -203,7 +203,7 @@ export default function App() {
         zh: "禁用颜色透明度调节滑块与输入。",
         en: "Disable alpha slider and opacity input.",
       },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" disabledAlpha showText />;
@@ -214,7 +214,7 @@ export default function App() {
       id: "allow-clear",
       title: { zh: "清除颜色", en: "Clear Color" },
       description: { zh: "通过 allowClear 允许清除颜色。", en: "Allow clearing color selection." },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" allowClear showText />;
@@ -229,7 +229,7 @@ export default function App() {
         en: "Pass children to use a custom trigger element.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, ColorPicker } from "sui";
+import { Button, ColorPicker } from "@s-design/sui";
 
 export default function App() {
   const [color, setColor] = createSignal("#1677ff");
@@ -254,7 +254,7 @@ export default function App() {
       id: "trigger-event",
       title: { zh: "自定义触发事件", en: "Custom Trigger Event" },
       description: { zh: '设置 trigger="hover" 悬浮触发。', en: "Use hover trigger mode." },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return <ColorPicker defaultValue="#1677ff" trigger="hover" />;
@@ -269,7 +269,7 @@ export default function App() {
         en: "Supports HEX, RGB, and HSB formats.",
       },
       code: `import { createSignal } from "solid-js";
-import { ColorPicker, Flex, Typography, type ColorFormat } from "sui";
+import { ColorPicker, Flex, Typography, type ColorFormat } from "@s-design/sui";
 
 export default function App() {
   const [fmt, setFmt] = createSignal<ColorFormat>("hex");
@@ -298,7 +298,7 @@ export default function App() {
         en: "Fix the output format emitted by onChange via valueFormat.",
       },
       code: `import { createSignal } from "solid-js";
-import { ColorPicker, Flex, Typography } from "sui";
+import { ColorPicker, Flex, Typography } from "@s-design/sui";
 
 export default function App() {
   const [val, setVal] = createSignal("rgb(22, 119, 255)");
@@ -330,7 +330,7 @@ export default function App() {
         zh: "通过 presets 设置可折叠的预设色板。",
         en: "Configure collapsible preset swatch groups via presets.",
       },
-      code: `import { ColorPicker } from "sui";
+      code: `import { ColorPicker } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -368,7 +368,7 @@ export default function App() {
         zh: "使用 panelRender 自定义渲染弹层面板结构。",
         en: "Customize popup panel layout using panelRender.",
       },
-      code: `import { ColorPicker, Divider, Typography } from "sui";
+      code: `import { ColorPicker, Divider, Typography } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -408,7 +408,7 @@ export default function App() {
         zh: "通过 classes 和 styles 自定义语义化结构。",
         en: "Customize semantic DOM slots using objects or functions.",
       },
-      code: `import { ColorPicker, Space } from "sui";
+      code: `import { ColorPicker, Space } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -450,7 +450,7 @@ export default function App() {
         zh: "设置颜色选择器的预设渐变色。",
         en: "Set the presets gradient color of the color picker.",
       },
-      code: `import { ColorPicker, type ColorPreset } from "sui";
+      code: `import { ColorPicker, type ColorPreset } from "@s-design/sui";
 
 const PRESET_COLORS: Array<[string, string]> = [
   ["rgb(42, 188, 191)", "rgb(56, 54, 221)"],

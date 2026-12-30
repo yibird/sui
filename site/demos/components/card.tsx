@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Avatar, Button, Card, ConfigProvider, Flex, message, Space, Tag } from "sui";
+import { Avatar, Button, Card, ConfigProvider, Flex, message, Space, Tag } from "@s-design/sui";
 import { EditIcon, EllipsisIcon, SparklesIcon } from "@icons";
 
 const SettingSvg = () => (
@@ -51,7 +51,7 @@ export const cardDoc: ComponentDoc = {
       zh: "传入 title、extra 与正文 children 即可渲染基础卡片，也可组合 Card.Meta、Card.Grid、actions 和 tabList。",
       en: "Provide title, extra, and body children for a standard card, then compose Card.Meta, Card.Grid, actions, or tabList as needed.",
     },
-    code: `import { Button, Card } from "sui";
+    code: `import { Button, Card } from "@s-design/sui";
 
 export function App() {
 return (
@@ -72,7 +72,7 @@ return (
         zh: 'variant="borderless" 适合浅灰背景上的悬浮卡片。',
         en: "Borderless cards work well over neutral layout backgrounds.",
       },
-      code: `import { Button, Card, Flex, Tag } from "sui";
+      code: `import { Button, Card, Flex, Tag } from "@s-design/sui";
 
 export function CardBasicDemo() {
 return (
@@ -167,7 +167,7 @@ return (
         zh: "展示经典图文卡片组合与底部操作栏分隔线。",
         en: "Card cover media, Card.Meta, hover lift, and footer actions.",
       },
-      code: `import { Avatar, Card, message } from "sui";
+      code: `import { Avatar, Card, message } from "@s-design/sui";
 
 const avatarUrl =
 "data:image/svg+xml;utf8," +
@@ -265,7 +265,7 @@ return (
         en: "Toggle loading to display a shimmer skeleton placeholder.",
       },
       code: `import { createSignal } from "solid-js";
-import { Avatar, Button, Card, Flex } from "sui";
+import { Avatar, Button, Card, Flex } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function CardLoadingDemo() {
@@ -315,7 +315,7 @@ return (
         zh: "无双重边框的无缝三列网格布局。",
         en: "Seamless 3-column grid using inset shadow hairlines.",
       },
-      code: `import { Card } from "sui";
+      code: `import { Card } from "@s-design/sui";
 
 export function CardGridDemo() {
 return (
@@ -347,7 +347,7 @@ return (
         zh: 'type="inner" 用于在父卡片内区分次级分组。',
         en: 'Nest type="inner" cards cleanly inside a parent card.',
       },
-      code: `import { Card, Tag } from "sui";
+      code: `import { Card, Tag } from "@s-design/sui";
 
 export function CardInnerDemo() {
 return (
@@ -387,7 +387,7 @@ return (
         zh: "在灰色背景上使用无边框的卡片。",
         en: "A borderless card on a gray background.",
       },
-      code: `import { Card } from "sui";
+      code: `import { Card } from "@s-design/sui";
 
 export function CardBorderlessDemo() {
   return (
@@ -423,7 +423,7 @@ export function CardBorderlessDemo() {
         zh: "只包含内容区域。",
         en: "A simple card only containing a content area.",
       },
-      code: `import { Card } from "sui";
+      code: `import { Card } from "@s-design/sui";
 
 export function CardSimpleDemo() {
   return (
@@ -447,7 +447,7 @@ export function CardSimpleDemo() {
         zh: "在系统概览页面常常和栅格进行配合。",
         en: "Cards usually cooperate with grid column layout in overview page.",
       },
-      code: `import { Card, Flex } from "sui";
+      code: `import { Card, Flex } from "@s-design/sui";
 
 export function CardInColumnDemo() {
   return (
@@ -485,7 +485,7 @@ export function CardInColumnDemo() {
         zh: "一种支持封面、头像、标题和描述信息的卡片。",
         en: "A Card that supports cover, avatar, title and description.",
       },
-      code: `import { Avatar, Card } from "sui";
+      code: `import { Avatar, Card } from "@s-design/sui";
 
 export function CardMetaDemo() {
   return (
@@ -515,7 +515,7 @@ export function CardMetaDemo() {
         zh: "通过 classes 与 styles 对象或函数定制 header、body、title、extra 等插槽。",
         en: "Customize header, body, title, and extra semantic slots via classes/styles.",
       },
-      code: `import { Card } from "sui";
+      code: `import { Card } from "@s-design/sui";
 
 export function CardStyleClassDemo() {
   return (
@@ -556,7 +556,7 @@ export function CardStyleClassDemo() {
         en: "Interactive tabbed card header with extra action node.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Card, Tag } from "sui";
+import { Button, Card, Tag } from "@s-design/sui";
 
 export function CardTabsDemo() {
 const [tab, setTab] = createSignal("overview");
@@ -620,7 +620,7 @@ return (
         zh: "通过 ConfigProvider 的组件级样式配置统一覆盖 Card 的头部背景、内边距、标题字号、高度及操作栏背景。",
         en: "Customize Card header background, paddings, font size, height, and actions bar via ConfigProvider.",
       },
-      code: `import { Card, ConfigProvider, Space } from "sui";
+      code: `import { Card, ConfigProvider, Space } from "@s-design/sui";
 import { EditIcon, EllipsisIcon } from "@icons";
 
 const SettingSvg = () => (

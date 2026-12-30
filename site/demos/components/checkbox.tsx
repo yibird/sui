@@ -11,7 +11,7 @@ import {
   type CheckboxChangeEvent,
   type CheckboxOptionType,
   type CheckboxValueType,
-} from "sui";
+} from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -43,7 +43,7 @@ export const checkboxDoc: ComponentDoc = {
       zh: "通过 options 配置或嵌套子元素使用 Checkbox.Group 管理一组选项。",
       en: "Import Checkbox and manage multiple selections with Checkbox.Group via options or nested children.",
     },
-    code: `import { Checkbox } from "sui";
+    code: `import { Checkbox } from "@s-design/sui";
 
 export default function App() {
   return (
@@ -67,7 +67,7 @@ export default function App() {
         en: "The simplest usage of Checkbox. Clicking toggles the checked state and fires onChange.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Flex, Typography, type CheckboxChangeEvent } from "sui";
+import { Checkbox, Flex, Typography, type CheckboxChangeEvent } from "@s-design/sui";
 
 export default function BasicCheckboxDemo() {
   const [status, setStatus] = createSignal("unchecked");
@@ -106,7 +106,7 @@ export default function BasicCheckboxDemo() {
         zh: "设置 disabled 属性禁用多选框，覆盖未选中、已选中和半选三种状态。",
         en: "Set disabled to prevent interaction across unchecked, checked, and indeterminate states.",
       },
-      code: `import { Checkbox, Space } from "sui";
+      code: `import { Checkbox, Space } from "@s-design/sui";
 
 export default function DisabledCheckboxDemo() {
   return (
@@ -145,7 +145,7 @@ export default function DisabledCheckboxDemo() {
         en: "Drive checked and disabled states externally using Solid signals and action buttons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Checkbox, Flex, Space, type CheckboxChangeEvent } from "sui";
+import { Button, Checkbox, Flex, Space, type CheckboxChangeEvent } from "@s-design/sui";
 
 export default function ControlledCheckboxDemo() {
   const [checked, setChecked] = createSignal(true);
@@ -207,7 +207,7 @@ export default function ControlledCheckboxDemo() {
         en: "Generate option groups from primitive arrays or CheckboxOptionType objects with per-item or group-level disabled support.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Flex, Typography, type CheckboxOptionType, type CheckboxValueType } from "sui";
+import { Checkbox, Flex, Typography, type CheckboxOptionType, type CheckboxValueType } from "@s-design/sui";
 
 const plainOptions = ["Apple", "Pear", "Orange"];
 
@@ -271,7 +271,7 @@ export default function CheckboxGroupDemo() {
         en: "Combine indeterminate with derived memos to coordinate select-all, partial, and empty states.",
       },
       code: `import { createMemo, createSignal } from "solid-js";
-import { Checkbox, Divider, Flex, Typography, type CheckboxChangeEvent, type CheckboxValueType } from "sui";
+import { Checkbox, Divider, Flex, Typography, type CheckboxChangeEvent, type CheckboxValueType } from "@s-design/sui";
 
 const plainOptions = ["Apple", "Pear", "Orange", "Grape"];
 
@@ -355,7 +355,7 @@ export default function CheckAllDemo() {
         en: "Nest Row and Col inside Checkbox.Group to lay out checkboxes in a responsive grid.",
       },
       code: `import { createSignal } from "solid-js";
-import { Checkbox, Col, Flex, Row, Typography, type CheckboxValueType } from "sui";
+import { Checkbox, Col, Flex, Row, Typography, type CheckboxValueType } from "@s-design/sui";
 
 export default function CheckboxGridDemo() {
   const [values, setValues] = createSignal<CheckboxValueType[]>(["A", "D"]);
@@ -435,7 +435,7 @@ export default function CheckboxGridDemo() {
         zh: "通过 classes / styles（对象或函数）定制 Checkbox 与 Checkbox.Group 语义插槽。",
         en: "Use object or function classes / styles to customize Checkbox and Checkbox.Group semantic slots.",
       },
-      code: `import { Checkbox, Flex } from "sui";
+      code: `import { Checkbox, Flex } from "@s-design/sui";
 
 export default function CheckboxStyleClassDemo() {
   return (

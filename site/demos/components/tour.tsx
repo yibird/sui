@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Space, Tag, Tour, message, type TourStepProps } from "sui";
+import { Button, Divider, Flex, Space, Tag, Tour, message, type TourStepProps } from "@s-design/sui";
 import { CloseCircleFilled, EllipsisIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -49,7 +49,7 @@ export const tourDoc: ComponentDoc = {
       en: "Capture DOM refs for target elements, return them via step.target: () => el, and toggle open.",
     },
     code: `import { createSignal } from "solid-js";
-import { Button, Tour } from "sui";
+import { Button, Tour } from "@s-design/sui";
 
 export function App() {
   const [open, setOpen] = createSignal(false);
@@ -78,7 +78,7 @@ export function App() {
         en: "A standard multi-step spotlight tour supporting ArrowLeft/ArrowRight and Esc shortcuts.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Space, Tour, message, type TourStepProps } from "sui";
+import { Button, Divider, Flex, Space, Tour, message, type TourStepProps } from "@s-design/sui";
 import { EllipsisIcon } from "@icons";
 
 export function BasicTourDemo() {
@@ -188,7 +188,7 @@ export function BasicTourDemo() {
         en: "Set mask={false} to render a non-modal guide without blocking interaction with the rest of the page.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Space, Tour, type TourStepProps } from "sui";
+import { Button, Divider, Flex, Space, Tour, type TourStepProps } from "@s-design/sui";
 
 export function NonModalTourDemo() {
   const [open, setOpen] = createSignal(false);
@@ -270,7 +270,7 @@ export function NonModalTourDemo() {
         en: "Change placement per step across 13 options including centered modal steps without a target.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Tour, type TourStepProps } from "sui";
+import { Button, Flex, Tour, type TourStepProps } from "@s-design/sui";
 
 export function TourPlacementDemo() {
   const [open, setOpen] = createSignal(false);
@@ -382,7 +382,7 @@ export function TourPlacementDemo() {
         en: 'Use type="primary" for a high-contrast brand-colored panel, globally or per step.',
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Divider, Flex, Space, Tour, type TourStepProps } from "sui";
+import { Button, Divider, Flex, Space, Tour, type TourStepProps } from "@s-design/sui";
 
 export function PrimaryTourDemo() {
   const [open, setOpen] = createSignal(false);
@@ -460,7 +460,7 @@ export function PrimaryTourDemo() {
         en: "Customize step cover media, navigation button labels/handlers, and close icons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Tour, message, type TourStepProps } from "sui";
+import { Button, Flex, Tour, message, type TourStepProps } from "@s-design/sui";
 import { CloseCircleFilled } from "@icons";
 
 const COVER_SRC =
@@ -558,7 +558,7 @@ export function CustomCoverTourDemo() {
         en: "Override step dots with indicatorsRender, lock clicks on highlighted targets via disabledInteraction, and tune mask cutout with gap.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Tag, Tour, message, type TourStepProps } from "sui";
+import { Button, Flex, Space, Tag, Tour, message, type TourStepProps } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function TourIndicatorDemo() {
@@ -665,7 +665,7 @@ export function TourIndicatorDemo() {
         en: "Customize tour backdrop mask color with mask={{ color }}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tour } from "sui";
+import { Button, Space, Tour } from "@s-design/sui";
 
 export function TourMaskDemo() {
   const [open, setOpen] = createSignal(false);
@@ -716,7 +716,7 @@ export function TourMaskDemo() {
         en: "Customize step indicators with indicatorsRender.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tag, Tour } from "sui";
+import { Button, Space, Tag, Tour } from "@s-design/sui";
 
 export function TourIndicatorDemo() {
   const [open, setOpen] = createSignal(false);
@@ -775,7 +775,7 @@ export function TourIndicatorDemo() {
         en: "Use actionsRender to wrap or augment the default prev/next buttons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tour } from "sui";
+import { Button, Space, Tour } from "@s-design/sui";
 
 export function TourActionsRenderDemo() {
   const [open, setOpen] = createSignal(false);
@@ -838,7 +838,7 @@ export function TourActionsRenderDemo() {
         en: "Configure spotlight offset and border radius with gap.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tour } from "sui";
+import { Button, Space, Tour } from "@s-design/sui";
 
 export function TourGapDemo() {
   const [open, setOpen] = createSignal(false);
@@ -889,7 +889,7 @@ export function TourGapDemo() {
         en: "Customize Tour semantic slots via object or function classes and styles.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Space, Tour } from "sui";
+import { Button, Space, Tour } from "@s-design/sui";
 
 export function TourStyleClassDemo() {
   const [open, setOpen] = createSignal(false);

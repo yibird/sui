@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Badge, Button, Descriptions, Flex, Segmented, Tag } from "sui";
+import { Badge, Button, Descriptions, Flex, Segmented, Tag } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -29,7 +29,7 @@ export const descriptionsDoc: ComponentDoc = {
       zh: "向 items 传入标签与内容数组，可通过 column 控制每行列数（支持断点对象），或设置 bordered 开启表格边框。",
       en: "Pass field definitions via items, control columns per row with column (number or breakpoint map), and toggle bordered for table borders.",
     },
-    code: `import { Descriptions } from "sui";
+    code: `import { Descriptions } from "@s-design/sui";
 
 export function App() {
 return (
@@ -53,7 +53,7 @@ return (
         en: "Displays colons by default; toggle with colon prop.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Descriptions, Flex } from "sui";
+import { Button, Descriptions, Flex } from "@s-design/sui";
 
 export function DescriptionsBasicDemo() {
 const [colon, setColon] = createSignal(true);
@@ -119,7 +119,7 @@ return (
         zh: '最后一行使用 span="filled" 自动占满剩余单元格。',
         en: 'Use span="filled" to stretch the final field across remaining columns.',
       },
-      code: `import { Badge, Button, Descriptions } from "sui";
+      code: `import { Badge, Button, Descriptions } from "@s-design/sui";
 
 export function DescriptionsBorderedDemo() {
 return (
@@ -183,7 +183,7 @@ return (
         en: "Toggle default, middle, small densities and border mode live.",
       },
       code: `import { createSignal } from "solid-js";
-import { Descriptions, Flex, Segmented } from "sui";
+import { Descriptions, Flex, Segmented } from "@s-design/sui";
 
 export function DescriptionsSizesDemo() {
 const [size, setSize] = createSignal<"default" | "middle" | "small">("middle");
@@ -260,7 +260,7 @@ return (
         zh: "缩放窗口自动从 1 列自适应到 4 列。",
         en: "Reflows automatically from 1 column on mobile to 4 on desktop.",
       },
-      code: `import { Descriptions } from "sui";
+      code: `import { Descriptions } from "@s-design/sui";
 
 export function DescriptionsResponsiveDemo() {
 return (
@@ -298,7 +298,7 @@ return (
         zh: "垂直带边框和背景颜色的列表。",
         en: "Descriptions with vertical layout, border and background color.",
       },
-      code: `import { Descriptions } from "sui";
+      code: `import { Descriptions } from "@s-design/sui";
 
 export function DescriptionsVerticalBorderDemo() {
   return (
@@ -334,7 +334,7 @@ export function DescriptionsVerticalBorderDemo() {
         zh: "使用 Descriptions.Item 子组件声明式定义描述项。",
         en: "Define items declaratively using Descriptions.Item.",
       },
-      code: `import { Descriptions } from "sui";
+      code: `import { Descriptions } from "@s-design/sui";
 
 export function DescriptionsSfcDemo() {
   return (
@@ -362,7 +362,7 @@ export function DescriptionsSfcDemo() {
         zh: '使用 span="filled" 使最后一项自动填充整行剩余空间。',
         en: 'Use span="filled" to make an item span all remaining columns.',
       },
-      code: `import { Descriptions } from "sui";
+      code: `import { Descriptions } from "@s-design/sui";
 
 export function DescriptionsBlockDemo() {
   return (
@@ -401,7 +401,7 @@ export function DescriptionsBlockDemo() {
         zh: "通过 classes 和 styles 自定义 root、header、title、label、content 插槽。",
         en: "Customize root, header, title, label, and content semantic slots.",
       },
-      code: `import { Descriptions } from "sui";
+      code: `import { Descriptions } from "@s-design/sui";
 
 export function DescriptionsStyleClassDemo() {
   return (
@@ -443,7 +443,7 @@ export function DescriptionsStyleClassDemo() {
         zh: 'layout="vertical" 将标签置于内容上方。',
         en: "Stack labels cleanly above values in plain or bordered tables.",
       },
-      code: `import { Descriptions, Flex, Tag } from "sui";
+      code: `import { Descriptions, Flex, Tag } from "@s-design/sui";
 
 export function DescriptionsVerticalDemo() {
 return (

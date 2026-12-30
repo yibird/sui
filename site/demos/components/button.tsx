@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, message, Segmented, Space, Switch } from "sui";
+import { Button, Flex, message, Segmented, Space, Switch } from "@s-design/sui";
 import { BellIcon, PlusIcon, SearchIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const buttonDoc: ComponentDoc = {
       zh: "通过 type 快速使用预设样式，或组合 color 与 variant 构建更细粒度的按钮矩阵。",
       en: "Use type for preset button styles, or combine color and variant for fine-grained control.",
     },
-    code: `import { Button, Space } from "sui";
+    code: `import { Button, Space } from "@s-design/sui";
 
 export function App() {
   return (
@@ -53,7 +53,7 @@ export function App() {
         zh: "主按钮、默认按钮、虚线按钮、文本按钮和链接按钮。",
         en: "Primary, default, dashed, text, and link button presets.",
       },
-      code: `import { Button, message, Space } from "sui";
+      code: `import { Button, message, Space } from "@s-design/sui";
 
 export function BasicButtonDemo() {
   return (
@@ -94,7 +94,7 @@ export function BasicButtonDemo() {
         zh: "通过 color 与 variant 自由组合语义色及预设色板。",
         en: "Combine color and variant freely across semantic and preset palettes.",
       },
-      code: `import { Button, Flex, Space } from "sui";
+      code: `import { Button, Flex, Space } from "@s-design/sui";
 
 export function ColorVariantDemo() {
   return (
@@ -170,7 +170,7 @@ export function ColorVariantDemo() {
         zh: "支持 default / circle / round / square 形状与图标按钮组合。",
         en: "Supports default, circle, round, and square shapes with icons.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 import { BellIcon, PlusIcon, SearchIcon } from "@icons";
 
 export function IconButtonDemo() {
@@ -209,7 +209,7 @@ export function IconButtonDemo() {
         en: 'Place icons at "start" or "end" via iconPlacement (or alias iconPosition).',
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space } from "sui";
+import { Button, Flex, Segmented, Space } from "@s-design/sui";
 import { PlusIcon, SearchIcon, SparklesIcon } from "@icons";
 
 export function IconPlacementDemo() {
@@ -266,7 +266,7 @@ export function IconPlacementDemo() {
         zh: "添加 disabled 属性即可让按钮处于不可用状态，同时支持 href 链接禁用。",
         en: "Mark a button or link button as disabled.",
       },
-      code: `import { Button, Flex, Space } from "sui";
+      code: `import { Button, Flex, Space } from "@s-design/sui";
 
 export function DisabledButtonDemo() {
   return (
@@ -337,7 +337,7 @@ export function DisabledButtonDemo() {
         en: "Supports static loading, click-triggered loading, delay debounce, and custom loadingIcon.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, message, Space } from "sui";
+import { Button, message, Space } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function LoadingDemo() {
@@ -421,7 +421,7 @@ export function LoadingDemo() {
         zh: "幽灵按钮将背景设为透明，常用于深色或复杂背景。",
         en: "Ghost property makes button background transparent for dark surfaces.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function GhostButtonDemo() {
   return (
@@ -470,7 +470,7 @@ export function GhostButtonDemo() {
         en: "Large (40px), medium/middle (32px), and small (24px) button sizes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented, Space } from "sui";
+import { Button, Flex, Segmented, Space } from "@s-design/sui";
 import { PlusIcon, SearchIcon } from "@icons";
 
 export function SizeDemo() {
@@ -534,7 +534,7 @@ export function SizeDemo() {
         zh: "danger 属性用于标识删除、撤销等高风险操作。",
         en: "Use danger to highlight destructive actions.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function DangerButtonDemo() {
   return (
@@ -572,7 +572,7 @@ export function DangerButtonDemo() {
         zh: "一个操作区域建议最多有一个主按钮，其余使用次级按钮或紧凑按钮组。",
         en: "Combine primary and secondary buttons cleanly with Space or Space.Compact.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function MultipleButtonDemo() {
   return (
@@ -604,7 +604,7 @@ export function MultipleButtonDemo() {
         zh: "block 属性将使按钮宽度适合其父宽度。",
         en: "block makes the button fill the width of its parent container.",
       },
-      code: `import { Button, Flex } from "sui";
+      code: `import { Button, Flex } from "@s-design/sui";
 
 export function BlockButtonDemo() {
   return (
@@ -642,7 +642,7 @@ export function BlockButtonDemo() {
         zh: "通过 style 或 classes 自定义渐变背景色按钮。",
         en: "Create gradient CTA buttons using custom style or classes.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function LinearGradientButtonDemo() {
@@ -708,7 +708,7 @@ export function LinearGradientButtonDemo() {
         en: "Automatically inserts a space between two CJK chars unless autoInsertSpace={false}.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Switch } from "sui";
+import { Button, Flex, Space, Switch } from "@s-design/sui";
 
 export function ChineseSpaceDemo() {
   const [autoSpace, setAutoSpace] = createSignal(true);
@@ -756,7 +756,7 @@ export function ChineseSpaceDemo() {
         zh: "通过 classes 与 styles（对象或函数）精准定制 root、icon、content 插槽。",
         en: "Customize root, icon, and content slots via object or function classes and styles.",
       },
-      code: `import { Button, Flex } from "sui";
+      code: `import { Button, Flex } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function StyleClassButtonDemo() {
@@ -825,7 +825,7 @@ export function StyleClassButtonDemo() {
         zh: "通过 CSS 变量自定义按钮高度、圆角与主色令牌。",
         en: "Customize button height, radius, and color tokens via CSS custom properties.",
       },
-      code: `import { Button, Space } from "sui";
+      code: `import { Button, Space } from "@s-design/sui";
 
 export function TokenButtonDemo() {
   return (

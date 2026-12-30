@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Card, Flex, Space, Spin } from "sui";
+import { Button, Card, Flex, Space, Spin } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -33,7 +33,7 @@ export const spinDoc: ComponentDoc = {
         zh: "一个简单的 loading 状态。",
         en: "A simple loading status.",
       },
-      code: `import { Spin } from "sui";
+      code: `import { Spin } from "@s-design/sui";
 
 export function SpinBasicDemo() {
   return <Spin />;
@@ -47,7 +47,7 @@ export function SpinBasicDemo() {
         zh: "严格对齐 Antd 5：small 14px / default 20px / large 32px。",
         en: "Matches Antd 5 dot sizes: small (14px), default (20px), and large (32px).",
       },
-      code: `import { Space, Spin } from "sui";
+      code: `import { Space, Spin } from "@s-design/sui";
 
 export function SpinSizesDemo() {
 return (
@@ -74,7 +74,7 @@ return (
         en: "Wrap content to apply a crisp translucent overlay and loading label.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Card, Flex, Spin } from "sui";
+import { Button, Card, Flex, Spin } from "@s-design/sui";
 
 export function SpinOverlayDemo() {
 const [spinning, setSpinning] = createSignal(true);
@@ -123,7 +123,7 @@ return (
         en: "Prevents spinner flash for fast operations completing under 500ms.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Card, Flex, Space, Spin } from "sui";
+import { Button, Card, Flex, Space, Spin } from "@s-design/sui";
 
 export function SpinDelayDemo() {
 const [loading, setLoading] = createSignal(false);
@@ -194,7 +194,7 @@ return (
         zh: "通过 description 自定义加载时的辅助文案。",
         en: "Use description to customize loading copy.",
       },
-      code: `import { Flex, Spin } from "sui";
+      code: `import { Flex, Spin } from "@s-design/sui";
 
 export function SpinTipDemo() {
   return (
@@ -220,7 +220,7 @@ export function SpinTipDemo() {
         zh: "使用自定义指示符替换默认四点旋转动画。",
         en: "Replace the default 4-dot indicator with a custom element.",
       },
-      code: `import { Spin } from "sui";
+      code: `import { Spin } from "@s-design/sui";
 
 export function SpinCustomIndicatorDemo() {
   return <Spin indicator={<span style={{ "font-size": "24px" }}>◌</span>} />;
@@ -234,7 +234,7 @@ export function SpinCustomIndicatorDemo() {
         zh: '传入数值或 "auto" 展示圆形加载进度。',
         en: 'Pass a number or "auto" to display a circular progress ring.',
       },
-      code: `import { Flex, Spin } from "sui";
+      code: `import { Flex, Spin } from "@s-design/sui";
 
 export function SpinPercentDemo() {
   return (
@@ -261,7 +261,7 @@ export function SpinPercentDemo() {
         en: "Fixed percent ring, asymptotic auto ring, or any custom indicator element.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Space, Spin } from "sui";
+import { Button, Flex, Space, Spin } from "@s-design/sui";
 
 function CustomSpinner() {
 return (
@@ -329,7 +329,7 @@ return (
         en: "Covers the viewport via Portal; auto-closes after 2 seconds in this demo.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Spin } from "sui";
+import { Button, Spin } from "@s-design/sui";
 
 export function SpinFullscreenDemo() {
 const [open, setOpen] = createSignal(false);
@@ -377,7 +377,7 @@ return (
         zh: "通过 styles / classes 定制 wrapper、indicator、dot、tip 与 container 等插槽。",
         en: "Customize wrapper, indicator, dot, tip, and container slots via classes and styles.",
       },
-      code: `import { Card, Spin } from "sui";
+      code: `import { Card, Spin } from "@s-design/sui";
 
 export function SpinSemanticDemo() {
 return (

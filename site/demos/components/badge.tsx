@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Avatar, Badge, Button, Card, Flex, message, Space } from "sui";
+import { Avatar, Badge, Button, Card, Flex, message, Space } from "@s-design/sui";
 import { BellIcon, InfoCircleFilled, UserIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -31,7 +31,7 @@ export const badgeDoc: ComponentDoc = {
       zh: "包裹目标元素并传入 count 或 dot；若不传 children，则自动渲染为独立徽标或状态指示点。",
       en: "Wrap an element with Badge and pass count or dot. Without children, it renders as a standalone count pill or status indicator.",
     },
-    code: `import { Avatar, Badge, Space } from "sui";
+    code: `import { Avatar, Badge, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function App() {
@@ -53,7 +53,7 @@ return (
         zh: "简单的徽章展示，当 count 为 0 时，默认不显示，但是可以使用 showZero 修改为显示。",
         en: "Simplest usage. Badge will be hidden when count is 0, but we can use showZero to show it.",
       },
-      code: `import { Badge, Button, Space, message } from "sui";
+      code: `import { Badge, Button, Space, message } from "@s-design/sui";
 import { InfoCircleFilled } from "@icons";
 
 export function BadgeBasicDemo() {
@@ -94,7 +94,7 @@ return (
         zh: "超过 overflowCount 的会显示为 ${overflowCount}+，默认的 overflowCount 为 99。",
         en: "Displays ${overflowCount}+ when count exceeds overflowCount (default 99).",
       },
-      code: `import { Avatar, Badge, Space } from "sui";
+      code: `import { Avatar, Badge, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function BadgeOverflowDemo() {
@@ -139,7 +139,7 @@ export function BadgeOverflowDemo() {
         zh: "不包裹子元素时展示为独立胶囊计数。",
         en: "Render standalone pill badges with custom status colors.",
       },
-      code: `import { Badge, Space } from "sui";
+      code: `import { Badge, Space } from "@s-design/sui";
 
 export function BadgeStandaloneDemo() {
 return (
@@ -169,7 +169,7 @@ return (
         zh: "没有具体的数字。",
         en: "This will simply display a red badge, without a specific count.",
       },
-      code: `import { Badge, Space } from "sui";
+      code: `import { Badge, Space } from "@s-design/sui";
 import { BellIcon } from "@icons";
 
 export function BadgeDotDemo() {
@@ -200,7 +200,7 @@ export function BadgeDotDemo() {
         zh: "用 a 标签包裹即可支持点击跳转。",
         en: "The badge can be wrapped with an anchor tag to make it clickable.",
       },
-      code: `import { Avatar, Badge } from "sui";
+      code: `import { Avatar, Badge } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function BadgeLinkDemo() {
@@ -228,7 +228,7 @@ export function BadgeLinkDemo() {
         en: "The count will be animated as it changes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Avatar, Badge, Button, Flex, Space } from "sui";
+import { Avatar, Badge, Button, Flex, Space } from "@s-design/sui";
 import { BellIcon } from "@icons";
 
 export function BadgeDynamicDemo() {
@@ -293,7 +293,7 @@ return (
         zh: "设置状态点的位置偏移，格式为 [left, top]。",
         en: "Set offset of the badge dot with [left, top].",
       },
-      code: `import { Avatar, Badge } from "sui";
+      code: `import { Avatar, Badge } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function BadgeOffsetDemo() {
@@ -316,7 +316,7 @@ export function BadgeOffsetDemo() {
         zh: "可以设置有数字徽标的大小。",
         en: "Set size of numeral Badge.",
       },
-      code: `import { Avatar, Badge, Space } from "sui";
+      code: `import { Avatar, Badge, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function BadgeSizeDemo() {
@@ -349,7 +349,7 @@ export function BadgeSizeDemo() {
         zh: "用于表示状态的小圆点，processing 含呼吸脉冲动画。",
         en: "Standalone badge with status dots (processing pulses).",
       },
-      code: `import { Badge, Flex, Space } from "sui";
+      code: `import { Badge, Flex, Space } from "@s-design/sui";
 
 export function BadgeStatusDemo() {
   return (
@@ -381,7 +381,7 @@ export function BadgeStatusDemo() {
         zh: "我们添加了多种预设色彩的徽标样式，也支持自定义色值。",
         en: "Preset color badges and arbitrary CSS color strings.",
       },
-      code: `import { Badge, Space } from "sui";
+      code: `import { Badge, Space } from "@s-design/sui";
 
 export function BadgeColorfulDemo() {
   return (
@@ -435,7 +435,7 @@ export function BadgeColorfulDemo() {
         zh: "通过 classes 与 styles 对象或函数形式定制 root、indicator 等插槽。",
         en: "Customize root and indicator semantic slots via object or function classes/styles.",
       },
-      code: `import { Avatar, Badge, Space } from "sui";
+      code: `import { Avatar, Badge, Space } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function BadgeStyleClassDemo() {
@@ -488,7 +488,7 @@ export function BadgeStyleClassDemo() {
         zh: "支持 start / end 两侧位置与自定义颜色。",
         en: "3D folded corner ribbon on start or end edges.",
       },
-      code: `import { Badge, Card, Flex } from "sui";
+      code: `import { Badge, Card, Flex } from "@s-design/sui";
 
 export function BadgeRibbonDemo() {
 return (
@@ -539,7 +539,7 @@ return (
         zh: "设置鼠标放在状态点上时显示的文字。",
         en: "The badge will display title when hovered over, instead of count.",
       },
-      code: `import { Avatar, Badge, Space } from "sui";
+      code: `import { Avatar, Badge, Space } from "@s-design/sui";
 
 export function BadgeTitleDemo() {
   return (

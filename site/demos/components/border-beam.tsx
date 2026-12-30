@@ -10,7 +10,7 @@ import {
   Tag,
   Typography,
   type BorderBeamColorStop,
-} from "sui";
+} from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -59,7 +59,7 @@ export const borderBeamDoc: ComponentDoc = {
       zh: "将 BorderBeam 放入设置了 position: relative 与 border-radius 的容器内部即可自动贴合外框运行。",
       en: "Place BorderBeam inside any element with position: relative and border-radius; it inherits the radius automatically.",
     },
-    code: `import { BorderBeam } from "sui";
+    code: `import { BorderBeam } from "@s-design/sui";
 
 export function App() {
   return (
@@ -86,7 +86,7 @@ export function App() {
         zh: "父容器需要设置 position: relative 并定义 border-radius；BorderBeam 会继承圆角并沿边框循环流动。",
         en: "Give the parent position: relative and a border-radius. BorderBeam inherits the radius and traces the perimeter seamlessly.",
       },
-      code: `import { BorderBeam, Flex, Tag, Typography } from "sui";
+      code: `import { BorderBeam, Flex, Tag, Typography } from "@s-design/sui";
 
 export function BasicBorderBeamDemo() {
   return (
@@ -148,7 +148,7 @@ export function BasicBorderBeamDemo() {
         en: "Pass a single CSS color string or an array of BorderBeamColorStop objects to define custom gradients.",
       },
       code: `import { createSignal } from "solid-js";
-import { BorderBeam, Flex, Segmented, Typography, type BorderBeamColorStop } from "sui";
+import { BorderBeam, Flex, Segmented, Typography, type BorderBeamColorStop } from "@s-design/sui";
 
 const PRESETS: Record<string, string | BorderBeamColorStop[]> = {
   ocean: [
@@ -241,7 +241,7 @@ export function GradientBorderBeamDemo() {
         zh: "通过 items 同时配置多条流光；当子项覆写 lineWidth 或 outset 时，组件自动切换到分层遮罩模式（.s-border-beam-multi）。",
         en: "Layer multiple beams via items. When any entry overrides lineWidth or outset, BorderBeam automatically enables multi-layer mask mode (.s-border-beam-multi).",
       },
-      code: `import { BorderBeam, Flex, Typography } from "sui";
+      code: `import { BorderBeam, Flex, Typography } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function MultiBeamDemo() {
@@ -350,7 +350,7 @@ export function MultiBeamDemo() {
         en: "Interactively tune duration, size, lineWidth, outset, and count to preview their effect on the beam path.",
       },
       code: `import { createSignal } from "solid-js";
-import { BorderBeam, Flex, Slider, Typography } from "sui";
+import { BorderBeam, Flex, Slider, Typography } from "@s-design/sui";
 
 export function PlaygroundBorderBeamDemo() {
   const [duration, setDuration] = createSignal(6);
@@ -506,7 +506,7 @@ export function PlaygroundBorderBeamDemo() {
         zh: "count 控制等距分布在轨迹上的光束数量（自动计算负 animation-delay）；同样适用于全圆角胶囊按钮外层。",
         en: "count evenly staggers multiple beams via negative animation-delay. Works seamlessly on pill-shaped button wrappers.",
       },
-      code: `import { BorderBeam, Button, Flex } from "sui";
+      code: `import { BorderBeam, Button, Flex } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function PillBorderBeamDemo() {
@@ -566,7 +566,7 @@ export function PillBorderBeamDemo() {
         en: "Show the border beam when hovering the container.",
       },
       code: `import { createSignal } from "solid-js";
-import { BorderBeam, Button } from "sui";
+import { BorderBeam, Button } from "@s-design/sui";
 
 export function BorderBeamHoverDemo() {
   const [hovered, setHovered] = createSignal(false);
@@ -602,7 +602,7 @@ export function BorderBeamHoverDemo() {
         zh: "将 BorderBeam 直接包裹或置于任意圆角容器中。",
         en: "Wrap any rounded container directly with BorderBeam.",
       },
-      code: `import { BorderBeam } from "sui";
+      code: `import { BorderBeam } from "@s-design/sui";
 
 export function BorderBeamCustomContainerDemo() {
   return (
@@ -642,7 +642,7 @@ export function BorderBeamCustomContainerDemo() {
         zh: "通过 duration 设置流光环绕一圈的秒数。",
         en: "Configure beam speed with duration in seconds.",
       },
-      code: `import { BorderBeam, Flex } from "sui";
+      code: `import { BorderBeam, Flex } from "@s-design/sui";
 
 export function BorderBeamDurationDemo() {
   return (
@@ -688,7 +688,7 @@ export function BorderBeamDurationDemo() {
         zh: "通过 size 控制光斑大小。",
         en: "Control beam length with size.",
       },
-      code: `import { BorderBeam, Flex } from "sui";
+      code: `import { BorderBeam, Flex } from "@s-design/sui";
 
 export function BorderBeamSizeDemo() {
   return (
@@ -734,7 +734,7 @@ export function BorderBeamSizeDemo() {
         zh: "通过 lineWidth 调整流光线条粗细。",
         en: "Adjust beam stroke width with lineWidth.",
       },
-      code: `import { BorderBeam, Flex } from "sui";
+      code: `import { BorderBeam, Flex } from "@s-design/sui";
 
 export function BorderBeamLineWidthDemo() {
   return (
@@ -780,7 +780,7 @@ export function BorderBeamLineWidthDemo() {
         zh: "通过 styles.root 与 styles.track 微调透明度、滤镜或自定义 CSS 变量。",
         en: "Fine-tune opacity, blur filters, or CSS custom properties on the root and track semantic slots.",
       },
-      code: `import { BorderBeam, Typography } from "sui";
+      code: `import { BorderBeam, Typography } from "@s-design/sui";
 
 export function SemanticBorderBeamDemo() {
   return (
@@ -836,7 +836,7 @@ export function SemanticBorderBeamDemo() {
         zh: "对于裁剪容器或非规则圆角，可以通过 outset 控制流光层的外扩距离。设为 0 时，流光层完全贴合容器边界。",
         en: "For clipped containers or non-uniform radii, set outset={0} to align the beam exactly with the container border.",
       },
-      code: `import { BorderBeam, Button, Card, Flex, Typography } from "sui";
+      code: `import { BorderBeam, Button, Card, Flex, Typography } from "@s-design/sui";
 
 export function BorderBeamNonUniformRadiusDemo() {
   return (
@@ -892,7 +892,7 @@ export function BorderBeamNonUniformRadiusDemo() {
         zh: "通过 ConfigProvider 的组件级配置覆盖 BorderBeam 样式，或通过 lineWidth 属性调整流光线宽。",
         en: "Override BorderBeam thickness via ConfigProvider component config or the lineWidth prop.",
       },
-      code: `import { BorderBeam, Card, ConfigProvider, Flex, Typography } from "sui";
+      code: `import { BorderBeam, Card, ConfigProvider, Flex, Typography } from "@s-design/sui";
 
 export function BorderBeamComponentTokenDemo() {
   return (

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Switch, Typography } from "sui";
+import { Flex, Segmented, Space, Switch, Typography } from "@s-design/sui";
 import { CheckIcon, CopyIcon, EditIcon, LinkIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -40,7 +40,7 @@ export const typographyDoc: ComponentDoc = {
       zh: "通过 Typography 及其子组件 Title、Paragraph、Text、Link 组织页面文案。",
       en: "Compose structured page copy using Typography and its Title, Paragraph, Text, and Link sub-components.",
     },
-    code: `import { Typography } from "sui";
+    code: `import { Typography } from "@s-design/sui";
 
 const { Title, Paragraph, Text, Link } = Typography;
 
@@ -64,7 +64,7 @@ export function App() {
         zh: "展示完整的文档排版结构，包含多级标题、段落、高亮文本与内联链接。",
         en: "Complete article layout combining headings, paragraphs, decorated inline text, and links.",
       },
-      code: `import { Typography } from "sui";
+      code: `import { Typography } from "@s-design/sui";
 const { Title, Paragraph, Text, Link } = Typography;
 
 export function BasicDemo() {
@@ -114,7 +114,7 @@ export function BasicDemo() {
         zh: "Typography.Title 支持 level 1 至 5。",
         en: "Typography.Title supports levels 1 through 5.",
       },
-      code: `import { Typography } from "sui";
+      code: `import { Typography } from "@s-design/sui";
 const { Title } = Typography;
 
 export function TitleDemo() {
@@ -145,7 +145,7 @@ export function TitleDemo() {
         zh: "通过 type、disabled、mark、code、keyboard、underline、delete、strong、italic 组合不同视觉语义。",
         en: "Combine semantic colors and inline text decorations.",
       },
-      code: `import { Space, Typography } from "sui";
+      code: `import { Space, Typography } from "@s-design/sui";
 const { Text, Link } = Typography;
 
 export function TextDemo() {
@@ -203,7 +203,7 @@ export function TextDemo() {
         zh: "通过 shimmer 开启文字光泽扫过动画，常用于“正在思考/加载”提示。",
         en: "Shimmering text animation commonly used for thinking or loading indicators.",
       },
-      code: `import { Space, Typography } from "sui";
+      code: `import { Space, Typography } from "@s-design/sui";
 const { Text, Title } = Typography;
 
 export function ShimmerDemo() {
@@ -235,7 +235,7 @@ export function ShimmerDemo() {
         en: "Inline editing with custom icon, tooltip, triggerType, autoSize, maxLength, and enterIcon.",
       },
       code: `import { createSignal } from "solid-js";
-import { Space, Typography } from "sui";
+import { Space, Typography } from "@s-design/sui";
 import { CheckIcon, EditIcon } from "@icons";
 const { Paragraph } = Typography;
 
@@ -289,7 +289,7 @@ export function EditableDemo() {
         zh: "支持一键复制文本、自定义复制内容、自定义图标与提示语。",
         en: "One-click clipboard copy with custom payload, icons, and tooltips.",
       },
-      code: `import { Space, Typography } from "sui";
+      code: `import { Space, Typography } from "@s-design/sui";
 import { CheckIcon, CopyIcon } from "@icons";
 const { Paragraph } = Typography;
 
@@ -331,7 +331,7 @@ export function CopyableDemo() {
         zh: "单行或多行自动溢出省略，可配置 expandable 与 tooltip。",
         en: "Single and multi-line ellipsis with optional expansion and tooltip.",
       },
-      code: `import { Flex, Typography } from "sui";
+      code: `import { Flex, Typography } from "@s-design/sui";
 const { Paragraph } = Typography;
 
 export function EllipsisDemo() {
@@ -363,7 +363,7 @@ export function EllipsisDemo() {
         en: 'Control ellipsis expansion externally with expanded, onExpand, and expandable="collapsible".',
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented, Space, Switch, Typography } from "sui";
+import { Flex, Segmented, Space, Switch, Typography } from "@s-design/sui";
 const { Paragraph } = Typography;
 
 export function ControlledEllipsisDemo() {
@@ -430,7 +430,7 @@ export function ControlledEllipsisDemo() {
         zh: "通过 suffix 保留尾部关键信息，适合文件名、哈希或路径展示。",
         en: "Preserve trailing suffix text when truncating long filenames or paths.",
       },
-      code: `import { Typography } from "sui";
+      code: `import { Typography } from "@s-design/sui";
 const { Text } = Typography;
 
 export function EllipsisMiddleDemo() {
@@ -457,7 +457,7 @@ export function EllipsisMiddleDemo() {
         zh: "在省略文本后附加固定后缀（suffix）与自定义展开符号（symbol），并演示语义插槽。",
         en: "Append a fixed suffix and custom expand/collapse symbol alongside semantic slot styling.",
       },
-      code: `import { Typography } from "sui";
+      code: `import { Typography } from "@s-design/sui";
 const { Paragraph } = Typography;
 
 export function SuffixDemo() {

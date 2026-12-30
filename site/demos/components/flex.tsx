@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Segmented } from "sui";
+import { Button, Flex, Segmented } from "@s-design/sui";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
 
@@ -40,7 +40,7 @@ export const flexDoc: ComponentDoc = {
       zh: "通过 vertical、justify、align 和 gap 控制主轴与交叉轴排布。",
       en: "Configure main-axis and cross-axis layout with vertical, justify, align, and gap.",
     },
-    code: `import { Button, Flex } from "sui";
+    code: `import { Button, Flex } from "@s-design/sui";
 
 export function App() {
 return (
@@ -63,7 +63,7 @@ return (
         en: "Toggle row or column layout via vertical (or the orientation alias).",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Segmented } from "sui";
+import { Flex, Segmented } from "@s-design/sui";
 
 const boxStyle = (alt: boolean) => ({
   padding: "12px 24px",
@@ -125,7 +125,7 @@ export function BasicFlexDemo() {
         en: "Adjust justify-content and align-items interactively along both axes.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented } from "sui";
+import { Button, Flex, Segmented } from "@s-design/sui";
 
 type Justify = "flex-start" | "center" | "space-between" | "flex-end";
 type Align = "flex-start" | "center" | "flex-end";
@@ -226,7 +226,7 @@ export function AlignFlexDemo() {
         en: "Supports small (8px), middle (16px), and large (24px) presets or numeric/CSS gap values.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Segmented } from "sui";
+import { Button, Flex, Segmented } from "@s-design/sui";
 
 export function GapFlexDemo() {
   const [gap, setGap] = createSignal<"small" | "middle" | "large" | number>("middle");
@@ -283,7 +283,7 @@ export function GapFlexDemo() {
         zh: '设置 wrap 或 wrap="wrap" 可在窄容器内自动折行。',
         en: 'Set wrap or wrap="wrap" to wrap items gracefully inside narrow containers.',
       },
-      code: `import { Button, Flex } from "sui";
+      code: `import { Button, Flex } from "@s-design/sui";
 
 export function WrapFlexDemo() {
   return (
@@ -313,7 +313,7 @@ export function WrapFlexDemo() {
         zh: "嵌套 Flex 容器构建常见的图文卡片组合布局。",
         en: "Nest Flex containers to compose classic media card layouts.",
       },
-      code: `import { Button, Flex } from "sui";
+      code: `import { Button, Flex } from "@s-design/sui";
 
 export function CombinationFlexDemo() {
   return (

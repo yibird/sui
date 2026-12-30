@@ -23,8 +23,8 @@ import {
   Tag,
   Typography,
   zhCN,
-} from "sui";
-import type { DirectionType, SizeType, ThemeAlgorithmPreset, VariantType } from "sui";
+} from "@s-design/sui";
+import type { DirectionType, SizeType, ThemeAlgorithmPreset, VariantType } from "@s-design/sui";
 import { BellIcon, SearchIcon, SparklesIcon } from "@icons";
 import { t } from "../../state";
 import type { ComponentDoc } from "../types";
@@ -74,7 +74,7 @@ export const configProviderDoc: ComponentDoc = {
       zh: "将应用或局部子树包裹在 <ConfigProvider> 中；多层嵌套时会自动合并父级主题与组件配置。传入 global={true} 可将 data-theme、data-compact、dir 与 CSS 变量同步至 document.documentElement。",
       en: "Wrap your app or subtree in <ConfigProvider>. Nested providers merge parent themes and component configs automatically. Set global={true} to sync attributes and CSS variables onto document.documentElement.",
     },
-    code: `import { Button, ConfigProvider, enUS, Space } from "sui";
+    code: `import { Button, ConfigProvider, enUS, Space } from "@s-design/sui";
 
 export function App() {
   return (
@@ -120,7 +120,7 @@ import {
   Select,
   Space,
   Tag,
-} from "sui";
+} from "@s-design/sui";
 
 const OPTIONS = [
   { label: "SolidJS 2.0", value: "solid" },
@@ -324,7 +324,7 @@ export function DynamicPrefixClsDemo() {
         zh: "通过 wave 属性控制或禁用按钮点击水波纹动画。",
         en: "Control or disable click wave animation via the wave prop.",
       },
-      code: `import { Button, ConfigProvider, Space } from "sui";
+      code: `import { Button, ConfigProvider, Space } from "@s-design/sui";
 
 export function ConfigWaveDemo() {
   return (
@@ -356,7 +356,7 @@ export function ConfigWaveDemo() {
         zh: "通过 ConfigProvider.config 配置全局 prefixCls 与 holderRender。",
         en: "Configure global prefixCls and holderRender via ConfigProvider.config.",
       },
-      code: `import { Button, ConfigProvider, message, Space } from "sui";
+      code: `import { Button, ConfigProvider, message, Space } from "@s-design/sui";
 
 export function ConfigHolderRenderDemo() {
   return (
@@ -411,7 +411,7 @@ export function ConfigHolderRenderDemo() {
         zh: "通过 ConfigProvider.useConfig 读取当前 prefixCls、direction 与组件尺寸。",
         en: "Read active prefixCls, direction, and componentSize via ConfigProvider.useConfig.",
       },
-      code: `import { ConfigProvider, Tag } from "sui";
+      code: `import { ConfigProvider, Tag } from "@s-design/sui";
 
 function ConfigConsumer() {
   const cfg = ConfigProvider.useConfig();
@@ -444,7 +444,7 @@ export function ConfigUseConfigDemo() {
         zh: "使用 Tab 键导航按钮与输入框，体验统一的焦点轮廓样式。",
         en: "Navigate with Tab to verify consistent keyboard focus outline styles.",
       },
-      code: `import { Button, ConfigProvider, Input, Space } from "sui";
+      code: `import { Button, ConfigProvider, Input, Space } from "@s-design/sui";
 
 export function ConfigFocusOutlineDemo() {
   return (
@@ -487,7 +487,7 @@ import {
   Select,
   Space,
   zhCN,
-} from "sui";
+} from "@s-design/sui";
 
 export function LocaleDemo() {
   const [lang, setLang] = createSignal<"zh" | "en">("zh");
@@ -573,8 +573,8 @@ import {
   Select,
   Space,
   Switch,
-} from "sui";
-import type { SizeType, VariantType } from "sui";
+} from "@s-design/sui";
+import type { SizeType, VariantType } from "@s-design/sui";
 
 const OPTIONS = [
   { label: "SolidJS 2.0", value: "solid" },
@@ -688,8 +688,8 @@ import {
   Select,
   Space,
   Tag,
-} from "sui";
-import type { DirectionType } from "sui";
+} from "@s-design/sui";
+import type { DirectionType } from "@s-design/sui";
 
 export function RtlDirectionDemo() {
   const [dir, setDir] = createSignal<DirectionType>("ltr");
@@ -807,8 +807,8 @@ import {
   Space,
   Switch,
   Tag,
-} from "sui";
-import type { ThemeAlgorithmPreset } from "sui";
+} from "@s-design/sui";
+import type { ThemeAlgorithmPreset } from "@s-design/sui";
 
 export function ThemeTokensDemo() {
   const [algo, setAlgo] = createSignal<"default" | "dark" | "compact" | "dark-compact">("default");
@@ -1007,7 +1007,7 @@ export function ThemeTokensDemo() {
         en: "Dynamically switch component and icon class prefixes via prefixCls and iconPrefixCls.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Checkbox, ConfigProvider, Flex, Radio, Select, Space } from "sui";
+import { Button, Checkbox, ConfigProvider, Flex, Radio, Select, Space } from "@s-design/sui";
 import { SparklesIcon } from "@icons";
 
 export function PrefixClsDemo() {
@@ -1069,7 +1069,7 @@ export function PrefixClsDemo() {
         zh: "通过 ConfigProvider.useConfig() 读取当前作用域下的 componentSize 与 componentDisabled。",
         en: "Read componentSize and componentDisabled from the active ConfigProvider using ConfigProvider.useConfig().",
       },
-      code: `import { ConfigProvider, Flex, FormItem, Input } from "sui";
+      code: `import { ConfigProvider, Flex, FormItem, Input } from "@s-design/sui";
 
 export function UseConfigDisplayDemo() {
   const cfg = ConfigProvider.useConfig();
@@ -1114,7 +1114,7 @@ export function UseConfigDisplayDemo() {
         zh: "配合 Alert 与 SpaceCompact 展示在 ConfigProvider 子树中配置组件提示与紧凑布局。",
         en: "Demonstrates Alert and SpaceCompact inside a scoped ConfigProvider subtree.",
       },
-      code: `import { Alert, ConfigProvider, Flex, Input, SpaceCompact, Typography } from "sui";
+      code: `import { Alert, ConfigProvider, Flex, Input, SpaceCompact, Typography } from "@s-design/sui";
 
 export function ConfigWarningDemo() {
   return (

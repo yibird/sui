@@ -14,7 +14,7 @@ export default defineConfig({
     dedupe: ["solid-js", "@solidjs/web", "@solidjs/signals"],
   },
   optimizeDeps: {
-    exclude: ["sui", "sui-icons"],
+    exclude: ["@s-design/sui", "@s-design/sui-icons"],
   },
   css: {
     preprocessorOptions: {
@@ -62,7 +62,7 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     server: {
       deps: {
-        inline: [/^sui($|\/)/],
+        inline: [/^@s-design\/sui($|\/)/],
       },
     },
   },

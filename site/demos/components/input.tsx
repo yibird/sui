@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Flex, Input, Select, Space, Tooltip, Typography, message } from "sui";
+import { Button, Flex, Input, Select, Space, Tooltip, Typography, message } from "@s-design/sui";
 import {
   EyeIcon,
   EyeOffIcon,
@@ -45,7 +45,7 @@ export const inputDoc: ComponentDoc = {
         en: "Simple single-line text input supporting both controlled and uncontrolled usage.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 
 export function BasicInputDemo() {
   const [value, setValue] = createSignal("");
@@ -86,7 +86,7 @@ export function BasicInputDemo() {
         zh: "提供 large（40px）、middle（32px，默认）、small（24px）三种高度规格。",
         en: "Available in large (40px), middle (32px default), and small (24px).",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 import { UserIcon } from "@icons";
 
 export function InputSizesDemo() {
@@ -125,7 +125,7 @@ export function InputSizesDemo() {
         zh: "通过 variant 属性切换 outlined、filled、borderless、underlined 四种外观。",
         en: "Switch between outlined, filled, borderless, and underlined input styles.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export function InputVariantsDemo() {
   return (
@@ -153,7 +153,7 @@ export function InputVariantsDemo() {
         zh: "prefix / suffix 位于输入框内部（常放图标或提示），addonBefore / addonAfter 位于边框外部（常放协议、域名或下拉选择）。",
         en: "Place icons or hints inside the border with prefix/suffix, and protocols, domains, or controls outside with addonBefore/addonAfter.",
       },
-      code: `import { Flex, Input, Select, Tooltip } from "sui";
+      code: `import { Flex, Input, Select, Tooltip } from "@s-design/sui";
 import { GlobeIcon, InfoCircleIcon, UserIcon } from "@icons";
 
 export function InputAffixAddonDemo() {
@@ -227,7 +227,7 @@ export function InputAffixAddonDemo() {
         en: "Use Space.Compact instead of Input.Group to seamlessly combine inputs, selects, and buttons.",
       },
       code: `import { createSignal } from "solid-js";
-import { Button, Flex, Input, Select, Space, message } from "sui";
+import { Button, Flex, Input, Select, Space, message } from "@s-design/sui";
 import { LinkIcon } from "@icons";
 
 export function InputCompactDemo() {
@@ -313,7 +313,7 @@ export function InputCompactDemo() {
         en: "Input.Search supports default icon button, primary enterButton, or custom text and JSX elements.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 import { SearchIcon } from "@icons";
 
 export function InputSearchDemo() {
@@ -397,7 +397,7 @@ export function InputSearchDemo() {
         en: "Show a loading spinner inside the search button statically or while an async search runs.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 
 export function InputSearchLoadingDemo() {
   const [loading, setLoading] = createSignal(false);
@@ -463,7 +463,7 @@ export function InputSearchLoadingDemo() {
         zh: "通过 showCount 与 maxLength 展示当前字符数及上限，同时支持 allowClear 一键清空。",
         en: "Display live character counts and limits with showCount and maxLength, plus allowClear.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export function TextAreaCountDemo() {
   return (
@@ -507,7 +507,7 @@ export function TextAreaCountDemo() {
         zh: "设置 autoSize={true} 或 { minRows, maxRows } 让文本域随内容行数自动伸缩。",
         en: "Automatically grow and shrink textarea height with autoSize or { minRows, maxRows }.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export function TextAreaAutoSizeDemo() {
   return (
@@ -546,7 +546,7 @@ export function TextAreaAutoSizeDemo() {
         zh: "内置明文/密文切换按钮，支持通过 iconRender 自定义图标或通过 visibilityToggle={false} 关闭切换。",
         en: "Built-in visibility toggle with customizable iconRender or disabled via visibilityToggle={false}.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 import { EyeIcon, EyeOffIcon } from "@icons";
 
 export function PasswordDemo() {
@@ -604,7 +604,7 @@ export function PasswordDemo() {
         en: "Supports auto-advance focus, paste distribution, backspace navigation, custom length, masking, formatter, and separator.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 
 export function OtpDemo() {
   const [code, setCode] = createSignal("");
@@ -673,7 +673,7 @@ export function OtpDemo() {
         en: "Use allowClear as a boolean or { clearIcon } object; Input also supports custom showCount.formatter.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 import { TrashIcon } from "@icons";
 
 export function AllowClearDemo() {
@@ -740,7 +740,7 @@ export function AllowClearDemo() {
         zh: "通过 status 设置 error 或 warning 状态；通过 disabled 或 readOnly 控制不可编辑态。",
         en: "Apply error or warning states with status, and lock editing with disabled or readOnly.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 import { InfoCircleIcon } from "@icons";
 
 export function StatusDisabledDemo() {
@@ -782,7 +782,7 @@ export function StatusDisabledDemo() {
         en: "Format or trim input values inside onInput / onChange handlers.",
       },
       code: `import { createSignal } from "solid-js";
-import { Flex, Input, Typography } from "sui";
+import { Flex, Input, Typography } from "@s-design/sui";
 
 export default function ValueModifiersDemo() {
   const [val, setVal] = createSignal("");
@@ -816,7 +816,7 @@ export default function ValueModifiersDemo() {
         zh: "TextArea、Password、Search、OTP 均支持 outlined / filled / borderless / underlined 变体。",
         en: "TextArea, Password, Search, and OTP all support outlined, filled, borderless, and underlined variants.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export default function SubcomponentVariantDemo() {
   return (
@@ -843,7 +843,7 @@ export default function SubcomponentVariantDemo() {
       id: "textarea",
       title: { zh: "文本域", en: "TextArea" },
       description: { zh: "用于多行输入的基本文本域。", en: "Basic multi-line text input." },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export default function TextAreaBasicDemo() {
   return (
@@ -868,7 +868,7 @@ export default function TextAreaBasicDemo() {
         en: "Combine with Tooltip to display formatted numeric input live.",
       },
       code: `import { createSignal } from "solid-js";
-import { Input, Tooltip } from "sui";
+import { Input, Tooltip } from "@s-design/sui";
 
 export default function TooltipInputDemo() {
   const [val, setVal] = createSignal("123456");
@@ -898,7 +898,7 @@ export default function TooltipInputDemo() {
         zh: "使用 count.max、count.show 与 count.exceedFormatter 自定义计数和超长截断策略。",
         en: "Use count.max, count.show, and count.exceedFormatter for custom character counting.",
       },
-      code: `import { Input } from "sui";
+      code: `import { Input } from "@s-design/sui";
 
 export default function AdvanceCountDemo() {
   return (
@@ -930,7 +930,7 @@ export default function AdvanceCountDemo() {
         zh: "通过 ref 获取原生 input 元素并调用 focus 方法。",
         en: "Programmatically focus the input via ref.",
       },
-      code: `import { Button, Flex, Input } from "sui";
+      code: `import { Button, Flex, Input } from "@s-design/sui";
 
 export default function FocusInputDemo() {
   let inputRef: HTMLInputElement | undefined;
@@ -961,7 +961,7 @@ export default function FocusInputDemo() {
         zh: "通过 classes / styles（对象或函数）定制 Input、TextArea、Search、OTP 语义插槽。",
         en: "Customize Input, TextArea, Search, and OTP semantic slots via classes / styles.",
       },
-      code: `import { Flex, Input } from "sui";
+      code: `import { Flex, Input } from "@s-design/sui";
 
 export default function InputStyleClassDemo() {
   return (
