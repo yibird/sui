@@ -17,11 +17,11 @@
     "check": "vp check"
   },
   "dependencies": {
+    "@s-design/sui": "link:..",
+    "@s-design/sui-icons": "^0.0.1",
     "@solidjs/web": "^2.0.6",
     "minisearch": "^7.3.0",
-    "solid-js": "^2.0.6",
-    "@s-design/sui": "link:..",
-    "@s-design/sui-icons": "link:../../sui-icons"
+    "solid-js": "^2.0.6"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
