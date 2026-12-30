@@ -13,6 +13,7 @@ function buildRange(max: number, step = 1): number[] {
 
 export function TimePanel(props: TimePanelProps) {
   const config = useConfig();
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
   const pickerPrefix = () => config().getPrefixCls("picker");
   const baseDate = () => props.value ?? EMPTY_TIME_DATE;
   const curHour = () => baseDate().getHours();
@@ -193,7 +194,7 @@ export function TimePanel(props: TimePanelProps) {
           }}
           class={`${pickerPrefix()}-time-column`}
           role="listbox"
-          aria-label="Hours"
+          aria-label={isZh() ? "时" : "Hours"}
           onScroll={(e) => handleColumnScroll("hour", e.currentTarget)}
         >
           <For each={hours()}>
@@ -219,7 +220,7 @@ export function TimePanel(props: TimePanelProps) {
           }}
           class={`${pickerPrefix()}-time-column`}
           role="listbox"
-          aria-label="Minutes"
+          aria-label={isZh() ? "分" : "Minutes"}
           onScroll={(e) => handleColumnScroll("minute", e.currentTarget)}
         >
           <For each={minutes()}>
@@ -243,7 +244,7 @@ export function TimePanel(props: TimePanelProps) {
           }}
           class={`${pickerPrefix()}-time-column`}
           role="listbox"
-          aria-label="Seconds"
+          aria-label={isZh() ? "秒" : "Seconds"}
           onScroll={(e) => handleColumnScroll("second", e.currentTarget)}
         >
           <For each={seconds()}>
@@ -264,7 +265,7 @@ export function TimePanel(props: TimePanelProps) {
         <ul
           class={`${pickerPrefix()}-time-column`}
           role="listbox"
-          aria-label="AM/PM"
+          aria-label={isZh() ? "上午/下午" : "AM/PM"}
           onScroll={(e) => handleColumnScroll("meridiem", e.currentTarget)}
         >
           <For each={["AM", "PM"] as const}>

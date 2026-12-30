@@ -263,7 +263,13 @@ export function UploadListItem(props: UploadListItemProps) {
             <span class={`${props.prefix}-list-item-icon`}>
               <UploadItemIcon render={() => renderIconNode(file(), 13)} />
             </span>
-            <span class={`${props.prefix}-list-item-name`} title={file().name}>
+            <span
+              class={`${props.prefix}-list-item-name`}
+              title={file().name}
+              onClick={() => {
+                if (showPreview()) actions.preview();
+              }}
+            >
               {file().name}
               {extraNode()}
             </span>
@@ -293,12 +299,21 @@ export function UploadListItem(props: UploadListItemProps) {
                     src={file().url ?? file().thumbUrl}
                     alt={file().name}
                     crossorigin={file().crossOrigin}
+                    onClick={() => {
+                      if (showPreview()) actions.preview();
+                    }}
                   />
                 </Show>
               </Show>
             </div>
             <div class={`${props.prefix}-picture-info`}>
-              <span class={`${props.prefix}-list-item-name`} title={file().name}>
+              <span
+                class={`${props.prefix}-list-item-name`}
+                title={file().name}
+                onClick={() => {
+                  if (showPreview()) actions.preview();
+                }}
+              >
                 {file().name}
                 {extraNode()}
               </span>

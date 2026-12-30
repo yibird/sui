@@ -1,6 +1,7 @@
 export { Radio, RadioGroup, RadioButton } from "./Radio";
 export type {
   RadioProps,
+  RadioRef,
   RadioGroupProps,
   RadioOptionType,
   RadioChangeEvent,

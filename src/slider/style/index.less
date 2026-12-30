@@ -109,7 +109,8 @@
     pointer-events: auto;
     box-sizing: content-box;
     background-clip: content-box;
-    border: 4px solid transparent;
+    border-block: 4px solid transparent;
+    border-inline: 0;
     transform: translateY(-4px);
 
     &:active {
@@ -119,8 +120,13 @@
 }
 
 .@{prefix}-slider-vertical .@{prefix}-slider-track-draggable {
-  border-width: 0 4px;
+  border-inline: 4px solid transparent;
+  border-block: 0;
   transform: translateX(-4px);
+}
+
+.@{prefix}-slider-rtl.@{prefix}-slider-vertical .@{prefix}-slider-track-draggable {
+  transform: translateX(4px);
 }
 
 .@{prefix}-slider:hover:not(.@{prefix}-slider-disabled) .@{prefix}-slider-track {
@@ -277,8 +283,23 @@
   cursor: not-allowed;
 }
 
+.@{prefix}-slider-rtl:not(.@{prefix}-slider-vertical) {
+  .@{prefix}-slider-handle-wrap {
+    transform: translate(50%, -50%);
+  }
+
+  .@{prefix}-slider-dot {
+    transform: translate(50%, -50%);
+  }
+
+  .@{prefix}-slider-mark-text {
+    transform: translateX(50%);
+  }
+}
+
 [data-motion="off"] {
   .@{prefix}-slider-rail,
+  .@{prefix}-slider-tracks,
   .@{prefix}-slider-track,
   .@{prefix}-slider-handle::after,
   .@{prefix}-slider-dot,
@@ -289,6 +310,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-slider-rail,
+  .@{prefix}-slider-tracks,
   .@{prefix}-slider-track,
   .@{prefix}-slider-handle::after,
   .@{prefix}-slider-dot,

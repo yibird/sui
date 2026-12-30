@@ -99,7 +99,7 @@ export interface FormInstance<Values = Record<string, unknown>> {
   isFieldTouched: (name: NamePath) => boolean;
   isFieldsTouched: (nameList?: NamePath[] | boolean, allTouched?: boolean) => boolean;
   isFieldValidating: (name: NamePath) => boolean;
-  scrollToField: (name: NamePath, options?: ScrollIntoViewOptions) => void;
+  scrollToField: (name: NamePath, options?: ScrollIntoViewOptions & { focus?: boolean }) => void;
   focusField: (name: NamePath) => void;
   clearValidate: (nameList?: NamePath[]) => void;
   setFields: (fields: FieldData[]) => void;
@@ -130,6 +130,7 @@ export interface FormInternalHooks {
   registerField: (entity: FormFieldEntity) => () => void;
   setCallbacks: (cbs: FormCallbacks) => void;
   setInitialValues: (values: Record<string, unknown>, init: boolean, silent?: boolean) => void;
+  setFieldInitialValue: (name: NamePath, value: unknown, silent?: boolean) => void;
   setValidateMessages: (messages: Record<string, string> | undefined) => void;
   setPreserve: (preserve: boolean) => void;
   clearAllFields: () => void;
@@ -219,6 +220,7 @@ export interface FormProviderContextValue {
 
 export interface FormListPrefixContextValue {
   prefixPath: Array<string | number>;
+  isReindexing?: () => boolean;
 }
 
 // Optional contexts MUST default to null (Solid 2.0 treats undefined as missing provider)

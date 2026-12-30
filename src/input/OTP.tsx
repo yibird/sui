@@ -36,17 +36,7 @@ export function OTP(props: OTPProps) {
   const [slots, setSlots] = createSignal<string[]>(
     untrack(() => toFixedSlots(value() ?? "", len()))
   );
-  let lastEmitted: string | null = untrack(() => value() ?? "");
-
-  createEffect(
-    () => ({ v: value() ?? "", n: len() }),
-    ({ v, n }) => {
-      const cur = untrack(slots);
-      if (cur.length === n && (v === lastEmitted || cur.join("") === v)) return;
-      lastEmitted = v;
-      setSlots(toFixedSlots(v, n));
-    }
-  );
+  const [syncTick, setSyncTick] = createSignal(0);
 
   let rootRef: HTMLDivElement | undefined;
   const refs: HTMLInputElement[] = [];
@@ -55,6 +45,26 @@ export function OTP(props: OTPProps) {
     () => len(),
     (n) => {
       if (refs.length > n) refs.length = n;
+    }
+  );
+
+  const formatDisplayChar = (ch: string) =>
+    props.mask && isString(props.mask) && ch ? props.mask : ch;
+
+  createEffect(
+    () => ({ v: value() ?? "", n: len(), _sync: syncTick() }),
+    ({ v, n }) => {
+      const cur = untrack(slots);
+      const targetSlots = toFixedSlots(v, n);
+      const slotsMatch = cur.length === n && targetSlots.every((ch, i) => (cur[i] ?? "") === ch);
+      if (!slotsMatch) {
+        setSlots(targetSlots);
+      }
+      for (let i = 0; i < n; i++) {
+        const el = refs[i];
+        const display = formatDisplayChar(targetSlots[i] ?? "");
+        if (el && el.value !== display) el.value = display;
+      }
     }
   );
 
@@ -67,20 +77,22 @@ export function OTP(props: OTPProps) {
     if (raw !== "" && nextChar === "") {
       if (inputEl) {
         const existing = prevChars[index] ?? "";
-        inputEl.value = props.mask && isString(props.mask) && existing ? props.mask : existing;
+        inputEl.value = formatDisplayChar(existing);
       }
       return;
     }
     prevChars[index] = nextChar;
     const nextSlots = prevChars.slice(0, len());
     const next = nextSlots.join("").slice(0, len());
-    lastEmitted = next;
     setSlots(nextSlots);
     setValue(next);
     formItem.emitChange(next);
     props.onInput?.(nextSlots);
+    if (formItem.isControlled(props.value)) {
+      setSyncTick((n) => n + 1);
+    }
     if (inputEl) {
-      inputEl.value = props.mask && isString(props.mask) && nextChar ? props.mask : nextChar;
+      inputEl.value = formatDisplayChar(nextChar);
     }
     if (nextChar && index < len() - 1) {
       refs[index + 1]?.focus();
@@ -117,7 +129,6 @@ export function OTP(props: OTPProps) {
               type={props.type ?? (props.mask === true ? "password" : "text")}
               inputmode="text"
               autocomplete={props.autoComplete}
-              maxlength={1}
               autofocus={props.autoFocus && idx === 0}
               readonly={props.readOnly}
               disabled={formItem.disabled()}
@@ -161,11 +172,13 @@ export function OTP(props: OTPProps) {
                 const formatted = props.formatter ? props.formatter(text) : text;
                 const next = formatted.slice(0, len());
                 const chars = toFixedSlots(next, len());
-                lastEmitted = next;
                 setSlots(chars);
                 setValue(next);
                 formItem.emitChange(next);
                 props.onInput?.(chars);
+                if (formItem.isControlled(props.value)) {
+                  setSyncTick((n) => n + 1);
+                }
                 refs[Math.min(next.length, len() - 1)]?.focus();
               }}
               onKeyDown={(e) => {

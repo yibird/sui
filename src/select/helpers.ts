@@ -108,14 +108,38 @@ export function filterSelectOptions(
     }
   }
 
-  if (fSort && !result.some((it) => it.kind === "group")) {
-    result.sort((a, b) => fSort(a.raw, b.raw, { searchValue: q }));
+  if (fSort) {
+    const hasGroup = result.some((it) => it.kind === "group");
+    if (!hasGroup) {
+      result.sort((a, b) => fSort(a.raw, b.raw, { searchValue: q }));
+    } else {
+      let start = 0;
+      while (start < result.length) {
+        if (result[start].kind === "group") {
+          start++;
+          continue;
+        }
+        let end = start;
+        while (end < result.length && result[end].kind === "option") end++;
+        if (end - start > 1) {
+          const slice = result.slice(start, end);
+          slice.sort((a, b) => fSort(a.raw, b.raw, { searchValue: q }));
+          for (let i = 0; i < slice.length; i++) result[start + i] = slice[i];
+        }
+        start = end;
+      }
+    }
   }
 
   if (
     opts.mode === "tags" &&
     q &&
-    !result.some((it) => it.kind === "option" && String(it.value) === q)
+    !result.some(
+      (it) =>
+        it.kind === "option" &&
+        (String(it.value) === q ||
+          ((isString(it.label) || isNumber(it.label)) && String(it.label) === q))
+    )
   ) {
     result.unshift({
       kind: "option",
@@ -134,7 +158,8 @@ export function splitSelectTokens(
   mode: "multiple" | "tags" | undefined,
   tokenSeparators: string[] | undefined
 ): string[] | null {
-  if (mode !== "tags" || !tokenSeparators || tokenSeparators.length === 0) return null;
+  if ((mode !== "tags" && mode !== "multiple") || !tokenSeparators || tokenSeparators.length === 0)
+    return null;
   const valid = tokenSeparators.filter((sep) => sep.length > 0);
   if (valid.length === 0 || !valid.some((sep) => input.includes(sep))) return null;
   const cacheKey = valid.join("\u0000");
@@ -155,4 +180,76 @@ export function formatSelectTagLabel(
     return str.length > maxTagTextLength ? `${str.slice(0, maxTagTextLength)}...` : str;
   }
   return label;
+}
+
+const RESPONSIVE_TAG_GAP = 4;
+const RESPONSIVE_REST_WIDTH = 52;
+const RESPONSIVE_SEARCH_MIN_WIDTH = 12;
+
+export function estimateTagWidth(label: unknown): number {
+  if (isString(label) || isNumber(label)) {
+    const str = String(label);
+    let textW = 0;
+    for (let i = 0; i < str.length; i++) {
+      textW += str.charCodeAt(i) > 0x7f ? 14 : 8;
+    }
+    return Math.max(40, textW + 28);
+  }
+  return 72;
+}
+
+/**
+ * Compute how many tags fit cleanly inside `containerWidth` before overflowing into `+N ...`.
+ * Returns `undefined` when `containerWidth <= 0` so environments like happy-dom fall back safely.
+ */
+export function computeResponsiveTagCount(
+  containerWidth: number,
+  labels: readonly unknown[],
+  opts?: { hasSearch?: boolean; measuredWidths?: readonly (number | undefined)[] }
+): number | undefined {
+  if (containerWidth <= 0) return undefined;
+  const n = labels.length;
+  if (n === 0) return undefined;
+  const searchReserve = opts?.hasSearch ? RESPONSIVE_SEARCH_MIN_WIDTH : 0;
+  const measured = opts?.measuredWidths;
+  const widths: number[] = [];
+  let totalAll = searchReserve;
+  for (let i = 0; i < n; i++) {
+    const mw = measured?.[i];
+    const w = mw && mw > 0 ? mw : estimateTagWidth(labels[i]);
+    widths.push(w);
+    totalAll += w + (i > 0 ? RESPONSIVE_TAG_GAP : 0);
+  }
+  if (totalAll <= containerWidth) return n;
+
+  const budget = containerWidth - RESPONSIVE_REST_WIDTH - searchReserve;
+  let used = 0;
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    const cost = widths[i] + (i > 0 ? RESPONSIVE_TAG_GAP : 0);
+    if (used + cost > budget) break;
+    used += cost;
+    count++;
+  }
+  return count;
+}
+
+export function measureTagChildren(
+  selectorEl: HTMLElement | undefined,
+  shownKeys: readonly string[],
+  cache: Map<string, number>
+): boolean {
+  if (!selectorEl || shownKeys.length === 0) return false;
+  let changed = false;
+  const children = selectorEl.children;
+  for (let i = 0; i < shownKeys.length && i < children.length; i++) {
+    const child = children[i] as HTMLElement;
+    if (child.tagName === "INPUT") break;
+    const w = child.offsetWidth;
+    if (w > 0 && cache.get(shownKeys[i]) !== w) {
+      cache.set(shownKeys[i], w);
+      changed = true;
+    }
+  }
+  return changed;
 }

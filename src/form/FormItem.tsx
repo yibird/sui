@@ -15,6 +15,7 @@ import {
   isFunc,
   isNumber,
   isObject,
+  isPlainObject,
   isString,
   prefersReducedMotion,
   resolveSemantic,
@@ -29,7 +30,7 @@ import {
 } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
-import { Tooltip } from "../tooltip";
+import { Tooltip, type TooltipProps } from "../tooltip";
 import { ErrorList } from "./FormErrorList";
 import {
   FormContext,
@@ -75,7 +76,7 @@ interface FormItemCommonProps extends SemanticProps<FormItemSlots, FormItemCommo
   labelAlign?: "left" | "right" | "start" | "end";
   colon?: boolean;
   required?: boolean;
-  tooltip?: JSX.Element | { title: JSX.Element; icon?: JSX.Element };
+  tooltip?: JSX.Element | (Partial<TooltipProps> & { title: JSX.Element; icon?: JSX.Element });
   extra?: JSX.Element;
   help?: JSX.Element;
   rules?: Rule[];
@@ -227,7 +228,10 @@ function FormItemBase(props: FormItemProps) {
         validateFirst: () => props.validateFirst ?? false,
         validateDebounce: () => props.validateDebounce ?? formCtx?.().validateDebounce,
         messageVariables: () => props.messageVariables,
-        preserve: () => props.preserve ?? untrack(() => formCtx?.().preserve ?? true),
+        preserve: () =>
+          listPrefix?.().isReindexing?.()
+            ? true
+            : (props.preserve ?? untrack(() => formCtx?.().preserve ?? true)),
         initialValue: () => props.initialValue,
         getLabel: () => (isString(props.label) ? props.label : undefined),
         getElement: () => containerRef ?? null,
@@ -280,7 +284,8 @@ function FormItemBase(props: FormItemProps) {
       if (!prev || !val.form || !val.hasN || val.sig === prev.sig) return;
       const hooks = val.form.getInternalHooks(INTERNAL_HOOK_KEY);
       if (!hooks) return;
-      if (hooks.getFieldMeta(val.path).touched) {
+      const meta = hooks.getFieldMeta(val.path);
+      if (meta.touched || meta.validated || meta.errors.length > 0) {
         void hooks.validateSingleField(val.path);
       }
     }
@@ -457,6 +462,41 @@ function FormItemBase(props: FormItemProps) {
   };
   const requiredMark = () => formCtx?.().requiredMark ?? true;
 
+  const globalTooltipConfig = () => {
+    const raw = cfgPart()?.tooltip;
+    return isPlainObject(raw) ? (raw as Record<string, unknown>) : undefined;
+  };
+  const itemTooltipConfig = () => {
+    const tip = props.tooltip;
+    if (isPlainObject(tip) && "title" in tip) {
+      return tip as Record<string, unknown> & { title: JSX.Element; icon?: JSX.Element };
+    }
+    return null;
+  };
+  const mergedTooltipProps = createMemo<Partial<TooltipProps>>(() => {
+    const globalCfg = globalTooltipConfig();
+    const itemCfg = itemTooltipConfig();
+    const out: Record<string, unknown> = {};
+    if (globalCfg) {
+      for (const [k, v] of Object.entries(globalCfg)) {
+        if (k !== "icon") out[k] = v;
+      }
+    }
+    if (itemCfg) {
+      for (const [k, v] of Object.entries(itemCfg)) {
+        if (k !== "icon") out[k] = v;
+      }
+    } else {
+      out.title = props.tooltip as JSX.Element;
+    }
+    return out as Partial<TooltipProps>;
+  });
+  const tooltipIcon = () => {
+    const itemIcon = itemTooltipConfig()?.icon;
+    if (itemIcon !== undefined) return itemIcon;
+    return globalTooltipConfig()?.icon as JSX.Element | undefined;
+  };
+
   const renderLabelText = () => {
     const lbl = props.label;
     const req = isRequired();
@@ -467,20 +507,14 @@ function FormItemBase(props: FormItemProps) {
     return (
       <>
         <span>{lbl}</span>
-        <Show when={props.tooltip !== undefined}>
-          {(() => {
-            const tip = props.tooltip;
-            const isObj = isObject(tip) && "title" in (tip as Record<string, unknown>);
-            const titleNode = isObj ? (tip as { title: JSX.Element }).title : (tip as JSX.Element);
-            const iconNode = isObj ? (tip as { icon?: JSX.Element }).icon : undefined;
-            return (
-              <Tooltip title={titleNode}>
-                <span class={`${prefix()}-item-tooltip`}>
-                  {iconNode ?? <QuestionCircle size={14} />}
-                </span>
-              </Tooltip>
-            );
-          })()}
+        <Show
+          when={props.tooltip !== undefined && props.tooltip !== null && props.tooltip !== false}
+        >
+          <Tooltip {...mergedTooltipProps()}>
+            <span class={`${prefix()}-item-tooltip`}>
+              {tooltipIcon() ?? <QuestionCircle size={14} />}
+            </span>
+          </Tooltip>
         </Show>
         <Show when={mark === "optional" && !req}>
           <span class={`${prefix()}-item-optional`}>{locale().optional}</span>

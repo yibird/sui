@@ -41,6 +41,10 @@ import {
 } from "./context";
 import { validateRules } from "./validator";
 
+export interface ExtendedFormInternalHooks extends FormInternalHooks {
+  setFieldInitialValue: (name: NamePath, value: unknown, silent?: boolean) => void;
+}
+
 interface FieldMetaState {
   errors: string[];
   warnings: string[];
@@ -167,14 +171,13 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       return cloneValue(store) as Values;
     }
     if (!nameList) {
-      const out: Record<string, unknown> = {};
       if (entities.size === 0) {
-        return cloneValue(store) as Values;
+        return (preserve ? cloneValue(store) : {}) as Values;
       }
-      let result = out;
+      let result: Record<string, unknown> = {};
       for (const ent of entities.values()) {
         const val = getByPath(store, ent.namePath);
-        if (val !== undefined || getByPath(store, ent.namePath) !== undefined) {
+        if (val !== undefined) {
           result = setByPath(result, ent.namePath, cloneValue(val));
         }
       }
@@ -336,7 +339,6 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       targetEntities = Array.from(entities.values());
     }
 
-    const errorFields: FieldError[] = [];
     const runSeq = new Map<string, number>();
     let outOfDate = false;
     for (const ent of targetEntities) {
@@ -350,8 +352,8 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
       }
     }
 
-    await Promise.all(
-      targetEntities.map(async (ent) => {
+    const fieldErrorsByIndex = await Promise.all(
+      targetEntities.map(async (ent): Promise<FieldError | null> => {
         const k = serializePath(ent.namePath);
         const expectedSeq = runSeq.get(k) ?? 0;
         const rules = ent.rules();
@@ -364,7 +366,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
               validated: true,
             });
           }
-          return;
+          return null;
         }
         if (!options?.validateOnly) {
           setFieldMeta(ent.namePath, { validating: true });
@@ -386,7 +388,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
         const currentSeq = options?.validateOnly ? (fieldSeq.get(k) ?? 0) : fieldSeq.get(k);
         if (currentSeq !== expectedSeq) {
           outOfDate = true;
-          return;
+          return null;
         }
         if (!options?.validateOnly) {
           setFieldMeta(ent.namePath, {
@@ -402,14 +404,20 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
           result.errors.length > 0 ? result.errors : null
         );
         if (result.errors.length > 0) {
-          errorFields.push({
+          return {
             name: ent.namePath,
             errors: result.errors,
             warnings: result.warnings,
-          });
+          };
         }
+        return null;
       })
     );
+
+    const errorFields: FieldError[] = [];
+    for (const err of fieldErrorsByIndex) {
+      if (err) errorFields.push(err);
+    }
 
     const values = getFieldsValue(nameList);
     if (errorFields.length > 0 || outOfDate) {
@@ -578,15 +586,22 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     }
   };
 
-  const scrollToField = (name: NamePath, options?: ScrollIntoViewOptions) => {
+  const scrollToField = (name: NamePath, options?: ScrollIntoViewOptions & { focus?: boolean }) => {
     const key = serializePath(toArrayPath(name));
     const ent = entities.get(key);
     const el = ent?.getElement?.();
     if (el) {
+      const opts = options as (ScrollIntoViewOptions & { focus?: boolean }) | undefined;
+      const { focus, ...scrollOpts } = opts ?? {};
+      const hasScrollOpts = Object.keys(scrollOpts).length > 0;
       el.scrollIntoView?.(
-        options ?? { behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" }
+        hasScrollOpts
+          ? scrollOpts
+          : { behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" }
       );
-      ent?.focus?.();
+      if (focus !== false) {
+        ent?.focus?.();
+      }
     }
   };
 
@@ -637,7 +652,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
     }
   };
 
-  const internalHooks: FormInternalHooks = {
+  const internalHooks: ExtendedFormInternalHooks = {
     registerField: (entity) => {
       const key = serializePath(entity.namePath);
       entities.set(key, entity);
@@ -661,7 +676,7 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
             fieldDebouncers.delete(key);
           }
           fieldSeq.delete(key);
-          if (!entity.preserve() || !preserve) {
+          if (!entity.preserve()) {
             metaMap.delete(key);
             store = deleteByPath(store, entity.namePath);
             bumpFieldSignal(key);
@@ -681,6 +696,18 @@ function createFormInstance<Values = Record<string, unknown>>(): FormInstance<Va
           bumpAllFieldSignals();
           notifyVersion();
         }
+      }
+    },
+    setFieldInitialValue: (name, value, silent = false) => {
+      const path = toArrayPath(name);
+      if (path.length === 0) return;
+      const cloned = cloneValue(value);
+      initialValues = setByPath(initialValues, path, cloned);
+      if (getByPath(store, path) === undefined) {
+        store = setByPath(store, path, cloneValue(cloned));
+      }
+      if (!silent) {
+        notifyField(serializePath(path));
       }
     },
     setValidateMessages: (msgs) => {

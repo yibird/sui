@@ -1,11 +1,14 @@
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
+  addYears,
   cx,
   dayOrdinal,
+  formatDate,
   getCalendarCells,
   getISOWeek,
   getQuarter,
+  getStartOfWeek,
   isSameDay,
   isSameMonth,
   isSameQuarter,
@@ -16,6 +19,7 @@ import {
 import { ChevronLeft, ChevronRight, DoubleLeft, DoubleRight } from "_icon";
 import { useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { TimePanel, type TimePanelProps } from "../time-picker";
 import {
   getDateRangeOrdinals,
   getPeriodOrdinal,
@@ -25,7 +29,13 @@ import {
   isYearCellDisabled,
   resolvePickerPanelModeShift,
 } from "./helpers";
-import type { DatePickerLocale, DatePickerPanelMode, DatePickerProps, PickerMode } from "./types";
+import type {
+  DatePickerLocale,
+  DatePickerPanelMode,
+  DatePickerProps,
+  DatePickerShowTimeOptions,
+  PickerMode,
+} from "./types";
 
 export interface CalendarPanelInternalProps {
   viewDate: Date;
@@ -61,6 +71,8 @@ export interface CalendarPanelInternalProps {
 
 export function DatePanelInternal(props: CalendarPanelInternalProps) {
   const config = useConfig();
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
+  const isRTL = () => config().direction === "rtl";
   const pickerPrefix = () => config().getPrefixCls("picker");
   const contextLocale = useLocale("DatePicker");
   const locale = () => (props.locale ? { ...contextLocale(), ...props.locale } : contextLocale());
@@ -75,13 +87,14 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
   createEffect(
     () => props.picker,
     (p) => {
-      if (props.mode === undefined) setInnerMode(p);
+      if (untrack(() => props.mode) === undefined) setInnerMode(p);
     }
   );
 
   const year = () => props.viewDate.getFullYear();
   const month = () => props.viewDate.getMonth();
   const decadeStart = () => Math.floor(year() / 10) * 10;
+  const centuryStart = () => Math.floor(year() / 100) * 100;
 
   const cells = createMemo(() => getCalendarCells(props.viewDate, 1));
   const weeks = createMemo(() => {
@@ -100,11 +113,52 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
     getDateRangeOrdinals(props.rangeStart, props.rangeEnd, props.hoverDate)
   );
 
+  const weekRangeOrdinals = createMemo<[number, number] | null>(() => {
+    if (props.picker !== "week") return null;
+    const b = props.rangeEnd ?? props.hoverDate;
+    if (!props.rangeStart || !b) return null;
+    const aOrd = dayOrdinal(getStartOfWeek(props.rangeStart, 1));
+    const bOrd = dayOrdinal(getStartOfWeek(b, 1));
+    return aOrd <= bOrd ? [aOrd, bOrd] : [bOrd, aOrd];
+  });
+
   const selectedDateOrdSet = createMemo(() => {
     const list = props.selectedDates;
     if (!list || list.length === 0) return null;
     const set = new Set<number>();
     for (let i = 0; i < list.length; i++) set.add(dayOrdinal(list[i]));
+    return set;
+  });
+
+  const selectedWeekOrdSet = createMemo(() => {
+    const list = props.selectedDates;
+    if (!list || list.length === 0) return null;
+    const set = new Set<number>();
+    for (let i = 0; i < list.length; i++) set.add(dayOrdinal(getStartOfWeek(list[i], 1)));
+    return set;
+  });
+
+  const selectedMonthOrdSet = createMemo(() => {
+    const list = props.selectedDates;
+    if (!list || list.length === 0) return null;
+    const set = new Set<number>();
+    for (let i = 0; i < list.length; i++) set.add(getPeriodOrdinal(list[i], "month"));
+    return set;
+  });
+
+  const selectedQuarterOrdSet = createMemo(() => {
+    const list = props.selectedDates;
+    if (!list || list.length === 0) return null;
+    const set = new Set<number>();
+    for (let i = 0; i < list.length; i++) set.add(getPeriodOrdinal(list[i], "quarter"));
+    return set;
+  });
+
+  const selectedYearOrdSet = createMemo(() => {
+    const list = props.selectedDates;
+    if (!list || list.length === 0) return null;
+    const set = new Set<number>();
+    for (let i = 0; i < list.length; i++) set.add(getPeriodOrdinal(list[i], "year"));
     return set;
   });
 
@@ -141,12 +195,19 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
   };
 
   const handleHeaderShift = (dir: -1 | 1, superShift: boolean) => {
+    if (panelMode() === "decade") {
+      props.onViewDateChange(addYears(props.viewDate, dir * 100));
+      return;
+    }
     props.onViewDateChange(
       resolvePickerPanelModeShift(panelMode(), props.viewDate, dir, superShift)
     );
   };
 
   const decadeYears = createMemo(() => Array.from({ length: 12 }, (_, i) => decadeStart() - 1 + i));
+  const centuryDecades = createMemo(() =>
+    Array.from({ length: 12 }, (_, i) => centuryStart() - 10 + i * 10)
+  );
   const showWeekCol = () => props.picker === "week" || Boolean(props.showWeek);
 
   return (
@@ -156,19 +217,29 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
           <button
             type="button"
             class={`${pickerPrefix()}-header-btn`}
-            aria-label="Previous Year"
+            aria-label={isZh() ? "上一年" : "Previous Year"}
             onClick={() => handleHeaderShift(-1, true)}
           >
-            {props.superPrevIcon ?? <DoubleLeft size={12} />}
+            {props.superPrevIcon ??
+              (isRTL() ? (
+                <DoubleRight size={18} strokeWidth={1.8} />
+              ) : (
+                <DoubleLeft size={18} strokeWidth={1.8} />
+              ))}
           </button>
           <Show when={panelMode() === "date" || panelMode() === "week"}>
             <button
               type="button"
               class={`${pickerPrefix()}-header-btn`}
-              aria-label="Previous Month"
+              aria-label={isZh() ? "上个月" : "Previous Month"}
               onClick={() => handleHeaderShift(-1, false)}
             >
-              {props.prevIcon ?? <ChevronLeft size={12} />}
+              {props.prevIcon ??
+                (isRTL() ? (
+                  <ChevronRight size={16} strokeWidth={1.8} />
+                ) : (
+                  <ChevronLeft size={16} strokeWidth={1.8} />
+                ))}
             </button>
           </Show>
         </div>
@@ -187,9 +258,14 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
               {year()}
             </button>
           </Show>
-          <Show when={panelMode() === "year" || panelMode() === "decade"}>
-            <span>
+          <Show when={panelMode() === "year"}>
+            <button type="button" onClick={() => setPanelMode("decade")}>
               {decadeStart()}–{decadeStart() + 9}
+            </button>
+          </Show>
+          <Show when={panelMode() === "decade"}>
+            <span>
+              {centuryStart()}–{centuryStart() + 99}
             </span>
           </Show>
         </div>
@@ -199,19 +275,29 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             <button
               type="button"
               class={`${pickerPrefix()}-header-btn`}
-              aria-label="Next Month"
+              aria-label={isZh() ? "下个月" : "Next Month"}
               onClick={() => handleHeaderShift(1, false)}
             >
-              {props.nextIcon ?? <ChevronRight size={12} />}
+              {props.nextIcon ??
+                (isRTL() ? (
+                  <ChevronLeft size={16} strokeWidth={1.8} />
+                ) : (
+                  <ChevronRight size={16} strokeWidth={1.8} />
+                ))}
             </button>
           </Show>
           <button
             type="button"
             class={`${pickerPrefix()}-header-btn`}
-            aria-label="Next Year"
+            aria-label={isZh() ? "下一年" : "Next Year"}
             onClick={() => handleHeaderShift(1, true)}
           >
-            {props.superNextIcon ?? <DoubleRight size={12} />}
+            {props.superNextIcon ??
+              (isRTL() ? (
+                <DoubleLeft size={18} strokeWidth={1.8} />
+              ) : (
+                <DoubleRight size={18} strokeWidth={1.8} />
+              ))}
           </button>
         </div>
       </div>
@@ -234,11 +320,27 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
             <tbody>
               <For each={weeks()}>
                 {(row) => {
+                  const rowWeekOrd = () => dayOrdinal(getStartOfWeek(row[0].date, 1));
+                  const rowInView = () => row.some((c) => c.inCurrentMonth);
                   const isWeekSelected = () =>
                     props.picker === "week" &&
                     (isSameWeek(row[0].date, props.selectedDate) ||
+                      Boolean(selectedWeekOrdSet()?.has(rowWeekOrd())) ||
                       isSameWeek(row[0].date, props.rangeStart) ||
                       isSameWeek(row[0].date, props.rangeEnd));
+                  const isWeekInRange = () => {
+                    const bounds = weekRangeOrdinals();
+                    if (!bounds) return false;
+                    const ord = rowWeekOrd();
+                    return ord > bounds[0] && ord < bounds[1];
+                  };
+                  const isWeekHover = () =>
+                    Boolean(
+                      props.picker === "week" &&
+                      props.hoverDate &&
+                      !props.rangeEnd &&
+                      isSameWeek(row[0].date, props.hoverDate)
+                    );
                   const firstEnabledDay = createMemo(() =>
                     showWeekCol() ? row.find((c) => !props.disabledDate?.(c.date))?.date : undefined
                   );
@@ -247,6 +349,8 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                       class={{
                         [`${pickerPrefix()}-week-row`]: props.picker === "week",
                         selected: isWeekSelected(),
+                        [`${pickerPrefix()}-week-row-in-range`]: isWeekInRange(),
+                        [`${pickerPrefix()}-week-row-range-hover`]: isWeekHover(),
                       }}
                     >
                       <Show when={showWeekCol()}>
@@ -255,6 +359,8 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                             `${pickerPrefix()}-cell`,
                             `${pickerPrefix()}-cell-week`,
                             `${pickerPrefix()}-week-num`,
+                            isWeekInRange() && rowInView() && `${pickerPrefix()}-cell-in-view`,
+                            isWeekInRange() && `${pickerPrefix()}-cell-in-range`,
                             !firstEnabledDay() && `${pickerPrefix()}-cell-disabled`,
                             props.itemCls
                           )}
@@ -284,6 +390,16 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                               isSameDay(cell.date, props.rangeEnd)
                             );
                           };
+                          const cellInRange = () =>
+                            props.picker === "week" ? isWeekInRange() : inRange(cell.date);
+                          const cellRangeHover = () =>
+                            props.picker === "week"
+                              ? isWeekHover()
+                              : Boolean(
+                                  props.hoverDate &&
+                                  !props.rangeEnd &&
+                                  isSameDay(cell.date, props.hoverDate)
+                                );
                           const origin = (
                             <div class={`${pickerPrefix()}-cell-inner`}>{cell.date.getDate()}</div>
                           );
@@ -296,14 +412,14 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                                 props.picker !== "week" &&
                                   selected() &&
                                   `${pickerPrefix()}-cell-selected`,
-                                inRange(cell.date) && `${pickerPrefix()}-cell-in-range`,
-                                isRangeStart(cell.date) && `${pickerPrefix()}-cell-range-start`,
-                                isRangeEnd(cell.date) && `${pickerPrefix()}-cell-range-end`,
-                                Boolean(
-                                  props.hoverDate &&
-                                  !props.rangeEnd &&
-                                  isSameDay(cell.date, props.hoverDate)
-                                ) && `${pickerPrefix()}-cell-range-hover`,
+                                cellInRange() && `${pickerPrefix()}-cell-in-range`,
+                                props.picker !== "week" &&
+                                  isRangeStart(cell.date) &&
+                                  `${pickerPrefix()}-cell-range-start`,
+                                props.picker !== "week" &&
+                                  isRangeEnd(cell.date) &&
+                                  `${pickerPrefix()}-cell-range-end`,
+                                cellRangeHover() && `${pickerPrefix()}-cell-range-hover`,
                                 disabled() && `${pickerPrefix()}-cell-disabled`,
                                 props.itemCls
                               )}
@@ -337,7 +453,9 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                 const d = () => new Date(year(), idx(), 1);
                 const meta = () => periodRangeMeta(d(), "month");
                 const selected = () =>
-                  isSameMonth(d(), props.selectedDate) || meta().isEndpointSelected;
+                  isSameMonth(d(), props.selectedDate) ||
+                  Boolean(selectedMonthOrdSet()?.has(getPeriodOrdinal(d(), "month"))) ||
+                  meta().isEndpointSelected;
                 const disabled = () =>
                   isMonthCellDisabled(year(), idx(), props.picker, props.disabledDate);
                 return (
@@ -364,7 +482,12 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                       }
                     }}
                   >
-                    {label}
+                    {props.cellRender
+                      ? props.cellRender(d(), {
+                          originNode: <div class={`${pickerPrefix()}-cell-inner`}>{label}</div>,
+                          type: "month",
+                        })
+                      : label}
                   </div>
                 );
               }}
@@ -385,6 +508,7 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                   (props.selectedDate !== null &&
                     isSameQuarter(d(), props.selectedDate) &&
                     getQuarter(props.selectedDate) === q) ||
+                  Boolean(selectedQuarterOrdSet()?.has(getPeriodOrdinal(d(), "quarter"))) ||
                   meta().isEndpointSelected;
                 const disabled = () =>
                   isQuarterCellDisabled(year(), q, props.picker, props.disabledDate);
@@ -405,7 +529,12 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                     onMouseEnter={() => props.picker === "quarter" && props.onHoverDate?.(d())}
                     onClick={() => !disabled() && props.onSelect(d())}
                   >
-                    Q{q}
+                    {props.cellRender
+                      ? props.cellRender(d(), {
+                          originNode: <div class={`${pickerPrefix()}-cell-inner`}>Q{q}</div>,
+                          type: "quarter",
+                        })
+                      : `Q${q}`}
                   </div>
                 );
               }}
@@ -413,14 +542,16 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
           </div>
         </Show>
 
-        <Show when={panelMode() === "year" || panelMode() === "decade"}>
+        <Show when={panelMode() === "year"}>
           <div class={cx(`${pickerPrefix()}-grid-3x4`, props.contentCls)} style={props.contentSty}>
             <For each={decadeYears()}>
               {(y) => {
                 const d = () => new Date(y, 0, 1);
                 const meta = () => periodRangeMeta(d(), "year");
                 const selected = () =>
-                  isSameYear(d(), props.selectedDate) || meta().isEndpointSelected;
+                  isSameYear(d(), props.selectedDate) ||
+                  Boolean(selectedYearOrdSet()?.has(getPeriodOrdinal(d(), "year"))) ||
+                  meta().isEndpointSelected;
                 const disabled = () => isYearCellDisabled(y, props.picker, props.disabledDate);
                 return (
                   <div
@@ -449,7 +580,54 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
                       }
                     }}
                   >
-                    {y}
+                    {props.cellRender
+                      ? props.cellRender(d(), {
+                          originNode: <div class={`${pickerPrefix()}-cell-inner`}>{y}</div>,
+                          type: "year",
+                        })
+                      : y}
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+        </Show>
+
+        <Show when={panelMode() === "decade"}>
+          <div class={cx(`${pickerPrefix()}-grid-3x4`, props.contentCls)} style={props.contentSty}>
+            <For each={centuryDecades()}>
+              {(dec) => {
+                const d = () => new Date(dec, 0, 1);
+                const label = `${dec}-${dec + 9}`;
+                const inDecade = (dt: Date | null | undefined) =>
+                  Boolean(dt && dt.getFullYear() >= dec && dt.getFullYear() <= dec + 9);
+                const selected = () =>
+                  inDecade(props.selectedDate) ||
+                  inDecade(props.rangeStart) ||
+                  inDecade(props.rangeEnd) ||
+                  Boolean(props.selectedDates?.some((sd) => inDecade(sd)));
+                return (
+                  <div
+                    class={cx(
+                      `${pickerPrefix()}-grid-cell`,
+                      selected() && "selected",
+                      props.itemCls
+                    )}
+                    style={mergeStyle(
+                      { opacity: dec < centuryStart() || dec > centuryStart() + 90 ? 0.45 : 1 },
+                      props.itemSty
+                    )}
+                    onClick={() => {
+                      props.onViewDateChange(d());
+                      setPanelMode("year");
+                    }}
+                  >
+                    {props.cellRender
+                      ? props.cellRender(d(), {
+                          originNode: <div class={`${pickerPrefix()}-cell-inner`}>{label}</div>,
+                          type: "decade",
+                        })
+                      : label}
                   </div>
                 );
               }}
@@ -457,6 +635,51 @@ export function DatePanelInternal(props: CalendarPanelInternalProps) {
           </div>
         </Show>
       </div>
+    </div>
+  );
+}
+
+export interface PickerTimePanelProps {
+  prefix: string;
+  value: Date | null;
+  format?: string;
+  showTime: DatePickerShowTimeOptions;
+  disabledTime?: TimePanelProps["disabledTime"];
+  onChange: (next: Date) => void;
+  itemCls?: string;
+  itemSty?: JSX.CSSProperties;
+  className?: string;
+}
+
+/** Time column rendered next to the date panel, matching Antdv Next datetime panel layout. */
+export function PickerTimePanel(props: PickerTimePanelProps) {
+  const config = useConfig();
+  const timeText = () =>
+    props.value
+      ? formatDate(props.value, props.format ?? "HH:mm:ss", config().locale.locale)
+      : "\u00A0";
+  return (
+    <div class={cx(`${props.prefix}-time-panel`, props.className)}>
+      <div class={`${props.prefix}-header ${props.prefix}-time-panel-header`}>
+        <div class={`${props.prefix}-header-view`}>
+          <span>{timeText()}</span>
+        </div>
+      </div>
+      <TimePanel
+        value={props.value}
+        hourStep={props.showTime.hourStep}
+        minuteStep={props.showTime.minuteStep}
+        secondStep={props.showTime.secondStep}
+        use12Hours={props.showTime.use12Hours}
+        showHour={props.showTime.showHour}
+        showMinute={props.showTime.showMinute}
+        showSecond={props.showTime.showSecond}
+        hideDisabledOptions={props.showTime.hideDisabledOptions}
+        disabledTime={props.disabledTime}
+        itemCls={props.itemCls}
+        itemSty={props.itemSty}
+        onChange={props.onChange}
+      />
     </div>
   );
 }

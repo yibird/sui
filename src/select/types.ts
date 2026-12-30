@@ -100,6 +100,7 @@ export interface SelectProps extends SemanticProps<
   disabled?: boolean;
   loading?: boolean;
   allowClear?: boolean | SelectAllowClearConfig;
+  autoFocus?: boolean;
   autoClearSearchValue?: boolean;
   autoComplete?: string;
   defaultActiveFirstOption?: boolean;
@@ -111,6 +112,7 @@ export interface SelectProps extends SemanticProps<
     info: { searchValue: string }
   ) => number;
   optionFilterProp?: string | string[];
+  optionLabelProp?: string;
   searchValue?: string;
   searchIcon?: JSX.Element;
   tabIndex?: number;
@@ -140,6 +142,7 @@ export interface SelectProps extends SemanticProps<
   dropdownStyle?: JSX.CSSProperties;
   placement?: PopupPlacement;
   listHeight?: number;
+  listItemHeight?: number;
   virtual?: boolean;
   tokenSeparators?: string[];
   open?: boolean;

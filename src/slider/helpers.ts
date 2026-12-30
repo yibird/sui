@@ -147,17 +147,21 @@ export function getSliderDotKeys(
   max: number,
   step: number | null
 ): number[] {
-  if (markKeys.length > 0 || !dots) return markKeys;
+  if (!dots) return markKeys;
   const st = step ?? 1;
-  if (st <= 0) return [];
+  if (st <= 0) return markKeys;
   const span = max - min;
   const count = Math.floor(span / st);
-  if (count > 100) return [min, max];
-  const arr: number[] = [];
-  for (let i = 0; i <= count; i++) {
-    arr.push(Number((min + i * st).toFixed(6)));
+  const set = new Set<number>(markKeys);
+  if (count > 100) {
+    set.add(min);
+    set.add(max);
+  } else {
+    for (let i = 0; i <= count; i++) {
+      set.add(Number((min + i * st).toFixed(6)));
+    }
   }
-  return arr;
+  return Array.from(set).toSorted((a, b) => a - b);
 }
 
 export function computeRangeBounds(vals: number[], toPct: (n: number) => number) {

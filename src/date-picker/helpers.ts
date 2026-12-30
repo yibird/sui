@@ -5,10 +5,36 @@ import {
   dayOrdinal,
   getQuarter,
   isObject,
+  isSameDay,
+  isSameMonth,
+  isSameQuarter,
+  isSameWeek,
+  isSameYear,
   parseDate,
   type DateInput,
 } from "_utils/index";
 import type { DatePickerLocale, DatePickerShowTimeOptions, PickerMode } from "./types";
+
+export function isSamePickerUnit(
+  a: Date | null | undefined,
+  b: Date | null | undefined,
+  picker: PickerMode
+): boolean {
+  if (!a || !b) return false;
+  switch (picker) {
+    case "year":
+      return isSameYear(a, b);
+    case "quarter":
+      return isSameQuarter(a, b);
+    case "month":
+      return isSameMonth(a, b);
+    case "week":
+      return isSameWeek(a, b);
+    case "date":
+    default:
+      return isSameDay(a, b);
+  }
+}
 
 export function buildDayKey(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

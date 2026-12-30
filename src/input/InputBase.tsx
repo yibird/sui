@@ -29,6 +29,7 @@ export function InputBase(props: InputProps) {
   });
 
   const [focused, setFocused] = createSignal(false);
+  const [syncTick, setSyncTick] = createSignal(0);
   let inputRef: HTMLInputElement | undefined;
   let composing = false;
 
@@ -62,8 +63,8 @@ export function InputBase(props: InputProps) {
 
   // Resync DOM .value when controlled parent rejects or resets input
   createEffect(
-    () => value() ?? "",
-    (v) => {
+    () => ({ v: value() ?? "", _sync: syncTick() }),
+    ({ v }) => {
       if (inputRef && !composing && inputRef.value !== v) {
         inputRef.value = v;
       }
@@ -108,8 +109,8 @@ export function InputBase(props: InputProps) {
     }
     props.onInput?.(e);
     props.onChange?.(e);
-    if (!composing && inputRef && inputRef.value !== (value() ?? "")) {
-      inputRef.value = value() ?? "";
+    if (!composing && formItem.isControlled(props.value)) {
+      setSyncTick((n) => n + 1);
     }
   };
 
@@ -191,11 +192,13 @@ export function InputBase(props: InputProps) {
   const handleCompositionEnd = (e: CompositionEvent & { currentTarget: HTMLInputElement }) => {
     composing = false;
     const next = applyExceedFormatter(e.currentTarget.value);
+    if (inputRef && inputRef.value !== next) inputRef.value = next;
     setValue(next);
     formItem.emitChange(next);
     props.onCompositionEnd?.(e);
-    if (inputRef && inputRef.value !== (value() ?? "")) {
-      inputRef.value = value() ?? "";
+    props.onChange?.(e as unknown as Event & { currentTarget: HTMLInputElement });
+    if (formItem.isControlled(props.value)) {
+      setSyncTick((n) => n + 1);
     }
   };
 

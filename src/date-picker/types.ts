@@ -85,6 +85,9 @@ export interface DatePickerProps extends SemanticProps<
   format?: string;
   valueFormat?: string;
   multiple?: boolean;
+  maxTagCount?: number | "responsive";
+  maxTagPlaceholder?: JSX.Element | ((omittedValues: Date[]) => JSX.Element);
+  removeIcon?: JSX.Element;
   minDate?: DateInput;
   maxDate?: DateInput;
   order?: boolean;
@@ -151,8 +154,12 @@ export interface RangePickerProps extends Omit<
   | "onOk"
   | "onCalendarChange"
   | "multiple"
+  | "maxTagCount"
+  | "maxTagPlaceholder"
+  | "removeIcon"
   | "mode"
   | "disabled"
+  | "disabledTime"
 > {
   id?: string | { start?: string; end?: string };
   disabled?: boolean | [boolean, boolean];
@@ -163,6 +170,7 @@ export interface RangePickerProps extends Omit<
   mode?: [DatePickerPanelMode, DatePickerPanelMode];
   placeholder?: [string, string];
   allowEmpty?: [boolean, boolean];
+  disabledTime?: (date: Date | null, type?: "start" | "end") => DatePickerDisabledTime;
   separator?: JSX.Element;
   presets?: DatePickerPreset<[Date, Date]>[];
   onPickerValueChange?: (

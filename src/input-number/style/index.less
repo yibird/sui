@@ -47,6 +47,9 @@
     }
     &:hover:not(.@{prefix}-input-number-disabled) {
       background: var(--s-color-fill-secondary);
+      .@{prefix}-input-number-handler-wrap {
+        background: var(--s-color-fill-secondary);
+      }
     }
     &:focus-within:not(.@{prefix}-input-number-disabled) {
       background: var(--s-color-bg-container);
@@ -100,9 +103,15 @@
       background: var(--s-error-bg);
       border-color: transparent;
       color: var(--s-error-fg);
+      .@{prefix}-input-number-handler-wrap {
+        background: var(--s-error-bg);
+      }
 
       &:hover:not(.@{prefix}-input-number-disabled) {
         background: var(--s-error-bg-hover);
+        .@{prefix}-input-number-handler-wrap {
+          background: var(--s-error-bg-hover);
+        }
       }
       .@{prefix}-input-number-prefix,
       .@{prefix}-input-number-suffix {
@@ -112,6 +121,9 @@
         background: var(--s-color-bg-container);
         border-color: var(--s-error);
         box-shadow: none;
+        .@{prefix}-input-number-handler-wrap {
+          background: var(--s-color-bg-container);
+        }
       }
     }
     &.@{prefix}-input-number-variant-borderless {
@@ -153,9 +165,15 @@
       background: var(--s-warning-bg);
       border-color: transparent;
       color: var(--s-warning-fg);
+      .@{prefix}-input-number-handler-wrap {
+        background: var(--s-warning-bg);
+      }
 
       &:hover:not(.@{prefix}-input-number-disabled) {
         background: var(--s-warning-bg-hover);
+        .@{prefix}-input-number-handler-wrap {
+          background: var(--s-warning-bg-hover);
+        }
       }
       .@{prefix}-input-number-prefix,
       .@{prefix}-input-number-suffix {
@@ -165,6 +183,9 @@
         background: var(--s-color-bg-container);
         border-color: var(--s-warning);
         box-shadow: none;
+        .@{prefix}-input-number-handler-wrap {
+          background: var(--s-color-bg-container);
+        }
       }
     }
     &.@{prefix}-input-number-variant-borderless {
@@ -218,12 +239,20 @@
     padding-inline-end: 26px;
   }
 
-  &-with-controls:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
+  &-with-controls:hover:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
+    .@{prefix}-input-number-clear-icon,
+  &-with-controls:focus-within:not(.@{prefix}-input-number-disabled):not(
+      .@{prefix}-input-number-readonly
+    )
     .@{prefix}-input-number-clear-icon {
     margin-inline-end: 26px;
   }
 
-  &-with-controls:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
+  &-with-controls:hover:not(.@{prefix}-input-number-disabled):not(.@{prefix}-input-number-readonly)
+    .@{prefix}-input-number-clear-icon:has(+ .@{prefix}-input-number-suffix),
+  &-with-controls:focus-within:not(.@{prefix}-input-number-disabled):not(
+      .@{prefix}-input-number-readonly
+    )
     .@{prefix}-input-number-clear-icon:has(+ .@{prefix}-input-number-suffix) {
     margin-inline-end: 6px;
   }
@@ -305,9 +334,76 @@
     }
   }
 
+  &-variant-filled .@{prefix}-input-number-addon {
+    background: var(--s-color-fill-tertiary);
+    border-color: transparent;
+  }
+
+  &-variant-borderless .@{prefix}-input-number-addon {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  &-variant-underlined .@{prefix}-input-number-addon {
+    background: transparent;
+    border-color: transparent;
+    border-bottom-color: var(--s-color-border);
+    border-radius: 0;
+  }
+
+  &-status-error {
+    .@{prefix}-input-number-addon {
+      color: var(--s-error);
+      border-color: var(--s-error);
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-filled .@{prefix}-input-number-addon {
+      background: var(--s-error-bg);
+      color: var(--s-error-fg);
+      border-color: transparent;
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-borderless .@{prefix}-input-number-addon {
+      color: var(--s-error-fg);
+      border-color: transparent;
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-underlined .@{prefix}-input-number-addon {
+      border-color: transparent;
+      border-bottom-color: var(--s-error);
+    }
+  }
+
+  &-status-warning {
+    .@{prefix}-input-number-addon {
+      color: var(--s-warning);
+      border-color: var(--s-warning);
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-filled .@{prefix}-input-number-addon {
+      background: var(--s-warning-bg);
+      color: var(--s-warning-fg);
+      border-color: transparent;
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-borderless .@{prefix}-input-number-addon {
+      color: var(--s-warning-fg);
+      border-color: transparent;
+    }
+
+    &.@{prefix}-input-number-group-wrapper-variant-underlined .@{prefix}-input-number-addon {
+      border-color: transparent;
+      border-bottom-color: var(--s-warning);
+    }
+  }
+
   &-disabled .@{prefix}-input-number-addon {
     color: var(--s-color-text-disabled);
     background: var(--s-color-bg-disabled);
+  }
+
+  &-rtl {
+    direction: rtl;
   }
 }
 
@@ -368,6 +464,7 @@
   transition:
     width 0.2s var(--s-motion-ease-out),
     opacity 0.2s var(--s-motion-ease-out),
+    background-color var(--s-transition),
     border-color 0.2s var(--s-motion-ease-out);
 }
 

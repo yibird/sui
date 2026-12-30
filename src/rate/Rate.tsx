@@ -143,20 +143,23 @@ export function Rate(props: RateProps) {
         (props.onKeyDown as ((ev: KeyboardEvent) => void) | undefined)?.(e);
         if (formItem.disabled() || props.keyboard === false || e.defaultPrevented) return;
         const step = props.allowHalf ? 0.5 : 1;
+        const minVal = props.allowClear === false ? step : 0;
         const rtlMul = config().direction === "rtl" ? -1 : 1;
         const cur = value() ?? 0;
         let next: number | undefined;
-        if (e.key === "ArrowRight") next = clamp(cur + step * rtlMul, 0, count());
-        else if (e.key === "ArrowLeft") next = clamp(cur - step * rtlMul, 0, count());
+        if (e.key === "ArrowRight") next = clamp(cur + step * rtlMul, minVal, count());
+        else if (e.key === "ArrowLeft") next = clamp(cur - step * rtlMul, minVal, count());
         else if (e.key === "ArrowUp") next = Math.min(count(), cur + step);
-        else if (e.key === "ArrowDown") next = Math.max(0, cur - step);
-        else if (e.key === "Home") next = 0;
+        else if (e.key === "ArrowDown") next = Math.max(minVal, cur - step);
+        else if (e.key === "Home") next = minVal;
         else if (e.key === "End") next = count();
         if (next !== undefined) {
           e.preventDefault();
-          setHoverVal(undefined);
-          setValue(next);
-          formItem.emitChange(next);
+          if (next !== cur) {
+            setHoverVal(undefined);
+            setValue(next);
+            formItem.emitChange(next);
+          }
         }
       }}
     >

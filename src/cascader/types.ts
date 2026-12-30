@@ -98,6 +98,7 @@ export interface CascaderProps extends SemanticProps<
   maxTagCount?: number | "responsive";
   maxTagPlaceholder?: JSX.Element | ((omittedValues: CascaderOption[]) => JSX.Element);
   maxTagTextLength?: number;
+  maxCount?: number;
   placement?: PopupPlacement;
   getPopupContainer?: (triggerNode?: HTMLElement) => HTMLElement;
   prefix?: JSX.Element;

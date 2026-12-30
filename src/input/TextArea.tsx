@@ -1,4 +1,4 @@
-import { createEffect, createMemo, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
 import { cx, getTextareaMetrics, isObject, resolveSemantic } from "_utils/index";
 import { CloseCircleFilled } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -26,12 +26,13 @@ export function TextArea(props: TextAreaProps) {
     defaultValue: untrack(() => props.defaultValue ?? ""),
   });
 
+  const [syncTick, setSyncTick] = createSignal(0);
   let ref: HTMLTextAreaElement | undefined;
   let composing = false;
 
   createEffect(
-    () => value() ?? "",
-    (v) => {
+    () => ({ v: value() ?? "", _sync: syncTick() }),
+    ({ v }) => {
       if (ref && !composing && ref.value !== v) ref.value = v;
     }
   );
@@ -59,6 +60,21 @@ export function TextArea(props: TextAreaProps) {
   );
 
   const mergedAllowClear = () => props.allowClear ?? cfgPart()?.allowClear;
+  const allowClearCfg = () => {
+    const ac = mergedAllowClear();
+    return isObject(ac)
+      ? (ac as {
+          clearIcon?: unknown;
+          disabled?: boolean;
+          tabIndex?: number;
+          label?: string;
+        })
+      : undefined;
+  };
+  const allowClearEnabled = () => {
+    if (allowClearCfg()?.disabled) return false;
+    return Boolean(mergedAllowClear());
+  };
   const isShowCount = () => Boolean(props.showCount || props.count?.show);
   const countMax = () => props.count?.max ?? props.maxLength;
   const getCount = (val: string) =>
@@ -96,13 +112,15 @@ export function TextArea(props: TextAreaProps) {
 
   return (
     <div
-      class={cx(
+      class={semantic.cls(
+        "root",
         `${prefix()}-textarea-wrapper`,
-        Boolean(mergedAllowClear()) && `${prefix()}-textarea-allow-clear`,
+        allowClearEnabled() && `${prefix()}-textarea-allow-clear`,
         formItem.hasFeedback() && `${prefix()}-textarea-has-feedback`,
         isOutOfCount() && `${prefix()}-out-of-range`,
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
+      style={semantic.sty("root")}
     >
       <textarea
         ref={(el) => {
@@ -111,7 +129,7 @@ export function TextArea(props: TextAreaProps) {
         }}
         id={formItem.id()}
         name={props.name}
-        rows={props.rows ?? 3}
+        rows={props.rows ?? (props.autoSize ? 1 : 3)}
         tabindex={props.tabIndex}
         autofocus={props.autoFocus}
         value={value() ?? ""}
@@ -121,8 +139,7 @@ export function TextArea(props: TextAreaProps) {
         maxlength={props.maxLength}
         aria-invalid={formItem.ariaInvalid()}
         aria-describedby={formItem.ariaDescribedBy()}
-        class={semantic.cls(
-          "root",
+        class={cx(
           semantic.cls("textarea"),
           prefix(),
           `${prefix()}-${normalizeSize(formItem.size())}`,
@@ -130,7 +147,7 @@ export function TextArea(props: TextAreaProps) {
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
           formItem.disabled() && `${prefix()}-disabled`
         )}
-        style={semantic.sty("root", semantic.sty("textarea"))}
+        style={semantic.sty("textarea")}
         onCompositionStart={() => {
           composing = true;
         }}
@@ -140,6 +157,8 @@ export function TextArea(props: TextAreaProps) {
           if (ref && ref.value !== next) ref.value = next;
           setValue(next);
           formItem.emitChange(next);
+          props.onChange?.(e as unknown as Event & { currentTarget: HTMLTextAreaElement });
+          if (formItem.isControlled(props.value)) setSyncTick((n) => n + 1);
         }}
         onInput={(e) => {
           const raw = e.currentTarget.value;
@@ -149,6 +168,9 @@ export function TextArea(props: TextAreaProps) {
           if (!composing) formItem.emitChange(next);
           props.onInput?.(e);
           props.onChange?.(e);
+          if (!composing && formItem.isControlled(props.value)) {
+            setSyncTick((n) => n + 1);
+          }
         }}
         onFocus={(e) => props.onFocus?.(e)}
         onBlur={(e) => {
@@ -156,22 +178,23 @@ export function TextArea(props: TextAreaProps) {
           props.onBlur?.(e);
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
             props.onPressEnter?.(e);
           }
           props.onKeyDown?.(e);
         }}
       />
       <Show
-        when={
-          Boolean(mergedAllowClear()) && Boolean(value()) && !formItem.disabled() && !props.readOnly
-        }
+        when={allowClearEnabled() && Boolean(value()) && !formItem.disabled() && !props.readOnly}
       >
         <button
           type="button"
+          tabindex={allowClearCfg()?.tabIndex ?? 0}
           class={semantic.cls("clear", `${prefix()}-clear-icon`)}
           style={semantic.sty("clear")}
-          aria-label={config().locale?.locale?.startsWith("zh") ? "清空" : "Clear"}
+          aria-label={
+            allowClearCfg()?.label ?? (config().locale?.locale?.startsWith("zh") ? "清空" : "Clear")
+          }
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
             e.stopPropagation();

@@ -27,7 +27,7 @@
     }
 
     &:not(.@{prefix}-switch-checked) .@{prefix}-switch-inner-unchecked {
-      margin-inline-start: 4px;
+      transform: translateX(4px);
     }
   }
 
@@ -45,8 +45,7 @@
       }
 
       .@{prefix}-switch-inner-checked {
-        margin-inline-start: -4px;
-        margin-inline-end: 4px;
+        transform: translateX(-4px);
       }
     }
 
@@ -55,13 +54,11 @@
     }
 
     .@{prefix}-switch-inner-checked {
-      margin-inline-start: 0;
-      margin-inline-end: 0;
+      transform: translateX(0);
     }
 
     .@{prefix}-switch-inner-unchecked {
-      margin-inline-start: calc(100% - 22px + 48px);
-      margin-inline-end: calc(-100% + 22px - 48px);
+      transform: translateX(calc(100% + 26px));
     }
 
     .@{prefix}-switch-loading-icon {
@@ -96,14 +93,13 @@
 
     &:active:not(.@{prefix}-switch-disabled) {
       &:not(.@{prefix}-switch-checked) .@{prefix}-switch-inner-unchecked {
-        margin-inline-start: 2px;
+        transform: translateX(2px);
       }
     }
 
     &.@{prefix}-switch-checked:active:not(.@{prefix}-switch-disabled) {
       .@{prefix}-switch-inner-checked {
-        margin-inline-start: -2px;
-        margin-inline-end: 2px;
+        transform: translateX(-2px);
       }
     }
 
@@ -119,8 +115,43 @@
     cursor: not-allowed;
   }
 
-  &-rtl {
+  &-rtl,
+  [dir="rtl"] & {
     direction: rtl;
+
+    .@{prefix}-switch-inner-checked {
+      transform: translateX(calc(100% + 26px));
+    }
+
+    &.@{prefix}-switch-checked {
+      .@{prefix}-switch-inner-checked {
+        transform: translateX(0);
+      }
+
+      .@{prefix}-switch-inner-unchecked {
+        transform: translateX(calc(-100% - 26px));
+      }
+    }
+
+    &:active:not(.@{prefix}-switch-disabled):not(.@{prefix}-switch-checked)
+      .@{prefix}-switch-inner-unchecked {
+      transform: translateX(-4px);
+    }
+
+    &.@{prefix}-switch-checked:active:not(.@{prefix}-switch-disabled)
+      .@{prefix}-switch-inner-checked {
+      transform: translateX(4px);
+    }
+
+    &.@{prefix}-switch-small:active:not(.@{prefix}-switch-disabled):not(.@{prefix}-switch-checked)
+      .@{prefix}-switch-inner-unchecked {
+      transform: translateX(-2px);
+    }
+
+    &.@{prefix}-switch-small.@{prefix}-switch-checked:active:not(.@{prefix}-switch-disabled)
+      .@{prefix}-switch-inner-checked {
+      transform: translateX(2px);
+    }
   }
 }
 
@@ -141,7 +172,7 @@
     position: absolute;
     inset: 0;
     border-radius: 9999px;
-    background: #ffffff;
+    background: var(--s-primary-fg, #ffffff);
     box-shadow: 0 2px 4px 0 rgba(0, 35, 11, 0.2);
     transition:
       inset-inline-start 0.2s var(--s-motion-ease-in-out),
@@ -166,11 +197,13 @@
   height: 100%;
   padding-inline-start: 24px;
   padding-inline-end: 9px;
-  color: #ffffff;
+  color: var(--s-primary-fg, #ffffff);
   font-size: 12px;
   line-height: 22px;
   white-space: nowrap;
-  transition: padding 0.2s var(--s-motion-ease-in-out);
+  transition:
+    padding-inline-start 0.2s var(--s-motion-ease-in-out),
+    padding-inline-end 0.2s var(--s-motion-ease-in-out);
 }
 
 .@{prefix}-switch-checked .@{prefix}-switch-inner {
@@ -182,9 +215,7 @@
 .@{prefix}-switch-inner-unchecked {
   display: block;
   min-height: 22px;
-  transition:
-    margin-inline-start 0.2s var(--s-motion-ease-in-out),
-    margin-inline-end 0.2s var(--s-motion-ease-in-out);
+  transition: transform 0.2s var(--s-motion-ease-in-out);
 }
 
 .@{prefix}-switch-small .@{prefix}-switch-inner-checked,
@@ -193,12 +224,12 @@
 }
 
 .@{prefix}-switch-inner-checked {
-  margin-inline-start: calc(-100% + 22px - 48px);
-  margin-inline-end: calc(100% - 22px + 48px);
+  transform: translateX(calc(-100% - 26px));
 }
 
 .@{prefix}-switch-inner-unchecked {
   margin-top: -22px;
+  transform: translateX(0);
 }
 
 .@{prefix}-switch-small .@{prefix}-switch-inner-unchecked {
@@ -215,7 +246,7 @@
     transition: none;
   }
   .@{prefix}-switch-loading-icon {
-    animation-duration: 3s;
+    animation: none;
   }
 }
 
@@ -229,6 +260,6 @@
     transition: none;
   }
   .@{prefix}-switch-loading-icon {
-    animation-duration: 3s;
+    animation: none;
   }
 }

@@ -22,8 +22,9 @@
   }
 
   textarea {
+    box-sizing: border-box;
     width: 100%;
-    min-height: 30px;
+    min-height: calc(var(--s-control-height) - 2px);
     padding: 4px 11px;
     border: 0;
     outline: none;
@@ -39,26 +40,33 @@
     }
   }
 
+  &.@{prefix}-mentions-single-line textarea {
+    height: calc(var(--s-control-height) - 2px);
+  }
+
   &-small {
     border-radius: var(--s-radius-sm);
   }
   &-small textarea {
-    min-height: 22px;
+    min-height: calc(var(--s-control-height-sm) - 2px);
     padding: 0 7px;
     font-size: var(--s-font-size);
+  }
+  &-small.@{prefix}-mentions-single-line textarea {
+    height: calc(var(--s-control-height-sm) - 2px);
   }
   &-large {
     border-radius: var(--s-radius-lg);
   }
   &-large textarea {
     box-sizing: border-box;
-    min-height: 38px;
+    min-height: calc(var(--s-control-height-lg) - 2px);
     padding: 7px 11px;
     font-size: var(--s-font-size-lg);
     line-height: var(--s-line-height-lg);
   }
   &-large.@{prefix}-mentions-single-line textarea {
-    height: 38px;
+    height: calc(var(--s-control-height-lg) - 2px);
   }
 
   &-allow-clear textarea {
@@ -94,7 +102,7 @@
     }
   }
   &-variant-underlined {
-    background: var(--s-color-bg-container);
+    background: transparent;
     border-color: transparent;
     border-bottom-color: var(--s-color-border);
     border-radius: 0;
@@ -269,7 +277,7 @@
 .@{prefix}-mentions-menu-item {
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--s-control-height);
   padding: 5px 12px;
   border-radius: var(--s-radius);
   cursor: pointer;
@@ -340,6 +348,16 @@
 .@{prefix}-mentions-rtl,
 .@{prefix}-mentions-dropdown-rtl {
   direction: rtl;
+}
+
+[data-compact="true"] {
+  .@{prefix}-mentions:not(.@{prefix}-mentions-small):not(.@{prefix}-mentions-large) textarea {
+    padding-block: 2px;
+  }
+
+  .@{prefix}-mentions-large textarea {
+    padding-block: 5px;
+  }
 }
 
 [data-motion="off"] {

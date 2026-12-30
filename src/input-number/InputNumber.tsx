@@ -124,6 +124,7 @@ function clampDecimalString(
 
 export function InputNumber(props: InputNumberProps) {
   const config = useConfig();
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
   const cfgPart = useComponentConfig("inputNumber");
   const formItem = useFormItemControl({
     size: () => props.size,
@@ -148,11 +149,29 @@ export function InputNumber(props: InputNumberProps) {
   let rootRef: HTMLDivElement | undefined;
   let inputRef: HTMLInputElement | undefined;
 
-  const formatVal = (v: number | string | null | undefined, userTyping = false): string => {
+  const formatVal = (
+    v: number | string | null | undefined,
+    userTyping = false,
+    rawInput?: string
+  ): string => {
     if (isNullish(v) || v === "") return "";
-    const str =
-      props.precision !== undefined && isNumber(v) ? v.toFixed(props.precision) : String(v);
-    if (props.formatter) return props.formatter(str, { userTyping, input: draft() });
+    let str: string;
+    if (props.precision !== undefined && !userTyping) {
+      if (isNumber(v)) {
+        str = v.toFixed(props.precision);
+      } else {
+        const rawStr = String(v);
+        if (parseDecimalParts(rawStr)) {
+          str = formatDecimalPrecision(rawStr, props.precision);
+        } else {
+          const n = Number(rawStr);
+          str = Number.isFinite(n) ? n.toFixed(props.precision) : rawStr;
+        }
+      }
+    } else {
+      str = String(v);
+    }
+    if (props.formatter) return props.formatter(str, { userTyping, input: rawInput ?? draft() });
     return str;
   };
 
@@ -170,15 +189,20 @@ export function InputNumber(props: InputNumberProps) {
   const minRaw = () => (props.min !== undefined && props.min !== -Infinity ? props.min : undefined);
   const maxRaw = () => (props.max !== undefined && props.max !== Infinity ? props.max : undefined);
 
+  const parseRawText = (text: string): string => {
+    const parsed = props.parser ? props.parser(text) : text.replace(/[^\d.\-+eE]/g, "");
+    return String(parsed ?? "").trim();
+  };
+
   const parseDraft = (text: string): number | null => {
-    const cleaned = props.parser ? props.parser(text) : text.replace(/[^\d.\-+eE]/g, "");
+    const cleaned = parseRawText(text);
     if (!cleaned || cleaned === "-" || cleaned === ".") return null;
     const n = Number(cleaned);
     return Number.isFinite(n) ? n : null;
   };
 
   const parseDraftString = (text: string): string | null => {
-    const cleaned = (props.parser ? props.parser(text) : text.replace(/[^\d.\-+eE]/g, "")).trim();
+    const cleaned = parseRawText(text);
     if (!cleaned || cleaned === "-" || cleaned === ".") return null;
     if (parseDecimalParts(cleaned)) return cleaned;
     const n = Number(cleaned);
@@ -222,7 +246,11 @@ export function InputNumber(props: InputNumberProps) {
     const clamped = clamp(raw, min(), max());
     const finalVal =
       props.precision !== undefined ? Number(clamped.toFixed(props.precision)) : clamped;
-    const output = props.stringMode ? String(finalVal) : finalVal;
+    const output = props.stringMode
+      ? props.precision !== undefined
+        ? clamped.toFixed(props.precision)
+        : String(finalVal)
+      : finalVal;
     setValue(output);
     formItem.emitChange(output);
   };
@@ -362,305 +390,331 @@ export function InputNumber(props: InputNumberProps) {
     inputRef?.focus();
   };
 
-  const renderInputNumber = () => (
-    <div
-      ref={(el) => {
-        rootRef = el;
-        props.ref?.({
-          focus: (opt) => inputRef?.focus(opt),
-          blur: () => inputRef?.blur(),
-          nativeElement: el,
-          input: inputRef,
-        });
-      }}
-      class={semantic.cls(
-        "root",
-        prefix(),
-        `${prefix()}-${size()}`,
-        `${prefix()}-variant-${formItem.variant()}`,
-        formItem.status() && `${prefix()}-status-${formItem.status()}`,
-        formItem.hasFeedback() && `${prefix()}-has-feedback`,
-        isSpinner() && `${prefix()}-mode-spinner`,
-        isOutOfRange() && `${prefix()}-out-of-range`,
-        props.controls !== false && !isSpinner() && `${prefix()}-with-controls`,
-        props.controls === false && `${prefix()}-without-controls`,
-        props.readOnly && `${prefix()}-readonly`,
-        formItem.disabled() && `${prefix()}-disabled`,
-        config().direction === "rtl" && `${prefix()}-rtl`
-      )}
-      style={semantic.sty("root")}
-      onClick={(e) => props.onClick?.(e)}
-      onMouseEnter={(e) => props.onMouseEnter?.(e)}
-      onMouseLeave={(e) => props.onMouseLeave?.(e)}
-      onMouseDown={(e) => props.onMouseDown?.(e)}
-      onMouseUp={(e) => props.onMouseUp?.(e)}
-    >
-      <Show when={isSpinner() && props.controls !== false}>
-        <button
-          type="button"
-          tabindex={-1}
-          aria-label="Decrease Value"
-          disabled={!canDown()}
-          class={semantic.cls(
-            "action",
-            `${prefix()}-handler`,
-            `${prefix()}-handler-down`,
-            `${prefix()}-spinner-action`,
-            `${prefix()}-spinner-down`
-          )}
-          style={semantic.sty("action")}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => doStep("down")}
-        >
-          {downIcon()}
-        </button>
-      </Show>
-
-      <Show when={props.prefix !== undefined}>
-        <span class={semantic.cls("prefix", `${prefix()}-prefix`)} style={semantic.sty("prefix")}>
-          {props.prefix}
-        </span>
-      </Show>
-
-      <input
+  const renderInputNumber = (withRootSemantic: boolean) => {
+    const innerClasses = () => [
+      prefix(),
+      `${prefix()}-${size()}`,
+      `${prefix()}-variant-${formItem.variant()}`,
+      formItem.status() && `${prefix()}-status-${formItem.status()}`,
+      formItem.hasFeedback() && `${prefix()}-has-feedback`,
+      isSpinner() && `${prefix()}-mode-spinner`,
+      isOutOfRange() && `${prefix()}-out-of-range`,
+      props.controls !== false && !isSpinner() && `${prefix()}-with-controls`,
+      props.controls === false && `${prefix()}-without-controls`,
+      props.readOnly && `${prefix()}-readonly`,
+      formItem.disabled() && `${prefix()}-disabled`,
+      config().direction === "rtl" && `${prefix()}-rtl`,
+    ];
+    return (
+      <div
         ref={(el) => {
-          inputRef = el;
+          rootRef = el;
           props.ref?.({
-            focus: (opt) => el.focus(opt),
-            blur: () => el.blur(),
-            nativeElement: rootRef,
-            input: el,
+            focus: (opt) => inputRef?.focus(opt),
+            blur: () => inputRef?.blur(),
+            nativeElement: el,
+            input: inputRef,
           });
         }}
-        id={formItem.id()}
-        name={props.name}
-        type={props.type ?? "text"}
-        autocomplete="off"
-        inputmode={(props.inputMode as any) ?? "decimal"}
-        pattern={props.pattern}
-        tabindex={props.tabIndex}
-        autofocus={props.autoFocus}
-        role="spinbutton"
-        aria-valuemin={Number.isFinite(min()) ? min() : undefined}
-        aria-valuemax={Number.isFinite(max()) ? max() : undefined}
-        aria-valuenow={hasValue() && Number.isFinite(Number(value())) ? Number(value()) : undefined}
-        aria-valuetext={props.formatter && hasValue() ? formatVal(value(), false) : undefined}
-        aria-invalid={formItem.ariaInvalid()}
-        aria-describedby={formItem.ariaDescribedBy()}
-        placeholder={props.placeholder}
-        disabled={formItem.disabled()}
-        readonly={props.readOnly}
-        value={typing() ? draft() : formatVal(value(), false)}
-        class={semantic.cls("input", `${prefix()}-input`)}
-        style={semantic.sty("input")}
-        onInput={(e) => {
-          setTyping(true);
-          setDraft(e.currentTarget.value);
-          props.onInput?.(e.currentTarget.value);
-          if (props.stringMode) {
-            const parsedStr = parseDraftString(e.currentTarget.value);
-            if (parsedStr !== null) {
-              const clamped = clampDecimalString(parsedStr, minRaw(), maxRaw());
-              if (clamped === parsedStr) {
-                setValue(parsedStr);
-                formItem.emitChange(parsedStr);
-              }
-            } else if (e.currentTarget.value.trim() === "") {
-              setValue(null);
-              formItem.emitChange(null);
-            }
-            return;
-          }
-          const parsed = parseDraft(e.currentTarget.value);
-          if (parsed !== null) {
-            const clamped = clamp(parsed, min(), max());
-            if (clamped === parsed) {
-              setValue(parsed);
-              formItem.emitChange(parsed);
-            }
-          } else if (e.currentTarget.value.trim() === "") {
-            setValue(null);
-            formItem.emitChange(null);
-          }
-        }}
-        onFocus={(e) => {
-          if (formItem.disabled()) {
-            e.currentTarget.blur();
-            return;
-          }
-          props.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setTyping(false);
-          if (!props.readOnly && !formItem.disabled()) {
-            if (props.changeOnBlur !== false) {
-              const nextVal = commitValue(draft());
-              const display = formatVal(nextVal, false);
-              setDraft(display);
-              if (inputRef) inputRef.value = display;
-            }
-          }
-          formItem.emitBlur();
-          props.onBlur?.(e);
-        }}
-        onKeyUp={(e) => props.onKeyUp?.(e)}
-        onKeyDown={(e) => {
-          props.onKeyDown?.(e);
-          if (e.isComposing) return;
-          if (props.keyboard !== false) {
-            if (e.key === "ArrowUp") {
-              e.preventDefault();
-              doStep("up");
-            } else if (e.key === "ArrowDown") {
-              e.preventDefault();
-              doStep("down");
-            } else if (e.key === "Home" && Number.isFinite(min())) {
-              e.preventDefault();
-              if (props.readOnly || formItem.disabled()) return;
-              if (props.stringMode) {
-                const nextStr = formatDecimalPrecision(String(minRaw()), props.precision);
-                setValue(nextStr);
-                formItem.emitChange(nextStr);
-                const display = formatVal(nextStr, false);
-                setDraft(display);
-                if (inputRef) inputRef.value = display;
-              } else {
-                commitNumber(min());
-                const display = formatVal(min(), false);
-                setDraft(display);
-                if (inputRef) inputRef.value = display;
-              }
-            } else if (e.key === "End" && Number.isFinite(max())) {
-              e.preventDefault();
-              if (props.readOnly || formItem.disabled()) return;
-              if (props.stringMode) {
-                const nextStr = formatDecimalPrecision(String(maxRaw()), props.precision);
-                setValue(nextStr);
-                formItem.emitChange(nextStr);
-                const display = formatVal(nextStr, false);
-                setDraft(display);
-                if (inputRef) inputRef.value = display;
-              } else {
-                commitNumber(max());
-                const display = formatVal(max(), false);
-                setDraft(display);
-                if (inputRef) inputRef.value = display;
-              }
-            }
-          }
-          if (e.key === "Enter") {
-            if (!props.readOnly && !formItem.disabled()) {
-              const nextVal = commitValue(draft());
-              const display = formatVal(nextVal, false);
-              setDraft(display);
-              if (inputRef) inputRef.value = display;
-              setTyping(false);
-            }
-            props.onPressEnter?.(e);
-          }
-        }}
-        onWheel={(e) => {
-          if (props.changeOnWheel && document.activeElement === e.currentTarget) {
-            e.preventDefault();
-            doStep(e.deltaY < 0 ? "up" : "down");
-          }
-        }}
-      />
-
-      <Show when={showClear()}>
-        <button
-          type="button"
-          tabindex={-1}
-          aria-label={(() => {
-            const raw = resolvedAllowClear();
-            return isObject(raw) && raw.label ? raw.label : "Clear";
-          })()}
-          class={semantic.cls("clear", `${prefix()}-clear-icon`)}
-          style={semantic.sty("clear")}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={handleClear}
-        >
-          {resolvedClearIcon()}
-        </button>
-      </Show>
-
-      <Show
-        when={props.suffix !== undefined || (formItem.hasFeedback() && formItem.feedbackIcon())}
+        class={withRootSemantic ? semantic.cls("root", ...innerClasses()) : cx(...innerClasses())}
+        style={withRootSemantic ? semantic.sty("root") : undefined}
+        onClick={(e) => props.onClick?.(e)}
+        onMouseEnter={(e) => props.onMouseEnter?.(e)}
+        onMouseLeave={(e) => props.onMouseLeave?.(e)}
+        onMouseDown={(e) => props.onMouseDown?.(e)}
+        onMouseUp={(e) => props.onMouseUp?.(e)}
       >
-        <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
-          {props.suffix}
-          <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
-            {formItem.feedbackIcon()}
-          </Show>
-        </span>
-      </Show>
-
-      <Show when={props.controls !== false && !isSpinner()}>
-        <div
-          class={semantic.cls("actions", `${prefix()}-handler-wrap`)}
-          style={semantic.sty("actions")}
-        >
+        <Show when={isSpinner() && props.controls !== false}>
           <button
             type="button"
             tabindex={-1}
-            aria-label="Increase Value"
-            disabled={!canUp()}
-            class={semantic.cls("action", `${prefix()}-handler`, `${prefix()}-handler-up`)}
-            style={semantic.sty("action")}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => doStep("up")}
-          >
-            {upIcon()}
-          </button>
-          <button
-            type="button"
-            tabindex={-1}
-            aria-label="Decrease Value"
+            aria-label={isZh() ? "减少" : "Decrease Value"}
             disabled={!canDown()}
-            class={semantic.cls("action", `${prefix()}-handler`, `${prefix()}-handler-down`)}
+            class={semantic.cls(
+              "action",
+              `${prefix()}-handler`,
+              `${prefix()}-handler-down`,
+              `${prefix()}-spinner-action`,
+              `${prefix()}-spinner-down`
+            )}
             style={semantic.sty("action")}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => doStep("down")}
           >
             {downIcon()}
           </button>
-        </div>
-      </Show>
+        </Show>
 
-      <Show when={isSpinner() && props.controls !== false}>
-        <button
-          type="button"
-          tabindex={-1}
-          aria-label="Increase Value"
-          disabled={!canUp()}
-          class={semantic.cls(
-            "action",
-            `${prefix()}-handler`,
-            `${prefix()}-handler-up`,
-            `${prefix()}-spinner-action`,
-            `${prefix()}-spinner-up`
-          )}
-          style={semantic.sty("action")}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => doStep("up")}
+        <Show when={props.prefix !== undefined}>
+          <span class={semantic.cls("prefix", `${prefix()}-prefix`)} style={semantic.sty("prefix")}>
+            {props.prefix}
+          </span>
+        </Show>
+
+        <input
+          ref={(el) => {
+            inputRef = el;
+            props.ref?.({
+              focus: (opt) => el.focus(opt),
+              blur: () => el.blur(),
+              nativeElement: rootRef,
+              input: el,
+            });
+          }}
+          id={formItem.id()}
+          name={props.name}
+          type={props.type ?? "text"}
+          autocomplete="off"
+          inputmode={(props.inputMode as any) ?? "decimal"}
+          pattern={props.pattern}
+          tabindex={props.tabIndex}
+          autofocus={props.autoFocus}
+          role="spinbutton"
+          aria-valuemin={Number.isFinite(min()) ? min() : undefined}
+          aria-valuemax={Number.isFinite(max()) ? max() : undefined}
+          aria-valuenow={
+            hasValue() && Number.isFinite(Number(value())) ? Number(value()) : undefined
+          }
+          aria-valuetext={props.formatter && hasValue() ? formatVal(value(), false) : undefined}
+          aria-invalid={formItem.ariaInvalid()}
+          aria-describedby={formItem.ariaDescribedBy()}
+          placeholder={props.placeholder}
+          disabled={formItem.disabled()}
+          readonly={props.readOnly}
+          value={typing() ? draft() : formatVal(value(), false)}
+          class={semantic.cls("input", `${prefix()}-input`)}
+          style={semantic.sty("input")}
+          onInput={(e) => {
+            const rawInput = e.currentTarget.value;
+            setTyping(true);
+            setDraft(rawInput);
+            props.onInput?.(rawInput);
+            if (props.stringMode) {
+              const parsedStr = parseDraftString(rawInput);
+              if (parsedStr !== null) {
+                const clamped = clampDecimalString(parsedStr, minRaw(), maxRaw());
+                if (clamped === parsedStr) {
+                  const prevVal = value();
+                  setValue(parsedStr);
+                  formItem.emitChange(parsedStr);
+                  if (props.formatter && parsedStr !== prevVal) {
+                    const formatted = formatVal(parsedStr, true, rawInput);
+                    setDraft(formatted);
+                    if (inputRef && inputRef.value !== formatted) inputRef.value = formatted;
+                  }
+                }
+              } else if (rawInput.trim() === "") {
+                setValue(null);
+                formItem.emitChange(null);
+              }
+              return;
+            }
+            const parsed = parseDraft(rawInput);
+            if (parsed !== null) {
+              const clamped = clamp(parsed, min(), max());
+              if (clamped === parsed) {
+                const prevVal = value();
+                setValue(parsed);
+                formItem.emitChange(parsed);
+                if (props.formatter && parsed !== prevVal) {
+                  const cleaned = parseRawText(rawInput);
+                  const formatted = formatVal(cleaned || String(parsed), true, rawInput);
+                  setDraft(formatted);
+                  if (inputRef && inputRef.value !== formatted) inputRef.value = formatted;
+                }
+              }
+            } else if (rawInput.trim() === "") {
+              setValue(null);
+              formItem.emitChange(null);
+            }
+          }}
+          onFocus={(e) => {
+            if (formItem.disabled()) {
+              e.currentTarget.blur();
+              return;
+            }
+            props.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            if (!props.readOnly && !formItem.disabled()) {
+              if (props.changeOnBlur !== false) {
+                setTyping(false);
+                const nextVal = commitValue(draft());
+                const display = formatVal(nextVal, false);
+                setDraft(display);
+                if (inputRef) inputRef.value = display;
+              }
+            } else {
+              setTyping(false);
+            }
+            formItem.emitBlur();
+            props.onBlur?.(e);
+          }}
+          onKeyUp={(e) => props.onKeyUp?.(e)}
+          onKeyDown={(e) => {
+            props.onKeyDown?.(e);
+            if (e.isComposing) return;
+            if (props.keyboard !== false) {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                doStep("up");
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                doStep("down");
+              } else if (e.key === "Home" && Number.isFinite(min())) {
+                e.preventDefault();
+                if (props.readOnly || formItem.disabled()) return;
+                if (props.stringMode) {
+                  const nextStr = formatDecimalPrecision(String(minRaw()), props.precision);
+                  setValue(nextStr);
+                  formItem.emitChange(nextStr);
+                  const display = formatVal(nextStr, false);
+                  setDraft(display);
+                  if (inputRef) inputRef.value = display;
+                } else {
+                  commitNumber(min());
+                  const display = formatVal(min(), false);
+                  setDraft(display);
+                  if (inputRef) inputRef.value = display;
+                }
+              } else if (e.key === "End" && Number.isFinite(max())) {
+                e.preventDefault();
+                if (props.readOnly || formItem.disabled()) return;
+                if (props.stringMode) {
+                  const nextStr = formatDecimalPrecision(String(maxRaw()), props.precision);
+                  setValue(nextStr);
+                  formItem.emitChange(nextStr);
+                  const display = formatVal(nextStr, false);
+                  setDraft(display);
+                  if (inputRef) inputRef.value = display;
+                } else {
+                  commitNumber(max());
+                  const display = formatVal(max(), false);
+                  setDraft(display);
+                  if (inputRef) inputRef.value = display;
+                }
+              }
+            }
+            if (e.key === "Enter") {
+              if (!props.readOnly && !formItem.disabled()) {
+                const nextVal = commitValue(draft());
+                const display = formatVal(nextVal, false);
+                setDraft(display);
+                if (inputRef) inputRef.value = display;
+                setTyping(false);
+              }
+              props.onPressEnter?.(e);
+            }
+          }}
+          onWheel={(e) => {
+            if (props.changeOnWheel && document.activeElement === e.currentTarget) {
+              if (e.deltaY === 0) return;
+              e.preventDefault();
+              doStep(e.deltaY < 0 ? "up" : "down");
+            }
+          }}
+        />
+
+        <Show when={showClear()}>
+          <button
+            type="button"
+            tabindex={-1}
+            aria-label={(() => {
+              const raw = resolvedAllowClear();
+              return isObject(raw) && raw.label ? raw.label : isZh() ? "清除" : "Clear";
+            })()}
+            class={semantic.cls("clear", `${prefix()}-clear-icon`)}
+            style={semantic.sty("clear")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleClear}
+          >
+            {resolvedClearIcon()}
+          </button>
+        </Show>
+
+        <Show
+          when={props.suffix !== undefined || (formItem.hasFeedback() && formItem.feedbackIcon())}
         >
-          {upIcon()}
-        </button>
-      </Show>
-    </div>
-  );
+          <span class={semantic.cls("suffix", `${prefix()}-suffix`)} style={semantic.sty("suffix")}>
+            {props.suffix}
+            <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+              {formItem.feedbackIcon()}
+            </Show>
+          </span>
+        </Show>
+
+        <Show when={props.controls !== false && !isSpinner()}>
+          <div
+            class={semantic.cls("actions", `${prefix()}-handler-wrap`)}
+            style={semantic.sty("actions")}
+          >
+            <button
+              type="button"
+              tabindex={-1}
+              aria-label={isZh() ? "增加" : "Increase Value"}
+              disabled={!canUp()}
+              class={semantic.cls("action", `${prefix()}-handler`, `${prefix()}-handler-up`)}
+              style={semantic.sty("action")}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => doStep("up")}
+            >
+              {upIcon()}
+            </button>
+            <button
+              type="button"
+              tabindex={-1}
+              aria-label={isZh() ? "减少" : "Decrease Value"}
+              disabled={!canDown()}
+              class={semantic.cls("action", `${prefix()}-handler`, `${prefix()}-handler-down`)}
+              style={semantic.sty("action")}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => doStep("down")}
+            >
+              {downIcon()}
+            </button>
+          </div>
+        </Show>
+
+        <Show when={isSpinner() && props.controls !== false}>
+          <button
+            type="button"
+            tabindex={-1}
+            aria-label={isZh() ? "增加" : "Increase Value"}
+            disabled={!canUp()}
+            class={semantic.cls(
+              "action",
+              `${prefix()}-handler`,
+              `${prefix()}-handler-up`,
+              `${prefix()}-spinner-action`,
+              `${prefix()}-spinner-up`
+            )}
+            style={semantic.sty("action")}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => doStep("up")}
+          >
+            {upIcon()}
+          </button>
+        </Show>
+      </div>
+    );
+  };
 
   return (
     <Show
       when={props.addonBefore !== undefined || props.addonAfter !== undefined}
-      fallback={renderInputNumber()}
+      fallback={renderInputNumber(true)}
     >
       <span
-        class={cx(
+        class={semantic.cls(
+          "root",
           `${prefix()}-group-wrapper`,
           `${prefix()}-group-wrapper-${size()}`,
-          formItem.disabled() && `${prefix()}-group-wrapper-disabled`
+          `${prefix()}-group-wrapper-variant-${formItem.variant()}`,
+          formItem.status() && `${prefix()}-group-wrapper-status-${formItem.status()}`,
+          formItem.disabled() && `${prefix()}-group-wrapper-disabled`,
+          config().direction === "rtl" && `${prefix()}-group-wrapper-rtl`
         )}
+        style={semantic.sty("root")}
       >
         <Show when={props.addonBefore !== undefined}>
           <span class={`${prefix()}-addon`}>
@@ -669,7 +723,7 @@ export function InputNumber(props: InputNumberProps) {
             </NoFormStyle>
           </span>
         </Show>
-        {renderInputNumber()}
+        {renderInputNumber(false)}
         <Show when={props.addonAfter !== undefined}>
           <span class={`${prefix()}-addon`}>
             <NoFormStyle override status>

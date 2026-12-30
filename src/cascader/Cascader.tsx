@@ -16,19 +16,24 @@ import {
   isObject,
   isString,
   markOverlayEscapeHandled,
+  mergeStyle,
   resolveSemantic,
 } from "_utils/index";
 import { ChevronDown, CloseCircleFilled, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { observeResize } from "_hooks/useResizeObserver";
 import { NoFormStyle } from "../form/context";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize } from "../config-provider/context";
 import { Popup } from "../_internal/Popup";
+import { Checkbox } from "../checkbox";
 import { Tag } from "../tag";
 import { Empty } from "../empty";
+import { computeResponsiveTagCount, measureTagChildren } from "../select/helpers";
 import {
+  buildCascaderCheckStateMap,
   collapseByStrategy,
   collectLeafPaths,
   expandPathsToLeaves,
@@ -97,6 +102,10 @@ function CascaderBase(props: CascaderProps) {
   const [search, setSearch] = createSignal("");
   const [focused, setFocused] = createSignal(false);
   const [searchActiveIdx, setSearchActiveIdx] = createSignal(0);
+  const [selectorEl, setSelectorEl] = createSignal<HTMLDivElement | undefined>();
+  const [selectorWidth, setSelectorWidth] = createSignal(0);
+  const [measureTick, setMeasureTick] = createSignal(0);
+  const tagWidthCache = new Map<string, number>();
   const [activePath, setActivePath] = createSignal<CascaderValue>(
     untrack(() => {
       const v = value();
@@ -129,6 +138,18 @@ function CascaderBase(props: CascaderProps) {
     searchCfg()?.onSearch?.(v);
     props.onSearch?.(v);
   };
+  const clearSearch = () => {
+    const prev = untrack(currentSearch);
+    setSearch("");
+    if (prev !== "") emitSearch("");
+  };
+
+  createEffect(
+    () => currentSearch(),
+    () => {
+      setSearchActiveIdx(0);
+    }
+  );
 
   const refApi: CascaderRef = {
     focus: () => (canSearch() ? searchInputRef : comboboxRef)?.focus(),
@@ -162,7 +183,13 @@ function CascaderBase(props: CascaderProps) {
     const opts = findOptionsByPath(props.options ?? [], path, vk(), ck());
     const labels = opts.map((o) => getField<JSX.Element>(o, lk()));
     if (props.displayRender) return props.displayRender(labels, opts);
-    return labels.map((l) => String(l ?? "")).join(" / ");
+    const allPrimitive = labels.every(
+      (l) => l === undefined || l === null || isString(l) || isNumber(l)
+    );
+    if (allPrimitive) {
+      return labels.map((l) => String(l ?? "")).join(" / ");
+    }
+    return labels.flatMap((l, i) => (i === 0 ? [l] : [" / ", l]));
   };
 
   const formatTagText = (el: JSX.Element): JSX.Element => {
@@ -173,13 +200,49 @@ function CascaderBase(props: CascaderProps) {
     return el;
   };
 
+  const removeMultiplePath = (targetPath: CascaderValue) => {
+    const root = props.options ?? [];
+    const cur = multiValues();
+    let next: CascaderValue[];
+    if (props.changeOnSelect) {
+      const tk = pathKey(targetPath);
+      next = cur.filter((p) => pathKey(p) !== tk);
+    } else {
+      const curLeaves = expandPathsToLeaves(root, cur, vk(), ck());
+      const targetLeaves = expandPathsToLeaves(root, [targetPath], vk(), ck());
+      const removeSet = new Set(targetLeaves.map(pathKey));
+      const remaining = curLeaves.filter((p) => !removeSet.has(pathKey(p)));
+      next = collapseByStrategy(root, remaining, vk(), ck(), strategy());
+    }
+    setValue(next);
+    formItem.emitChange(next);
+    props.onChange?.(
+      next,
+      next.map((p) => findOptionsByPath(root, p, vk(), ck()))
+    );
+  };
+
   const handleSelectPath = (path: CascaderValue, opts: CascaderOption[], isLeaf: boolean) => {
     if (props.multiple) {
       const root = props.options ?? [];
       const curRaw = (isArray(value()) ? value() : []) as CascaderValue[];
-      const curLeaves = expandPathsToLeaves(root, curRaw, vk(), ck());
       const targetOpt = opts[opts.length - 1];
       if (targetOpt?.disableCheckbox) return;
+      if (props.changeOnSelect) {
+        const key = pathKey(path);
+        const exists = curRaw.some((p) => pathKey(p) === key);
+        if (!exists && props.maxCount !== undefined && curRaw.length >= props.maxCount) return;
+        const next = exists ? curRaw.filter((p) => pathKey(p) !== key) : [...curRaw, path];
+        setValue(next);
+        formItem.emitChange(next);
+        if (autoClearSearch()) clearSearch();
+        props.onChange?.(
+          next,
+          next.map((p) => findOptionsByPath(root, p, vk(), ck()))
+        );
+        return;
+      }
+      const curLeaves = expandPathsToLeaves(root, curRaw, vk(), ck());
       const leafPaths = targetOpt ? collectLeafPaths(targetOpt, path, vk(), ck()) : [path];
       if (leafPaths.length === 0) return;
       const curMap = new Map(curLeaves.map((p) => [pathKey(p), p]));
@@ -190,9 +253,10 @@ function CascaderBase(props: CascaderProps) {
         for (const lp of leafPaths) curMap.set(pathKey(lp), lp);
       }
       const next = collapseByStrategy(root, Array.from(curMap.values()), vk(), ck(), strategy());
+      if (!allSelected && props.maxCount !== undefined && next.length > props.maxCount) return;
       setValue(next);
       formItem.emitChange(next);
-      if (autoClearSearch()) setSearch("");
+      if (autoClearSearch()) clearSearch();
       props.onChange?.(
         next,
         next.map((p) => findOptionsByPath(root, p, vk(), ck()))
@@ -202,7 +266,7 @@ function CascaderBase(props: CascaderProps) {
       formItem.emitChange(path);
       props.onChange?.(path, opts);
       if (isLeaf) {
-        setSearch("");
+        clearSearch();
         setOpen(false);
       }
     }
@@ -258,19 +322,7 @@ function CascaderBase(props: CascaderProps) {
     if (formItem.disabled()) return;
     if (e.key === "Backspace" && props.multiple && !currentSearch() && multiValues().length > 0) {
       const cur = multiValues();
-      const target = cur[cur.length - 1];
-      const root = props.options ?? [];
-      const curLeaves = expandPathsToLeaves(root, cur, vk(), ck());
-      const targetLeaves = expandPathsToLeaves(root, [target], vk(), ck());
-      const removeSet = new Set(targetLeaves.map(pathKey));
-      const remaining = curLeaves.filter((p) => !removeSet.has(pathKey(p)));
-      const next = collapseByStrategy(root, remaining, vk(), ck(), strategy());
-      setValue(next);
-      formItem.emitChange(next);
-      props.onChange?.(
-        next,
-        next.map((p) => findOptionsByPath(root, p, vk(), ck()))
-      );
+      removeMultiplePath(cur[cur.length - 1]);
       return;
     }
     if (e.key === "Escape" && open()) {
@@ -278,7 +330,7 @@ function CascaderBase(props: CascaderProps) {
       e.stopPropagation();
       markOverlayEscapeHandled();
       setOpen(false);
-      setSearch("");
+      clearSearch();
       return;
     }
     if (!open()) {
@@ -297,16 +349,36 @@ function CascaderBase(props: CascaderProps) {
     if (currentSearch().trim()) {
       const results = searchPaths();
       if (results.length === 0) return;
-      if (e.key === "ArrowDown") {
+      const enabledSearchIdx: number[] = [];
+      for (let i = 0; i < results.length; i++) {
+        if (!results[i].disabled) enabledSearchIdx.push(i);
+      }
+      if (enabledSearchIdx.length === 0) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setSearchActiveIdx((prev) => (prev + 1) % results.length);
-      } else if (e.key === "ArrowUp") {
+        const pos = enabledSearchIdx.indexOf(searchActiveIdx());
+        const nextPos =
+          pos === -1
+            ? e.key === "ArrowDown"
+              ? 0
+              : enabledSearchIdx.length - 1
+            : (pos + (e.key === "ArrowDown" ? 1 : -1) + enabledSearchIdx.length) %
+              enabledSearchIdx.length;
+        setSearchActiveIdx(enabledSearchIdx[nextPos]);
+      } else if (e.key === "Home") {
         e.preventDefault();
-        setSearchActiveIdx((prev) => (prev - 1 + results.length) % results.length);
+        setSearchActiveIdx(enabledSearchIdx[0]);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setSearchActiveIdx(enabledSearchIdx[enabledSearchIdx.length - 1]);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        const entry = results[Math.min(searchActiveIdx(), results.length - 1)];
-        if (entry) handleSelectPath(entry.path, entry.opts, true);
+        const idx = searchActiveIdx();
+        const entry =
+          idx >= 0 && idx < results.length && !results[idx].disabled
+            ? results[idx]
+            : results[enabledSearchIdx[0]];
+        if (entry && !entry.disabled) handleSelectPath(entry.path, entry.opts, true);
       }
       return;
     }
@@ -325,19 +397,26 @@ function CascaderBase(props: CascaderProps) {
     const expandKey = isRTL ? "ArrowLeft" : "ArrowRight";
     const collapseKey = isRTL ? "ArrowRight" : "ArrowLeft";
 
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
       if (enabledIndices.length === 0) return;
       e.preventDefault();
-      const curVal = path[colIdx];
-      const curRawIdx = col.findIndex((o) => getField(o, vk()) === curVal);
-      const curPos = enabledIndices.indexOf(curRawIdx);
-      const nextPos =
-        curPos === -1
-          ? e.key === "ArrowDown"
-            ? 0
-            : enabledIndices.length - 1
-          : (curPos + (e.key === "ArrowDown" ? 1 : -1) + enabledIndices.length) %
-            enabledIndices.length;
+      let nextPos: number;
+      if (e.key === "Home") {
+        nextPos = 0;
+      } else if (e.key === "End") {
+        nextPos = enabledIndices.length - 1;
+      } else {
+        const curVal = path[colIdx];
+        const curRawIdx = col.findIndex((o) => getField(o, vk()) === curVal);
+        const curPos = enabledIndices.indexOf(curRawIdx);
+        nextPos =
+          curPos === -1
+            ? e.key === "ArrowDown"
+              ? 0
+              : enabledIndices.length - 1
+            : (curPos + (e.key === "ArrowDown" ? 1 : -1) + enabledIndices.length) %
+              enabledIndices.length;
+      }
       const nextOpt = col[enabledIndices[nextPos]];
       if (nextOpt) {
         setActivePath([...path.slice(0, colIdx), getField<string | number>(nextOpt, vk())]);
@@ -370,7 +449,7 @@ function CascaderBase(props: CascaderProps) {
       const opts = findOptionsByPath(props.options ?? [], selPath, vk(), ck());
       const kids = getField<CascaderOption[] | undefined>(curOpt, ck());
       const hasKids = isArray(kids) && kids.length > 0;
-      const isLeaf = curOpt.isLeaf !== undefined ? curOpt.isLeaf : !hasKids && !props.loadData;
+      const isLeaf = curOpt.isLeaf !== undefined ? curOpt.isLeaf : !hasKids;
       if (props.multiple) {
         if (!curOpt.disableCheckbox) handleSelectPath(selPath, opts, isLeaf);
       } else if (isLeaf || props.changeOnSelect) {
@@ -397,9 +476,88 @@ function CascaderBase(props: CascaderProps) {
   const multiValues = () =>
     props.multiple && isArray(value()) ? (value() as CascaderValue[]) : [];
 
-  const numericMaxTag = () => (isNumber(props.maxTagCount) ? props.maxTagCount : undefined);
+  createEffect(
+    () => ({
+      active: Boolean(props.multiple && props.maxTagCount === "responsive"),
+      el: selectorEl(),
+    }),
+    ({ active, el }) => {
+      if (!active || !el) {
+        setSelectorWidth(0);
+        return;
+      }
+      const readWidth = (entry?: ResizeObserverEntry) => {
+        const w = entry?.contentRect?.width || el.clientWidth || 0;
+        setSelectorWidth((prev) => (prev === w ? prev : w));
+      };
+      readWidth();
+      return observeResize(el, (entry) => readWidth(entry));
+    }
+  );
 
-  const cascPrefix = () => config().getPrefixCls("cascader");
+  createEffect(
+    () => size(),
+    () => {
+      tagWidthCache.clear();
+    }
+  );
+
+  const effectiveMaxTag = createMemo<number | undefined>(() => {
+    if (isNumber(props.maxTagCount)) return props.maxTagCount;
+    if (props.maxTagCount === "responsive" && props.multiple) {
+      measureTick();
+      const all = multiValues();
+      return computeResponsiveTagCount(
+        selectorWidth(),
+        all.map((p) => formatTagText(displayText(p))),
+        {
+          hasSearch: canSearch(),
+          measuredWidths: all.map((p) => tagWidthCache.get(pathKey(p))),
+        }
+      );
+    }
+    return undefined;
+  });
+
+  const shownMultiValues = createMemo(() => {
+    const all = multiValues();
+    const limit = effectiveMaxTag();
+    return limit !== undefined && all.length > limit ? all.slice(0, limit) : all;
+  });
+
+  createEffect(
+    () => ({
+      active: Boolean(props.multiple && props.maxTagCount === "responsive" && selectorWidth() > 0),
+      el: selectorEl(),
+      keys: shownMultiValues().map(pathKey),
+    }),
+    ({ active, el, keys }) => {
+      if (!active || !el) return;
+      if (measureTagChildren(el, keys, tagWidthCache)) {
+        setMeasureTick((n) => n + 1);
+      }
+    }
+  );
+
+  const cascPrefix = () => config().getPrefixCls("cascader", props.prefixCls);
+
+  const searchCheckStateMap = createMemo(() => {
+    if (!props.multiple || !currentSearch().trim()) return null;
+    if (props.changeOnSelect) return null;
+    const leaves = expandPathsToLeaves(props.options ?? [], multiValues(), vk(), ck());
+    return buildCascaderCheckStateMap(
+      props.options ?? [],
+      new Set(leaves.map(pathKey)),
+      vk(),
+      ck()
+    );
+  });
+  const searchExactSelectedSet = createMemo(() => {
+    if (!props.multiple || !props.changeOnSelect || !currentSearch().trim()) {
+      return new Set<string>();
+    }
+    return new Set(multiValues().map(pathKey));
+  });
 
   const renderOverlay = () => {
     const content = (
@@ -413,49 +571,129 @@ function CascaderBase(props: CascaderProps) {
             >
               <Show
                 when={searchPaths().length > 0}
-                fallback={props.notFoundContent ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
+                fallback={
+                  <div class={`${cascPrefix()}-menu-empty`}>
+                    {(() => {
+                      if (props.notFoundContent !== undefined) return props.notFoundContent;
+                      const customEmpty = config().renderEmpty?.("Cascader");
+                      return customEmpty !== undefined ? (
+                        customEmpty
+                      ) : (
+                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+                      );
+                    })()}
+                  </div>
+                }
               >
                 <For each={searchPaths()} keyed={(entry) => pathKey(entry.path)}>
-                  {(entry, idx) => (
-                    <div
-                      class={semantic.cls(
-                        "popup.listItem",
-                        `${cascPrefix()}-menu-item`,
-                        idx() === searchActiveIdx() && `${cascPrefix()}-menu-item-active`
-                      )}
-                      style={semantic.sty("popup.listItem")}
-                      onMouseEnter={() => setSearchActiveIdx(idx())}
-                      onClick={() => handleSelectPath(entry().path, entry().opts, true)}
-                    >
-                      {searchCfg()?.render
-                        ? searchCfg()!.render!(currentSearch(), entry().opts)
-                        : renderHighlightedSearchText(entry().text, currentSearch())}
-                    </div>
-                  )}
+                  {(entry, idx) => {
+                    const entryKey = () => pathKey(entry().path);
+                    const checkState = () => {
+                      if (!props.multiple) return { checked: false, indeterminate: false };
+                      if (props.changeOnSelect) {
+                        return {
+                          checked: searchExactSelectedSet().has(entryKey()),
+                          indeterminate: false,
+                        };
+                      }
+                      return (
+                        searchCheckStateMap()?.get(entryKey()) ?? {
+                          checked: false,
+                          indeterminate: false,
+                        }
+                      );
+                    };
+                    const isSingleSelected = () =>
+                      !props.multiple &&
+                      isArray(value()) &&
+                      pathKey(value() as CascaderValue) === entryKey();
+                    const isSelected = () =>
+                      props.multiple ? checkState().checked : isSingleSelected();
+                    return (
+                      <div
+                        role="menuitem"
+                        aria-disabled={entry().disabled ? "true" : undefined}
+                        aria-selected={!props.multiple && isSelected() ? "true" : undefined}
+                        aria-checked={
+                          props.multiple
+                            ? checkState().indeterminate
+                              ? "mixed"
+                              : checkState().checked
+                                ? "true"
+                                : "false"
+                            : undefined
+                        }
+                        class={semantic.cls(
+                          "popup.listItem",
+                          `${cascPrefix()}-menu-item`,
+                          idx() === searchActiveIdx() &&
+                            !entry().disabled &&
+                            `${cascPrefix()}-menu-item-active`,
+                          isSelected() && `${cascPrefix()}-menu-item-selected`,
+                          entry().disabled && `${cascPrefix()}-menu-item-disabled`
+                        )}
+                        style={semantic.sty("popup.listItem")}
+                        onMouseEnter={() => {
+                          if (!entry().disabled) setSearchActiveIdx(idx());
+                        }}
+                        onClick={() => {
+                          if (!entry().disabled) handleSelectPath(entry().path, entry().opts, true);
+                        }}
+                      >
+                        <Show when={props.multiple}>
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={checkState().checked}
+                              indeterminate={checkState().indeterminate}
+                              disabled={Boolean(
+                                entry().disabled ||
+                                entry().opts[entry().opts.length - 1]?.disableCheckbox
+                              )}
+                              onChange={() => {
+                                if (!entry().disabled)
+                                  handleSelectPath(entry().path, entry().opts, true);
+                              }}
+                            />
+                          </span>
+                        </Show>
+                        <span class={`${cascPrefix()}-menu-item-content`}>
+                          {searchCfg()?.render
+                            ? searchCfg()!.render!(currentSearch(), entry().opts)
+                            : renderHighlightedSearchText(entry().text, currentSearch())}
+                        </span>
+                      </div>
+                    );
+                  }}
                 </For>
               </Show>
             </div>
           }
         >
           <CascaderPanel
+            prefixCls={props.prefixCls}
             options={props.options ?? []}
             fieldNames={props.fieldNames}
             value={value()}
             activePath={activePath()}
             onActivePathChange={setActivePath}
             multiple={props.multiple}
+            showCheckedStrategy={props.showCheckedStrategy}
             expandTrigger={props.expandTrigger}
             changeOnSelect={props.changeOnSelect}
             expandIcon={props.expandIcon ?? cfgPart()?.expandIcon}
             loadingIcon={props.loadingIcon ?? cfgPart()?.loadingIcon}
-            notFoundContent={props.notFoundContent}
+            notFoundContent={
+              props.notFoundContent !== undefined
+                ? props.notFoundContent
+                : config().renderEmpty?.("Cascader")
+            }
             optionRender={props.optionRender}
             loadData={props.loadData}
             onSelectPath={handleSelectPath}
             columnCls={cx(semantic.cls("column"), semantic.cls("popup.list"))}
-            columnSty={semantic.sty("popup.list")}
+            columnSty={mergeStyle(semantic.sty("column"), semantic.sty("popup.list"))}
             optionCls={cx(semantic.cls("option"), semantic.cls("popup.listItem"))}
-            optionSty={semantic.sty("popup.listItem")}
+            optionSty={mergeStyle(semantic.sty("option"), semantic.sty("popup.listItem"))}
           />
         </Show>
       </NoFormStyle>
@@ -489,23 +727,34 @@ function CascaderBase(props: CascaderProps) {
       open={open() && !formItem.disabled()}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setSearch("");
+        if (!next) clearSearch();
       }}
       placement={props.placement ?? "bottomLeft"}
       trigger="click"
       toggleOnTriggerClick={Boolean(props.children) || !canSearch()}
+      matchTriggerWidth={
+        Boolean(currentSearch().trim()) && searchCfg()?.matchInputWidth !== false ? true : undefined
+      }
       getPopupContainer={props.getPopupContainer}
       motion="slide"
       block={!props.children}
       disabled={formItem.disabled()}
       overlayId={popupId}
-      overlayClass={semantic.cls("popup.root", `${config().getPrefixCls("cascader")}-dropdown`)}
+      overlayClass={semantic.cls(
+        "popup.root",
+        `${cascPrefix()}-dropdown`,
+        config().direction === "rtl" && `${cascPrefix()}-dropdown-rtl`
+      )}
       overlayStyle={semantic.sty("popup.root")}
       overlay={renderOverlay}
     >
       <Show
         when={!props.children}
-        fallback={<span class={semantic.cls("root")}>{props.children}</span>}
+        fallback={
+          <span class={semantic.cls("root")} style={semantic.sty("root")}>
+            {props.children}
+          </span>
+        }
       >
         <div
           ref={(el) => {
@@ -553,33 +802,18 @@ function CascaderBase(props: CascaderProps) {
           </Show>
 
           <div
+            ref={setSelectorEl}
             class={semantic.cls("content", `${prefix()}-selector`)}
-            style={semantic.sty("content")}
+            style={
+              props.maxTagCount === "responsive"
+                ? mergeStyle({ "flex-wrap": "nowrap" }, semantic.sty("content"))
+                : semantic.sty("content")
+            }
           >
             <Show when={props.multiple}>
-              <For
-                each={
-                  numericMaxTag() !== undefined
-                    ? multiValues().slice(0, numericMaxTag())
-                    : multiValues()
-                }
-                keyed={(path) => pathKey(path)}
-              >
+              <For each={shownMultiValues()} keyed={(path) => pathKey(path)}>
                 {(path) => {
-                  const removePath = () => {
-                    const root = props.options ?? [];
-                    const curLeaves = expandPathsToLeaves(root, multiValues(), vk(), ck());
-                    const targetLeaves = expandPathsToLeaves(root, [path()], vk(), ck());
-                    const removeSet = new Set(targetLeaves.map(pathKey));
-                    const remaining = curLeaves.filter((p) => !removeSet.has(pathKey(p)));
-                    const next = collapseByStrategy(root, remaining, vk(), ck(), strategy());
-                    setValue(next);
-                    formItem.emitChange(next);
-                    props.onChange?.(
-                      next,
-                      next.map((p) => findOptionsByPath(root, p, vk(), ck()))
-                    );
-                  };
+                  const removePath = () => removeMultiplePath(path());
                   const label = () => formatTagText(displayText(path()));
                   return (
                     <Show
@@ -620,22 +854,30 @@ function CascaderBase(props: CascaderProps) {
                   );
                 }}
               </For>
-              <Show when={numericMaxTag() !== undefined && multiValues().length > numericMaxTag()!}>
+              <Show
+                when={effectiveMaxTag() !== undefined && multiValues().length > effectiveMaxTag()!}
+              >
                 <Tag bordered={false}>
                   {typeof props.maxTagPlaceholder === "function"
                     ? props.maxTagPlaceholder(
                         multiValues()
-                          .slice(numericMaxTag()!)
+                          .slice(effectiveMaxTag()!)
                           .flatMap((p) => findOptionsByPath(props.options ?? [], p, vk(), ck()))
                       )
                     : (props.maxTagPlaceholder ??
-                      `+ ${multiValues().length - numericMaxTag()!} ...`)}
+                      `+ ${multiValues().length - effectiveMaxTag()!} ...`)}
                 </Tag>
               </Show>
             </Show>
 
-            <Show when={!props.multiple && hasValue() && !(canSearch() && open())}>
-              <span class={`${prefix()}-selection-item`}>
+            <Show when={!props.multiple && hasValue() && !currentSearch()}>
+              <span
+                class={cx(
+                  `${prefix()}-selection-item`,
+                  open() && `${prefix()}-selection-item-open`,
+                  open() && canSearch() && `${prefix()}-selection-item-searching`
+                )}
+              >
                 {displayText(value() as CascaderValue)}
               </span>
             </Show>
@@ -653,7 +895,7 @@ function CascaderBase(props: CascaderProps) {
                 value={currentSearch()}
                 disabled={formItem.disabled()}
                 placeholder={
-                  !hasValue()
+                  !hasValue() && (props.placeholder === undefined || isString(props.placeholder))
                     ? isString(props.placeholder)
                       ? props.placeholder
                       : locale().placeholder
@@ -672,9 +914,21 @@ function CascaderBase(props: CascaderProps) {
               />
             </Show>
 
-            <Show when={!hasValue() && !canSearch()}>
+            <Show
+              when={
+                !hasValue() &&
+                (!canSearch() ||
+                  (props.placeholder !== undefined &&
+                    !isString(props.placeholder) &&
+                    !currentSearch()))
+              }
+            >
               <span
-                class={semantic.cls("placeholder", `${prefix()}-selection-placeholder`)}
+                class={semantic.cls(
+                  "placeholder",
+                  `${prefix()}-selection-placeholder`,
+                  canSearch() && `${prefix()}-selection-placeholder-overlay`
+                )}
                 style={semantic.sty("placeholder")}
               >
                 {props.placeholder ?? locale().placeholder}
@@ -714,7 +968,7 @@ function CascaderBase(props: CascaderProps) {
                     setValue([]);
                     formItem.emitChange([]);
                     props.onChange?.([], []);
-                    setSearch("");
+                    clearSearch();
                     props.onClear?.();
                   }}
                 >

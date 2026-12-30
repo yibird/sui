@@ -87,7 +87,7 @@ export function Slider(props: SliderProps) {
   const hasAnyHandleDisabled = () =>
     hasAnySliderHandleDisabled(props.disabled, !!formItem.disabled(), vals());
 
-  const toPct = (num: number) => valueToPct(num, min(), max(), effectiveReverse());
+  const posPct = (num: number) => valueToPct(num, min(), max(), !!props.reverse);
   const snapValue = (raw: number) => snapSliderValue(raw, min(), max(), step(), props.marks);
   const clientPosToValue = (e: PointerEvent | MouseEvent, cachedRect?: DOMRect) =>
     clientPosToSliderValue(
@@ -158,7 +158,7 @@ export function Slider(props: SliderProps) {
         const next = [...workingArr];
         next[trackedIdx] = nextVal;
         const newIdx = emitVal(next, false, trackedIdx);
-        workingArr = isRange() ? [...(value() as number[])] : [nextVal];
+        workingArr = isRange() ? [...vals()] : [nextVal];
         trackedIdx = newIdx;
         setActiveHandle(trackedIdx);
       },
@@ -213,7 +213,7 @@ export function Slider(props: SliderProps) {
       const nextArr = [...cur, clickedVal];
       const newIdx = emitVal(nextArr, false, cur.length);
       handleRefs[newIdx]?.focus({ preventScroll: true });
-      startHandleDrag(e, newIdx, isRange() ? [...(value() as number[])] : nextArr);
+      startHandleDrag(e, newIdx, isRange() ? [...vals()] : nextArr);
       return;
     }
 
@@ -228,7 +228,7 @@ export function Slider(props: SliderProps) {
     cur[idx] = clickedVal;
     const newActive = emitVal(cur, false, idx);
     handleRefs[newActive]?.focus({ preventScroll: true });
-    startHandleDrag(e, newActive, isRange() ? [...(value() as number[])] : cur);
+    startHandleDrag(e, newActive, isRange() ? [...vals()] : cur);
   };
 
   const handleTrackPointerDown = (e: PointerEvent) => {
@@ -277,29 +277,31 @@ export function Slider(props: SliderProps) {
   };
 
   const markKeys = createMemo(() => getSortedMarkKeys(props.marks));
-  const rangeBounds = createMemo(() => computeRangeBounds(vals(), toPct));
-  const rangeSegments = createMemo(() => computeRangeSegments(vals(), rangeBounds(), toPct));
+  const rangeBounds = createMemo(() => computeRangeBounds(vals(), posPct));
+  const rangeSegments = createMemo(() => computeRangeSegments(vals(), rangeBounds(), posPct));
   const rangeMinMax = createMemo(() =>
     computeRangeMinMax(vals(), isRange(), min(), props.startPoint)
   );
 
   const singleTrackStyle = createMemo<JSX.CSSProperties>(() => {
     if (props.included === false) return { display: "none" };
-    const valPct = toPct(vals()[0] ?? min());
+    const valPct = posPct(vals()[0] ?? min());
     const startOrigin =
-      props.startPoint !== undefined ? toPct(props.startPoint) : effectiveReverse() ? 100 : 0;
+      props.startPoint !== undefined ? posPct(props.startPoint) : props.reverse ? 100 : 0;
     const startPct = Math.min(startOrigin, valPct);
     const size = Math.max(0, Math.max(startOrigin, valPct) - startPct);
-    return isVertical()
-      ? { bottom: `${startPct}%`, height: `${size}%` }
+    if (isVertical()) return { bottom: `${startPct}%`, height: `${size}%` };
+    return isRTL()
+      ? { right: `${startPct}%`, width: `${size}%` }
       : { left: `${startPct}%`, width: `${size}%` };
   });
 
   const tracksWrapperStyle = createMemo<JSX.CSSProperties>(() => {
     if (props.included === false) return { display: "none" };
     const { startPct, size } = rangeBounds();
-    return isVertical()
-      ? { bottom: `${startPct}%`, height: `${size}%` }
+    if (isVertical()) return { bottom: `${startPct}%`, height: `${size}%` };
+    return isRTL()
+      ? { right: `${startPct}%`, width: `${size}%` }
       : { left: `${startPct}%`, width: `${size}%` };
   });
 
@@ -321,8 +323,11 @@ export function Slider(props: SliderProps) {
   const renderHandle = (idx: number) => {
     const v = () => vals()[idx] ?? min();
     const disabled = () => isHandleDisabled(idx);
-    const handleStyle = (): JSX.CSSProperties =>
-      isVertical() ? { bottom: `${toPct(v())}%` } : { left: `${toPct(v())}%` };
+    const handleStyle = (): JSX.CSSProperties => {
+      const pct = `${posPct(v())}%`;
+      if (isVertical()) return { bottom: pct };
+      return isRTL() ? { right: pct } : { left: pct };
+    };
     const ariaValText = () => {
       const fmt = pickIndexed(props.ariaValueTextFormatterForHandle, idx);
       return fmt ? fmt(v()) : undefined;
@@ -445,13 +450,15 @@ export function Slider(props: SliderProps) {
       />
     );
 
-    const handleEl = props.handleRender
-      ? props.handleRender(baseHandle, {
+    const handleEl = (
+      <Show when={Boolean(props.handleRender)} fallback={baseHandle}>
+        {props.handleRender?.(baseHandle, {
           value: v(),
           dragging: activeHandle() === idx,
           index: idx,
-        })
-      : baseHandle;
+        })}
+      </Show>
+    );
 
     const tipText = () => formatTooltip(v());
     const tipOpen = () =>
@@ -531,9 +538,11 @@ export function Slider(props: SliderProps) {
                     "track",
                     isVertical()
                       ? { bottom: `${seg.start}%`, height: `${seg.size}%` }
-                      : { left: `${seg.start}%`, width: `${seg.size}%` }
+                      : isRTL()
+                        ? { right: `${seg.start}%`, width: `${seg.size}%` }
+                        : { left: `${seg.start}%`, width: `${seg.size}%` }
                   )}
-                  onPointerDown={isDraggableTrack() ? handleTrackPointerDown : undefined}
+                  onPointerDown={handleTrackPointerDown}
                 />
               )}
             </For>
@@ -549,7 +558,13 @@ export function Slider(props: SliderProps) {
                 [`${prefix()}-dot`]: true,
                 [`${prefix()}-dot-active`]: isInRange(mk),
               }}
-              style={isVertical() ? { bottom: `${toPct(mk)}%` } : { left: `${toPct(mk)}%` }}
+              style={
+                isVertical()
+                  ? { bottom: `${posPct(mk)}%` }
+                  : isRTL()
+                    ? { right: `${posPct(mk)}%` }
+                    : { left: `${posPct(mk)}%` }
+              }
             />
           )}
         </For>
@@ -571,7 +586,11 @@ export function Slider(props: SliderProps) {
                     [`${prefix()}-mark-text-active`]: isInRange(mk),
                   }}
                   style={{
-                    ...(isVertical() ? { bottom: `${toPct(mk)}%` } : { left: `${toPct(mk)}%` }),
+                    ...(isVertical()
+                      ? { bottom: `${posPct(mk)}%` }
+                      : isRTL()
+                        ? { right: `${posPct(mk)}%` }
+                        : { left: `${posPct(mk)}%` }),
                     ...parts().style,
                   }}
                   onPointerDown={(e) => e.stopPropagation()}

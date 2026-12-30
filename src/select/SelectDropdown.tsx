@@ -14,6 +14,7 @@ export interface SelectDropdownProps {
   isMultiple: boolean;
   filteredItems: FlatSelectItem[];
   listHeight: number;
+  listItemHeight?: number;
   listCls: string;
   listSty?: JSX.CSSProperties;
   itemCls: (extra: Array<string | false | undefined>) => string;
@@ -66,7 +67,7 @@ export function SelectDropdown(props: SelectDropdownProps) {
               ? `g:${String(item.label ?? "")}`
               : `o:${typeof item.value}:${String(item.value ?? "")}`
           }
-          itemHeight={SELECT_ITEM_HEIGHT}
+          itemHeight={props.listItemHeight ?? SELECT_ITEM_HEIGHT}
           maxHeight={props.listHeight}
           virtual={props.virtualEnabled}
           threshold={80}
@@ -136,7 +137,15 @@ export function SelectDropdown(props: SelectDropdownProps) {
                       ? props.optionRender(item().raw, { index: optIdx() ?? 0 })
                       : (item().label ?? item().value)}
                   </span>
-                  <Show when={props.isMultiple && isSelected()}>
+                  <Show
+                    when={
+                      isSelected() &&
+                      (props.menuItemSelectedIcon !== undefined
+                        ? props.menuItemSelectedIcon !== null &&
+                          props.menuItemSelectedIcon !== false
+                        : props.isMultiple)
+                    }
+                  >
                     <span class={`${props.prefix}-item-option-state`}>
                       {props.menuItemSelectedIcon ?? <Check size={13} />}
                     </span>

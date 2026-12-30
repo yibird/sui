@@ -32,17 +32,16 @@
 
 .@{prefix}-rate-star {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   border-radius: var(--s-radius-sm);
   cursor: pointer;
   transition: transform 0.2s;
   .s-focus-ring();
 
-  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:hover {
-    transform: scale(1.1);
-  }
-  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:focus-visible {
-    outline: 1px dashed var(--s-color-rate-star);
+  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:hover,
+  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &:focus-visible,
+  .@{prefix}-rate:not(.@{prefix}-rate-disabled) &.@{prefix}-rate-star-focused {
     transform: scale(1.1);
   }
   .@{prefix}-rate-disabled & {
@@ -83,13 +82,13 @@
 }
 
 .@{prefix}-rate-star-full .@{prefix}-rate-star-second {
-  color: var(--s-color-rate-star);
+  color: inherit;
 }
 
 .@{prefix}-rate-star-half {
   .@{prefix}-rate-star-first {
     opacity: 1;
-    color: var(--s-color-rate-star);
+    color: inherit;
   }
 }
 

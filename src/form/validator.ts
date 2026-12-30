@@ -178,28 +178,50 @@ export async function validateRules(
   const warnings: string[] = [];
 
   if (options.validateFirst === "parallel") {
-    const results = await Promise.all(
-      resolvedRules.map(async (rule) => ({
-        rule,
-        msg: await runSingleRule(
+    if (resolvedRules.length === 0) {
+      return { errors, warnings };
+    }
+    return new Promise<ValidateResult>((resolve) => {
+      let settled = false;
+      let remaining = resolvedRules.length;
+      const warningByIndex = Array.from<string | undefined>({ length: resolvedRules.length });
+
+      const collectWarnings = (): string[] =>
+        warningByIndex.filter((w): w is string => w !== undefined);
+
+      const finishRule = (rule: RuleObject, index: number, msg: string | null) => {
+        if (settled) return;
+        remaining -= 1;
+        if (msg) {
+          if (rule.warningOnly) {
+            warningByIndex[index] = msg;
+          } else {
+            settled = true;
+            resolve({ errors: [msg], warnings: collectWarnings() });
+            return;
+          }
+        }
+        if (remaining === 0) {
+          settled = true;
+          resolve({ errors: [], warnings: collectWarnings() });
+        }
+      };
+
+      for (let i = 0; i < resolvedRules.length; i++) {
+        const rule = resolvedRules[i];
+        void runSingleRule(
           rule,
           value,
           label,
           messages,
           customMessages,
           options.messageVariables
-        ),
-      }))
-    );
-    for (const { rule, msg } of results) {
-      if (!msg) continue;
-      if (rule.warningOnly) warnings.push(msg);
-      else {
-        errors.push(msg);
-        break;
+        ).then(
+          (msg) => finishRule(rule, i, msg),
+          (err) => finishRule(rule, i, isError(err) ? err.message : String(err))
+        );
       }
-    }
-    return { errors, warnings };
+    });
   }
 
   for (const rule of resolvedRules) {

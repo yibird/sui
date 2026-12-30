@@ -90,9 +90,12 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
         },
         onFinishFailed: (errorInfo) => {
           props.onFinishFailed?.(errorInfo as ValidateErrorEntity<Values>);
-          const scrollCfg = props.scrollToFirstError ?? cfgPart()?.scrollToFirstError;
+          const scrollCfg =
+            props.scrollToFirstError ?? untrack(() => cfgPart()?.scrollToFirstError);
           if (scrollCfg && errorInfo.errorFields.length > 0) {
-            const opts = isObject(scrollCfg) ? (scrollCfg as ScrollIntoViewOptions) : undefined;
+            const opts = isObject(scrollCfg)
+              ? (scrollCfg as ScrollIntoViewOptions & { focus?: boolean })
+              : undefined;
             formInstance.scrollToField(errorInfo.errorFields[0].name, opts);
           }
         },
@@ -138,6 +141,7 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
       ...p,
       componentDisabled: props.disabled ?? p.componentDisabled,
       componentSize: props.size ?? p.componentSize,
+      variant: props.variant ?? p.variant,
     };
   });
 
@@ -219,6 +223,8 @@ function FormBase<Values = Record<string, unknown>>(props: FormProps<Values>) {
         style={semantic.sty("root") as JSX.CSSProperties | undefined}
         onSubmit={handleSubmit}
         onReset={(e) => {
+          e.preventDefault();
+          formInstance.resetFields();
           props.onReset?.(e);
         }}
       >

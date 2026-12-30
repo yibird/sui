@@ -33,6 +33,7 @@ import {
 import { ChevronDown, CloseCircleFilled, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { observeResize } from "_hooks/useResizeObserver";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize } from "../config-provider/context";
@@ -40,6 +41,7 @@ import { Popup } from "../_internal/Popup";
 import { Tree, type DataNode } from "../tree";
 import { Tag } from "../tag";
 import { Empty } from "../empty";
+import { computeResponsiveTagCount, measureTagChildren } from "../select/helpers";
 import type {
   TreeSelectAllowClearConfig,
   TreeSelectProps,
@@ -48,6 +50,20 @@ import type {
 } from "./types";
 import "../select/style/index.less";
 import "./style/index.less";
+
+interface TreeLabeledValue {
+  value: TreeKey;
+  label?: JSX.Element;
+}
+
+interface TreeSelectChangeExtra {
+  triggerValue?: TreeKey;
+  triggerNode?: DataNode;
+  selected?: boolean;
+  checked?: boolean;
+  clear?: boolean;
+  allCheckedNodes?: DataNode[];
+}
 
 function TreeSelectTreeNode(_props: Record<string, any>) {
   return null;
@@ -73,9 +89,20 @@ function TreeSelectBase(props: TreeSelectProps) {
   const popupId = `${createUniqueId()}_list`;
 
   const isMulti = () => Boolean(props.multiple || props.treeCheckable);
-  const searchCfg = (): TreeSelectSearchConfig | undefined =>
-    isObject(props.showSearch) ? props.showSearch : undefined;
-  const canSearch = () => Boolean(props.showSearch);
+  const isLabeledMode = () => Boolean(props.labelInValue || props.treeCheckStrictly);
+  const rawShowSearch = () =>
+    props.showSearch !== undefined ? props.showSearch : cfgPart()?.showSearch;
+  const searchCfg = (): TreeSelectSearchConfig | undefined => {
+    const raw = rawShowSearch();
+    return isObject(raw) ? (raw as TreeSelectSearchConfig) : undefined;
+  };
+  const canSearch = () => {
+    const raw = rawShowSearch();
+    if (isObject(raw)) return true;
+    return Boolean(raw);
+  };
+  const effectiveSearchIcon = () =>
+    (searchCfg() as { searchIcon?: JSX.Element } | undefined)?.searchIcon ?? cfgPart()?.searchIcon;
   const autoClearSearch = () =>
     searchCfg()?.autoClearSearchValue ?? props.autoClearSearchValue ?? true;
   const effectiveFilterTreeNode = () => searchCfg()?.filterTreeNode ?? props.filterTreeNode;
@@ -112,18 +139,22 @@ function TreeSelectBase(props: TreeSelectProps) {
     onChange: (next) => props.onOpenChange?.(next),
   });
 
-  const [value, setValue] = useControlledState<TreeKey | TreeKey[] | undefined>({
-    value: () => formItem.getValue<TreeKey | TreeKey[]>(props.value),
+  const [value, setValue] = useControlledState<unknown>({
+    value: () => formItem.getValue(props.value),
     isControlled: () => formItem.isControlled(props.value),
     defaultValue: untrack(() =>
       props.defaultValue !== undefined ? props.defaultValue : isMulti() ? [] : undefined
     ),
-    onChange: (next) => props.onChange?.(next),
   });
 
   const [search, setSearch] = createSignal("");
   const [focused, setFocused] = createSignal(false);
   const [activeNodeKey, setActiveNodeKey] = createSignal<TreeKey | null>(null);
+  const [selectorEl, setSelectorEl] = createSignal<HTMLDivElement | undefined>();
+  const [selectorWidth, setSelectorWidth] = createSignal(0);
+  const [measureTick, setMeasureTick] = createSignal(0);
+  const labeledCache = new Map<TreeKey, JSX.Element>();
+  const tagWidthCache = new Map<string, number>();
   const [innerExpanded, setInnerExpanded] = createSignal<TreeKey[]>(
     untrack(
       () => props.treeDefaultExpandedKeys ?? (props.treeDefaultExpandAll ? maps().allKeys : [])
@@ -154,16 +185,38 @@ function TreeSelectBase(props: TreeSelectProps) {
   const selectedList = createMemo<TreeKey[]>(() => {
     const v = value();
     if (isNullish(v)) return [];
-    return Array.isArray(v) ? v : [v];
+    const arr = isArray(v) ? v : [v];
+    return arr.map((item) => {
+      if (isObject(item) && "value" in item) {
+        const lv = item as TreeLabeledValue;
+        if (lv.label !== undefined) {
+          labeledCache.set(lv.value, lv.label);
+        }
+        return lv.value;
+      }
+      return item as TreeKey;
+    });
+  });
+
+  const checkedSet = createMemo<Set<TreeKey>>(() => {
+    const sel = selectedList();
+    if (!props.treeCheckable || props.treeCheckStrictly) {
+      return new Set(sel);
+    }
+    return new Set(conductCheck(sel, maps()).checkedKeys);
   });
 
   const getLabel = (key: TreeKey): JSX.Element => {
     const node = maps().nodeMap.get(key) as Record<string, unknown> | undefined;
-    if (!node) return String(key);
-    if (props.treeNodeLabelProp && node[props.treeNodeLabelProp] !== undefined) {
-      return node[props.treeNodeLabelProp] as JSX.Element;
+    if (node) {
+      if (props.treeNodeLabelProp && node[props.treeNodeLabelProp] !== undefined) {
+        return node[props.treeNodeLabelProp] as JSX.Element;
+      }
+      const title = getTreeNodeTitle(node as DataNode, resolvedFieldNames()) as JSX.Element;
+      if (title !== undefined) return title;
     }
-    return getTreeNodeTitle(node as DataNode, resolvedFieldNames()) as JSX.Element;
+    if (labeledCache.has(key)) return labeledCache.get(key)!;
+    return String(key);
   };
 
   const formatTagText = (label: JSX.Element): JSX.Element => {
@@ -183,9 +236,41 @@ function TreeSelectBase(props: TreeSelectProps) {
     return true;
   };
 
-  const commitValue = (next: TreeKey | TreeKey[] | undefined) => {
-    setValue(next);
-    formItem.emitChange(next);
+  const commitValue = (
+    next: TreeKey | TreeKey[] | undefined,
+    extra: TreeSelectChangeExtra = {}
+  ) => {
+    const keys: TreeKey[] = isArray(next) ? next : next !== undefined ? [next] : [];
+    const labelList = keys.map((k) => {
+      const lbl = getLabel(k);
+      labeledCache.set(k, lbl);
+      return lbl;
+    });
+    let outVal: unknown;
+    if (isLabeledMode()) {
+      if (isMulti()) {
+        outVal = keys.map((k, idx) => ({ value: k, label: labelList[idx] }));
+      } else {
+        outVal = keys.length === 0 ? undefined : { value: keys[0], label: labelList[0] };
+      }
+    } else if (isMulti()) {
+      outVal = keys;
+    } else {
+      outVal = keys.length === 0 ? undefined : keys[0];
+    }
+    const extraObj: TreeSelectChangeExtra = props.treeCheckable
+      ? {
+          ...extra,
+          allCheckedNodes: keys.map((k) => maps().nodeMap.get(k)).filter(Boolean) as DataNode[],
+        }
+      : { ...extra };
+    setValue(outVal);
+    formItem.emitChange(outVal);
+    (
+      props.onChange as
+        | ((val: unknown, labels: JSX.Element[], changeExtra: TreeSelectChangeExtra) => void)
+        | undefined
+    )?.(outVal, labelList, extraObj);
   };
 
   const filteredTreeResult = createMemo<{ data: DataNode[]; searchExpandedKeys: TreeKey[] }>(() => {
@@ -254,16 +339,24 @@ function TreeSelectBase(props: TreeSelectProps) {
   });
 
   const removeSelectedKey = (key: TreeKey) => {
+    const triggerNode = maps().nodeMap.get(key) as DataNode | undefined;
+    const extra: TreeSelectChangeExtra = props.treeCheckable
+      ? { triggerValue: key, triggerNode, checked: false }
+      : { triggerValue: key, triggerNode, selected: false };
     if (props.treeCheckable && !props.treeCheckStrictly) {
       const nextFull = conductCheck(selectedList(), maps(), {
         key,
         checked: false,
       }).checkedKeys;
       commitValue(
-        filterCheckedKeysByStrategy(nextFull, maps(), props.showCheckedStrategy ?? "SHOW_CHILD")
+        filterCheckedKeysByStrategy(nextFull, maps(), props.showCheckedStrategy ?? "SHOW_CHILD"),
+        extra
       );
     } else {
-      commitValue(selectedList().filter((x) => x !== key));
+      commitValue(
+        selectedList().filter((x) => x !== key),
+        extra
+      );
     }
   };
 
@@ -271,11 +364,11 @@ function TreeSelectBase(props: TreeSelectProps) {
     () => ({ isOpen: open(), active: activeNodeKey() }),
     ({ isOpen, active }) => {
       if (!popupScrollRef) return;
-      const cls = `${tsPrefix()}-item-active`;
+      const cls = `${untrack(tsPrefix)}-item-active`;
       const prev = popupScrollRef.querySelectorAll(`.${cls}`);
       prev.forEach((el) => el.classList.remove(cls));
       if (!isOpen || active === null) return;
-      const nodes = enabledVisibleNodes();
+      const nodes = untrack(enabledVisibleNodes);
       const idx = nodes.findIndex((n) => n.key === active);
       if (idx < 0) return;
       const targetKey = String(active);
@@ -287,7 +380,7 @@ function TreeSelectBase(props: TreeSelectProps) {
       );
       const target =
         byAttr ??
-        (() => {
+        untrack(() => {
           const expSet = new Set<TreeKey>(effectiveExpandedKeys() ?? []);
           const allVisible = flattenVisibleTree(
             filteredData() as TreeNodeBase[],
@@ -298,7 +391,7 @@ function TreeSelectBase(props: TreeSelectProps) {
           );
           const rawIdx = allVisible.findIndex((n) => n.key === active);
           return rawIdx >= 0 ? items[rawIdx] : undefined;
-        })();
+        });
       if (target) {
         target.classList.add(cls);
         target.scrollIntoView?.({ block: "nearest" });
@@ -306,16 +399,67 @@ function TreeSelectBase(props: TreeSelectProps) {
     }
   );
 
-  const numericMaxTag = () => (isNumber(props.maxTagCount) ? props.maxTagCount : undefined);
+  createEffect(
+    () => ({
+      active: Boolean(isMulti() && props.maxTagCount === "responsive"),
+      el: selectorEl(),
+    }),
+    ({ active, el }) => {
+      if (!active || !el) {
+        setSelectorWidth(0);
+        return;
+      }
+      const readWidth = (entry?: ResizeObserverEntry) => {
+        const w = entry?.contentRect?.width || el.clientWidth || 0;
+        setSelectorWidth((prev) => (prev === w ? prev : w));
+      };
+      readWidth();
+      return observeResize(el, (entry) => readWidth(entry));
+    }
+  );
+
+  createEffect(
+    () => size(),
+    () => {
+      tagWidthCache.clear();
+    }
+  );
 
   const visibleTags = createMemo(() => {
     const all = selectedList();
-    const nm = numericMaxTag();
-    if (nm !== undefined && all.length > nm) {
-      return { shown: all.slice(0, nm), omitted: all.slice(nm) };
+    let maxTag: number | undefined;
+    if (isNumber(props.maxTagCount)) {
+      maxTag = props.maxTagCount;
+    } else if (props.maxTagCount === "responsive" && isMulti()) {
+      measureTick();
+      maxTag = computeResponsiveTagCount(
+        selectorWidth(),
+        all.map((k) => formatTagText(getLabel(k))),
+        {
+          hasSearch: canSearch(),
+          measuredWidths: all.map((k) => tagWidthCache.get(`${typeof k}:${String(k)}`)),
+        }
+      );
+    }
+    if (maxTag !== undefined && all.length > maxTag) {
+      return { shown: all.slice(0, maxTag), omitted: all.slice(maxTag) };
     }
     return { shown: all, omitted: [] };
   });
+
+  createEffect(
+    () => ({
+      active: Boolean(isMulti() && props.maxTagCount === "responsive" && selectorWidth() > 0),
+      el: selectorEl(),
+      keys: visibleTags().shown.map((k) => `${typeof k}:${String(k)}`),
+    }),
+    ({ active, el, keys }) => {
+      if (!active || !el) return;
+      if (measureTagChildren(el, keys, tagWidthCache)) {
+        setMeasureTick((n) => n + 1);
+      }
+    }
+  );
 
   const allowClearCfg = (): TreeSelectAllowClearConfig | undefined => {
     const raw = props.allowClear !== undefined ? props.allowClear : cfgPart()?.allowClear;
@@ -334,9 +478,14 @@ function TreeSelectBase(props: TreeSelectProps) {
       <Show
         when={filteredData().length > 0}
         fallback={
-          props.notFoundContent ?? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={locale().notFoundContent} />
-          )
+          props.notFoundContent !== undefined
+            ? props.notFoundContent
+            : (config().renderEmpty?.("TreeSelect") ?? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={locale().notFoundContent}
+                />
+              ))
         }
       >
         <Tree
@@ -376,6 +525,14 @@ function TreeSelectBase(props: TreeSelectProps) {
           }}
           onCheck={(checked, info) => {
             const rawKeys = Array.isArray(checked) ? checked : checked.checked;
+            const nodeKey = (info?.node?.[resolvedFieldNames().key ?? "key"] ?? info?.node?.key) as
+              | TreeKey
+              | undefined;
+            const extra: TreeSelectChangeExtra = {
+              triggerValue: nodeKey,
+              triggerNode: info?.node as DataNode | undefined,
+              checked: Boolean(info?.checked),
+            };
             if (props.treeCheckStrictly) {
               if (
                 isMaxCountEffective() &&
@@ -384,13 +541,10 @@ function TreeSelectBase(props: TreeSelectProps) {
               ) {
                 return;
               }
-              commitValue(rawKeys);
+              commitValue(rawKeys, extra);
               if (autoClearSearch()) setSearch("");
               return;
             }
-            const nodeKey = (info?.node?.[resolvedFieldNames().key ?? "key"] ?? info?.node?.key) as
-              | TreeKey
-              | undefined;
             const fullResult =
               nodeKey !== undefined && currentSearch().trim()
                 ? conductCheck(selectedList(), maps(), {
@@ -410,7 +564,7 @@ function TreeSelectBase(props: TreeSelectProps) {
             ) {
               return;
             }
-            commitValue(finalKeys);
+            commitValue(finalKeys, extra);
             if (autoClearSearch()) setSearch("");
           }}
           onSelect={(keys, info) => {
@@ -425,10 +579,18 @@ function TreeSelectBase(props: TreeSelectProps) {
               ) {
                 return;
               }
-              commitValue(keys);
+              commitValue(keys, {
+                triggerValue: k,
+                triggerNode: info.node as DataNode,
+                selected: keys.includes(k),
+              });
               if (autoClearSearch()) setSearch("");
             } else {
-              commitValue(k);
+              commitValue(k, {
+                triggerValue: k,
+                triggerNode: info.node as DataNode,
+                selected: true,
+              });
               setOpen(false);
             }
           }}
@@ -451,8 +613,9 @@ function TreeSelectBase(props: TreeSelectProps) {
     }
     if (props.suffixIcon !== undefined) return props.suffixIcon;
     if (props.suffix !== undefined) return props.suffix;
+    if (cfgPart()?.suffix !== undefined) return cfgPart()?.suffix;
     if (cfgPart()?.suffixIcon !== undefined) return cfgPart()?.suffixIcon;
-    if (canSearch() && open()) return <Search size={12} />;
+    if (canSearch() && open()) return effectiveSearchIcon() ?? <Search size={12} />;
     return <ChevronDown size={13} />;
   };
 
@@ -472,7 +635,13 @@ function TreeSelectBase(props: TreeSelectProps) {
       block
       disabled={formItem.disabled()}
       overlayId={popupId}
-      overlayClass={semantic.cls("popup.root", `${tsPrefix()}-dropdown`, `${prefix()}-dropdown`)}
+      overlayClass={semantic.cls(
+        "popup.root",
+        `${tsPrefix()}-dropdown`,
+        `${prefix()}-dropdown`,
+        config().direction === "rtl" && `${tsPrefix()}-dropdown-rtl`,
+        config().direction === "rtl" && `${prefix()}-dropdown-rtl`
+      )}
       overlayStyle={semantic.sty("popup.root")}
       overlay={() => (
         <div
@@ -480,6 +649,11 @@ function TreeSelectBase(props: TreeSelectProps) {
             popupScrollRef = el;
           }}
           class={`${tsPrefix()}-popup-scroll`}
+          onMouseDown={(e) => {
+            if ((e.target as HTMLElement)?.tagName !== "INPUT") {
+              e.preventDefault();
+            }
+          }}
           onScroll={(e) => props.onPopupScroll?.(e)}
         >
           {renderOverlay()}
@@ -498,7 +672,7 @@ function TreeSelectBase(props: TreeSelectProps) {
         aria-disabled={formItem.disabled() ? "true" : undefined}
         aria-invalid={formItem.ariaInvalid()}
         aria-describedby={formItem.ariaDescribedBy()}
-        tabindex={formItem.disabled() ? -1 : (props.tabIndex ?? 0)}
+        tabindex={formItem.disabled() || canSearch() ? -1 : (props.tabIndex ?? 0)}
         class={semantic.cls(
           "root",
           prefix(),
@@ -507,14 +681,21 @@ function TreeSelectBase(props: TreeSelectProps) {
           `${prefix()}-variant-${formItem.variant()}`,
           !isMulti() && `${prefix()}-single`,
           isMulti() && `${prefix()}-multiple`,
+          canSearch() && `${prefix()}-show-search`,
           canClear() && `${prefix()}-has-clear`,
           formItem.hasFeedback() && `${prefix()}-has-feedback`,
           open() && `${prefix()}-open`,
           formItem.status() && `${prefix()}-status-${formItem.status()}`,
           formItem.disabled() && `${prefix()}-disabled`,
-          config().direction === "rtl" && `${prefix()}-rtl`
+          config().direction === "rtl" && `${prefix()}-rtl`,
+          config().direction === "rtl" && `${tsPrefix()}-rtl`
         )}
         style={semantic.sty("root")}
+        onClick={() => {
+          if (!formItem.disabled() && canSearch()) {
+            searchInputRef?.focus();
+          }
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false);
@@ -574,7 +755,12 @@ function TreeSelectBase(props: TreeSelectProps) {
             if (!node) return;
             if (props.treeCheckable && !node.disableCheckbox) {
               const curSelected = selectedList();
-              const isChecked = curSelected.includes(node.key);
+              const isChecked = checkedSet().has(node.key);
+              const extra: TreeSelectChangeExtra = {
+                triggerValue: node.key,
+                triggerNode: node.data as DataNode,
+                checked: !isChecked,
+              };
               if (props.treeCheckStrictly) {
                 const next = isChecked
                   ? curSelected.filter((x) => x !== node.key)
@@ -586,7 +772,7 @@ function TreeSelectBase(props: TreeSelectProps) {
                 ) {
                   return;
                 }
-                commitValue(next);
+                commitValue(next, extra);
               } else {
                 const full = conductCheck(curSelected, maps(), {
                   key: node.key,
@@ -604,7 +790,7 @@ function TreeSelectBase(props: TreeSelectProps) {
                 ) {
                   return;
                 }
-                commitValue(finalKeys);
+                commitValue(finalKeys, extra);
               }
               if (autoClearSearch()) setSearch("");
               return;
@@ -613,9 +799,8 @@ function TreeSelectBase(props: TreeSelectProps) {
             props.onSelect?.(node.key, node.data as DataNode);
             if (isMulti()) {
               const cur = selectedList();
-              const next = cur.includes(node.key)
-                ? cur.filter((x) => x !== node.key)
-                : [...cur, node.key];
+              const exists = cur.includes(node.key);
+              const next = exists ? cur.filter((x) => x !== node.key) : [...cur, node.key];
               if (
                 isMaxCountEffective() &&
                 next.length > cur.length &&
@@ -623,10 +808,18 @@ function TreeSelectBase(props: TreeSelectProps) {
               ) {
                 return;
               }
-              commitValue(next);
+              commitValue(next, {
+                triggerValue: node.key,
+                triggerNode: node.data as DataNode,
+                selected: !exists,
+              });
               if (autoClearSearch()) setSearch("");
             } else {
-              commitValue(node.key);
+              commitValue(node.key, {
+                triggerValue: node.key,
+                triggerNode: node.data as DataNode,
+                selected: true,
+              });
               setOpen(false);
             }
           }
@@ -639,8 +832,13 @@ function TreeSelectBase(props: TreeSelectProps) {
         </Show>
 
         <div
+          ref={setSelectorEl}
           class={semantic.cls("content", `${prefix()}-selector`)}
-          style={semantic.sty("content")}
+          style={
+            props.maxTagCount === "responsive"
+              ? mergeStyle({ "flex-wrap": "nowrap" }, semantic.sty("content"))
+              : semantic.sty("content")
+          }
         >
           <Show when={isMulti()}>
             <For each={visibleTags().shown} keyed={(k) => `${typeof k}:${String(k)}`}>
@@ -667,6 +865,7 @@ function TreeSelectBase(props: TreeSelectProps) {
                         close: semantic.sty("itemRemove"),
                       }}
                       closable={!formItem.disabled()}
+                      closeIcon={cfgPart()?.removeIcon}
                       bordered={false}
                       onClose={(e) => {
                         e.preventDefault();
@@ -686,9 +885,11 @@ function TreeSelectBase(props: TreeSelectProps) {
               <Tag bordered={false}>
                 {typeof props.maxTagPlaceholder === "function"
                   ? props.maxTagPlaceholder(
-                      visibleTags()
-                        .omitted.map((k) => maps().nodeMap.get(k))
-                        .filter(Boolean) as DataNode[]
+                      visibleTags().omitted.map(
+                        (k) =>
+                          (maps().nodeMap.get(k) as DataNode | undefined) ??
+                          ({ key: k, value: k, title: getLabel(k) } as DataNode)
+                      )
                     )
                   : (props.maxTagPlaceholder ?? `+ ${visibleTags().omitted.length} ...`)}
               </Tag>
@@ -714,6 +915,7 @@ function TreeSelectBase(props: TreeSelectProps) {
               }}
               id={formItem.id()}
               type="text"
+              autocomplete={cfgPart()?.autoComplete ?? "new-password"}
               tabindex={props.tabIndex}
               class={semantic.cls("input", `${prefix()}-search-input`)}
               style={semantic.sty("input")}
@@ -758,7 +960,12 @@ function TreeSelectBase(props: TreeSelectProps) {
                 `${prefix()}-arrow`,
                 open() &&
                   !canSearch() &&
-                  !(props.suffixIcon ?? props.suffix ?? cfgPart()?.suffixIcon) &&
+                  !(
+                    props.suffixIcon ??
+                    props.suffix ??
+                    cfgPart()?.suffix ??
+                    cfgPart()?.suffixIcon
+                  ) &&
                   `${prefix()}-arrow-open`
               )}
             >
@@ -777,7 +984,7 @@ function TreeSelectBase(props: TreeSelectProps) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  commitValue(isMulti() ? [] : undefined);
+                  commitValue(isMulti() ? [] : undefined, { clear: true });
                   setSearch("");
                   props.onClear?.();
                 }}

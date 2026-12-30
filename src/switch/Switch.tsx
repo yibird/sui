@@ -50,10 +50,7 @@ export function Switch<T extends SwitchCheckedValue = boolean>(props: SwitchProp
   const isDisabled = () => Boolean(formItem.disabled() || props.loading);
   let btnRef: HTMLButtonElement | undefined;
 
-  const commitToggle = (next: boolean, e: MouseEvent | KeyboardEvent) => {
-    if (next && !config().wave?.disabled && btnRef) {
-      triggerWave(btnRef, "var(--s-primary)", config().prefixCls, { quick: true });
-    }
+  const commitToggle = (next: boolean, e: MouseEvent | KeyboardEvent): T => {
     setChecked(next);
     const outVal = (
       next && props.checkedValue !== undefined
@@ -64,12 +61,16 @@ export function Switch<T extends SwitchCheckedValue = boolean>(props: SwitchProp
     ) as T;
     formItem.emitChange(outVal);
     props.onChange?.(outVal, e as MouseEvent);
-    props.onClick?.(outVal, e as MouseEvent);
+    return outVal;
   };
 
   const handleClick = (e: MouseEvent) => {
     if (isDisabled()) return;
-    commitToggle(!checked(), e);
+    if (!config().wave?.disabled && btnRef) {
+      triggerWave(btnRef, "var(--s-primary)", config().prefixCls, { quick: true });
+    }
+    const outVal = commitToggle(!checked(), e);
+    props.onClick?.(outVal, e);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +121,7 @@ export function Switch<T extends SwitchCheckedValue = boolean>(props: SwitchProp
       style={semantic.sty("root")}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      onFocus={props.onFocus}
+      onFocus={(e) => props.onFocus?.(e)}
       onBlur={(e) => {
         formItem.emitBlur();
         (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);

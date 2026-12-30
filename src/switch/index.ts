@@ -1,3 +1,3 @@
 export { Switch } from "./Switch";
-export type { SwitchCheckedValue, SwitchProps, SwitchSlots, SwitchSize } from "./types";
+export type { SwitchCheckedValue, SwitchProps, SwitchRef, SwitchSlots, SwitchSize } from "./types";
 export { default } from "./Switch";

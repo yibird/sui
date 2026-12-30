@@ -1,12 +1,77 @@
 import { clamp, isString, startPointerDrag } from "_utils/index";
 import type { GradientStop } from "./types";
 
+function splitTopLevelCommas(input: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0) return [];
+    } else if (ch === "," && depth === 0) {
+      parts.push(input.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (depth !== 0) return [];
+  const tail = input.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+const GRADIENT_DIRECTION_RE =
+  /^(?:to\s+(?:left|right|top|bottom)(?:\s+(?:left|right|top|bottom))?|[+-]?(?:\d+\.?\d*|\.\d+)(?:deg|rad|grad|turn)|0)$/i;
+const GRADIENT_STOP_PCT_RE =
+  /^(.*?)\s+([+-]?(?:\d+\.?\d*|\.\d+))%(?:\s+[+-]?(?:\d+\.?\d*|\.\d+)%)?$/;
+
+function parseGradientCssString(raw: string): GradientStop[] | null {
+  const trimmed = raw.trim();
+  const match = /^linear-gradient\(([\s\S]+)\)$/i.exec(trimmed);
+  if (!match) return null;
+  const parts = splitTopLevelCommas(match[1]);
+  if (parts.length < 2) return null;
+  const stopParts = GRADIENT_DIRECTION_RE.test(parts[0]) ? parts.slice(1) : parts;
+  if (stopParts.length < 2) return null;
+
+  const parsed: Array<{ color: string; percent: number | null }> = [];
+  for (const part of stopParts) {
+    if (!part) return null;
+    const pctMatch = GRADIENT_STOP_PCT_RE.exec(part);
+    if (pctMatch) {
+      const color = pctMatch[1].trim();
+      const pct = Number(pctMatch[2]);
+      if (!color || !Number.isFinite(pct)) return null;
+      parsed.push({ color, percent: clamp(pct, 0, 100) });
+    } else {
+      parsed.push({ color: part, percent: null });
+    }
+  }
+
+  return parsed.map((item, idx) => ({
+    color: item.color,
+    percent:
+      item.percent !== null
+        ? item.percent
+        : idx === 0
+          ? 0
+          : idx === parsed.length - 1
+            ? 100
+            : Math.round((idx / (parsed.length - 1)) * 100),
+  }));
+}
+
 export function parseGradientInput(raw: unknown): GradientStop[] | null {
   if (Array.isArray(raw) && raw.length >= 2) {
     return raw.map((s) => ({
       color: isString(s.color) ? s.color : String(s.color),
       percent: Number(s.percent ?? 0),
     }));
+  }
+  if (isString(raw)) {
+    return parseGradientCssString(raw);
   }
   return null;
 }

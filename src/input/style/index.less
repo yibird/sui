@@ -334,8 +334,13 @@
   line-height: 1;
   transition: color 0.3s;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--s-color-icon-hover);
+  }
+
+  &:disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
   }
 }
 
@@ -505,6 +510,16 @@ textarea.@{prefix}-input {
   padding: 4px 11px;
   resize: vertical;
   display: block;
+}
+
+textarea.@{prefix}-input-small {
+  min-height: var(--s-control-height-sm);
+  padding: 0 7px;
+}
+
+textarea.@{prefix}-input-large {
+  min-height: var(--s-control-height-lg);
+  padding: 7px 11px;
 }
 
 .@{prefix}-input-textarea-count {

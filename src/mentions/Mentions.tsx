@@ -70,19 +70,31 @@ function MentionsBase(props: MentionsProps) {
   const [measureStart, setMeasureStart] = createSignal(-1);
   const [activeIdx, setActiveIdx] = createSignal(0);
   const [focused, setFocused] = createSignal(false);
+  const [syncTick, setSyncTick] = createSignal(0);
 
   let rootRef: HTMLDivElement | undefined;
   let textareaRef: HTMLTextAreaElement | undefined;
   let listboxRef: HTMLDivElement | undefined;
   let selectRaf: number | undefined;
   let blurTimer: number | undefined;
+  let suppressEnterTimer: number | undefined;
+  let pendingEnterSelection: { value: string; pos: number } | null = null;
   const size = () => normalizeSize(formItem.size());
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
 
   const clearBlurTimer = () => {
     if (blurTimer !== undefined) {
       window.clearTimeout(blurTimer);
       blurTimer = undefined;
     }
+  };
+
+  const clearSuppressEnter = () => {
+    if (suppressEnterTimer !== undefined) {
+      window.clearTimeout(suppressEnterTimer);
+      suppressEnterTimer = undefined;
+    }
+    pendingEnterSelection = null;
   };
 
   const cancelSelectRaf = () => {
@@ -113,9 +125,23 @@ function MentionsBase(props: MentionsProps) {
   onSettled(() => () => {
     cancelSelectRaf();
     clearBlurTimer();
+    clearSuppressEnter();
     rootRef = undefined;
     textareaRef = undefined;
   });
+
+  createEffect(
+    () => ({ val: value(), _sync: syncTick() }),
+    ({ val }) => {
+      const next = val ?? "";
+      if (textareaRef && textareaRef.value !== next) {
+        textareaRef.value = next;
+        if (untrack(measuring)) {
+          untrack(() => checkTrigger(next, textareaRef!.selectionStart ?? next.length));
+        }
+      }
+    }
+  );
 
   createEffect(
     () => ({ val: value(), auto: props.autoSize, sz: size() }),
@@ -129,7 +155,13 @@ function MentionsBase(props: MentionsProps) {
       const metrics = getTextareaMetrics(textareaRef, sz);
       const lineHeight = metrics.lineHeight;
       const padV = metrics.hasComputedStyle ? metrics.padY : 8;
-      const baseMinH = sz === "small" ? 22 : sz === "large" ? 38 : 30;
+      const fallbackMinH = sz === "small" ? 22 : sz === "large" ? 38 : 30;
+      const computedMinH =
+        typeof getComputedStyle === "function"
+          ? parseFloat(getComputedStyle(textareaRef).minHeight)
+          : Number.NaN;
+      const baseMinH =
+        Number.isFinite(computedMinH) && computedMinH > 0 ? computedMinH : fallbackMinH;
       const minH = isObject(auto) && auto.minRows ? auto.minRows * lineHeight + padV : baseMinH;
       const maxH = isObject(auto) && auto.maxRows ? auto.maxRows * lineHeight + padV : Infinity;
       textareaRef.style.height = `${Math.max(minH, Math.min(textareaRef.scrollHeight, maxH))}px`;
@@ -211,29 +243,39 @@ function MentionsBase(props: MentionsProps) {
       setActivePrefix(foundPrefix);
       setMeasureStart(foundIdx);
       setQuery(q);
-      setActiveIdx(findEnabled(0, 1));
       props.onSearch?.(q, foundPrefix);
+      setActiveIdx(findEnabled(0, 1));
     } else {
       setMeasuring(false);
     }
   };
 
-  const selectOption = (opt: MentionsOptionProps) => {
-    if (opt.disabled || props.readOnly || formItem.disabled()) return;
-    const cur = value() ?? "";
+  const selectOption = (opt: MentionsOptionProps): { value: string; pos: number } | null => {
+    if (opt.disabled || props.readOnly || formItem.disabled()) return null;
+    const controlled = formItem.isControlled(props.value);
+    const rawVal = value() ?? "";
+    const cur = controlled ? rawVal : (textareaRef?.value ?? rawVal);
     const start = measureStart();
     const prefixStr = activePrefix();
     const cursor = textareaRef?.selectionStart ?? cur.length;
     if (start < 0 || cursor < start + prefixStr.length) {
       setMeasuring(false);
-      return;
+      return null;
     }
     const before = cur.slice(0, start + prefixStr.length);
     const after = cur.slice(cursor);
     const inserted = `${opt.value}${splitChar()}`;
     const next = `${before}${inserted}${after}`;
+    const pos = before.length + inserted.length;
     setValue(next);
     formItem.emitChange(next);
+    if (controlled) {
+      setSyncTick((n) => n + 1);
+    }
+    if (textareaRef) {
+      textareaRef.value = next;
+      textareaRef.setSelectionRange(pos, pos);
+    }
     clearBlurTimer();
     setMeasuring(false);
     props.onSelect?.(opt, prefixStr);
@@ -241,11 +283,14 @@ function MentionsBase(props: MentionsProps) {
     selectRaf = window.requestAnimationFrame(() => {
       selectRaf = undefined;
       if (textareaRef) {
-        const pos = before.length + inserted.length;
+        const rafSynced = formItem.isControlled(props.value) ? (untrack(value) ?? "") : next;
+        const rafPos = Math.min(pos, rafSynced.length);
+        if (textareaRef.value !== rafSynced) textareaRef.value = rafSynced;
         textareaRef.focus();
-        textareaRef.setSelectionRange(pos, pos);
+        textareaRef.setSelectionRange(rafPos, rafPos);
       }
     });
+    return { value: next, pos };
   };
 
   const renderMenu = () => {
@@ -377,12 +422,45 @@ function MentionsBase(props: MentionsProps) {
           aria-describedby={formItem.ariaDescribedBy()}
           class={semantic.cls("textarea", `${prefixCls()}-textarea`)}
           style={semantic.sty("textarea")}
+          onBeforeInput={(e) => {
+            if (
+              pendingEnterSelection &&
+              (e.inputType === "insertLineBreak" ||
+                e.inputType === "insertParagraph" ||
+                e.data === "\n" ||
+                e.data === "\r")
+            ) {
+              e.preventDefault();
+            }
+          }}
           onInput={(e) => {
             clearBlurTimer();
+            if (pendingEnterSelection) {
+              const { value: expected, pos } = pendingEnterSelection;
+              const rawInput = e.currentTarget.value;
+              const isLineBreakEvent =
+                "inputType" in e &&
+                ((e as InputEvent).inputType === "insertLineBreak" ||
+                  (e as InputEvent).inputType === "insertParagraph");
+              const hasInsertedNewline =
+                rawInput === `${expected.slice(0, pos)}\n${expected.slice(pos)}` ||
+                rawInput === `${expected}\n`;
+              if (isLineBreakEvent || hasInsertedNewline) {
+                clearSuppressEnter();
+                e.currentTarget.value = expected;
+                e.currentTarget.setSelectionRange(pos, pos);
+                return;
+              }
+              clearSuppressEnter();
+            }
             const next = e.currentTarget.value;
+            const cursor = e.currentTarget.selectionStart ?? next.length;
             setValue(next);
             formItem.emitChange(next);
-            checkTrigger(next, e.currentTarget.selectionStart ?? next.length);
+            if (formItem.isControlled(props.value)) {
+              setSyncTick((n) => n + 1);
+            }
+            checkTrigger(next, cursor);
           }}
           onClick={(e) => {
             checkTrigger(
@@ -391,6 +469,9 @@ function MentionsBase(props: MentionsProps) {
             );
           }}
           onKeyUp={(e) => {
+            if (e.key === "Enter" && pendingEnterSelection) {
+              clearSuppressEnter();
+            }
             props.onKeyUp?.(e);
             if (
               e.key === "ArrowLeft" ||
@@ -404,7 +485,14 @@ function MentionsBase(props: MentionsProps) {
               );
             }
           }}
+          onKeyPress={(e) => {
+            if (pendingEnterSelection && e.key === "Enter") {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
           onKeyDown={(e) => {
+            clearSuppressEnter();
             props.onKeyDown?.(e);
             if (e.isComposing) return;
             if (!measuring()) {
@@ -430,14 +518,22 @@ function MentionsBase(props: MentionsProps) {
                   ?.querySelector<HTMLElement>(`[data-mention-idx="${next}"]`)
                   ?.scrollIntoView?.({ block: "nearest" });
               }
-            } else if (
-              e.key === "Enter" &&
-              activeIdx() >= 0 &&
-              list[activeIdx()] &&
-              !list[activeIdx()].disabled
-            ) {
-              e.preventDefault();
-              selectOption(list[activeIdx()]);
+            } else if (e.key === "Enter") {
+              const curIdx = activeIdx();
+              const targetIdx =
+                curIdx >= 0 && list[curIdx] && !list[curIdx].disabled ? curIdx : findEnabled(0, 1);
+              if (targetIdx !== -1) {
+                e.preventDefault();
+                e.stopPropagation();
+                const applied = selectOption(list[targetIdx]);
+                if (applied) {
+                  pendingEnterSelection = applied;
+                  suppressEnterTimer = window.setTimeout(() => {
+                    suppressEnterTimer = undefined;
+                    pendingEnterSelection = null;
+                  }, 100);
+                }
+              }
             } else if (e.key === "Escape" && measuring()) {
               e.preventDefault();
               e.stopPropagation();
@@ -474,7 +570,7 @@ function MentionsBase(props: MentionsProps) {
             type="button"
             tabindex={clearCfg()?.tabIndex}
             class={`${prefixCls()}-clear`}
-            aria-label={clearCfg()?.label ?? "Clear"}
+            aria-label={clearCfg()?.label ?? (isZh() ? "清除" : "Clear")}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               clearBlurTimer();

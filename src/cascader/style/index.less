@@ -9,6 +9,10 @@
   overflow: hidden;
 }
 
+.@{prefix}-cascader-dropdown-rtl {
+  direction: rtl;
+}
+
 .@{prefix}-cascader-menus {
   display: flex;
   flex-wrap: nowrap;
@@ -17,6 +21,13 @@
   &.@{prefix}-cascader-rtl {
     direction: rtl;
   }
+}
+
+[dir="rtl"]
+  .@{prefix}-cascader-menus:not(.@{prefix}-cascader-rtl)
+  .@{prefix}-cascader-menu-item-expand-icon
+  svg {
+  transform: scaleX(-1);
 }
 
 .@{prefix}-cascader-menu {
@@ -39,7 +50,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: var(--s-control-height);
   padding: 5px 12px;
   border-radius: var(--s-radius-sm);
   cursor: pointer;
@@ -49,7 +60,8 @@
   &:hover:not(.@{prefix}-cascader-menu-item-disabled) {
     background: var(--s-color-bg-text-hover);
   }
-  &-active:not(.@{prefix}-cascader-menu-item-disabled) {
+  &-active:not(.@{prefix}-cascader-menu-item-disabled),
+  &-selected:not(.@{prefix}-cascader-menu-item-disabled) {
     background: var(--s-primary-bg);
     font-weight: 600;
 
@@ -119,5 +131,9 @@
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-cascader-menu-item {
     transition: none;
+  }
+  .@{prefix}-cascader-loading-icon,
+  .@{prefix}-tree-loading-icon {
+    animation: none;
   }
 }

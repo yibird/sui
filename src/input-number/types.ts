@@ -57,7 +57,7 @@ export interface InputNumberProps extends SemanticProps<InputNumberSlots, InputN
     value: string | number | undefined,
     info: { userTyping: boolean; input: string }
   ) => string;
-  parser?: (displayValue: string | undefined) => string;
+  parser?: (displayValue: string | undefined) => string | number;
   onChange?: (value: number | string | null) => void;
   onInput?: (text: string) => void;
   onClear?: () => void;

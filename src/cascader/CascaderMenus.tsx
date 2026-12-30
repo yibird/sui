@@ -9,21 +9,32 @@ import { Checkbox } from "../checkbox";
 import { Empty } from "../empty";
 import {
   buildCascaderCheckStateMap,
+  collapseByStrategy,
   collectLeafPaths,
   expandPathsToLeaves,
   findOptionsByPath,
   getField,
   pathKey,
 } from "./helpers";
-import type { CascaderFieldNames, CascaderOption, CascaderValue } from "./types";
+import type {
+  CascaderCheckedStrategy,
+  CascaderFieldNames,
+  CascaderOption,
+  CascaderValue,
+} from "./types";
 
 export interface CascaderPanelProps {
+  prefixCls?: string;
+  class?: string;
+  style?: JSX.CSSProperties;
   options: CascaderOption[];
   fieldNames?: CascaderFieldNames;
   value?: CascaderValue | CascaderValue[];
+  defaultValue?: CascaderValue | CascaderValue[];
   activePath?: CascaderValue;
   onActivePathChange?: (path: CascaderValue) => void;
   multiple?: boolean;
+  showCheckedStrategy?: CascaderCheckedStrategy;
   expandTrigger?: "click" | "hover";
   changeOnSelect?: boolean;
   expandIcon?: JSX.Element;
@@ -43,16 +54,17 @@ export function CascaderPanel(props: CascaderPanelProps) {
   const lk = () => props.fieldNames?.label ?? "label";
   const vk = () => props.fieldNames?.value ?? "value";
   const ck = () => props.fieldNames?.children ?? "children";
+  const strategy = (): CascaderCheckedStrategy => props.showCheckedStrategy ?? "SHOW_PARENT";
 
   const [innerVal, setInnerVal] = useControlledState<CascaderValue | CascaderValue[]>({
     value: () => props.value,
-    defaultValue: untrack(() => []),
+    defaultValue: untrack(() => props.defaultValue ?? []),
   });
 
   const [activePath, setActivePath] = useControlledState<CascaderValue>({
     value: () => props.activePath,
     defaultValue: untrack(() => {
-      const v = props.value;
+      const v = props.value ?? props.defaultValue;
       if (!props.multiple && isArray(v) && v.length > 0 && !isArray(v[0])) {
         return v as CascaderValue;
       }
@@ -93,15 +105,21 @@ export function CascaderPanel(props: CascaderPanelProps) {
     return cols;
   });
 
+  const exactSelectedKeysSet = createMemo(() => {
+    const v = innerVal();
+    if (!props.multiple || !props.changeOnSelect || !isArray(v)) return new Set<string>();
+    return new Set((v as CascaderValue[]).map(pathKey));
+  });
+
   const selectedKeysSet = createMemo(() => {
     const v = innerVal();
-    if (!props.multiple || !isArray(v)) return new Set<string>();
+    if (!props.multiple || props.changeOnSelect || !isArray(v)) return new Set<string>();
     const leaves = expandPathsToLeaves(props.options, v as CascaderValue[], vk(), ck());
     return new Set(leaves.map(pathKey));
   });
 
   const checkStateMap = createMemo(() => {
-    if (!props.multiple) return null;
+    if (!props.multiple || props.changeOnSelect) return null;
     return buildCascaderCheckStateMap(props.options, selectedKeysSet(), vk(), ck());
   });
 
@@ -109,6 +127,9 @@ export function CascaderPanel(props: CascaderPanelProps) {
     _opt: CascaderOption,
     path: CascaderValue
   ): { checked: boolean; indeterminate: boolean } => {
+    if (props.multiple && props.changeOnSelect) {
+      return { checked: exactSelectedKeysSet().has(pathKey(path)), indeterminate: false };
+    }
     const map = checkStateMap();
     if (!map) return { checked: false, indeterminate: false };
     return map.get(pathKey(path)) ?? { checked: false, indeterminate: false };
@@ -121,9 +142,22 @@ export function CascaderPanel(props: CascaderPanelProps) {
     }
     if (props.multiple) {
       const curRaw = (isArray(innerVal()) ? innerVal() : []) as CascaderValue[];
-      const curLeaves = expandPathsToLeaves(props.options, curRaw, vk(), ck());
       const targetOpt = opts[opts.length - 1];
+      if (targetOpt?.disableCheckbox) return;
+      if (props.changeOnSelect) {
+        const key = pathKey(path);
+        const exists = curRaw.some((p) => pathKey(p) === key);
+        const next = exists ? curRaw.filter((p) => pathKey(p) !== key) : [...curRaw, path];
+        setInnerVal(next);
+        props.onChange?.(
+          next,
+          next.map((p) => findOptionsByPath(props.options, p, vk(), ck()))
+        );
+        return;
+      }
+      const curLeaves = expandPathsToLeaves(props.options, curRaw, vk(), ck());
       const leafPaths = targetOpt ? collectLeafPaths(targetOpt, path, vk(), ck()) : [path];
+      if (leafPaths.length === 0) return;
       const curMap = new Map(curLeaves.map((p) => [pathKey(p), p]));
       const allSelected = leafPaths.every((lp) => curMap.has(pathKey(lp)));
       if (allSelected) {
@@ -131,7 +165,13 @@ export function CascaderPanel(props: CascaderPanelProps) {
       } else {
         for (const lp of leafPaths) curMap.set(pathKey(lp), lp);
       }
-      const next = Array.from(curMap.values());
+      const next = collapseByStrategy(
+        props.options,
+        Array.from(curMap.values()),
+        vk(),
+        ck(),
+        strategy()
+      );
       setInnerVal(next);
       props.onChange?.(
         next,
@@ -156,7 +196,7 @@ export function CascaderPanel(props: CascaderPanelProps) {
     const opts = findOptionsByPath(props.options, nextPath, vk(), ck());
     const kids = getField<CascaderOption[] | undefined>(opt, ck());
     const hasKids = isArray(kids) && kids.length > 0;
-    const isLeaf = opt.isLeaf !== undefined ? opt.isLeaf : !hasKids && !props.loadData;
+    const isLeaf = opt.isLeaf !== undefined ? opt.isLeaf : !hasKids;
 
     setActivePath(nextPath);
 
@@ -166,6 +206,9 @@ export function CascaderPanel(props: CascaderPanelProps) {
 
     if (fromHover) return;
     if (props.multiple) {
+      if (!hasKids && opt.isLeaf === false && !props.changeOnSelect) {
+        return;
+      }
       if ((toggleSubtree || isLeaf) && !opt.disableCheckbox) {
         emitPanelSelection(nextPath, opts, isLeaf);
       }
@@ -177,8 +220,7 @@ export function CascaderPanel(props: CascaderPanelProps) {
   };
 
   const config = useConfig();
-  const cascPrefix = () => config().getPrefixCls("cascader");
-  const treePrefix = () => config().getPrefixCls("tree");
+  const cascPrefix = () => config().getPrefixCls("cascader", props.prefixCls);
   const isRTL = () => config().direction === "rtl";
 
   return (
@@ -186,14 +228,20 @@ export function CascaderPanel(props: CascaderPanelProps) {
       <Show
         when={props.options.length > 0}
         fallback={
-          <div class={cx(`${cascPrefix()}-menus`, `${cascPrefix()}-menu-empty`)}>
+          <div
+            class={cx(`${cascPrefix()}-menus`, `${cascPrefix()}-menu-empty`, props.class)}
+            style={props.style}
+          >
             <div class={`${cascPrefix()}-menu`}>
               {props.notFoundContent ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
             </div>
           </div>
         }
       >
-        <div class={cx(`${cascPrefix()}-menus`, isRTL() && `${cascPrefix()}-rtl`)}>
+        <div
+          class={cx(`${cascPrefix()}-menus`, isRTL() && `${cascPrefix()}-rtl`, props.class)}
+          style={props.style}
+        >
           <For each={columns()}>
             {(col, colIdx) => (
               <ul
@@ -213,15 +261,34 @@ export function CascaderPanel(props: CascaderPanelProps) {
                     const showExpand = () =>
                       (isArray(kids()) && kids()!.length > 0) || opt().isLeaf === false;
                     const checkState = createMemo(() => getCheckState(opt(), path()));
+                    const isSelected = () =>
+                      props.multiple
+                        ? checkState().checked
+                        : !isArray(innerVal()?.[0]) &&
+                          isArray(innerVal()) &&
+                          (innerVal() as CascaderValue)[colIdx()] === val() &&
+                          pathKey((innerVal() as CascaderValue).slice(0, colIdx() + 1)) ===
+                            pathKey(path());
 
                     return (
                       <li
                         role="menuitem"
                         aria-disabled={opt().disabled ? "true" : undefined}
+                        aria-selected={!props.multiple && isSelected() ? "true" : undefined}
+                        aria-checked={
+                          props.multiple
+                            ? checkState().indeterminate
+                              ? "mixed"
+                              : checkState().checked
+                                ? "true"
+                                : "false"
+                            : undefined
+                        }
                         class={cx(
                           `${cascPrefix()}-menu-item`,
                           props.optionCls,
                           isActive() && `${cascPrefix()}-menu-item-active`,
+                          isSelected() && `${cascPrefix()}-menu-item-selected`,
                           opt().disabled && `${cascPrefix()}-menu-item-disabled`
                         )}
                         style={props.optionSty}
@@ -260,7 +327,7 @@ export function CascaderPanel(props: CascaderPanelProps) {
                               when={!opt().loading}
                               fallback={
                                 props.loadingIcon ?? (
-                                  <Loader size={12} class={`${treePrefix()}-loading-icon`} />
+                                  <Loader size={12} class={`${cascPrefix()}-loading-icon`} />
                                 )
                               }
                             >

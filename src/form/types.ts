@@ -49,7 +49,7 @@ export interface FormProps<Values = Record<string, unknown>>
   validateDebounce?: number;
   validateOnRuleChange?: boolean;
   clearOnDestroy?: boolean;
-  scrollToFirstError?: boolean | ScrollIntoViewOptions;
+  scrollToFirstError?: boolean | (ScrollIntoViewOptions & { focus?: boolean });
   preserve?: boolean;
   autoComplete?: string;
   autocomplete?: string;

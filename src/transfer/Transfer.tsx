@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cx, isNode, isObject, isString, mergeStyle, resolveSemantic } from "_utils/index";
 import { ChevronDown, ChevronLeft, ChevronRight, Search, Trash } from "_icon";
@@ -20,6 +20,38 @@ function isRenderResult(val: unknown): val is TransferRenderResult {
   return isObject(val) && "label" in val && "value" in val && !isNode(val);
 }
 
+function TransferCheckbox(p: {
+  ariaLabel: () => string;
+  checked: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  onChange: (e: { target: { checked: boolean } }) => void;
+}) {
+  const [inputEl, setInputEl] = createSignal<HTMLInputElement | undefined>(undefined);
+  createEffect(
+    () => ({ el: inputEl(), label: p.ariaLabel() }),
+    ({ el, label }) => {
+      if (!el) return;
+      if (label) el.setAttribute("aria-label", label);
+      else el.removeAttribute("aria-label");
+    }
+  );
+  onSettled(() => () => {
+    setInputEl(undefined);
+  });
+  return (
+    <Checkbox
+      ref={(inst) => {
+        setInputEl(inst.input);
+      }}
+      checked={p.checked}
+      indeterminate={p.indeterminate}
+      disabled={p.disabled}
+      onChange={p.onChange}
+    />
+  );
+}
+
 export function Transfer<T extends TransferItem = TransferItem>(props: TransferProps<T>) {
   const config = useConfig();
   const cfgPart = useComponentConfig("transfer");
@@ -32,6 +64,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("transfer", props.prefixCls);
   const isRTL = () => config().direction === "rtl";
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
 
   const getKey = (item: T): string => (props.rowKey ? props.rowKey(item) : String(item.key ?? ""));
 
@@ -51,8 +84,25 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
   const [rightQuery, setRightQuery] = createSignal(
     untrack(() => searchConfig()?.defaultValue ?? "")
   );
+  const paginationObj = () => (isObject(props.pagination) ? props.pagination : undefined);
+  const defaultPageSize = () => paginationObj()?.pageSize ?? 10;
+  const isSimplePagination = () => paginationObj()?.simple ?? !paginationObj()?.showSizeChanger;
+
   const [leftPage, setLeftPage] = createSignal(1);
   const [rightPage, setRightPage] = createSignal(1);
+  const [leftPageSize, setLeftPageSize] = createSignal(untrack(() => defaultPageSize()));
+  const [rightPageSize, setRightPageSize] = createSignal(untrack(() => defaultPageSize()));
+
+  createEffect(
+    () => paginationObj()?.pageSize,
+    (ps) => {
+      if (ps !== undefined) {
+        setLeftPageSize(ps);
+        setRightPageSize(ps);
+      }
+    },
+    { defer: true }
+  );
 
   const targetSet = createMemo(() => new Set(targetKeys() ?? []));
   const selectedSet = createMemo(() => new Set(selectedKeys() ?? []));
@@ -106,6 +156,20 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
       .filter((it) => selectedSet().has(getKey(it)))
       .map(getKey)
   );
+  const movableLeftSelected = createMemo(() => {
+    const map = dataByKey();
+    return leftSelected().filter((k) => {
+      const it = map.get(k);
+      return Boolean(it && !it.disabled);
+    });
+  });
+  const movableRightSelected = createMemo(() => {
+    const map = dataByKey();
+    return rightSelected().filter((k) => {
+      const it = map.get(k);
+      return Boolean(it && !it.disabled);
+    });
+  });
 
   const updateSelected = (nextLeft: string[], nextRight: string[]) => {
     const merged = [...nextLeft, ...nextRight];
@@ -152,10 +216,6 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
   const moveToRight = () => moveKeysToRight(leftSelected());
   const moveToLeft = () => moveKeysToLeft(rightSelected());
 
-  const paginationObj = () => (isObject(props.pagination) ? props.pagination : undefined);
-  const pageSize = () => paginationObj()?.pageSize ?? 10;
-  const isSimplePagination = () => paginationObj()?.simple ?? true;
-
   const renderItemContent = (item: T): { node: JSX.Element; title?: string } => {
     if (!props.render) return { node: item.title ?? getKey(item), title: item.title };
     const result = props.render(item);
@@ -184,13 +244,16 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
     };
     const page = () => (dir === "left" ? leftPage() : rightPage());
     const setPage = (p: number) => (dir === "left" ? setLeftPage(p) : setRightPage(p));
+    const panePageSize = () => (dir === "left" ? leftPageSize() : rightPageSize());
+    const setPanePageSize = (ps: number) =>
+      dir === "left" ? setLeftPageSize(ps) : setRightPageSize(ps);
     const safePage = createMemo(() =>
-      Math.min(page(), Math.max(1, Math.ceil(list().length / pageSize())))
+      Math.min(page(), Math.max(1, Math.ceil(list().length / Math.max(1, panePageSize()))))
     );
 
     const pagedList = createMemo(() => {
       if (!props.pagination || props.children) return list();
-      const ps = pageSize();
+      const ps = panePageSize();
       return list().slice((safePage() - 1) * ps, safePage() * ps);
     });
 
@@ -330,7 +393,8 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
           <div class={`${prefix()}-list-header-left`}>
             <Show when={props.showSelectAll !== false && !isOneWayTarget()}>
               <NoFormStyle override status>
-                <Checkbox
+                <TransferCheckbox
+                  ariaLabel={() => locale().selectAll || (isZh() ? "全选" : "Select all")}
                   checked={allChecked()}
                   indeterminate={someChecked()}
                   disabled={formItem.disabled() || paneStats().enabledKeys.length === 0}
@@ -347,7 +411,9 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                       ? [
                           {
                             key: "page",
-                            label: locale().selectCurrent ?? "Select current page",
+                            label:
+                              locale().selectCurrent ??
+                              (isZh() ? "全选当页" : "Select current page"),
                             onClick: selectCurrentPage,
                           },
                         ]
@@ -355,9 +421,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                     { key: "invert", label: locale().selectInvert, onClick: invertCurrent },
                     {
                       key: "none",
-                      label:
-                        locale().removeAll ??
-                        (locale().selectCurrent === "全选当页" ? "清空所有" : "Clear all"),
+                      label: locale().selectNone ?? (isZh() ? "清空所有" : "Clear all"),
                       onClick: () => toggleAll(false),
                     },
                   ],
@@ -366,9 +430,11 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                 <button
                   type="button"
                   class={`${prefix()}-list-header-dropdown`}
-                  aria-label="Selection options"
+                  aria-label={isZh() ? "选择选项" : "Selection options"}
                 >
-                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? <ChevronDown size={12} />}
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
+                    <ChevronDown size={18} strokeWidth={1.8} />
+                  )}
                 </button>
               </Dropdown>
             </Show>
@@ -382,14 +448,16 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                       ? [
                           {
                             key: "removeCurrent",
-                            label: locale().removeCurrent ?? "Remove current page",
+                            label:
+                              locale().removeCurrent ??
+                              (isZh() ? "删除当页" : "Remove current page"),
                             onClick: removeCurrentPage,
                           },
                         ]
                       : []),
                     {
                       key: "removeAll",
-                      label: locale().removeAll ?? "Remove all",
+                      label: locale().removeAll ?? (isZh() ? "删除全部" : "Remove all"),
                       onClick: removeAllTarget,
                     },
                   ],
@@ -398,9 +466,11 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                 <button
                   type="button"
                   class={`${prefix()}-list-header-dropdown`}
-                  aria-label="Remove options"
+                  aria-label={isZh() ? "移除选项" : "Remove options"}
                 >
-                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? <ChevronDown size={12} />}
+                  {props.selectionsIcon ?? cfgPart()?.selectionsIcon ?? (
+                    <ChevronDown size={18} strokeWidth={1.8} />
+                  )}
                 </button>
               </Dropdown>
             </Show>
@@ -419,7 +489,6 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
             <div class={`${prefix()}-list-body-search-wrapper`}>
               <NoFormStyle override status>
                 <Input
-                  size="small"
                   allowClear
                   disabled={formItem.disabled()}
                   prefix={<Search size={13} />}
@@ -435,28 +504,39 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
           <Show
             when={props.children}
             fallback={
-              <ul
-                class={semantic.cls("list", `${prefix()}-list-content`)}
-                style={semantic.sty("list")}
-                onScroll={(e) => props.onScroll?.(dir, e)}
+              <Show
+                when={pagedList().length > 0}
+                fallback={
+                  <div class={`${prefix()}-list-body-not-found`}>
+                    <Show
+                      when={
+                        props.locale?.notFoundContent === undefined
+                          ? config().renderEmpty
+                          : undefined
+                      }
+                      fallback={
+                        <Empty
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                          description={locale().notFoundContent}
+                        />
+                      }
+                    >
+                      {(renderEmpty) => renderEmpty()("Transfer")}
+                    </Show>
+                  </div>
+                }
               >
-                <Show
-                  when={pagedList().length > 0}
-                  fallback={
-                    <li style={{ padding: "16px 8px" }}>
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={locale().notFoundContent}
-                      />
-                    </li>
-                  }
+                <ul
+                  class={semantic.cls("list", `${prefix()}-list-content`)}
+                  style={semantic.sty("list")}
+                  onScroll={(e) => props.onScroll?.(dir, e)}
                 >
                   <For each={pagedList()} keyed={(item) => getKey(item)}>
                     {(item) => {
                       const key = () => getKey(item());
                       const checked = () => selectedSet().has(key());
                       const disabled = () => Boolean(formItem.disabled() || item().disabled);
-                      const content = () => renderItemContent(item());
+                      const content = createMemo(() => renderItemContent(item()));
                       return (
                         <li
                           class={semantic.cls(
@@ -478,7 +558,20 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                               onClick={(e) => e.stopPropagation()}
                             >
                               <NoFormStyle override status>
-                                <Checkbox
+                                <TransferCheckbox
+                                  ariaLabel={() => {
+                                    const labelText =
+                                      content().title ||
+                                      (isString(item().title) ? item().title : "") ||
+                                      key();
+                                    return labelText
+                                      ? isZh()
+                                        ? `选择 ${labelText}`
+                                        : `Select ${labelText}`
+                                      : isZh()
+                                        ? "选择项"
+                                        : "Select item";
+                                  }}
                                   checked={checked()}
                                   disabled={disabled()}
                                   onChange={() => toggleOne(item())}
@@ -500,7 +593,7 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                               type="button"
                               class={`${prefix()}-list-content-item-remove`}
                               disabled={disabled()}
-                              aria-label={locale().remove ?? "Remove"}
+                              aria-label={locale().remove ?? (isZh() ? "删除" : "Remove")}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (!disabled()) moveKeysToLeft([key()]);
@@ -513,8 +606,8 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
                       );
                     }}
                   </For>
-                </Show>
-              </ul>
+                </ul>
+              </Show>
             }
           >
             <div
@@ -522,32 +615,46 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
               style={semantic.sty("list")}
               onScroll={(e) => props.onScroll?.(dir, e)}
             >
-              {createMemo(() =>
-                props.children!({
-                  direction: dir,
-                  disabled: formItem.disabled(),
-                  filteredItems: list(),
-                  selectedKeys: selKeys(),
-                  onItemSelect,
-                  onItemSelectAll,
-                })
-              )()}
+              {props.children!({
+                direction: dir,
+                get disabled() {
+                  return formItem.disabled();
+                },
+                get filteredItems() {
+                  return list();
+                },
+                get selectedKeys() {
+                  return selKeys();
+                },
+                onItemSelect,
+                onItemSelectAll,
+              })}
             </div>
           </Show>
         </div>
 
-        <Show when={props.pagination && !props.children && list().length > pageSize()}>
+        <Show
+          when={
+            props.pagination &&
+            !props.children &&
+            (list().length > panePageSize() ||
+              (Boolean(paginationObj()?.showSizeChanger) && list().length > 0))
+          }
+        >
           <div class={cx(`${prefix()}-list-footer`, `${prefix()}-list-footer-pagination`)}>
             <NoFormStyle override status>
               <Pagination
                 simple={isSimplePagination()}
                 size="small"
                 current={safePage()}
-                pageSize={pageSize()}
+                pageSize={panePageSize()}
                 total={list().length}
                 showSizeChanger={paginationObj()?.showSizeChanger}
                 showLessItems={paginationObj()?.showLessItems}
-                onChange={(p) => setPage(p)}
+                onChange={(p, ps) => {
+                  setPage(p);
+                  if (ps) setPanePageSize(ps);
+                }}
               />
             </NoFormStyle>
           </div>
@@ -567,9 +674,15 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
 
   const rightAction = () => props.actions?.[0];
   const leftAction = () => props.actions?.[1];
+  const rightActionLabel = () => (rightAction() as string | undefined) ?? props.operations?.[0];
+  const leftActionLabel = () => (leftAction() as string | undefined) ?? props.operations?.[1];
+  const moveRightDisabled = () => formItem.disabled() || movableLeftSelected().length === 0;
+  const moveLeftDisabled = () => formItem.disabled() || movableRightSelected().length === 0;
 
   return (
     <div
+      aria-invalid={formItem.ariaInvalid()}
+      aria-describedby={formItem.ariaDescribedBy()}
       class={semantic.cls(
         "root",
         prefix(),
@@ -588,18 +701,27 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
             <Button
               type="primary"
               size="small"
-              disabled={formItem.disabled() || leftSelected().length === 0}
+              disabled={moveRightDisabled()}
               icon={isRTL() ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+              aria-label={rightActionLabel() ? undefined : isZh() ? "移至右侧" : "Move to right"}
               onClick={moveToRight}
             >
-              {(rightAction() as string | undefined) ?? props.operations?.[0]}
+              {rightActionLabel()}
             </Button>
           }
         >
           <span
-            class={`${prefix()}-operation-custom`}
+            class={cx(
+              `${prefix()}-operation-custom`,
+              moveRightDisabled() && `${prefix()}-operation-custom-disabled`
+            )}
+            aria-disabled={moveRightDisabled() ? "true" : undefined}
+            style={{
+              "pointer-events": moveRightDisabled() ? "none" : undefined,
+              opacity: moveRightDisabled() ? 0.5 : undefined,
+            }}
             onClick={() => {
-              if (!formItem.disabled() && leftSelected().length > 0) moveToRight();
+              if (!moveRightDisabled()) moveToRight();
             }}
           >
             {rightAction()}
@@ -612,18 +734,27 @@ export function Transfer<T extends TransferItem = TransferItem>(props: TransferP
               <Button
                 type="primary"
                 size="small"
-                disabled={formItem.disabled() || rightSelected().length === 0}
+                disabled={moveLeftDisabled()}
                 icon={isRTL() ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+                aria-label={leftActionLabel() ? undefined : isZh() ? "移至左侧" : "Move to left"}
                 onClick={moveToLeft}
               >
-                {(leftAction() as string | undefined) ?? props.operations?.[1]}
+                {leftActionLabel()}
               </Button>
             }
           >
             <span
-              class={`${prefix()}-operation-custom`}
+              class={cx(
+                `${prefix()}-operation-custom`,
+                moveLeftDisabled() && `${prefix()}-operation-custom-disabled`
+              )}
+              aria-disabled={moveLeftDisabled() ? "true" : undefined}
+              style={{
+                "pointer-events": moveLeftDisabled() ? "none" : undefined,
+                opacity: moveLeftDisabled() ? 0.5 : undefined,
+              }}
               onClick={() => {
-                if (!formItem.disabled() && rightSelected().length > 0) moveToLeft();
+                if (!moveLeftDisabled()) moveToLeft();
               }}
             >
               {leftAction()}

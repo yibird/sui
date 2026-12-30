@@ -39,6 +39,52 @@
     width: auto;
     padding-inline-end: 8px;
   }
+  &-has-feedback {
+    width: auto;
+    padding-inline-end: 8px;
+  }
+  &-variant-filled {
+    background: var(--s-color-fill-tertiary);
+    border-color: transparent;
+
+    &:hover:not(.@{prefix}-color-picker-trigger-disabled) {
+      background: var(--s-color-fill-secondary);
+      border-color: transparent;
+    }
+    &.@{prefix}-color-picker-trigger-active:not(.@{prefix}-color-picker-trigger-disabled) {
+      background: var(--s-color-bg-container);
+      border-color: var(--s-primary);
+      box-shadow: none;
+    }
+  }
+  &-variant-borderless {
+    background: transparent;
+    border-color: transparent;
+
+    &:hover:not(.@{prefix}-color-picker-trigger-disabled) {
+      border-color: transparent;
+    }
+    &.@{prefix}-color-picker-trigger-active:not(.@{prefix}-color-picker-trigger-disabled) {
+      border-color: transparent;
+      box-shadow: none;
+    }
+  }
+  &-variant-underlined {
+    background: var(--s-color-bg-container);
+    border-color: transparent;
+    border-bottom-color: var(--s-color-border);
+    border-radius: 0;
+
+    &:hover:not(.@{prefix}-color-picker-trigger-disabled) {
+      border-color: transparent;
+      border-bottom-color: var(--s-primary-hover);
+    }
+    &.@{prefix}-color-picker-trigger-active:not(.@{prefix}-color-picker-trigger-disabled) {
+      border-color: transparent;
+      border-bottom-color: var(--s-primary);
+      box-shadow: none;
+    }
+  }
 
   &:hover:not(.@{prefix}-color-picker-trigger-disabled) {
     border-color: var(--s-primary-hover);
@@ -79,7 +125,7 @@
   border-radius: 4px;
   overflow: hidden;
   border: 0;
-  box-shadow: inset 0 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 1px 0 var(--s-color-border-secondary);
   background-image: conic-gradient(
     var(--s-color-checkerboard, rgba(0, 0, 0, 0.06)) 25%,
     transparent 0 50%,
@@ -92,7 +138,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    box-shadow: inset 0 0 0 1px var(--s-color-split);
   }
 
   &-cleared::after {
@@ -110,15 +156,20 @@
   }
 }
 
+.@{prefix}-color-picker-trigger .@{prefix}-color-picker-color-block {
+  width: calc(var(--s-control-height) - 8px);
+  height: calc(var(--s-control-height) - 8px);
+}
+
 .@{prefix}-color-picker-trigger-small .@{prefix}-color-picker-color-block {
-  width: 16px;
-  height: 16px;
+  width: calc(var(--s-control-height-sm) - 8px);
+  height: calc(var(--s-control-height-sm) - 8px);
   border-radius: var(--s-radius-xs);
 }
 
 .@{prefix}-color-picker-trigger-large .@{prefix}-color-picker-color-block {
-  width: 32px;
-  height: 32px;
+  width: calc(var(--s-control-height-lg) - 8px);
+  height: calc(var(--s-control-height-lg) - 8px);
   border-radius: var(--s-radius);
 }
 
@@ -132,11 +183,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.@{prefix}-color-picker-feedback-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .@{prefix}-color-picker-panel {
   .s-reset();
+  box-sizing: content-box;
   position: relative;
   z-index: 1;
-  width: 258px;
+  width: 234px;
   padding: 12px;
   background: var(--s-color-bg-elevated);
   border: 1px solid var(--s-color-bg-elevated-border);
@@ -198,7 +256,7 @@
   height: 160px;
   margin-top: 2px;
   border-radius: 4px;
-  box-shadow: inset 0 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 1px 0 var(--s-color-border-secondary);
   cursor: crosshair;
   overflow: visible;
   touch-action: none;
@@ -255,7 +313,7 @@
   position: relative;
   height: 8px;
   border-radius: 4px;
-  box-shadow: inset 0 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 1px 0 var(--s-color-border-secondary);
   cursor: pointer;
   touch-action: none;
 
@@ -320,8 +378,13 @@
 }
 
 .@{prefix}-color-picker-hex-input {
+  direction: ltr;
   padding-inline: 6px;
   gap: 2px;
+
+  &.@{prefix}-input-rtl {
+    direction: ltr;
+  }
 
   .@{prefix}-input-inner {
     font-size: 12px;
@@ -486,7 +549,7 @@
   padding: 0;
   border: 2px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px var(--s-color-border-secondary);
   transform: translate(-50%, -50%);
   cursor: pointer;
 
@@ -500,6 +563,15 @@
 
 .@{prefix}-color-picker-rtl {
   direction: rtl;
+}
+
+.@{prefix}-color-picker-rtl .@{prefix}-color-picker-preset-chevron,
+[dir="rtl"] .@{prefix}-color-picker-preset-chevron {
+  transform: rotate(180deg);
+
+  &.@{prefix}-color-picker-preset-chevron-open {
+    transform: rotate(90deg);
+  }
 }
 
 [data-motion="off"] {

@@ -1,5 +1,5 @@
 import { createSignal, omit, untrack } from "solid-js";
-import { cx, isBool, resolveSemantic } from "_utils/index";
+import { isBool, resolveSemantic } from "_utils/index";
 import { Search as SearchIcon } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useFormItemControl } from "../form/useFormItem";
@@ -11,13 +11,25 @@ import type { InputProps, SearchProps } from "./types";
 
 export function Search(props: SearchProps) {
   const config = useConfig();
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
   const searchCfg = useComponentConfig("inputSearch");
   const semantic = resolveSemantic(searchCfg, () => props as never);
   const formItem = useFormItemControl({ size: () => props.size, disabled: () => props.disabled });
   const [innerVal, setInnerVal] = createSignal(
     untrack(() => props.value ?? props.defaultValue ?? "")
   );
-  const rest = omit(props, "enterButton", "loading", "searchIcon", "onSearch", "classes", "styles");
+  const rest = omit(
+    props,
+    "enterButton",
+    "loading",
+    "searchIcon",
+    "onSearch",
+    "classes",
+    "styles",
+    "class",
+    "style",
+    "rootClass"
+  );
 
   const currentVal = () => {
     if (props.value !== undefined) return props.value;
@@ -27,17 +39,25 @@ export function Search(props: SearchProps) {
 
   return (
     <SpaceCompact
-      class={cx(
+      class={semantic.cls(
+        "root",
         `${config().getPrefixCls("input")}-search`,
         config().direction === "rtl" && `${config().getPrefixCls("input")}-search-rtl`
       )}
+      style={semantic.sty("root")}
       size={normalizeSize(formItem.size())}
     >
       <InputBase
         {...(rest as InputProps)}
         variant={props.variant ?? searchCfg()?.variant}
+        allowClear={props.allowClear ?? searchCfg()?.allowClear}
+        autoComplete={
+          props.autoComplete ??
+          props.autocomplete ??
+          searchCfg()?.autoComplete ??
+          searchCfg()?.autocomplete
+        }
         classes={{
-          root: semantic.cls("root"),
           input: semantic.cls("input"),
           prefix: semantic.cls("prefix"),
           suffix: semantic.cls("suffix"),
@@ -45,7 +65,6 @@ export function Search(props: SearchProps) {
           count: semantic.cls("count"),
         }}
         styles={{
-          root: semantic.sty("root"),
           input: semantic.sty("input"),
           prefix: semantic.sty("prefix"),
           suffix: semantic.sty("suffix"),
@@ -87,7 +106,7 @@ export function Search(props: SearchProps) {
             ? undefined
             : (props.searchIcon ?? searchCfg()?.searchIcon ?? <SearchIcon size={15} />)
         }
-        aria-label="Search"
+        aria-label={isZh() ? "搜索" : "Search"}
         onClick={(e) => props.onSearch?.(currentVal(), e, { source: "input" })}
       >
         {props.enterButton && !isBool(props.enterButton) ? props.enterButton : undefined}

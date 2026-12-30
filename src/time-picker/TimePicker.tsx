@@ -85,12 +85,14 @@ function TimePickerBase(props: TimePickerProps) {
     props.onChange?.(outVal, str);
   };
 
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
+  const needConfirm = () => props.needConfirm !== false;
   const isReadOnly = () => Boolean(props.readOnly || props.inputReadOnly);
   const allowClearCfg = () => {
     const raw = props.allowClear !== undefined ? props.allowClear : cfgPart()?.allowClear;
     return isObject(raw) ? raw : undefined;
   };
-  const panelValue = () => (props.needConfirm ? draft() : value());
+  const panelValue = () => (needConfirm() ? draft() : value());
   const canClear = () =>
     Boolean(
       !allowClearCfg()?.disabled &&
@@ -162,7 +164,7 @@ function TimePickerBase(props: TimePickerProps) {
               disabledTime={props.disabledTime}
               itemCls={semantic.cls("popup.item")}
               itemSty={semantic.sty("popup.item")}
-              onChange={(next) => (props.needConfirm ? setDraft(next) : emitChange(next))}
+              onChange={(next) => (needConfirm() ? setDraft(next) : emitChange(next))}
             />
           </div>
           {(props.renderExtraFooter ?? props.addon)?.()}
@@ -189,8 +191,8 @@ function TimePickerBase(props: TimePickerProps) {
               size="small"
               disabled={!panelValue()}
               onClick={() => {
-                const target = props.needConfirm ? draft() : value();
-                if (props.needConfirm && draft()) emitChange(draft());
+                const target = needConfirm() ? draft() : value();
+                if (needConfirm() && draft()) emitChange(draft());
                 if (target) props.onOk?.(target);
                 setOpen(false);
               }}
@@ -294,7 +296,7 @@ function TimePickerBase(props: TimePickerProps) {
                 type="button"
                 class={`${prefix()}-clear`}
                 tabindex={allowClearCfg()?.tabIndex ?? 0}
-                aria-label={allowClearCfg()?.label ?? "Clear"}
+                aria-label={allowClearCfg()?.label ?? (isZh() ? "清除" : "Clear")}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();

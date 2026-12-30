@@ -18,18 +18,30 @@
     background-color var(--s-transition);
 
   &-small {
-    height: var(--s-control-height-sm);
+    min-height: var(--s-control-height-sm);
     padding: 0 7px;
     border-radius: var(--s-radius-sm);
+
+    &:not(.@{prefix}-picker-multiple) {
+      height: var(--s-control-height-sm);
+    }
   }
   &-middle {
-    height: var(--s-control-height);
+    min-height: var(--s-control-height);
+
+    &:not(.@{prefix}-picker-multiple) {
+      height: var(--s-control-height);
+    }
   }
   &-large {
-    height: var(--s-control-height-lg);
+    min-height: var(--s-control-height-lg);
     line-height: var(--s-line-height-lg);
     font-size: var(--s-font-size-lg);
     border-radius: var(--s-radius-lg);
+
+    &:not(.@{prefix}-picker-multiple) {
+      height: var(--s-control-height-lg);
+    }
   }
 
   &-variant-outlined {

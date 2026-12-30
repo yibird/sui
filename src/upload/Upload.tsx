@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, onSettled, Show, untrack } from "solid
 import {
   cancelTopLayerClose,
   closeTopLayer,
+  cx,
   isBlob,
   isFile,
   isFunc,
@@ -14,6 +15,7 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
+import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { defaultXhrRequest, LIST_IGNORE, nextUploadUid } from "./helpers";
 import { UploadListItem } from "./UploadList";
 import type {
@@ -48,6 +50,7 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
   const [mountedPreviewSrc, setMountedPreviewSrc] = createSignal<string | null>(null);
   const [previewEntering, setPreviewEntering] = createSignal(false);
   const [closingUids, setClosingUids] = createSignal<Set<string>>(new Set());
+  let rootRef: HTMLDivElement | undefined;
   let inputRef: HTMLInputElement | undefined;
   let previewDialogRef: HTMLDialogElement | undefined;
   let previewRaf1: number | undefined;
@@ -131,6 +134,7 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
 
   onSettled(() => () => {
     unmounted = true;
+    rootRef = undefined;
     cancelPreviewRafs();
     for (const timer of exitTimers.values()) window.clearTimeout(timer);
     exitTimers.clear();
@@ -199,52 +203,31 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
 
   const processFiles = async (rawFiles: File[]) => {
     if (formItem.disabled()) return;
-    let toUpload = rawFiles;
-    if (props.maxCount !== undefined) {
-      if (props.maxCount === 1) {
-        toUpload = rawFiles.slice(-1);
-      } else {
-        const room = Math.max(0, props.maxCount - (fileList()?.length ?? 0));
-        toUpload = rawFiles.slice(0, room);
-      }
-    }
+    if (props.maxCount !== undefined && props.maxCount <= 0) return;
 
-    for (const rawFile of toUpload) {
-      const acceptVal = effectiveAccept();
-      if (
-        isObject(acceptVal) &&
-        typeof acceptVal.filter === "function" &&
-        !acceptVal.filter(rawFile)
-      ) {
-        continue;
-      }
+    const acceptVal = effectiveAccept();
+    const candidates = rawFiles.filter(
+      (rawFile) =>
+        !(
+          isObject(acceptVal) &&
+          typeof acceptVal.filter === "function" &&
+          !acceptVal.filter(rawFile)
+        )
+    );
+    if (candidates.length === 0) return;
+
+    const approved: Array<{ file: File; manual: boolean }> = [];
+    for (const rawFile of candidates) {
       let file: File = rawFile;
+      let manual = false;
       if (props.beforeUpload) {
         try {
-          const res = await props.beforeUpload(rawFile, toUpload);
+          const res = await props.beforeUpload(rawFile, candidates);
           if (unmounted) return;
           if (res === LIST_IGNORE) continue;
           if (res === false) {
-            const manualFile: UploadFile = {
-              uid: nextUploadUid(),
-              name: rawFile.name,
-              size: rawFile.size,
-              type: rawFile.type,
-              status: undefined,
-              originFileObj: rawFile,
-              thumbUrl: createThumbUrl(rawFile),
-            };
-            const cur = fileList() ?? [];
-            if (props.maxCount === 1) {
-              cur.forEach((f) => {
-                abortFileXhr(f.uid);
-                revokeUrl(f.thumbUrl);
-              });
-            }
-            emitList(manualFile, props.maxCount === 1 ? [manualFile] : [...cur, manualFile]);
-            continue;
-          }
-          if (isFile(res) || isBlob(res)) {
+            manual = true;
+          } else if (isFile(res) || isBlob(res)) {
             file = isFile(res) ? res : new File([res], rawFile.name, { type: res.type });
           }
         } catch {
@@ -252,6 +235,49 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
         }
       }
       if (unmounted) return;
+      approved.push({ file, manual });
+    }
+
+    if (unmounted || approved.length === 0) return;
+
+    let toCommit = approved;
+    if (props.maxCount !== undefined) {
+      if (props.maxCount === 1) {
+        toCommit = approved.slice(-1);
+      } else {
+        const room = Math.max(0, props.maxCount - (fileList()?.length ?? 0));
+        toCommit = approved.slice(0, room);
+      }
+    }
+
+    for (const entry of toCommit) {
+      if (unmounted) return;
+      const cur = fileList() ?? [];
+      if (props.maxCount !== undefined && props.maxCount !== 1 && cur.length >= props.maxCount) {
+        break;
+      }
+
+      if (entry.manual) {
+        const manualFile: UploadFile = {
+          uid: nextUploadUid(),
+          name: entry.file.name,
+          size: entry.file.size,
+          type: entry.file.type,
+          status: undefined,
+          originFileObj: entry.file,
+          thumbUrl: createThumbUrl(entry.file),
+        };
+        if (props.maxCount === 1) {
+          cur.forEach((f) => {
+            abortFileXhr(f.uid);
+            revokeUrl(f.thumbUrl);
+          });
+        }
+        emitList(manualFile, props.maxCount === 1 ? [manualFile] : [...cur, manualFile]);
+        continue;
+      }
+
+      const file = entry.file;
       const uploadFile: UploadFile = {
         uid: nextUploadUid(),
         name: file.name,
@@ -262,7 +288,6 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
         originFileObj: file,
         thumbUrl: createThumbUrl(file),
       };
-      const cur = fileList() ?? [];
       if (props.maxCount === 1) {
         cur.forEach((f) => {
           abortFileXhr(f.uid);
@@ -329,7 +354,11 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
       const ok = await props.onRemove(file);
       if (unmounted || ok === false) return;
     }
-    if (prefersReducedMotion() || typeof window === "undefined") {
+    if (
+      prefersReducedMotion() ||
+      Boolean(rootRef?.closest('[data-motion="off"]')) ||
+      typeof window === "undefined"
+    ) {
       finalizeRemove(file);
       return;
     }
@@ -431,6 +460,9 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
 
   return (
     <div
+      ref={(el) => {
+        rootRef = el;
+      }}
       class={semantic.cls(
         "root",
         prefix(),
@@ -454,10 +486,21 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
                 {(file) => renderFileItem(file)}
               </For>
             </Show>
-            <Show when={props.maxCount === undefined || (fileList()?.length ?? 0) < props.maxCount}>
+            <Show
+              when={
+                props.children !== undefined &&
+                props.children !== null &&
+                props.children !== false &&
+                (props.maxCount === undefined ||
+                  props.maxCount === 1 ||
+                  (fileList()?.length ?? 0) < props.maxCount)
+              }
+            >
               <button
                 type="button"
                 disabled={formItem.disabled()}
+                aria-invalid={formItem.ariaInvalid()}
+                aria-describedby={formItem.ariaDescribedBy()}
                 class={semantic.cls(
                   "trigger",
                   `${prefix()}-card-trigger`,
@@ -478,6 +521,8 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
           aria-disabled={
             (props.isDragger || !props.children) && formItem.disabled() ? "true" : undefined
           }
+          aria-invalid={formItem.ariaInvalid()}
+          aria-describedby={formItem.ariaDescribedBy()}
           class={semantic.cls(
             "trigger",
             props.isDragger ? `${prefix()}-drag` : `${prefix()}-select`,
@@ -562,11 +607,17 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
             ref={(el) => {
               previewDialogRef = el;
             }}
+            {...getPortalScopeAttrs(config())}
             role="dialog"
             aria-modal="true"
             aria-label={locale().previewFile}
             data-entering={previewEntering() ? "" : undefined}
-            class={`${prefix()}-preview-modal`}
+            data-top-layer-anim=""
+            class={cx(
+              `${prefix()}-preview-modal`,
+              config().direction === "rtl" && `${prefix()}-rtl`
+            )}
+            style={mergePortalScopeStyle(config())}
             onCancel={(e) => {
               e.preventDefault();
               setPreviewSrc(null);
@@ -578,12 +629,17 @@ function UploadBase(props: UploadProps & { isDragger?: boolean }) {
             <button
               type="button"
               class={`${prefix()}-preview-close`}
-              aria-label="Close"
+              aria-label={config().locale.Common.close}
               onClick={() => setPreviewSrc(null)}
             >
               <CloseIcon size={18} />
             </button>
-            <img src={src()} alt={locale().previewFile} class={`${prefix()}-preview-img`} />
+            <img
+              src={src()}
+              alt={locale().previewFile}
+              data-top-layer-anim=""
+              class={`${prefix()}-preview-img`}
+            />
           </dialog>
         )}
       </Show>

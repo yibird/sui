@@ -202,6 +202,7 @@ export interface CascaderSearchEntry {
   path: CascaderValue;
   opts: CascaderOption[];
   text: string;
+  disabled?: boolean;
 }
 
 export function walkCascaderSearch(
@@ -216,24 +217,25 @@ export function walkCascaderSearch(
     ck: string;
     changeOnSelect?: boolean;
     filter?: (inputValue: string, path: CascaderOption[]) => boolean;
-  }
+  },
+  parentDisabled = false
 ) {
   const ql = ctx.query.toLowerCase();
   for (const o of list) {
-    if (o.disabled) continue;
+    const isDisabled = parentDisabled || Boolean(o.disabled);
     const nextPath = [...path, getField<string | number>(o, ctx.vk)];
     const nextOpts = [...opts, o];
     const kids = getField<CascaderOption[] | undefined>(o, ctx.ck);
     if (kids && kids.length > 0 && !ctx.changeOnSelect) {
-      walkCascaderSearch(kids, nextPath, nextOpts, results, ctx);
+      walkCascaderSearch(kids, nextPath, nextOpts, results, ctx, isDisabled);
     } else {
       const text = nextOpts.map((x) => String(getField(x, ctx.lk) ?? "")).join(" / ");
       const match = ctx.filter ? ctx.filter(ctx.query, nextOpts) : text.toLowerCase().includes(ql);
       if (match) {
-        results.push({ path: nextPath, opts: nextOpts, text });
+        results.push({ path: nextPath, opts: nextOpts, text, disabled: isDisabled });
       }
       if (kids && kids.length > 0) {
-        walkCascaderSearch(kids, nextPath, nextOpts, results, ctx);
+        walkCascaderSearch(kids, nextPath, nextOpts, results, ctx, isDisabled);
       }
     }
   }

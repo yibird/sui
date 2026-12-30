@@ -77,7 +77,7 @@ function CheckboxBase(props: CheckboxProps) {
   const handleChange = (e: Event & { currentTarget: HTMLInputElement }) => {
     if (isDisabled()) return;
     const next = e.currentTarget.checked;
-    if (next && !config().wave?.disabled && innerRef) {
+    if (!config().wave?.disabled && innerRef) {
       triggerWave(innerRef, "var(--s-primary)", config().prefixCls, { quick: true });
     }
     const grp = activeGroup();
@@ -118,8 +118,8 @@ function CheckboxBase(props: CheckboxProps) {
         config().direction === "rtl" && `${prefix()}-rtl`
       )}
       style={semantic.sty("root")}
-      onMouseEnter={props.onMouseEnter}
-      onMouseLeave={props.onMouseLeave}
+      onMouseEnter={(e) => props.onMouseEnter?.(e)}
+      onMouseLeave={(e) => props.onMouseLeave?.(e)}
     >
       <span
         class={cx(
@@ -152,10 +152,10 @@ function CheckboxBase(props: CheckboxProps) {
           aria-invalid={activeGroup() ? undefined : formItem.ariaInvalid()}
           aria-describedby={activeGroup() ? undefined : formItem.ariaDescribedBy()}
           onChange={handleChange}
-          onFocus={props.onFocus}
-          onClick={props.onClick}
-          onKeyDown={props.onKeyDown}
-          onKeyPress={props.onKeyPress}
+          onFocus={(e) => props.onFocus?.(e)}
+          onClick={(e) => props.onClick?.(e)}
+          onKeyDown={(e) => props.onKeyDown?.(e)}
+          onKeyPress={(e) => props.onKeyPress?.(e)}
           onBlur={(e) => {
             if (!activeGroup()) formItem.emitBlur();
             (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
@@ -184,11 +184,9 @@ function CheckboxBase(props: CheckboxProps) {
 
 function CheckboxGroup(props: CheckboxGroupProps) {
   const config = useConfig();
+  const cfgPart = useComponentConfig("checkbox");
   const formItem = useFormItemControl({ disabled: () => props.disabled });
-  const semantic = resolveSemantic(
-    () => undefined,
-    () => props
-  );
+  const semantic = resolveSemantic(cfgPart, () => props);
   const checkboxPrefix = () => config().getPrefixCls("checkbox", props.prefixCls);
   const prefix = () => `${checkboxPrefix()}-group`;
 

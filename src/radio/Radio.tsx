@@ -105,8 +105,8 @@ function RadioBase(props: RadioProps) {
         config().direction === "rtl" && `${prefix()}-wrapper-rtl`
       )}
       style={semantic.sty("root")}
-      onMouseEnter={props.onMouseEnter}
-      onMouseLeave={props.onMouseLeave}
+      onMouseEnter={(e) => props.onMouseEnter?.(e)}
+      onMouseLeave={(e) => props.onMouseLeave?.(e)}
     >
       <span
         class={cx(
@@ -136,10 +136,10 @@ function RadioBase(props: RadioProps) {
           aria-invalid={groupCtx ? undefined : formItem.ariaInvalid()}
           aria-describedby={groupCtx ? undefined : formItem.ariaDescribedBy()}
           onChange={handleChange}
-          onClick={props.onClick}
-          onKeyDown={props.onKeyDown}
-          onKeyPress={props.onKeyPress}
-          onFocus={props.onFocus}
+          onClick={(e) => props.onClick?.(e)}
+          onKeyDown={(e) => props.onKeyDown?.(e)}
+          onKeyPress={(e) => props.onKeyPress?.(e)}
+          onFocus={(e) => props.onFocus?.(e)}
           onBlur={(e) => {
             if (!groupCtx) formItem.emitBlur();
             (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
@@ -214,8 +214,8 @@ function RadioButton(props: RadioProps) {
         config().direction === "rtl" && `${prefix()}-wrapper-rtl`
       )}
       style={semantic.sty("root")}
-      onMouseEnter={props.onMouseEnter}
-      onMouseLeave={props.onMouseLeave}
+      onMouseEnter={(e) => props.onMouseEnter?.(e)}
+      onMouseLeave={(e) => props.onMouseLeave?.(e)}
     >
       <input
         ref={(el) => {
@@ -235,10 +235,12 @@ function RadioButton(props: RadioProps) {
         class={`${radioPrefix()}-input`}
         checked={isCheckedMemo()}
         disabled={isDisabled()}
-        onClick={props.onClick}
-        onKeyDown={props.onKeyDown}
-        onKeyPress={props.onKeyPress}
-        onFocus={props.onFocus}
+        aria-invalid={groupCtx ? undefined : formItem.ariaInvalid()}
+        aria-describedby={groupCtx ? undefined : formItem.ariaDescribedBy()}
+        onClick={(e) => props.onClick?.(e)}
+        onKeyDown={(e) => props.onKeyDown?.(e)}
+        onKeyPress={(e) => props.onKeyPress?.(e)}
+        onFocus={(e) => props.onFocus?.(e)}
         onBlur={(e) => {
           if (!groupCtx) formItem.emitBlur();
           (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
@@ -276,15 +278,13 @@ function RadioButton(props: RadioProps) {
 
 function RadioGroup(props: RadioGroupProps) {
   const config = useConfig();
+  const cfgPart = useComponentConfig("radio");
   const formItem = useFormItemControl({
     size: () => props.size,
     disabled: () => props.disabled,
     id: () => props.id,
   });
-  const semantic = resolveSemantic(
-    () => undefined,
-    () => props
-  );
+  const semantic = resolveSemantic(cfgPart, () => props);
   const radioPrefix = () => config().getPrefixCls("radio", props.prefixCls);
   const prefix = () => `${radioPrefix()}-group`;
   const uid = createUniqueId();
@@ -336,9 +336,9 @@ function RadioGroup(props: RadioGroupProps) {
           config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
-        onMouseEnter={props.onMouseEnter}
-        onMouseLeave={props.onMouseLeave}
-        onFocus={props.onFocus}
+        onMouseEnter={(e) => props.onMouseEnter?.(e)}
+        onMouseLeave={(e) => props.onMouseLeave?.(e)}
+        onFocus={(e) => props.onFocus?.(e)}
         onFocusOut={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             formItem.emitBlur();

@@ -29,6 +29,7 @@ export function ColorPicker(props: ColorPickerProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("colorPicker");
   const locale = useLocale("ColorPicker");
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
   const formItem = useFormItemControl({
     size: () => props.size,
     disabled: () => props.disabled,
@@ -48,11 +49,20 @@ export function ColorPicker(props: ColorPickerProps) {
   const allowedModes = (): ColorPickerMode[] =>
     Array.isArray(props.mode) ? props.mode : [props.mode ?? "single"];
   const [activeMode, setActiveMode] = createSignal<ColorPickerMode>(
-    untrack(() => allowedModes()[0] ?? "single")
+    untrack(() => {
+      const modes = allowedModes();
+      if (
+        modes.includes("gradient") &&
+        parseGradientInput(formItem.getValue(props.value) ?? props.defaultValue)
+      ) {
+        return "gradient";
+      }
+      return modes[0] ?? "single";
+    })
   );
   const [gradientStops, setGradientStops] = createSignal<GradientStop[]>(
     untrack(() => {
-      const fromVal = parseGradientInput(props.value ?? props.defaultValue);
+      const fromVal = parseGradientInput(formItem.getValue(props.value) ?? props.defaultValue);
       return (
         fromVal ?? [
           { color: "rgb(16, 142, 233)", percent: 0 },
@@ -78,17 +88,23 @@ export function ColorPicker(props: ColorPickerProps) {
       const raw = formItem.getValue<string | SuiColor | GradientStop[] | null>(props.value);
       if (raw === undefined) return undefined;
       if (raw === null) return new SuiColor("#1677ff", true);
-      if (Array.isArray(raw)) {
-        return new SuiColor(raw[activeStopIdx()]?.color ?? raw[0]?.color ?? "#1677ff");
+      const parsedGrad = parseGradientInput(raw);
+      if (parsedGrad) {
+        return new SuiColor(
+          parsedGrad[activeStopIdx()]?.color ?? parsedGrad[0]?.color ?? "#1677ff"
+        );
       }
-      return raw instanceof SuiColor ? raw : new SuiColor(raw);
+      return raw instanceof SuiColor ? raw : new SuiColor(Array.isArray(raw) ? "#1677ff" : raw);
     },
     isControlled: () => formItem.isControlled(props.value),
     defaultValue: untrack(() => {
       const def = props.defaultValue;
       if (def === null) return new SuiColor("#1677ff", true);
-      if (Array.isArray(def)) return new SuiColor(def[0]?.color ?? "#1677ff");
-      return def instanceof SuiColor ? def : new SuiColor(def ?? "#1677ff");
+      const parsedGrad = parseGradientInput(def);
+      if (parsedGrad) return new SuiColor(parsedGrad[0]?.color ?? "#1677ff");
+      return def instanceof SuiColor
+        ? def
+        : new SuiColor(Array.isArray(def) ? "#1677ff" : (def ?? "#1677ff"));
     }),
   });
 
@@ -296,7 +312,7 @@ export function ColorPicker(props: ColorPickerProps) {
               <button
                 type="button"
                 class={`${prefix()}-clear`}
-                aria-label="Clear color"
+                aria-label={isZh() ? "清除颜色" : "Clear color"}
                 title={locale().transparent}
                 onClick={() => {
                   updateColor(new SuiColor(color().hsb, true), true);
@@ -344,7 +360,7 @@ export function ColorPicker(props: ColorPickerProps) {
           class={`${prefix()}-sat-area`}
           tabindex={0}
           role="application"
-          aria-label="Saturation and brightness"
+          aria-label={isZh() ? "饱和度和亮度" : "Saturation and brightness"}
           onKeyDown={(e) => {
             const step = e.shiftKey ? 0.1 : 0.02;
             const cur = hsb();
@@ -399,7 +415,7 @@ export function ColorPicker(props: ColorPickerProps) {
             <div
               role="slider"
               tabindex={0}
-              aria-label="Hue"
+              aria-label={isZh() ? "色相" : "Hue"}
               aria-valuemin={0}
               aria-valuemax={360}
               aria-valuenow={Math.round(hsb().h)}
@@ -441,7 +457,7 @@ export function ColorPicker(props: ColorPickerProps) {
               <div
                 role="slider"
                 tabindex={0}
-                aria-label="Opacity"
+                aria-label={isZh() ? "不透明度" : "Opacity"}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(hsb().a * 100)}
@@ -580,7 +596,7 @@ export function ColorPicker(props: ColorPickerProps) {
               min={0}
               max={360}
               controls={false}
-              value={hsb().h}
+              value={Math.round(hsb().h)}
               onChange={(v) => {
                 const next = new SuiColor({ ...hsb(), h: Number(v ?? 0) });
                 updateColor(props.disabledAlpha ? next.setAlpha(1) : next, true);
@@ -633,7 +649,14 @@ export function ColorPicker(props: ColorPickerProps) {
 
     const presetsEl = renderPresetsBlock();
     const panel = (
-      <div class={semantic.cls("body", `${prefix()}-panel`)} style={semantic.sty("body")}>
+      <div
+        class={semantic.cls(
+          "body",
+          `${prefix()}-panel`,
+          config().direction === "rtl" && `${prefix()}-rtl`
+        )}
+        style={semantic.sty("body")}
+      >
         {pickerEl}
         {presetsEl}
       </div>
@@ -656,12 +679,16 @@ export function ColorPicker(props: ColorPickerProps) {
       placement={props.placement ?? "bottomLeft"}
       trigger={props.trigger ?? "click"}
       arrow={props.arrow ?? cfgPart()?.arrow ?? true}
+      autoAdjustOverflow={props.autoAdjustOverflow}
       destroyOnHidden={props.destroyOnHidden}
       getPopupContainer={props.getPopupContainer}
       disabled={formItem.disabled()}
       wrapperClass={semantic.cls("root")}
       wrapperStyle={semantic.sty("root")}
-      overlayClass={semantic.cls("popup.root")}
+      overlayClass={cx(
+        semantic.cls("popup.root"),
+        config().direction === "rtl" && `${prefix()}-rtl`
+      )}
       overlayStyle={semantic.sty("popup.root")}
       overlay={renderPanel}
     >
@@ -680,7 +707,9 @@ export function ColorPicker(props: ColorPickerProps) {
             "trigger",
             `${prefix()}-trigger`,
             `${prefix()}-trigger-${size()}`,
+            `${prefix()}-trigger-variant-${formItem.variant()}`,
             Boolean(props.showText) && `${prefix()}-trigger-text`,
+            formItem.hasFeedback() && `${prefix()}-trigger-has-feedback`,
             open() && `${prefix()}-trigger-active`,
             formItem.status() && `${prefix()}-trigger-status-${formItem.status()}`,
             formItem.disabled() && `${prefix()}-trigger-disabled`,
@@ -715,6 +744,9 @@ export function ColorPicker(props: ColorPickerProps) {
             >
               {displayText()}
             </span>
+          </Show>
+          <Show when={formItem.hasFeedback() && formItem.feedbackIcon()}>
+            <span class={`${prefix()}-feedback-icon`}>{formItem.feedbackIcon()}</span>
           </Show>
         </button>
       </Show>

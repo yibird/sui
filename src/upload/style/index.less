@@ -24,7 +24,7 @@
 .@{prefix}-upload-drag {
   position: relative;
   width: 100%;
-  padding: 16px;
+  padding: 38px 16px;
   text-align: center;
   background: var(--s-color-fill-alter);
   border: 1px dashed var(--s-color-border);
@@ -327,8 +327,8 @@
 .@{prefix}-upload-card-item {
   box-sizing: border-box;
   position: relative;
-  width: 102px;
-  height: 102px;
+  width: var(--s-upload-card-size, 102px);
+  height: var(--s-upload-card-size, 102px);
   padding: 8px;
   background: var(--s-color-bg-container);
   border: 1px solid var(--s-color-border);
@@ -450,8 +450,8 @@
 
 .@{prefix}-upload-card-trigger {
   box-sizing: border-box;
-  width: 102px;
-  height: 102px;
+  width: var(--s-upload-card-size, 102px);
+  height: var(--s-upload-card-size, 102px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -572,6 +572,14 @@
 .@{prefix}-upload-select,
 .@{prefix}-upload-drag {
   .s-focus-ring();
+}
+
+[data-compact="true"] {
+  --s-upload-card-size: 89.25px;
+}
+
+[data-compact="false"] {
+  --s-upload-card-size: 102px;
 }
 
 [data-motion="off"] {

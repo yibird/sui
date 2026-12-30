@@ -1,15 +1,15 @@
 import { createEffect, createMemo, createSignal, onSettled, untrack, useContext } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isArray } from "_utils/index";
+import { isArray, isBrowser, isHTMLElement } from "_utils/index";
 import {
   FormContext,
   FormListPrefixContext,
   INTERNAL_HOOK_KEY,
-  setByPath,
   toArrayPath,
   type NamePath,
   type Rule,
 } from "./context";
+import type { ExtendedFormInternalHooks } from "./useForm";
 
 export interface FormListFieldData {
   name: number;
@@ -34,6 +34,32 @@ export interface FormListProps {
 }
 
 const EMPTY_LIST_META: { errors: string[]; warnings: string[] } = { errors: [], warnings: [] };
+const FOCUSABLE_SELECTOR =
+  "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex='0']";
+
+function findFirstElementBetween(start: Comment | null, end: Comment | null): HTMLElement | null {
+  if (!start || !end) return null;
+  let node: Node | null = start.nextSibling;
+  while (node && node !== end) {
+    if (isHTMLElement(node)) return node;
+    node = node.nextSibling;
+  }
+  return null;
+}
+
+function findFirstFocusableBetween(start: Comment | null, end: Comment | null): HTMLElement | null {
+  if (!start || !end) return null;
+  let node: Node | null = start.nextSibling;
+  while (node && node !== end) {
+    if (isHTMLElement(node)) {
+      if (node.matches(FOCUSABLE_SELECTOR)) return node;
+      const focusable = node.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusable) return focusable;
+    }
+    node = node.nextSibling;
+  }
+  return null;
+}
 
 function arraysStrEqual(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
@@ -54,19 +80,20 @@ export function FormList(props: FormListProps) {
     ...toArrayPath(props.name),
   ]);
 
+  const startAnchor = isBrowser ? document.createComment("") : null;
+  const endAnchor = isBrowser ? document.createComment("") : null;
+  let needsInitNotify = false;
+
   // Seed Form.List initialValue silently before child items mount (avoid signal write inside render scope)
   untrack(() => {
     const form = formCtx?.().form;
     const init = props.initialValue;
     if (form && init !== undefined) {
-      const hooks = form.getInternalHooks(INTERNAL_HOOK_KEY);
+      const hooks = form.getInternalHooks(INTERNAL_HOOK_KEY) as ExtendedFormInternalHooks | null;
       const path = listPath();
       if (hooks && form.getFieldValue(path) === undefined) {
-        hooks.setInitialValues(
-          setByPath(form.getFieldsValue(true) as Record<string, unknown>, path, [...init]),
-          true,
-          true
-        );
+        hooks.setFieldInitialValue?.(path, [...init], true);
+        needsInitNotify = true;
       }
     }
   });
@@ -80,8 +107,15 @@ export function FormList(props: FormListProps) {
     }),
     ({ form, path }) => {
       if (!form) return;
-      const hooks = form.getInternalHooks(INTERNAL_HOOK_KEY);
+      const hooks = form.getInternalHooks(INTERNAL_HOOK_KEY) as ExtendedFormInternalHooks | null;
       if (!hooks) return;
+      if (needsInitNotify) {
+        needsInitNotify = false;
+        const init = untrack(() => props.initialValue);
+        if (init !== undefined) {
+          hooks.setFieldInitialValue?.(path, [...init], false);
+        }
+      }
       const unregister = hooks.registerField({
         id: `s-list-${path.join("_")}`,
         namePath: path,
@@ -95,6 +129,10 @@ export function FormList(props: FormListProps) {
         preserve: () => untrack(() => formCtx?.().preserve ?? true),
         initialValue: () => props.initialValue,
         getLabel: () => String(path[path.length - 1] ?? ""),
+        getElement: () => findFirstElementBetween(startAnchor, endAnchor),
+        focus: () => {
+          findFirstFocusableBetween(startAnchor, endAnchor)?.focus();
+        },
       });
       const unsub = hooks.subscribeField(path, () => setMetaTick((t) => t + 1));
       return () => {
@@ -182,7 +220,10 @@ export function FormList(props: FormListProps) {
     },
   };
 
+  let reindexing = false;
+
   const syncList = (nextValues: unknown[], nextKeys: number[]) => {
+    reindexing = true;
     keyPool = [...nextKeys];
     setKeys(nextKeys);
     const form = formCtx?.().form;
@@ -190,12 +231,24 @@ export function FormList(props: FormListProps) {
     hooks?.dispatchValueChange(listPath(), nextValues);
   };
 
+  createEffect(
+    () => fields(),
+    () => {
+      reindexing = false;
+    }
+  );
+
   const operation: FormListOperation = {
     add: (defaultValue = undefined, insertIndex?: number) => {
       const arr = [...getListValues()];
       const curKeys = arr.map((_, i) => keys()[i] ?? keyPool[i] ?? keyCounter++);
       const newKey = keyCounter++;
       if (insertIndex !== undefined && insertIndex >= 0 && insertIndex <= arr.length) {
+        if (insertIndex < arr.length) {
+          formCtx?.()
+            .form.getInternalHooks(INTERNAL_HOOK_KEY)
+            ?.shiftListMeta(listPath(), { type: "add", index: insertIndex });
+        }
         arr.splice(insertIndex, 0, defaultValue);
         curKeys.splice(insertIndex, 0, newKey);
       } else {
@@ -234,11 +287,16 @@ export function FormList(props: FormListProps) {
     },
   };
 
-  const prefixCtx = createMemo(() => ({ prefixPath: listPath() }));
+  const prefixCtx = createMemo(() => ({
+    prefixPath: listPath(),
+    isReindexing: () => reindexing,
+  }));
 
   return (
     <FormListPrefixContext value={prefixCtx}>
+      {startAnchor}
       {props.children(fields(), operation, meta)}
+      {endAnchor}
     </FormListPrefixContext>
   );
 }

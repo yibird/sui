@@ -36,6 +36,26 @@ export interface TreeSelectRef {
   blur: () => void;
 }
 
+export interface TreeSelectLabeledValue {
+  value: TreeKey;
+  label?: JSX.Element;
+}
+
+export interface TreeSelectChangeExtra {
+  triggerValue?: TreeKey;
+  triggerNode?: DataNode;
+  selected?: boolean;
+  checked?: boolean;
+  clear?: boolean;
+  allCheckedNodes?: DataNode[];
+}
+
+export type TreeSelectValue =
+  | TreeKey
+  | TreeKey[]
+  | TreeSelectLabeledValue
+  | TreeSelectLabeledValue[];
+
 export interface TreeSelectNode extends Omit<DataNode, "key" | "children"> {
   key?: TreeKey;
   value?: TreeKey;
@@ -70,8 +90,8 @@ export interface TreeSelectProps extends SemanticProps<
   treeData?: TreeSelectNode[];
   treeDataSimpleMode?: boolean | { id?: string; pId?: string; rootPId?: TreeKey | null };
   fieldNames?: TreeFieldNames & { value?: string; label?: string };
-  value?: TreeKey | TreeKey[];
-  defaultValue?: TreeKey | TreeKey[];
+  value?: TreeSelectValue;
+  defaultValue?: TreeSelectValue;
   labelInValue?: boolean;
   multiple?: boolean;
   treeCheckable?: boolean;
@@ -134,7 +154,11 @@ export interface TreeSelectProps extends SemanticProps<
   open?: boolean;
   defaultOpen?: boolean;
   loadData?: (node: DataNode) => Promise<void>;
-  onChange?: (value: TreeKey | TreeKey[] | undefined, labelList?: JSX.Element[]) => void;
+  onChange?: (
+    value: TreeSelectValue | undefined,
+    labelList?: JSX.Element[],
+    extra?: TreeSelectChangeExtra
+  ) => void;
   onSelect?: (value: TreeKey, node: DataNode) => void;
   onSearch?: (value: string) => void;
   onClear?: () => void;

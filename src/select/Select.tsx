@@ -24,6 +24,7 @@ import {
 import { ChevronDown, CloseCircleFilled, Loader, Search } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { observeResize } from "_hooks/useResizeObserver";
 import { useFormItemControl } from "../form/useFormItem";
 import { useLocale } from "_hooks/useLocale";
 import { normalizeSize } from "../config-provider/context";
@@ -31,9 +32,11 @@ import { Popup } from "../_internal/Popup";
 import type { VirtualListRef, VirtualScrollAlign } from "../_internal/virtual-list";
 import { Tag } from "../tag";
 import {
+  computeResponsiveTagCount,
   filterSelectOptions,
   flattenSelectOptions,
   formatSelectTagLabel,
+  measureTagChildren,
   splitSelectTokens,
 } from "./helpers";
 import { SelectDropdown } from "./SelectDropdown";
@@ -110,6 +113,11 @@ function SelectBase(props: SelectProps) {
   const [search, setSearch] = createSignal("");
   const [focused, setFocused] = createSignal(false);
   const [activeIdx, setActiveIdx] = createSignal(0);
+  const [selectorEl, setSelectorEl] = createSignal<HTMLDivElement | undefined>();
+  const [selectorWidth, setSelectorWidth] = createSignal(0);
+  const [measureTick, setMeasureTick] = createSignal(0);
+  const labeledCache = new Map<SelectValueRaw, JSX.Element>();
+  const tagWidthCache = new Map<string, number>();
   let searchInputRef: HTMLInputElement | undefined;
   let comboboxRef: HTMLDivElement | undefined;
   let listRef: VirtualListRef | undefined;
@@ -128,6 +136,12 @@ function SelectBase(props: SelectProps) {
   const emitSearch = (val: string) => {
     searchCfg()?.onSearch?.(val);
     props.onSearch?.(val);
+  };
+
+  const clearSearch = () => {
+    const prev = untrack(currentSearch);
+    setSearch("");
+    if (prev !== "") emitSearch("");
   };
 
   const flatOptions = createMemo(() =>
@@ -155,17 +169,41 @@ function SelectBase(props: SelectProps) {
     const v = innerValue();
     if (isNullish(v)) return [];
     const arr = isArray(v) ? v : [v];
-    return arr.map((x) =>
-      isObject(x) && "value" in x ? (x as LabeledValue).value : (x as SelectValueRaw)
-    );
+    return arr.map((x) => {
+      if (isObject(x) && "value" in x) {
+        const lv = x as LabeledValue;
+        if (lv.label !== undefined) {
+          labeledCache.set(lv.value, lv.label);
+        }
+        return lv.value;
+      }
+      return x as SelectValueRaw;
+    });
   });
 
   const selectedValueSet = createMemo(() => new Set<SelectValueRaw>(selectedValues()));
 
   const getOptionLabel = (val: SelectValueRaw): JSX.Element => {
     const opt = optionByValue().get(val);
-    if (opt) return (opt[labelKey()] ?? opt.label ?? val) as JSX.Element;
+    if (opt) {
+      const propKey = props.optionLabelProp;
+      const lbl =
+        (propKey !== undefined ? opt[propKey] : undefined) ?? opt[labelKey()] ?? opt.label;
+      if (lbl !== undefined) return lbl as JSX.Element;
+    }
+    if (labeledCache.has(val)) return labeledCache.get(val)!;
     return val;
+  };
+
+  const resolveCallbackValue = (
+    val: SelectValueRaw,
+    raw: SelectOptionType
+  ): SelectValueRaw | LabeledValue => {
+    if (!props.labelInValue) return val;
+    const lk = labelKey();
+    const label = (raw[lk] ?? raw.label ?? labeledCache.get(val) ?? val) as JSX.Element;
+    labeledCache.set(val, label);
+    return { value: val, label };
   };
 
   const commitValues = (nextVals: SelectValueRaw[]) => {
@@ -174,11 +212,18 @@ function SelectBase(props: SelectProps) {
       const lk = labelKey();
       const labelOf = (v: SelectValueRaw): JSX.Element => {
         const opt = map.get(v);
-        if (opt) return (opt[lk] ?? opt.label ?? v) as JSX.Element;
+        if (opt) {
+          const lbl = opt[lk] ?? opt.label;
+          if (lbl !== undefined) {
+            labeledCache.set(v, lbl as JSX.Element);
+            return lbl as JSX.Element;
+          }
+        }
+        if (labeledCache.has(v)) return labeledCache.get(v)!;
         return v;
       };
       if (isMultiple()) {
-        const opts = nextVals.map((v) => map.get(v) ?? { value: v, label: v });
+        const opts = nextVals.map((v) => map.get(v) ?? { value: v, label: labelOf(v) });
         const out = props.labelInValue
           ? nextVals.map((v) => ({ value: v, label: labelOf(v) }))
           : nextVals;
@@ -192,7 +237,7 @@ function SelectBase(props: SelectProps) {
           formItem.emitChange(undefined);
           props.onChange?.(undefined, undefined);
         } else {
-          const opt = map.get(v) ?? { value: v, label: v };
+          const opt = map.get(v) ?? { value: v, label: labelOf(v) };
           const out = props.labelInValue ? { value: v, label: labelOf(v) } : v;
           setInnerValue(out);
           formItem.emitChange(out);
@@ -210,18 +255,18 @@ function SelectBase(props: SelectProps) {
         if (selectedValueSet().has(val)) {
           const next = cur.filter((x) => x !== val);
           commitValues(next);
-          props.onDeselect?.(val, raw);
+          props.onDeselect?.(resolveCallbackValue(val, raw) as never, raw);
         } else {
           if (props.maxCount !== undefined && cur.length >= props.maxCount) return;
           const next = [...cur, val];
           commitValues(next);
-          props.onSelect?.(val, raw);
-          if (autoClearSearch()) setSearch("");
+          props.onSelect?.(resolveCallbackValue(val, raw) as never, raw);
+          if (autoClearSearch()) clearSearch();
         }
       } else {
         commitValues([val]);
-        props.onSelect?.(val, raw);
-        setSearch("");
+        props.onSelect?.(resolveCallbackValue(val, raw) as never, raw);
+        clearSearch();
         setOpen(false);
       }
     });
@@ -235,22 +280,39 @@ function SelectBase(props: SelectProps) {
       if (formItem.disabled()) return;
       const cur = selectedValues();
       const next = [...cur];
-      const added: SelectValueRaw[] = [];
+      const added: Array<{ value: SelectValueRaw; raw: SelectOptionType }> = [];
       const seen = new Set(cur.map(String));
+      const allOpts = flatOptions();
       for (const rawTok of tokens) {
         const tok = rawTok.trim();
-        if (!tok || seen.has(tok)) continue;
+        if (!tok) continue;
         if (props.maxCount !== undefined && next.length >= props.maxCount) break;
-        seen.add(tok);
-        next.push(tok);
-        added.push(tok);
+        const matched = allOpts.find(
+          (it) =>
+            it.kind === "option" &&
+            it.value !== undefined &&
+            (String(it.value) === tok ||
+              ((isString(it.label) || isNumber(it.label)) && String(it.label) === tok))
+        );
+        if (matched) {
+          if (matched.disabled) continue;
+          const val = matched.value!;
+          const key = String(val);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          next.push(val);
+          added.push({ value: val, raw: matched.raw });
+        } else if (props.mode === "tags") {
+          if (seen.has(tok)) continue;
+          seen.add(tok);
+          next.push(tok);
+          added.push({ value: tok, raw: { value: tok, label: tok } });
+        }
       }
       if (added.length > 0) {
         commitValues(next);
-        const map = optionByValue();
-        for (const tok of added) {
-          const rawOpt = map.get(tok) ?? { value: tok, label: tok };
-          props.onSelect?.(tok, rawOpt);
+        for (const item of added) {
+          props.onSelect?.(resolveCallbackValue(item.value, item.raw) as never, item.raw);
         }
       }
     });
@@ -260,7 +322,7 @@ function SelectBase(props: SelectProps) {
     e.preventDefault();
     e.stopPropagation();
     commitValues([]);
-    setSearch("");
+    clearSearch();
     props.onClear?.();
   };
 
@@ -329,6 +391,9 @@ function SelectBase(props: SelectProps) {
 
   onSettled(() => {
     if (typeof props.ref === "function") props.ref(selectRefApi);
+    if (untrack(() => props.autoFocus && !formItem.disabled())) {
+      selectRefApi.focus();
+    }
     return () => {
       cancelFocusRaf();
       listRef = undefined;
@@ -368,25 +433,96 @@ function SelectBase(props: SelectProps) {
   const formatTagLabel = (label: JSX.Element) =>
     formatSelectTagLabel(label, props.maxTagTextLength);
 
+  createEffect(
+    () => ({
+      active: Boolean(isMultiple() && props.maxTagCount === "responsive"),
+      el: selectorEl(),
+    }),
+    ({ active, el }) => {
+      if (!active || !el) {
+        setSelectorWidth(0);
+        return;
+      }
+      const readWidth = (entry?: ResizeObserverEntry) => {
+        const w = entry?.contentRect?.width || el.clientWidth || 0;
+        setSelectorWidth((prev) => (prev === w ? prev : w));
+      };
+      readWidth();
+      return observeResize(el, (entry) => readWidth(entry));
+    }
+  );
+
+  createEffect(
+    () => size(),
+    () => {
+      tagWidthCache.clear();
+    }
+  );
+
   const visibleTagItems = createMemo(() => {
     const all = selectedValues();
     const map = optionByValue();
     const lk = labelKey();
     const closable = !formItem.disabled();
     const toItem = (v: SelectValueRaw) => {
-      const raw = map.get(v) ?? { value: v, label: v };
-      const label = formatTagLabel((raw[lk] ?? raw.label ?? v) as JSX.Element);
+      const opt = map.get(v);
+      const propKey = props.optionLabelProp;
+      const optLabel = opt
+        ? ((propKey !== undefined ? opt[propKey] : undefined) ?? opt[lk] ?? opt.label)
+        : undefined;
+      const resolvedLabel =
+        optLabel !== undefined
+          ? (optLabel as JSX.Element)
+          : labeledCache.has(v)
+            ? labeledCache.get(v)!
+            : v;
+      const raw = opt ?? { value: v, label: resolvedLabel };
+      const label = formatTagLabel(resolvedLabel);
       return { value: v, label, raw, closable };
     };
-    const numericMax = isNumber(props.maxTagCount) ? props.maxTagCount : undefined;
-    if (numericMax !== undefined && all.length > numericMax) {
+    let limit: number | undefined;
+    if (isNumber(props.maxTagCount)) {
+      limit = props.maxTagCount;
+    } else if (props.maxTagCount === "responsive" && isMultiple()) {
+      measureTick();
+      const items = all.map(toItem);
+      const count = computeResponsiveTagCount(
+        selectorWidth(),
+        items.map((it) => it.label),
+        {
+          hasSearch: canSearch(),
+          measuredWidths: items.map((it) =>
+            tagWidthCache.get(`${typeof it.value}:${String(it.value)}`)
+          ),
+        }
+      );
+      if (count !== undefined && items.length > count) {
+        return { shown: items.slice(0, count), omitted: items.slice(count) };
+      }
+      return { shown: items, omitted: [] };
+    }
+    if (limit !== undefined && all.length > limit) {
       return {
-        shown: all.slice(0, numericMax).map(toItem),
-        omitted: all.slice(numericMax).map(toItem),
+        shown: all.slice(0, limit).map(toItem),
+        omitted: all.slice(limit).map(toItem),
       };
     }
     return { shown: all.map(toItem), omitted: [] };
   });
+
+  createEffect(
+    () => ({
+      active: Boolean(isMultiple() && props.maxTagCount === "responsive" && selectorWidth() > 0),
+      el: selectorEl(),
+      keys: visibleTagItems().shown.map((it) => `${typeof it.value}:${String(it.value)}`),
+    }),
+    ({ active, el, keys }) => {
+      if (!active || !el) return;
+      if (measureTagChildren(el, keys, tagWidthCache)) {
+        setMeasureTick((n) => n + 1);
+      }
+    }
+  );
 
   const renderPopupMenu = () => (
     <SelectDropdown
@@ -396,6 +532,7 @@ function SelectBase(props: SelectProps) {
       isMultiple={isMultiple()}
       filteredItems={filteredItems()}
       listHeight={listHeight()}
+      listItemHeight={props.listItemHeight}
       listCls={semantic.cls("popup.list", `${prefix()}-list`)}
       listSty={semantic.sty("popup.list")}
       itemCls={(extra) => semantic.cls("popup.listItem", ...extra)}
@@ -403,7 +540,11 @@ function SelectBase(props: SelectProps) {
       selectedValueSet={selectedValueSet()}
       selectableIndexByValue={selectableIndexByValue()}
       activeIdx={activeIdx()}
-      notFoundContent={props.notFoundContent}
+      notFoundContent={
+        props.notFoundContent !== undefined
+          ? props.notFoundContent
+          : config().renderEmpty?.("Select")
+      }
       defaultNotFoundText={locale().notFoundContent}
       menuItemSelectedIcon={props.menuItemSelectedIcon ?? cfgPart()?.menuItemSelectedIcon}
       optionRender={props.optionRender}
@@ -430,7 +571,7 @@ function SelectBase(props: SelectProps) {
 
   const renderSuffixContent = () => {
     if (props.loading) {
-      return <Loader size={12} class={`${prefix()}-loading-icon`} />;
+      return cfgPart()?.loadingIcon ?? <Loader size={12} class={`${prefix()}-loading-icon`} />;
     }
     if (typeof props.suffix === "function") {
       return props.suffix({
@@ -506,7 +647,7 @@ function SelectBase(props: SelectProps) {
           }
         } else {
           activeInitForOpen = false;
-          setSearch("");
+          clearSearch();
         }
       }}
       placement={props.placement ?? "bottomLeft"}
@@ -515,7 +656,7 @@ function SelectBase(props: SelectProps) {
       motion="slide"
       offset={4}
       matchTriggerWidth={
-        matchWidthProp() !== false ? (isNumber(matchWidthProp()) ? matchWidthProp() : true) : false
+        matchWidthProp() === false ? "min" : isNumber(matchWidthProp()) ? matchWidthProp() : true
       }
       getPopupContainer={props.getPopupContainer}
       block={wrapperSizing().block}
@@ -523,6 +664,7 @@ function SelectBase(props: SelectProps) {
       disabled={formItem.disabled()}
       overlayClass={cx(
         semantic.cls("popup.root", `${prefix()}-dropdown`),
+        config().direction === "rtl" && `${prefix()}-dropdown-rtl`,
         props.popupClassName,
         props.dropdownClassName
       )}
@@ -622,6 +764,7 @@ function SelectBase(props: SelectProps) {
             e.preventDefault();
             e.stopPropagation();
             markOverlayEscapeHandled();
+            clearSearch();
             setOpen(false);
           } else if (
             e.key === "Backspace" &&
@@ -631,9 +774,12 @@ function SelectBase(props: SelectProps) {
           ) {
             const cur = selectedValues();
             const removed = cur[cur.length - 1];
-            const rawOpt = optionByValue().get(removed) ?? { value: removed, label: removed };
+            const rawOpt = optionByValue().get(removed) ?? {
+              value: removed,
+              label: labeledCache.get(removed) ?? removed,
+            };
             commitValues(cur.slice(0, -1));
-            props.onDeselect?.(removed, rawOpt);
+            props.onDeselect?.(resolveCallbackValue(removed, rawOpt) as never, rawOpt);
           }
         }}
         onBlur={(e) => {
@@ -649,8 +795,13 @@ function SelectBase(props: SelectProps) {
         </Show>
 
         <div
+          ref={setSelectorEl}
           class={semantic.cls("content", `${prefix()}-selector`)}
-          style={semantic.sty("content")}
+          style={
+            props.maxTagCount === "responsive"
+              ? mergeStyle({ "flex-wrap": "nowrap" }, semantic.sty("content"))
+              : semantic.sty("content")
+          }
         >
           <Show when={isMultiple()}>
             <For
@@ -705,20 +856,32 @@ function SelectBase(props: SelectProps) {
           </Show>
 
           <Show when={!isMultiple() && hasValue() && !currentSearch()}>
-            <span
-              class={cx(
-                `${prefix()}-selection-item`,
-                open() && `${prefix()}-selection-item-open`,
-                open() && canSearch() && `${prefix()}-selection-item-searching`
-              )}
-            >
-              {props.labelRender
-                ? props.labelRender({
-                    label: getOptionLabel(selectedValues()[0]),
-                    value: selectedValues()[0],
-                  })
-                : getOptionLabel(selectedValues()[0])}
-            </span>
+            {(() => {
+              const singleTitle = () => {
+                const v = selectedValues()[0];
+                const opt = optionByValue().get(v);
+                if (opt?.title !== undefined) return opt.title;
+                const lbl = getOptionLabel(v);
+                return isString(lbl) || isNumber(lbl) ? String(lbl) : undefined;
+              };
+              return (
+                <span
+                  title={singleTitle()}
+                  class={cx(
+                    `${prefix()}-selection-item`,
+                    open() && `${prefix()}-selection-item-open`,
+                    open() && canSearch() && `${prefix()}-selection-item-searching`
+                  )}
+                >
+                  {props.labelRender
+                    ? props.labelRender({
+                        label: getOptionLabel(selectedValues()[0]),
+                        value: selectedValues()[0],
+                      })
+                    : getOptionLabel(selectedValues()[0])}
+                </span>
+              );
+            })()}
           </Show>
 
           <Show when={canSearch()}>
@@ -728,14 +891,14 @@ function SelectBase(props: SelectProps) {
               }}
               id={formItem.id()}
               type="text"
-              autocomplete={props.autoComplete ?? "new-password"}
+              autocomplete={props.autoComplete ?? cfgPart()?.autoComplete ?? "new-password"}
               tabindex={props.tabIndex}
               class={semantic.cls("input", `${prefix()}-search-input`)}
               style={semantic.sty("input")}
               value={currentSearch()}
               disabled={formItem.disabled()}
               placeholder={
-                !hasValue()
+                !hasValue() && (props.placeholder === undefined || isString(props.placeholder))
                   ? isString(props.placeholder)
                     ? props.placeholder
                     : locale().placeholder
@@ -760,7 +923,7 @@ function SelectBase(props: SelectProps) {
                 if (!open()) setOpen(true);
               }}
               onPaste={(e) => {
-                if (props.mode !== "tags" || !props.tokenSeparators?.length) return;
+                if (!isMultiple() || !props.tokenSeparators?.length) return;
                 const text = e.clipboardData?.getData("text") ?? "";
                 const parts = splitBySeparators(text);
                 if (parts) {
@@ -778,9 +941,21 @@ function SelectBase(props: SelectProps) {
             />
           </Show>
 
-          <Show when={!hasValue() && !canSearch()}>
+          <Show
+            when={
+              !hasValue() &&
+              (!canSearch() ||
+                (props.placeholder !== undefined &&
+                  !isString(props.placeholder) &&
+                  !currentSearch()))
+            }
+          >
             <span
-              class={semantic.cls("placeholder", `${prefix()}-selection-placeholder`)}
+              class={semantic.cls(
+                "placeholder",
+                `${prefix()}-selection-placeholder`,
+                canSearch() && `${prefix()}-selection-placeholder-overlay`
+              )}
               style={semantic.sty("placeholder")}
             >
               {props.placeholder ?? locale().placeholder}

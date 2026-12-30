@@ -66,10 +66,12 @@ function AutoCompleteBase(props: AutoCompleteProps) {
   const baseId = createUniqueId();
   const listboxId = `${baseId}-listbox`;
   const optionId = (i: number) => `${baseId}-opt-${i}`;
+  const [inputEl, setInputEl] = createSignal<HTMLInputElement | undefined>(undefined);
   let contentEl: HTMLDivElement | undefined;
   let listRef: VirtualListRef | undefined;
 
   onSettled(() => () => {
+    setInputEl(undefined);
     contentEl = undefined;
     listRef = undefined;
   });
@@ -79,13 +81,17 @@ function AutoCompleteBase(props: AutoCompleteProps) {
     !props.children && props.placeholder !== undefined && !(value() ?? "");
 
   createEffect(
-    () => ({ hasPrefix: props.prefix !== undefined, showPh: hasPlaceholderOverlay() }),
-    ({ hasPrefix, showPh }) => {
+    () => ({
+      hasPrefix: props.prefix !== undefined,
+      showPh: hasPlaceholderOverlay(),
+      inputCls: inputPrefix(),
+    }),
+    ({ hasPrefix, showPh, inputCls }) => {
       if (!hasPrefix || !showPh || !contentEl) {
         setPrefixOffset(0);
         return;
       }
-      const pEl = contentEl.querySelector<HTMLElement>(`.${inputPrefix()}-prefix`);
+      const pEl = contentEl.querySelector<HTMLElement>(`.${inputCls}-prefix`);
       if (pEl) {
         const cs = typeof getComputedStyle === "function" ? getComputedStyle(pEl) : null;
         const marginEnd = cs ? parseFloat(cs.marginInlineEnd || cs.marginRight) || 0 : 4;
@@ -93,6 +99,23 @@ function AutoCompleteBase(props: AutoCompleteProps) {
       } else {
         setPrefixOffset(0);
       }
+    }
+  );
+
+  // Sync ARIA validation attrs on the inner <input> because NoFormStyle clears context
+  // and InputBase overwrites spread aria-invalid/aria-describedby props from context.
+  createEffect(
+    () => ({
+      el: inputEl(),
+      invalid: formItem.ariaInvalid(),
+      descBy: formItem.ariaDescribedBy(),
+    }),
+    ({ el, invalid, descBy }) => {
+      if (!el) return;
+      if (invalid !== undefined) el.setAttribute("aria-invalid", invalid);
+      else el.removeAttribute("aria-invalid");
+      if (descBy !== undefined) el.setAttribute("aria-describedby", descBy);
+      else el.removeAttribute("aria-describedby");
     }
   );
 
@@ -153,20 +176,33 @@ function AutoCompleteBase(props: AutoCompleteProps) {
   };
 
   const matchWidth = () => {
-    const mw = props.popupMatchSelectWidth ?? props.dropdownMatchSelectWidth;
+    const mw =
+      props.popupMatchSelectWidth ??
+      props.dropdownMatchSelectWidth ??
+      config().popupMatchSelectWidth ??
+      true;
     if (mw === false) return false;
     if (isNumber(mw)) return mw;
     return true;
   };
 
+  const resolvedEmptyContent = createMemo(() => {
+    if (props.notFoundContent !== undefined) return props.notFoundContent;
+    if (!open() || formItem.disabled() || filtered().length > 0) return undefined;
+    return config().renderEmpty?.("AutoComplete");
+  });
+
+  const hasEmptyContent = () => {
+    const content = resolvedEmptyContent();
+    return content !== undefined && content !== null && content !== false;
+  };
+
   const isPopupOpen = () =>
-    open() &&
-    !formItem.disabled() &&
-    (filtered().length > 0 || props.notFoundContent !== undefined);
+    open() && !formItem.disabled() && (filtered().length > 0 || hasEmptyContent());
 
   const renderPopupMenu = () => {
     const listNode = (
-      <Show when={filtered().length > 0} fallback={props.notFoundContent}>
+      <Show when={filtered().length > 0} fallback={resolvedEmptyContent()}>
         <VirtualList<AutoCompleteOption>
           ref={(api) => {
             listRef = api;
@@ -189,11 +225,14 @@ function AutoCompleteBase(props: AutoCompleteProps) {
               ref={itemRef}
               id={optionId(idx())}
               role="option"
-              aria-selected={idx() === activeIdx() ? "true" : "false"}
+              aria-selected={
+                idx() === activeIdx() || opt().value === (value() ?? "") ? "true" : "false"
+              }
               aria-disabled={opt().disabled ? "true" : undefined}
               class={semantic.cls(
                 "popup.listItem",
                 `${prefix()}-item`,
+                opt().value === (value() ?? "") && `${prefix()}-item-selected`,
                 idx() === activeIdx() && `${prefix()}-item-active`,
                 Boolean(opt().disabled) && `${prefix()}-item-disabled`
               )}
@@ -247,7 +286,7 @@ function AutoCompleteBase(props: AutoCompleteProps) {
           formItem.emitChange(list[next].value);
         }
       }
-    } else if (e.key === "Enter" && !e.isComposing && open()) {
+    } else if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && open()) {
       const idx = Math.min(activeIdx(), list.length - 1);
       if (idx >= 0 && list[idx] && !list[idx].disabled) {
         e.preventDefault();
@@ -261,7 +300,18 @@ function AutoCompleteBase(props: AutoCompleteProps) {
     }
   };
 
-  const mergedSuffix = () => props.suffix ?? props.suffixIcon;
+  const mergedSuffix = () => {
+    const base = props.suffix ?? props.suffixIcon;
+    const fb = formItem.hasFeedback() ? formItem.feedbackIcon() : undefined;
+    if (!fb) return base;
+    if (base === undefined || base === null) return fb;
+    return (
+      <>
+        {base}
+        {fb}
+      </>
+    );
+  };
 
   return (
     <Popup
@@ -315,6 +365,7 @@ function AutoCompleteBase(props: AutoCompleteProps) {
                   if (target && "value" in target) {
                     const next = target.value;
                     setValue(next);
+                    formItem.emitChange(next);
                     resolvedOnSearch(next);
                     setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
                     if (!open()) setOpen(true);
@@ -332,6 +383,7 @@ function AutoCompleteBase(props: AutoCompleteProps) {
             <NoFormStyle override status>
               <Input
                 ref={(el) => {
+                  setInputEl(el);
                   props.ref?.({
                     focus: () => el.focus(),
                     blur: () => el.blur(),
@@ -377,12 +429,14 @@ function AutoCompleteBase(props: AutoCompleteProps) {
                 onInput={(e) => {
                   const next = e.currentTarget.value;
                   setValue(next);
+                  formItem.emitChange(next);
                   resolvedOnSearch(next);
                   setActiveIdx(props.defaultActiveFirstOption === false ? -1 : 0);
                   if (!open()) setOpen(true);
                 }}
                 onClear={() => {
                   setValue("");
+                  formItem.emitChange("");
                   resolvedOnSearch("");
                   props.onClear?.();
                 }}

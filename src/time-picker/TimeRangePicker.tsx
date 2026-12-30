@@ -25,11 +25,12 @@ import type { TimeRangePickerProps } from "./types";
 export function TimeRangePicker(props: TimeRangePickerProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("timePicker");
+  const rangeCfg = useComponentConfig("rangePicker");
   const locale = useLocale("TimePicker");
   const formItem = useFormItemControl({
     size: () => props.size,
     disabled: () => props.disabled,
-    variant: () => props.variant ?? cfgPart()?.variant,
+    variant: () => props.variant ?? rangeCfg()?.variant ?? cfgPart()?.variant,
     status: () => props.status,
     id: () => (isObject(props.id) ? props.id.start : props.id),
   });
@@ -91,7 +92,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
   const scheduleActiveBar = useRafFn(() => updateActiveBar(), { leading: true });
 
   createEffect(
-    () => ({ isOpen: open(), active: activeInput(), sz: size() }),
+    () => ({ isOpen: open(), active: activeInput(), sz: size(), dir: config().direction }),
     ({ active }) => {
       updateActiveBar(active);
       const raf = requestAnimationFrame(() => updateActiveBar(active));
@@ -113,7 +114,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
     const raw = props.allowClear !== undefined ? props.allowClear : cfgPart()?.allowClear;
     return isObject(raw) ? raw : undefined;
   };
-  const panelRange = () => (props.needConfirm ? draftRange() : range());
+  const needConfirm = () => props.needConfirm !== false;
+  const panelRange = () => (needConfirm() ? draftRange() : range());
   const canClear = () =>
     Boolean(
       !allowClearCfg()?.disabled &&
@@ -182,7 +184,11 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
       wrapperStyle={wrapperSizing().style}
       getPopupContainer={props.getPopupContainer}
       disabled={formItem.disabled() || props.readOnly}
-      overlayClass={cx(semantic.cls("popup.root", `${prefix()}-dropdown`), props.popupClassName)}
+      overlayClass={cx(
+        semantic.cls("popup.root", `${prefix()}-dropdown`),
+        config().direction === "rtl" && `${prefix()}-dropdown-rtl`,
+        props.popupClassName
+      )}
       overlayStyle={mergeStyle(semantic.sty("popup.root"), props.popupStyle)}
       overlay={() => (
         <div
@@ -210,7 +216,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
               itemSty={semantic.sty("popup.item")}
               onChange={(d) => {
                 const next: [Date | null, Date | null] = [d, panelRange()?.[1] ?? null];
-                if (props.needConfirm) setDraftRange(next);
+                if (needConfirm()) setDraftRange(next);
                 else emitRange(next);
               }}
             />
@@ -232,7 +238,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
               itemSty={semantic.sty("popup.item")}
               onChange={(d) => {
                 const next: [Date | null, Date | null] = [panelRange()?.[0] ?? null, d];
-                if (props.needConfirm) setDraftRange(next);
+                if (needConfirm()) setDraftRange(next);
                 else emitRange(next);
               }}
             />
@@ -255,7 +261,7 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
                   const t1 = r[1].getHours() * 3600 + r[1].getMinutes() * 60 + r[1].getSeconds();
                   const ordered: [Date, Date] =
                     shouldOrder && t0 > t1 ? [r[1], r[0]] : [r[0], r[1]];
-                  if (props.needConfirm || (shouldOrder && t0 > t1)) emitRange(ordered);
+                  if (needConfirm() || (shouldOrder && t0 > t1)) emitRange(ordered);
                   props.onOk?.(ordered);
                 }
                 setOpen(false);
@@ -317,6 +323,8 @@ export function TimeRangePicker(props: TimeRangePickerProps) {
         </div>
         <span class={`${prefix()}-range-separator`}>
           {props.separator ??
+            rangeCfg()?.separator ??
+            cfgPart()?.separator ??
             (config().direction === "rtl" ? <ArrowLeft size={14} /> : <ArrowRight size={14} />)}
         </span>
         <div
