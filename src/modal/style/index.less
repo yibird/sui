@@ -38,6 +38,18 @@
     pointer-events: none;
   }
 
+  &.@{prefix}-modal-hidden {
+    display: none;
+  }
+
+  &:not(.@{prefix}-modal-open) {
+    .@{prefix}-modal-mask,
+    .@{prefix}-modal-wrapper,
+    .@{prefix}-modal-container {
+      pointer-events: none;
+    }
+  }
+
   &[data-entering] .@{prefix}-modal-mask,
   &[data-entering] .@{prefix}-modal-container {
     transition: none !important;
@@ -82,6 +94,18 @@
     overflow: hidden;
   }
 
+  &.@{prefix}-modal-hidden {
+    display: none;
+  }
+
+  &:not(.@{prefix}-modal-open) {
+    .@{prefix}-modal-mask,
+    .@{prefix}-modal-wrapper,
+    .@{prefix}-modal-container {
+      pointer-events: none;
+    }
+  }
+
   &[data-entering] .@{prefix}-modal-mask,
   &[data-entering] .@{prefix}-modal-container {
     transition: none !important;
@@ -119,7 +143,7 @@
     }
   }
 
-  &.@{prefix}-modal-no-mask {
+  &.@{prefix}-modal-no-mask.@{prefix}-modal-open {
     pointer-events: none;
 
     .@{prefix}-modal-wrapper {
@@ -374,5 +398,46 @@
   .@{prefix}-modal-mask,
   .@{prefix}-modal-container {
     transition-duration: 0.01ms !important;
+  }
+}
+
+[data-compact="true"] {
+  .@{prefix}-modal-container {
+    padding: var(--s-padding-md) var(--s-padding-lg);
+  }
+
+  .@{prefix}-modal-close {
+    top: var(--s-padding-sm);
+    inset-inline-end: var(--s-padding-sm);
+    width: var(--s-control-height);
+    height: var(--s-control-height);
+  }
+
+  .@{prefix}-modal-header {
+    margin-bottom: var(--s-margin-xs);
+  }
+
+  .@{prefix}-modal-footer {
+    gap: var(--s-margin-xs);
+    margin-top: var(--s-margin-sm);
+  }
+
+  .@{prefix}-modal-confirm {
+    .@{prefix}-modal-confirm-body {
+      gap: var(--s-margin-sm);
+    }
+
+    .@{prefix}-modal-confirm-content {
+      margin-top: var(--s-margin-xs);
+
+      &:first-child {
+        margin-top: 0;
+      }
+    }
+
+    .@{prefix}-modal-confirm-btns {
+      gap: var(--s-margin-xs);
+      margin-top: var(--s-margin-sm);
+    }
   }
 }

@@ -33,13 +33,27 @@ import { observeResize } from "_hooks/useResizeObserver";
 import { Button } from "../button";
 import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { TourMask } from "./TourMask";
-import type { TourProps, TourSlots, TourStepProps } from "./types";
+import type { TourPlacement, TourProps, TourSlots, TourStepProps } from "./types";
 import "./style/index.less";
+
+const RTL_PLACEMENT_MAP: Partial<Record<TourPlacement, TourPlacement>> = {
+  topLeft: "topRight",
+  topRight: "topLeft",
+  bottomLeft: "bottomRight",
+  bottomRight: "bottomLeft",
+  left: "right",
+  leftTop: "rightTop",
+  leftBottom: "rightBottom",
+  right: "left",
+  rightTop: "leftTop",
+  rightBottom: "leftBottom",
+};
 
 export function Tour(props: TourProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("tour");
   const locale = useLocale("Tour");
+  const commonLocale = useLocale("Common");
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("tour", props.prefixCls);
   const maskId = `s-tour-mask-${createUniqueId()}`;
@@ -57,6 +71,7 @@ export function Tour(props: TourProps) {
   const [closing, setClosing] = createSignal(false);
   const [lastStep, setLastStep] = createSignal<TourStepProps | undefined>(undefined);
   const titleId = `${maskId}-title`;
+  const descId = `${maskId}-desc`;
   const [panelPos, setPanelPos] = createSignal<{
     top: number;
     left: number;
@@ -75,6 +90,7 @@ export function Tour(props: TourProps) {
   let exitTimer: number | undefined;
   let openerEl: HTMLElement | null = null;
   let wasOpen = false;
+  let resetOnClose = false;
 
   onSettled(() => () => {
     if (exitTimer !== undefined) {
@@ -196,7 +212,11 @@ export function Tour(props: TourProps) {
     const hasPanelBox = Boolean(pRect && pRect.width > 0);
     const pw = hasPanelBox ? pRect!.width : Math.min(320, vw - 24);
     const ph = pRect && pRect.height > 0 ? pRect.height : 200;
-    const placement = s?.placement ?? props.placement ?? "bottom";
+    const rawPlacement = s?.placement ?? props.placement ?? "bottom";
+    const placement =
+      untrack(() => config().direction) === "rtl"
+        ? (RTL_PLACEMENT_MAP[rawPlacement] ?? rawPlacement)
+        : rawPlacement;
     const gap = gapOffset() + 10;
 
     if (placement === "center") {
@@ -277,6 +297,7 @@ export function Tour(props: TourProps) {
       len: total(),
       targetEl: activeStep()?.target ? activeStep()!.target!() : null,
       stepScrollOpts: activeStep()?.scrollIntoViewOptions,
+      dir: config().direction,
     }),
     ({ open, targetEl, stepScrollOpts }) => {
       if (exitTimer !== undefined) {
@@ -300,6 +321,10 @@ export function Tour(props: TourProps) {
           exitTimer = window.setTimeout(() => {
             exitTimer = undefined;
             if (!untrack(() => props.open)) {
+              if (resetOnClose) {
+                resetOnClose = false;
+                if (untrack(() => props.current === undefined)) setCurrent(0);
+              }
               setMounted(false);
               setClosing(false);
               setPositioned(false);
@@ -307,10 +332,19 @@ export function Tour(props: TourProps) {
             }
           }, delay);
         } else {
+          if (resetOnClose) {
+            resetOnClose = false;
+            if (untrack(() => props.current === undefined)) setCurrent(0);
+          }
           setPositioned(false);
           setTargetRect(null);
         }
         return;
+      }
+
+      if (resetOnClose) {
+        resetOnClose = false;
+        if (untrack(() => props.current === undefined)) setCurrent(0);
       }
 
       const shouldFocusPanel = !wasOpen;
@@ -325,7 +359,7 @@ export function Tour(props: TourProps) {
       setMounted(true);
 
       const scrollOpts =
-        stepScrollOpts !== undefined ? stepScrollOpts : props.scrollIntoViewOptions;
+        stepScrollOpts !== undefined ? stepScrollOpts : untrack(() => props.scrollIntoViewOptions);
       if (targetEl && scrollOpts !== false) {
         const opts = isObject(scrollOpts)
           ? scrollOpts
@@ -377,6 +411,36 @@ export function Tour(props: TourProps) {
         cancelFrames = cancel1;
       }
       const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Tab" && resolvedMask() && panelRef && isTopOverlayLayer(maskId)) {
+          const focusable = Array.from(
+            panelRef.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+          ).filter(
+            (el) =>
+              !el.hasAttribute("disabled") &&
+              el.getAttribute("aria-hidden") !== "true" &&
+              !el.closest("[hidden], [inert]")
+          );
+          if (focusable.length === 0) {
+            e.preventDefault();
+            panelRef.focus({ preventScroll: true });
+            return;
+          }
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          const active = document.activeElement;
+          if (e.shiftKey) {
+            if (active === first || active === panelRef || !panelRef.contains(active)) {
+              e.preventDefault();
+              last.focus({ preventScroll: true });
+            }
+          } else if (active === last || !panelRef.contains(active)) {
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+          }
+          return;
+        }
         if (props.keyboard === false) return;
         if (e.key === "Escape") {
           if (e.defaultPrevented || hasActivePopupOverlay() || !isTopOverlayLayer(maskId)) {
@@ -394,7 +458,7 @@ export function Tour(props: TourProps) {
         ) {
           return;
         }
-        const isRtl = config().direction === "rtl";
+        const isRtl = untrack(() => config().direction) === "rtl";
         const moveNext = isRtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
         if (moveNext && current() < total() - 1) {
           e.preventDefault();
@@ -453,7 +517,7 @@ export function Tour(props: TourProps) {
     } else {
       const last = current();
       props.onFinish?.();
-      if (props.current === undefined) setCurrent(0);
+      if (props.current === undefined) resetOnClose = true;
       props.onClose?.(last);
     }
   };
@@ -480,6 +544,45 @@ export function Tour(props: TourProps) {
   });
 
   const stepIndices = createMemo(() => steps().map((_, i) => i));
+  const resolvedCloseIcon = createMemo(() => {
+    const s = step();
+    if (s?.closeIcon !== undefined) return s.closeIcon;
+    if (props.closeIcon !== undefined) return props.closeIcon;
+    return cfgPart()?.closeIcon;
+  });
+  const renderOriginActions = (s: TourStepProps) => (
+    <>
+      <Show when={current() > 0}>
+        <Button
+          size="small"
+          ghost={resolvedType() === "primary"}
+          disabled={s.prevButtonProps?.disabled}
+          class={s.prevButtonProps?.class}
+          style={s.prevButtonProps?.style}
+          onClick={handlePrev}
+        >
+          {s.prevButtonProps?.children ?? locale().Previous}
+        </Button>
+      </Show>
+      <Button
+        size="small"
+        type={resolvedType() === "primary" ? "default" : "primary"}
+        disabled={s.nextButtonProps?.disabled}
+        class={s.nextButtonProps?.class}
+        style={s.nextButtonProps?.style}
+        onClick={handleNext}
+      >
+        {s.nextButtonProps?.children ??
+          (current() === total() - 1 ? locale().Finish : locale().Next)}
+      </Button>
+    </>
+  );
+  const renderActions = (s: TourStepProps) => {
+    const originNode = renderOriginActions(s);
+    return props.actionsRender
+      ? props.actionsRender(originNode, { current: current(), total: total() })
+      : originNode;
+  };
   const portalMount = () =>
     props.getPopupContainer?.() ?? config().getPopupContainer?.() ?? undefined;
 
@@ -506,6 +609,7 @@ export function Tour(props: TourProps) {
             role="dialog"
             aria-modal={resolvedMask() ? "true" : undefined}
             aria-labelledby={s().title ? titleId : undefined}
+            aria-describedby={s().description !== undefined ? descId : undefined}
           >
             <Show when={resolvedMask()}>
               <TourMask
@@ -569,31 +673,26 @@ export function Tour(props: TourProps) {
                 >
                   {s().title}
                 </h3>
-                {(() => {
-                  const icon =
-                    s().closeIcon !== undefined
-                      ? s().closeIcon
-                      : props.closeIcon !== undefined
-                        ? props.closeIcon
-                        : cfgPart()?.closeIcon;
-                  return (
-                    <Show when={icon !== false && icon !== null}>
-                      <button
-                        type="button"
-                        class={stepCls("close", `${prefix()}-close`)}
-                        style={stepSty("close")}
-                        aria-label="Close"
-                        onClick={handleClose}
-                      >
-                        {icon === true || icon === undefined ? <CloseIcon size={14} /> : icon}
-                      </button>
-                    </Show>
-                  );
-                })()}
+                <Show when={resolvedCloseIcon() !== false && resolvedCloseIcon() !== null}>
+                  <button
+                    type="button"
+                    class={stepCls("close", `${prefix()}-close`)}
+                    style={stepSty("close")}
+                    aria-label={commonLocale().close}
+                    onClick={handleClose}
+                  >
+                    {resolvedCloseIcon() === true || resolvedCloseIcon() === undefined ? (
+                      <CloseIcon size={14} />
+                    ) : (
+                      resolvedCloseIcon()
+                    )}
+                  </button>
+                </Show>
               </div>
 
               <Show when={s().description !== undefined}>
                 <div
+                  id={descId}
                   class={stepCls("description", `${prefix()}-description`)}
                   style={stepSty("description")}
                 >
@@ -628,38 +727,7 @@ export function Tour(props: TourProps) {
                 </div>
 
                 <div class={stepCls("actions", `${prefix()}-buttons`)} style={stepSty("actions")}>
-                  {(() => {
-                    const originNode = (
-                      <>
-                        <Show when={current() > 0}>
-                          <Button
-                            size="small"
-                            ghost={resolvedType() === "primary"}
-                            disabled={s().prevButtonProps?.disabled}
-                            class={s().prevButtonProps?.class}
-                            style={s().prevButtonProps?.style}
-                            onClick={handlePrev}
-                          >
-                            {s().prevButtonProps?.children ?? locale().Previous}
-                          </Button>
-                        </Show>
-                        <Button
-                          size="small"
-                          type={resolvedType() === "primary" ? "default" : "primary"}
-                          disabled={s().nextButtonProps?.disabled}
-                          class={s().nextButtonProps?.class}
-                          style={s().nextButtonProps?.style}
-                          onClick={handleNext}
-                        >
-                          {s().nextButtonProps?.children ??
-                            (current() === total() - 1 ? locale().Finish : locale().Next)}
-                        </Button>
-                      </>
-                    );
-                    return props.actionsRender
-                      ? props.actionsRender(originNode, { current: current(), total: total() })
-                      : originNode;
-                  })()}
+                  {renderActions(s())}
                 </div>
               </div>
             </div>

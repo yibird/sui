@@ -49,27 +49,27 @@ export interface MessageInstance {
   open: (args: MessageArgsProps) => MessageTypeHandle;
   info: (
     content: JSX.Element | MessageArgsProps,
-    duration?: number,
+    duration?: number | (() => void),
     onClose?: () => void
   ) => MessageTypeHandle;
   success: (
     content: JSX.Element | MessageArgsProps,
-    duration?: number,
+    duration?: number | (() => void),
     onClose?: () => void
   ) => MessageTypeHandle;
   warning: (
     content: JSX.Element | MessageArgsProps,
-    duration?: number,
+    duration?: number | (() => void),
     onClose?: () => void
   ) => MessageTypeHandle;
   error: (
     content: JSX.Element | MessageArgsProps,
-    duration?: number,
+    duration?: number | (() => void),
     onClose?: () => void
   ) => MessageTypeHandle;
   loading: (
     content: JSX.Element | MessageArgsProps,
-    duration?: number,
+    duration?: number | (() => void),
     onClose?: () => void
   ) => MessageTypeHandle;
   destroy: (key?: string | number) => void;

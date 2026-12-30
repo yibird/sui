@@ -158,7 +158,9 @@ function SpinComponent(props: SpinProps) {
             cy="50"
             r={PERCENT_RING_RADIUS}
             fill="none"
-            stroke="var(--s-color-fill-secondary)"
+            stroke={
+              props.fullscreen ? "rgba(255, 255, 255, 0.25)" : "var(--s-color-fill-secondary)"
+            }
             stroke-width="20"
           />
           <circle

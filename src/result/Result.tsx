@@ -201,11 +201,11 @@ function ResultComponent(props: ResultProps) {
   const hasChildren = () => !isNullish(props.children) && props.children !== false;
 
   const renderIcon = () => {
+    if (props.icon !== undefined) return props.icon;
     const s = status();
     if (isExceptionStatus(s)) {
       return EXCEPTION_MAP[String(s) as "403" | "404" | "500"]();
     }
-    if (props.icon !== undefined) return props.icon;
     return ICON_MAP[s]();
   };
 
@@ -220,7 +220,7 @@ function ResultComponent(props: ResultProps) {
       )}
       style={semantic.sty("root")}
     >
-      <Show when={isException() || (props.icon !== null && props.icon !== false)}>
+      <Show when={props.icon !== null && props.icon !== false}>
         <div
           class={semantic.cls("icon", `${prefix()}-icon`, isException() && `${prefix()}-image`)}
           style={semantic.sty("icon")}

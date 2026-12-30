@@ -97,7 +97,7 @@
     .@{prefix}-alert-title,
     .@{prefix}-alert-message {
       font-size: 16px;
-      line-height: 24px;
+      line-height: 1.5714;
     }
   }
 
@@ -200,5 +200,34 @@
 @media (prefers-reduced-motion: reduce) {
   .@{prefix}-alert {
     transition: none;
+  }
+}
+
+[data-compact="true"] {
+  .@{prefix}-alert-body {
+    gap: var(--s-padding-xs);
+    padding: var(--s-padding-xs) var(--s-padding-sm);
+  }
+
+  .@{prefix}-alert-description {
+    margin-top: var(--s-margin-xs);
+  }
+
+  .@{prefix}-alert-with-description {
+    .@{prefix}-alert-body {
+      gap: var(--s-padding-sm);
+      padding: var(--s-padding-md) var(--s-padding-lg);
+    }
+
+    .@{prefix}-alert-title,
+    .@{prefix}-alert-message {
+      font-size: var(--s-font-size-lg);
+    }
+  }
+
+  .@{prefix}-alert-actions,
+  .@{prefix}-alert-action,
+  .@{prefix}-alert-close-icon {
+    margin-inline-start: var(--s-margin-xs);
   }
 }

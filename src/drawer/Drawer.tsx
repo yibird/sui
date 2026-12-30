@@ -15,6 +15,7 @@ import {
   cx,
   hasActivePopupOverlay,
   isBrowser,
+  isFunc,
   isHTMLElement,
   isNumber,
   isObject,
@@ -24,6 +25,7 @@ import {
   registerOverlayLayer,
   resolveSemantic,
   startPointerDrag,
+  supportsPopover,
   toPx,
 } from "_utils/index";
 import { Close } from "_icon";
@@ -31,6 +33,7 @@ import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { getPortalScopeAttrs, mergePortalScopeStyle } from "../config-provider/context";
 import { NoFormStyle } from "../form/context";
+import { ModalDialogContext } from "../modal/Modal";
 import { Skeleton } from "../skeleton";
 import { Watermark, WatermarkContext } from "../watermark";
 import type { DrawerPlacement, DrawerProps } from "./types";
@@ -39,11 +42,23 @@ import "./style/index.less";
 interface DrawerContextValue {
   depth: number;
   zIndex: number;
+  placement: () => DrawerPlacement;
   push: () => void;
   pull: () => void;
 }
 
 const DrawerContext = createContext<DrawerContextValue | null>(null);
+
+const TOP_LAYER_POPOVER_STYLE: JSX.CSSProperties = {
+  border: "0",
+  padding: "0",
+  margin: "0",
+  background: "transparent",
+  "max-width": "none",
+  "max-height": "none",
+  width: "100%",
+  height: "100%",
+};
 
 const FOCUSABLE_SELECTOR = [
   'a[href]:not([tabindex="-1"])',
@@ -54,10 +69,70 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
+function isElementVisible(el: HTMLElement, boundary: HTMLElement): boolean {
+  if (el.closest("[inert], [hidden], [aria-hidden='true']")) return false;
+  if (typeof getComputedStyle === "function") {
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    let cur: HTMLElement | null = el.parentElement;
+    while (cur && cur !== boundary) {
+      if (getComputedStyle(cur).display === "none") return false;
+      cur = cur.parentElement;
+    }
+  } else if (el.style.display === "none" || el.style.visibility === "hidden") {
+    return false;
+  }
+  return true;
+}
+
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute("inert") && el.getAttribute("aria-hidden") !== "true"
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) =>
+    isElementVisible(el, container)
   );
+}
+
+function isPopoverOpen(el: HTMLElement): boolean {
+  try {
+    return isFunc(el.matches) && el.matches(":popover-open");
+  } catch {
+    return false;
+  }
+}
+
+function findTopmostOpenDialog(): HTMLDialogElement | undefined {
+  if (!isBrowser) return undefined;
+  const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+  for (let i = dialogs.length - 1; i >= 0; i--) {
+    const dlg = dialogs[i];
+    if (dlg.isConnected) return dlg;
+  }
+  return undefined;
+}
+
+function promoteTopLayerPopover(el: HTMLElement | undefined): void {
+  if (!el || !el.isConnected || !supportsPopover()) return;
+  try {
+    el.setAttribute("popover", "manual");
+    if (isFunc(el.showPopover) && !isPopoverOpen(el)) {
+      el.showPopover();
+    }
+  } catch {
+    // Fallback to fixed z-index portal
+  }
+}
+
+function hideTopLayerPopover(el: HTMLElement | undefined): void {
+  if (!el) return;
+  try {
+    if (isFunc(el.hidePopover) && isPopoverOpen(el)) {
+      el.hidePopover();
+    }
+  } catch {
+    // ignore
+  }
+  if (el.hasAttribute("popover")) {
+    el.removeAttribute("popover");
+  }
 }
 
 const MOTION_DURATION_MS = 300;
@@ -67,6 +142,7 @@ export function Drawer(props: DrawerProps) {
   const cfgPart = useComponentConfig("drawer");
   const locale = useLocale("Drawer");
   const parentDrawer = useContext(DrawerContext);
+  const parentModalDialog = useContext(ModalDialogContext);
   const watermarkCtx = useContext(WatermarkContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("drawer", props.prefixCls);
@@ -140,6 +216,7 @@ export function Drawer(props: DrawerProps) {
     props.focusable?.trap ?? (cfgPart()?.focusable as { trap?: boolean } | undefined)?.trap ?? true;
 
   const isInlineContainer = () => props.getContainer === false;
+  const isCustomContainer = () => Boolean(props.getContainer);
   const resolvedZIndex = () => props.zIndex ?? (parentDrawer ? parentDrawer.zIndex + 200 : 1000);
 
   const [rendered, setRendered] = createSignal(
@@ -150,6 +227,9 @@ export function Drawer(props: DrawerProps) {
   const [pushedCount, setPushedCount] = createSignal(0);
   const [draggedSize, setDraggedSize] = createSignal<number | undefined>(undefined);
   const [dragging, setDragging] = createSignal(false);
+  const [promotedTopLayer, setPromotedTopLayer] = createSignal(false);
+  const [hostDialog, setHostDialog] = createSignal<HTMLDialogElement | undefined>(undefined);
+  const [rootEl, setRootEl] = createSignal<HTMLDivElement | undefined>(undefined);
 
   let rootRef: HTMLDivElement | undefined;
   let wrapperRef: HTMLDivElement | undefined;
@@ -157,6 +237,7 @@ export function Drawer(props: DrawerProps) {
   let lastFocused: HTMLElement | null = null;
   let mouseDownInsidePanel = false;
   let cleanupDrag: (() => void) | null = null;
+  let cleanupHostDialogWatch: (() => void) | null = null;
   let enterRaf1: number | undefined;
   let enterRaf2: number | undefined;
   let afterOpenTimer: number | undefined;
@@ -165,10 +246,41 @@ export function Drawer(props: DrawerProps) {
   let closeGen = 0;
   let releaseScrollLock: (() => void) | null = null;
   let holdsParentPush = false;
+  let forwardedPushes = 0;
   let wasOpen = false;
 
+  const clearHostDialogWatch = () => {
+    cleanupHostDialogWatch?.();
+    cleanupHostDialogWatch = null;
+  };
+
+  const watchHostDialog = (dlg: HTMLDialogElement | undefined) => {
+    clearHostDialogWatch();
+    if (!dlg) {
+      setHostDialog(undefined);
+      return;
+    }
+    setHostDialog(dlg);
+    const onDialogGone = () => {
+      if (!dlg.isConnected || !dlg.open) {
+        clearHostDialogWatch();
+        setHostDialog(undefined);
+      }
+    };
+    dlg.addEventListener("close", onDialogGone);
+    let mo: MutationObserver | undefined;
+    if (typeof MutationObserver === "function" && dlg.parentNode) {
+      mo = new MutationObserver(onDialogGone);
+      mo.observe(dlg.parentNode, { childList: true });
+    }
+    cleanupHostDialogWatch = () => {
+      dlg.removeEventListener("close", onDialogGone);
+      mo?.disconnect();
+    };
+  };
+
   const lockScroll = () => {
-    if (releaseScrollLock || !maskEnabled() || isInlineContainer()) return;
+    if (releaseScrollLock || !untrack(maskEnabled) || untrack(isInlineContainer)) return;
     releaseScrollLock = acquireUnifiedScrollLock("data-s-drawer-scroll-lock");
   };
 
@@ -180,7 +292,14 @@ export function Drawer(props: DrawerProps) {
   };
 
   const pushParent = () => {
-    if (holdsParentPush || !parentDrawer || !isPushEnabled()) return;
+    if (
+      holdsParentPush ||
+      !parentDrawer ||
+      !untrack(isPushEnabled) ||
+      untrack(parentDrawer.placement) !== untrack(placement)
+    ) {
+      return;
+    }
     holdsParentPush = true;
     parentDrawer.push();
   };
@@ -234,13 +353,20 @@ export function Drawer(props: DrawerProps) {
     get zIndex() {
       return resolvedZIndex();
     },
+    placement,
     push: () => {
       setPushedCount((c) => c + 1);
-      parentDrawer?.push();
+      if (parentDrawer && untrack(parentDrawer.placement) === untrack(placement)) {
+        forwardedPushes += 1;
+        parentDrawer.push();
+      }
     },
     pull: () => {
       setPushedCount((c) => Math.max(0, c - 1));
-      parentDrawer?.pull();
+      if (forwardedPushes > 0) {
+        forwardedPushes -= 1;
+        parentDrawer?.pull();
+      }
     },
   };
 
@@ -250,10 +376,85 @@ export function Drawer(props: DrawerProps) {
     cancelEnterRafs();
     cancelCloseTimer();
     cleanupDrag?.();
+    clearHostDialogWatch();
+    hideTopLayerPopover(rootRef);
     pullParent();
     unlockScroll();
     lastFocused = null;
   });
+
+  const getResizeBounds = () => {
+    const maxDim = isBrowser ? (isHorizontal() ? window.innerWidth : window.innerHeight) : 1024;
+    const minDim = Math.min(180, maxDim);
+    return { minDim, maxDim };
+  };
+
+  const resolvedSizeValue = createMemo(() => {
+    const rawSize = props.size;
+    const dimProp = isHorizontal() ? props.width : props.height;
+    return (
+      draggedSize() ??
+      (rawSize === undefined
+        ? (dimProp ?? props.defaultSize ?? 378)
+        : rawSize === "large"
+          ? (dimProp ?? 736)
+          : rawSize === "default"
+            ? (dimProp ?? 378)
+            : (dimProp ?? rawSize))
+    );
+  });
+
+  const currentAriaSize = () => {
+    const d = draggedSize();
+    if (d !== undefined) return Math.round(d);
+    const val = resolvedSizeValue();
+    if (isNumber(val)) return Math.round(val);
+    if (typeof val === "string") {
+      const parsed = parseFloat(val);
+      if (Number.isFinite(parsed) && val.trim().endsWith("px")) return Math.round(parsed);
+    }
+    if (wrapperRef) {
+      const rect = wrapperRef.getBoundingClientRect();
+      const dim = isHorizontal() ? rect.width : rect.height;
+      if (dim > 0) return Math.round(dim);
+    }
+    return 378;
+  };
+
+  const resizeAriaLabel = () => {
+    const loc = config().locale.locale ?? "";
+    return loc.toLowerCase().startsWith("zh") ? "调整抽屉尺寸" : "Resize drawer";
+  };
+
+  const handleDraggerKeyDown = (e: KeyboardEvent) => {
+    if (!props.resizable) return;
+    const p = placement();
+    const step = e.shiftKey ? 40 : 12;
+    let delta = 0;
+    if (isHorizontal()) {
+      if (e.key === "ArrowLeft") delta = p === "right" ? step : -step;
+      else if (e.key === "ArrowRight") delta = p === "right" ? -step : step;
+      else return;
+    } else {
+      if (e.key === "ArrowUp") delta = p === "bottom" ? step : -step;
+      else if (e.key === "ArrowDown") delta = p === "bottom" ? -step : step;
+      else return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const { minDim, maxDim } = getResizeBounds();
+    const rectDim = wrapperRef
+      ? isHorizontal()
+        ? wrapperRef.getBoundingClientRect().width
+        : wrapperRef.getBoundingClientRect().height
+      : 0;
+    const baseDim = draggedSize() ?? (rectDim > 0 ? rectDim : currentAriaSize());
+    const clamped = Math.min(maxDim, Math.max(minDim, Math.round(baseDim + delta)));
+    setDraggedSize(clamped);
+    const resizableCfg = isObject(props.resizable) ? props.resizable : undefined;
+    resizableCfg?.onResize?.(clamped);
+    resizableCfg?.onResizeEnd?.();
+  };
 
   const startResize = (e: PointerEvent) => {
     if (!isBrowser || !props.resizable || !wrapperRef) return;
@@ -264,8 +465,7 @@ export function Drawer(props: DrawerProps) {
     const startX = e.clientX;
     const startY = e.clientY;
     const startDim = isHorizontal() ? rect.width : rect.height;
-    const maxDim = isHorizontal() ? window.innerWidth : window.innerHeight;
-    const minDim = Math.min(180, maxDim);
+    const { minDim, maxDim } = getResizeBounds();
     const resizableCfg = isObject(props.resizable) ? props.resizable : undefined;
     setDragging(true);
     resizableCfg?.onResizeStart?.();
@@ -315,17 +515,7 @@ export function Drawer(props: DrawerProps) {
 
   // Authentic Ant Design 6 / Antdv Next sizes: 378px default, 736px large, or custom width/height/size/defaultSize
   const wrapperStyle = createMemo<JSX.CSSProperties>(() => {
-    const rawSize = props.size;
-    const dimProp = isHorizontal() ? props.width : props.height;
-    const resolvedDim =
-      draggedSize() ??
-      (rawSize === undefined
-        ? (dimProp ?? props.defaultSize ?? 378)
-        : rawSize === "large"
-          ? (dimProp ?? 736)
-          : rawSize === "default"
-            ? (dimProp ?? 378)
-            : (dimProp ?? rawSize));
+    const resolvedDim = resolvedSizeValue();
     const dist = pushDistance();
     const distNum = isNumber(dist) ? dist : parseFloat(dist);
     const activeCount = closing() ? 0 : pushedCount();
@@ -360,6 +550,31 @@ export function Drawer(props: DrawerProps) {
     };
   });
 
+  // Promote Drawer root to Browser Top Layer when opened while a native <dialog open> exists
+  createEffect(
+    () => ({
+      open: Boolean(props.open),
+      promote: promotedTopLayer(),
+      el: rootEl(),
+    }),
+    ({ open, promote, el }) => {
+      if (!isBrowser || !el || !open || !promote) return;
+      const parentDlg = untrack(() => parentModalDialog?.());
+      if (el.isConnected && (!parentDlg || parentDlg.open)) {
+        promoteTopLayerPopover(el);
+      }
+      queueMicrotask(() => {
+        if (
+          !disposed &&
+          el.isConnected &&
+          untrack(() => Boolean(props.open) && promotedTopLayer())
+        ) {
+          promoteTopLayerPopover(el);
+        }
+      });
+    }
+  );
+
   createEffect(
     () => Boolean(props.open),
     (open) => {
@@ -370,7 +585,24 @@ export function Drawer(props: DrawerProps) {
         cancelCloseTimer();
         pushParent();
         lockScroll();
-        lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
+        if (!lastFocused) {
+          lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
+        }
+        const canTopLayer = !untrack(isInlineContainer) && !untrack(isCustomContainer);
+        const parentDlg = canTopLayer ? untrack(() => parentModalDialog?.()) : undefined;
+        const activeDlg = canTopLayer
+          ? parentDlg?.isConnected
+            ? parentDlg
+            : findTopmostOpenDialog()
+          : undefined;
+        const shouldPromote = Boolean(activeDlg) && supportsPopover();
+        setPromotedTopLayer(shouldPromote);
+        if (activeDlg && !parentDlg?.isConnected) {
+          watchHostDialog(activeDlg);
+        } else {
+          clearHostDialogWatch();
+          setHostDialog(undefined);
+        }
         wasOpen = true;
         setRendered(true);
         setClosing(false);
@@ -379,6 +611,9 @@ export function Drawer(props: DrawerProps) {
         if (rootRef) {
           rootRef.removeAttribute("data-closing");
           rootRef.setAttribute("data-entering", "");
+          if (shouldPromote && (!parentDlg || parentDlg.open)) {
+            promoteTopLayerPopover(rootRef);
+          }
           void (wrapperRef ?? rootRef).offsetWidth;
         }
 
@@ -387,6 +622,9 @@ export function Drawer(props: DrawerProps) {
           enterRaf1 = undefined;
           if (disposed || !untrack(() => Boolean(props.open))) return;
           if (rootRef) {
+            if (untrack(promotedTopLayer)) {
+              promoteTopLayerPopover(rootRef);
+            }
             rootRef.removeAttribute("data-closing");
             rootRef.setAttribute("data-entering", "");
             void (wrapperRef ?? rootRef).offsetWidth;
@@ -419,12 +657,20 @@ export function Drawer(props: DrawerProps) {
 
         if (!untrack(() => rendered())) {
           setClosing(false);
+          hideTopLayerPopover(rootRef);
+          setPromotedTopLayer(false);
+          clearHostDialogWatch();
+          setHostDialog(undefined);
           unlockScroll();
           return;
         }
 
         if (!wasOpen && !untrack(() => closing())) {
           setClosing(false);
+          hideTopLayerPopover(rootRef);
+          setPromotedTopLayer(false);
+          clearHostDialogWatch();
+          setHostDialog(undefined);
           unlockScroll();
           return;
         }
@@ -436,12 +682,19 @@ export function Drawer(props: DrawerProps) {
           closeTimer = undefined;
           if (disposed || gen !== closeGen || untrack(() => Boolean(props.open))) return;
           setClosing(false);
+          hideTopLayerPopover(rootRef);
+          setPromotedTopLayer(false);
+          clearHostDialogWatch();
+          setHostDialog(undefined);
           unlockScroll();
           const prev = lastFocused;
           lastFocused = null;
-          if (shouldRestoreFocus()) prev?.focus?.({ preventScroll: true });
-          if (shouldDestroy() && !props.forceRender) setRendered(false);
-          props.afterOpenChange?.(false);
+          if (untrack(shouldRestoreFocus)) prev?.focus?.({ preventScroll: true });
+          if (untrack(() => shouldDestroy() && !props.forceRender)) {
+            setRendered(false);
+            setRootEl(undefined);
+          }
+          untrack(() => props.afterOpenChange)?.(false);
         };
 
         if (isMotionOff()) {
@@ -482,8 +735,8 @@ export function Drawer(props: DrawerProps) {
       }
       return;
     }
-    if (e.key === "Tab" && maskEnabled() && shouldTrapFocus() && sectionRef) {
-      const focusables = getFocusableElements(sectionRef);
+    if (e.key === "Tab" && maskEnabled() && shouldTrapFocus() && wrapperRef) {
+      const focusables = getFocusableElements(wrapperRef);
       if (focusables.length === 0) {
         e.preventDefault();
         rootRef?.focus({ preventScroll: true });
@@ -493,11 +746,11 @@ export function Drawer(props: DrawerProps) {
       const last = focusables[focusables.length - 1];
       const active = document.activeElement as HTMLElement | null;
       if (e.shiftKey) {
-        if (!active || active === rootRef || active === first || !sectionRef.contains(active)) {
+        if (!active || active === rootRef || active === first || !wrapperRef.contains(active)) {
           e.preventDefault();
           last.focus();
         }
-      } else if (!active || active === last || !sectionRef.contains(active)) {
+      } else if (!active || active === last || !wrapperRef.contains(active)) {
         e.preventDefault();
         first.focus();
       }
@@ -571,7 +824,13 @@ export function Drawer(props: DrawerProps) {
   const portalMount = () => {
     if (typeof props.getContainer === "function") return props.getContainer();
     if (props.getContainer) return props.getContainer;
-    return config().getPopupContainer?.() ?? document.body;
+    const globalContainer = config().getPopupContainer?.();
+    if (globalContainer) return globalContainer;
+    const parentDlg = parentModalDialog?.();
+    if (parentDlg?.isConnected) return parentDlg;
+    const dlg = hostDialog();
+    if (dlg?.isConnected && dlg.open) return dlg;
+    return document.body;
   };
 
   const renderDrawerTree = () => {
@@ -625,7 +884,12 @@ export function Drawer(props: DrawerProps) {
     );
 
     const rootStyle = () => {
-      const base = semantic.sty("root", rootZStyle(), props.rootStyle);
+      const base = semantic.sty(
+        "root",
+        promotedTopLayer() ? TOP_LAYER_POPOVER_STYLE : undefined,
+        rootZStyle(),
+        props.rootStyle
+      );
       return !isInlineContainer() ? mergePortalScopeStyle(config(), base) : base;
     };
 
@@ -633,8 +897,10 @@ export function Drawer(props: DrawerProps) {
       <div
         ref={(el) => {
           rootRef = el;
+          setRootEl(el);
         }}
         {...(!isInlineContainer() ? getPortalScopeAttrs(config()) : {})}
+        popover={promotedTopLayer() ? "manual" : undefined}
         tabindex={-1}
         data-entering={entering() ? "" : undefined}
         data-closing={closing() ? "" : undefined}
@@ -678,8 +944,15 @@ export function Drawer(props: DrawerProps) {
           <Show when={props.resizable}>
             <div
               role="separator"
+              tabindex={0}
               aria-orientation={isHorizontal() ? "vertical" : "horizontal"}
-              aria-label="Resize drawer"
+              aria-label={resizeAriaLabel()}
+              aria-valuemin={getResizeBounds().minDim}
+              aria-valuemax={getResizeBounds().maxDim}
+              aria-valuenow={Math.min(
+                getResizeBounds().maxDim,
+                Math.max(getResizeBounds().minDim, currentAriaSize())
+              )}
               class={semantic.cls(
                 "dragger",
                 `${prefix()}-dragger`,
@@ -691,6 +964,7 @@ export function Drawer(props: DrawerProps) {
               )}
               style={semantic.sty("dragger")}
               onPointerDown={startResize}
+              onKeyDown={handleDraggerKeyDown}
             />
           </Show>
 

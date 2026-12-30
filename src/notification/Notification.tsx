@@ -7,6 +7,7 @@ import {
   isFunc,
   isString,
   mergeStyle,
+  prefersReducedMotion,
   supportsPopover,
   toPx,
 } from "_utils/index";
@@ -16,7 +17,9 @@ import {
   getPortalScopeAttrs,
   mergePortalScopeStyle,
   type ConfigContextValue,
+  type DirectionType,
 } from "../config-provider/context";
+import { ConfigProvider, getReactiveGlobalConfig } from "../config-provider/ConfigProvider";
 import {
   NoticeItem,
   resolveNotifClasses,
@@ -299,7 +302,7 @@ function createNotificationController(
       const host = hostRefs[target.placement()];
       if (host && document.activeElement && host.contains(document.activeElement)) {
         const closeBtns = Array.from(
-          host.querySelectorAll<HTMLButtonElement>(`.${getOpts().prefixCls}-close`)
+          host.querySelectorAll<HTMLButtonElement>(`.${untrack(getOpts).prefixCls}-close`)
         );
         const curIdx = closeBtns.indexOf(document.activeElement as HTMLButtonElement);
         const nextBtn = closeBtns[curIdx + 1] ?? closeBtns[curIdx - 1];
@@ -309,7 +312,7 @@ function createNotificationController(
 
     target.setClosing(true);
     clearCloseTimer(id);
-    const t = window.setTimeout(() => {
+    const finalizeRemove = () => {
       closeTimers.delete(id);
       if (disposed) return;
       if (noticeMap.get(id) === target) {
@@ -326,7 +329,20 @@ function createNotificationController(
           onEmpty?.();
         }
       }
-    }, 200);
+    };
+    const host = hostRefs[target.placement()];
+    const motionOff =
+      prefersReducedMotion() ||
+      (isBrowser &&
+        Boolean(
+          host?.closest('[data-motion="off"]') ||
+          document.documentElement.closest('[data-motion="off"]')
+        ));
+    if (motionOff) {
+      finalizeRemove();
+      return;
+    }
+    const t = window.setTimeout(finalizeRemove, 200);
     closeTimers.set(id, t);
   };
 
@@ -384,7 +400,7 @@ function createNotificationController(
   };
 
   const open = (args: NotificationArgsProps, forcedType?: NotificationType) => {
-    const opts = getOpts();
+    const opts = untrack(getOpts);
     const id = args.key !== undefined ? String(args.key) : `s-notif-${++noticeSeed}`;
     const type = forcedType ?? args.type;
     const placement = args.placement ?? opts.placement;
@@ -490,21 +506,47 @@ function createNotificationController(
       };
 
       noticeMap.set(id, nextNotice);
+      const evictedIds: string[] = [];
+      const evictedCallbacks: Array<() => void> = [];
       setNotices((prev) => {
         const next = [...prev, nextNotice];
-        if (opts.maxCount && opts.maxCount > 0 && next.length > opts.maxCount) {
-          const dropped = next.shift();
-          if (dropped) {
+        const max = opts.maxCount;
+        if (max !== undefined && max > 0) {
+          let activeCount = 0;
+          for (const n of next) {
+            if (!n.closing()) activeCount++;
+          }
+          while (activeCount > max) {
+            const oldestIdx = next.findIndex((n) => !n.closing());
+            if (oldestIdx < 0) break;
+            const [dropped] = next.splice(oldestIdx, 1);
             if (noticeMap.get(dropped.id) === dropped) {
               noticeMap.delete(dropped.id);
               lastLayouts.delete(dropped.id);
             }
             clearTimer(dropped.id);
             clearCloseTimer(dropped.id);
+            evictedIds.push(dropped.id);
+            if (dropped.onClose) evictedCallbacks.push(dropped.onClose);
+            activeCount--;
           }
         }
         return next;
       });
+      if (evictedIds.length > 0) {
+        setHeights((prev) => {
+          let changed = false;
+          const copy = { ...prev };
+          for (const eid of evictedIds) {
+            if (eid in copy) {
+              delete copy[eid];
+              changed = true;
+            }
+          }
+          return changed ? copy : prev;
+        });
+        for (const cb of evictedCallbacks) cb();
+      }
 
       if (duration > 0) scheduleTimer(nextNotice, duration * 1000);
       syncPopover(placement, true);
@@ -752,6 +794,7 @@ export function useNotification(
 }
 
 const staticConfig: NotificationConfigOptions = { ...DEFAULT_CONFIG };
+const [staticConfigTick, setStaticConfigTick] = createSignal(0);
 let staticApi: NotificationInstance | null = null;
 let staticMountEl: HTMLDivElement | null = null;
 let disposeStatic: (() => void) | null = null;
@@ -762,6 +805,14 @@ function teardownStaticApi() {
   staticMountEl?.remove();
   staticMountEl = null;
   staticApi = null;
+}
+
+function resolveStaticDirection(): DirectionType | undefined {
+  staticConfigTick();
+  const globalDir = getReactiveGlobalConfig().direction;
+  if (staticConfig.rtl === undefined) return globalDir;
+  if (staticConfig.rtl) return "rtl";
+  return globalDir === "rtl" ? "ltr" : undefined;
 }
 
 function ensureStaticApi(): NotificationInstance {
@@ -782,9 +833,18 @@ function ensureStaticApi(): NotificationInstance {
   container.appendChild(staticMountEl);
   let createdApi!: NotificationInstance;
   disposeStatic = render(() => {
-    const [api, Holder] = createNotificationController(
-      () => ({
-        prefixCls: staticConfig.prefixCls ?? "s-notification",
+    let readContextConfig: (() => ConfigContextValue) | undefined;
+
+    const [api, InnerHolder] = createNotificationController(() => {
+      staticConfigTick();
+      const globalCfg = getReactiveGlobalConfig();
+      const ctxCfg = readContextConfig?.();
+      const defaultPrefix = globalCfg.prefixCls
+        ? `${globalCfg.prefixCls}-notification`
+        : "s-notification";
+      const globalDir = globalCfg.direction;
+      return {
+        prefixCls: staticConfig.prefixCls ?? defaultPrefix,
         placement: staticConfig.placement ?? DEFAULT_CONFIG.placement,
         top: staticConfig.top ?? DEFAULT_CONFIG.top,
         bottom: staticConfig.bottom ?? DEFAULT_CONFIG.bottom,
@@ -794,17 +854,35 @@ function ensureStaticApi(): NotificationInstance {
         stack: staticConfig.stack ?? DEFAULT_CONFIG.stack,
         pauseOnHover: staticConfig.pauseOnHover ?? DEFAULT_CONFIG.pauseOnHover,
         closeIcon: staticConfig.closeIcon,
-        rtl: Boolean(staticConfig.rtl),
-        regionLabel: "Notifications",
-        closeLabel: "Dismiss notification",
+        rtl: Boolean(staticConfig.rtl ?? globalDir === "rtl"),
+        regionLabel: globalCfg.locale?.Notification?.regionLabel ?? "Notifications",
+        closeLabel: globalCfg.locale?.Notification?.close ?? "Dismiss notification",
         configClasses: staticConfig.classes,
         configStyles: staticConfig.styles,
         usePortal: false,
-      }),
-      teardownStaticApi
-    );
+        config: ctxCfg,
+      };
+    }, teardownStaticApi);
     createdApi = api;
-    return <Holder />;
+
+    const StaticHolder = (): JSX.Element => {
+      readContextConfig = useConfig();
+      return <InnerHolder />;
+    };
+
+    const content = (
+      <ConfigProvider
+        prefixCls={getReactiveGlobalConfig().prefixCls}
+        iconPrefixCls={getReactiveGlobalConfig().iconPrefixCls}
+        theme={getReactiveGlobalConfig().theme}
+        locale={getReactiveGlobalConfig().locale}
+        direction={resolveStaticDirection()}
+      >
+        <StaticHolder />
+      </ConfigProvider>
+    );
+    const holderRender = untrack(() => getReactiveGlobalConfig().holderRender);
+    return holderRender ? holderRender(content) : content;
   }, staticMountEl);
   staticApi = createdApi;
   return createdApi;
@@ -825,6 +903,7 @@ export const notification: NotificationInstance & {
   },
   config: (options) => {
     Object.assign(staticConfig, options);
+    setStaticConfigTick((n) => n + 1);
   },
   useNotification,
 };

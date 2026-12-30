@@ -36,18 +36,6 @@ export function Popconfirm(props: PopconfirmProps) {
     onChange: (next) => props.onOpenChange?.(next),
   });
 
-  const resolvedTitle = createMemo(() => {
-    const t = props.title;
-    return isFunc(t) ? (t as () => JSX.Element)() : t;
-  });
-  const resolvedDescription = createMemo(() => {
-    const d = props.description;
-    return isFunc(d) ? (d as () => JSX.Element)() : d;
-  });
-
-  const hasTitle = () => !isNullish(resolvedTitle());
-  const hasDescription = () => !isNullish(resolvedDescription());
-
   const resolvedOpen = () => (props.disabled ? false : open());
 
   const handleOpenChange = (next: boolean) => {
@@ -83,65 +71,78 @@ export function Popconfirm(props: PopconfirmProps) {
     setOpen(false);
   };
 
-  const renderContent = () => (
-    <div
-      class={cx(`${prefix()}-inner-content`, config().direction === "rtl" && `${prefix()}-rtl`)}
-      onClick={(e) => props.onPopupClick?.(e)}
-    >
-      <div class={`${prefix()}-message`}>
-        <Show when={props.icon !== null}>
-          <span
-            class={semantic.cls("icon", `${prefix()}-message-icon`)}
-            style={semantic.sty("icon")}
-          >
-            {props.icon !== undefined ? props.icon : <ExclamationCircleFilled size={14} />}
-          </span>
-        </Show>
-        <div class={`${prefix()}-message-text`}>
-          <Show when={hasTitle()}>
-            <div class={semantic.cls("title", `${prefix()}-title`)} style={semantic.sty("title")}>
-              {resolvedTitle()}
-            </div>
-          </Show>
-          <Show when={hasDescription()}>
-            <div
-              class={semantic.cls("content", `${prefix()}-description`)}
-              style={semantic.sty("content")}
-            >
-              {resolvedDescription()}
-            </div>
-          </Show>
-        </div>
-      </div>
+  const renderContent = () => {
+    const resolvedTitle = createMemo(() => {
+      const t = props.title;
+      return isFunc(t) ? (t as () => JSX.Element)() : t;
+    });
+    const resolvedDescription = createMemo(() => {
+      const d = props.description;
+      return isFunc(d) ? (d as () => JSX.Element)() : d;
+    });
 
-      <div class={`${prefix()}-buttons`}>
-        <Show when={props.showCancel !== false}>
+    return (
+      <div
+        class={cx(`${prefix()}-inner-content`, config().direction === "rtl" && `${prefix()}-rtl`)}
+        onClick={(e) => props.onPopupClick?.(e)}
+      >
+        <div class={`${prefix()}-message`}>
+          <Show when={props.icon !== null}>
+            <span
+              class={semantic.cls("icon", `${prefix()}-message-icon`)}
+              style={semantic.sty("icon")}
+            >
+              {props.icon !== undefined ? props.icon : <ExclamationCircleFilled size={14} />}
+            </span>
+          </Show>
+          <div class={`${prefix()}-message-text`}>
+            <Show when={!isNullish(resolvedTitle())}>
+              <div class={semantic.cls("title", `${prefix()}-title`)} style={semantic.sty("title")}>
+                {resolvedTitle()}
+              </div>
+            </Show>
+            <Show when={!isNullish(resolvedDescription())}>
+              <div
+                class={semantic.cls("content", `${prefix()}-description`)}
+                style={semantic.sty("content")}
+              >
+                {resolvedDescription()}
+              </div>
+            </Show>
+          </div>
+        </div>
+
+        <div class={`${prefix()}-buttons`}>
+          <Show when={props.showCancel !== false}>
+            <Button
+              size="small"
+              {...props.cancelButtonProps}
+              disabled={confirmLoading() || Boolean(props.cancelButtonProps?.disabled)}
+              onClick={(e) => {
+                if (confirmLoading()) return;
+                callButtonOnClick(props.cancelButtonProps?.onClick, e);
+                handleCancel(e);
+              }}
+            >
+              {props.cancelText ?? locale().cancelText}
+            </Button>
+          </Show>
           <Button
             size="small"
-            {...props.cancelButtonProps}
+            {...props.okButtonProps}
+            type={props.okButtonProps?.type ?? props.okType ?? "primary"}
+            loading={confirmLoading() || Boolean(props.okButtonProps?.loading)}
             onClick={(e) => {
-              callButtonOnClick(props.cancelButtonProps?.onClick, e);
-              handleCancel(e);
+              callButtonOnClick(props.okButtonProps?.onClick, e);
+              handleConfirm(e);
             }}
           >
-            {props.cancelText ?? locale().cancelText}
+            {props.okText ?? locale().okText}
           </Button>
-        </Show>
-        <Button
-          size="small"
-          {...props.okButtonProps}
-          type={props.okButtonProps?.type ?? props.okType ?? "primary"}
-          loading={confirmLoading() || Boolean(props.okButtonProps?.loading)}
-          onClick={(e) => {
-            callButtonOnClick(props.okButtonProps?.onClick, e);
-            handleConfirm(e);
-          }}
-        >
-          {props.okText ?? locale().okText}
-        </Button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const effectiveArrow = () => {
     const a = props.arrow !== undefined ? props.arrow : cfgPart()?.arrow;

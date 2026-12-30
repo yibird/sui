@@ -355,7 +355,11 @@ export function Progress(props: ProgressProps) {
         >
           {(st) => (
             <div
-              class={semantic.cls("rail", `${prefix()}-steps-outer`)}
+              class={semantic.cls(
+                "rail",
+                `${prefix()}-steps-outer`,
+                lineDims().width && `${prefix()}-steps-outer-stretch`
+              )}
               style={semantic.sty("rail", { gap: `${st().gap}px` })}
             >
               <For each={stepIndices()}>

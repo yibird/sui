@@ -56,9 +56,9 @@
 
 .@{prefix}-tour-panel {
   position: fixed;
-  width: fit-content;
+  width: 520px;
   min-width: 240px;
-  max-width: min(520px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   box-sizing: border-box;
   background: var(--s-color-bg-elevated);
   border: 1px solid var(--s-color-bg-elevated-border);
@@ -93,43 +93,57 @@
       color: var(--s-primary-fg);
     }
 
-    .@{prefix}-btn-variant-outlined.@{prefix}-btn-color-default:not(
+    .@{prefix}-btn.@{prefix}-btn-variant-outlined.@{prefix}-btn-color-default:not(
         .@{prefix}-btn-background-ghost
       ) {
-      background: #ffffff;
+      background: var(--s-primary-fg, #ffffff);
       color: var(--s-primary);
-      border-color: #ffffff;
+      border-color: var(--s-primary-fg, #ffffff);
 
-      &:hover {
-        background: rgb(240, 240, 240);
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--s-primary-fg, #ffffff) 90%, var(--s-primary));
         color: var(--s-primary-hover);
+        border-color: transparent;
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        background: color-mix(in srgb, var(--s-primary-fg, #ffffff) 82%, var(--s-primary));
+        color: var(--s-primary-active);
         border-color: transparent;
       }
     }
 
-    .@{prefix}-btn-background-ghost {
-      background: transparent;
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.15);
+    .@{prefix}-btn.@{prefix}-btn-background-ghost,
+    .@{prefix}-btn.@{prefix}-btn-background-ghost.@{prefix}-btn-color-default {
+      background: transparent !important;
+      color: var(--s-primary-fg, #ffffff);
+      border-color: color-mix(in srgb, var(--s-primary-fg, #ffffff) 35%, transparent);
 
-      &:hover {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: transparent;
+      &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-primary-fg, #ffffff);
+        border-color: rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.12) !important;
+      }
+
+      &:active:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
+        color: var(--s-primary-fg, #ffffff);
+        border-color: rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.2) !important;
       }
     }
 
     .@{prefix}-tour-close {
-      color: #ffffff;
+      color: var(--s-primary-fg, #ffffff);
       &:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.16);
+        color: var(--s-primary-fg, #ffffff);
+        background: color-mix(in srgb, var(--s-primary-fg, #ffffff) 16%, transparent);
       }
     }
 
     .@{prefix}-tour-indicator {
-      background: rgba(255, 255, 255, 0.15);
+      background: color-mix(in srgb, var(--s-primary-fg, #ffffff) 15%, transparent);
       &-active {
-        background: #ffffff;
+        background: var(--s-primary-fg, #ffffff);
       }
     }
   }
@@ -146,21 +160,21 @@
     content: "";
     position: absolute;
     top: 2.345px;
-    inset-inline-start: 2.345px;
+    left: 2.345px;
     width: 11.31px;
     height: 11.31px;
     background: var(--s-color-bg-elevated);
-    border-block-start: 1px solid var(--s-color-bg-elevated-border);
-    border-inline-start: 1px solid var(--s-color-bg-elevated-border);
-    border-start-start-radius: 2px;
-    box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.06);
+    border-top: 1px solid var(--s-color-bg-elevated-border);
+    border-left: 1px solid var(--s-color-bg-elevated-border);
+    border-top-left-radius: 2px;
+    box-shadow: var(--s-tour-arrow-shadow, -2px -2px 5px rgba(0, 0, 0, 0.06));
     transform-origin: center;
   }
 }
 
 .@{prefix}-tour-panel-bottom .@{prefix}-tour-arrow {
   top: -8px;
-  margin-inline-start: -3px;
+  margin-left: -3px;
 
   &::before {
     transform: rotate(45deg);
@@ -169,7 +183,7 @@
 
 .@{prefix}-tour-panel-top .@{prefix}-tour-arrow {
   bottom: -8px;
-  margin-inline-start: -3px;
+  margin-left: -3px;
 
   &::before {
     transform: rotate(225deg);
@@ -197,7 +211,7 @@
 .@{prefix}-tour-panel-primary .@{prefix}-tour-arrow::before {
   background: var(--s-primary);
   border-color: var(--s-primary);
-  box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--s-tour-arrow-shadow, -2px -2px 5px rgba(0, 0, 0, 0.12));
 }
 
 .@{prefix}-tour-header,

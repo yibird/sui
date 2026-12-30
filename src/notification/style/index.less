@@ -305,7 +305,7 @@
   inset-inline: 8px;
   height: 2px;
   border-radius: 8px;
-  background: var(--s-color-fill-tertiary);
+  background: transparent;
   pointer-events: none;
 }
 
@@ -327,12 +327,23 @@
 
   .@{prefix}-notification-notice-rtl & {
     transform-origin: right center;
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(270deg, var(--s-primary-border-hover), var(--s-primary))
+    );
   }
 
   .@{prefix}-notification-notice-info & {
     background: var(
       --s-notification-progress-bg,
       linear-gradient(90deg, var(--s-primary-border-hover), var(--s-info))
+    );
+  }
+
+  .@{prefix}-notification-notice-rtl.@{prefix}-notification-notice-info & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(270deg, var(--s-primary-border-hover), var(--s-info))
     );
   }
 
@@ -343,6 +354,13 @@
     );
   }
 
+  .@{prefix}-notification-notice-rtl.@{prefix}-notification-notice-success & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(270deg, var(--s-success-hover), var(--s-success))
+    );
+  }
+
   .@{prefix}-notification-notice-warning & {
     background: var(
       --s-notification-progress-bg,
@@ -350,10 +368,24 @@
     );
   }
 
+  .@{prefix}-notification-notice-rtl.@{prefix}-notification-notice-warning & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(270deg, var(--s-warning-hover), var(--s-warning))
+    );
+  }
+
   .@{prefix}-notification-notice-error & {
     background: var(
       --s-notification-progress-bg,
       linear-gradient(90deg, var(--s-error-hover), var(--s-error))
+    );
+  }
+
+  .@{prefix}-notification-notice-rtl.@{prefix}-notification-notice-error & {
+    background: var(
+      --s-notification-progress-bg,
+      linear-gradient(270deg, var(--s-error-hover), var(--s-error))
     );
   }
 }

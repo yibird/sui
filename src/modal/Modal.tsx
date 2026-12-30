@@ -1,4 +1,5 @@
 import {
+  createContext,
   createEffect,
   createMemo,
   createSignal,
@@ -13,6 +14,7 @@ import {
   acquireUnifiedScrollLock,
   cancelTopLayerClose,
   closeTopLayer,
+  closeTopLayerPopover,
   cx,
   hasActivePopupOverlay,
   isBrowser,
@@ -27,6 +29,7 @@ import {
   prefersReducedMotion,
   registerOverlayLayer,
   resolveSemantic,
+  supportsPopover,
   toPx,
   wasOverlayEscapeRecentlyHandled,
 } from "_utils/index";
@@ -57,6 +60,20 @@ interface MousePosition {
   y: number;
 }
 
+export const ModalDialogContext = createContext<(() => HTMLDialogElement | undefined) | null>(null);
+
+const TOP_LAYER_POPOVER_STYLE: JSX.CSSProperties = {
+  border: "0",
+  padding: "0",
+  margin: "0",
+  background: "transparent",
+  "max-width": "none",
+  "max-height": "none",
+  width: "100%",
+  height: "100%",
+  overflow: "visible",
+};
+
 const FOCUSABLE_SELECTOR = [
   'a[href]:not([tabindex="-1"])',
   'button:not([disabled]):not([tabindex="-1"])',
@@ -66,10 +83,71 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
+function isElementVisible(el: HTMLElement, boundary: HTMLElement): boolean {
+  if (el.closest("[inert], [hidden], [aria-hidden='true']")) return false;
+  if (typeof getComputedStyle === "function") {
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    let cur: HTMLElement | null = el.parentElement;
+    while (cur && cur !== boundary) {
+      if (getComputedStyle(cur).display === "none") return false;
+      cur = cur.parentElement;
+    }
+  } else if (el.style.display === "none" || el.style.visibility === "hidden") {
+    return false;
+  }
+  return true;
+}
+
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute("inert") && el.getAttribute("aria-hidden") !== "true"
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) =>
+    isElementVisible(el, container)
   );
+}
+
+function isPopoverOpen(el: HTMLElement): boolean {
+  try {
+    return isFunc(el.matches) && el.matches(":popover-open");
+  } catch {
+    return false;
+  }
+}
+
+function findTopmostOpenDialog(): HTMLDialogElement | undefined {
+  if (!isBrowser) return undefined;
+  const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+  for (let i = dialogs.length - 1; i >= 0; i--) {
+    const dlg = dialogs[i];
+    if (dlg.isConnected) return dlg;
+  }
+  return undefined;
+}
+
+function openPortalPopover(el: HTMLElement): void {
+  if (!el.isConnected || !supportsPopover()) return;
+  cancelTopLayerClose(el);
+  el.removeAttribute("data-closing");
+  try {
+    el.setAttribute("popover", "manual");
+    if (isFunc(el.showPopover) && !isPopoverOpen(el)) {
+      el.showPopover();
+    }
+  } catch {
+    // Fallback to fixed z-index portal
+  }
+}
+
+function hidePortalPopover(el: HTMLElement | undefined): void {
+  if (!el) return;
+  cancelTopLayerClose(el);
+  el.removeAttribute("data-closing");
+  try {
+    if (isFunc(el.hidePopover) && isPopoverOpen(el)) {
+      el.hidePopover();
+    }
+  } catch {
+    // ignore
+  }
 }
 
 let mousePosition: MousePosition | null = null;
@@ -135,6 +213,7 @@ export function ModalBase(props: ModalProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("modal");
   const locale = useLocale("Modal");
+  const parentModalDialog = useContext(ModalDialogContext);
   const watermarkCtx = useContext(WatermarkContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("modal", props.prefixCls);
@@ -191,6 +270,8 @@ export function ModalBase(props: ModalProps) {
   const isInlineContainer = () => props.getContainer === false;
   const isCustomContainer = () => Boolean(props.getContainer);
   const useNativeDialog = () => maskEnabled() && !isInlineContainer() && !isCustomContainer();
+  const usePortalPopover = () =>
+    !useNativeDialog() && !isInlineContainer() && !isCustomContainer() && supportsPopover();
   const shouldScrollLock = () =>
     props.scrollLock !== false && maskEnabled() && !isInlineContainer() && !isCustomContainer();
   const shouldTrapFocus = () =>
@@ -202,20 +283,57 @@ export function ModalBase(props: ModalProps) {
     untrack(() => Boolean(props.open || props.forceRender))
   );
   const [entering, setEntering] = createSignal(false);
+  const [exiting, setExiting] = createSignal(false);
   const [transformOrigin, setTransformOrigin] = createSignal<string | undefined>(undefined);
   const [viewportWidth, setViewportWidth] = createSignal(isBrowser ? window.innerWidth : 1024);
+  const [dialogEl, setDialogEl] = createSignal<HTMLDialogElement | undefined>(undefined);
+  const [portalRootEl, setPortalRootEl] = createSignal<HTMLDivElement | undefined>(undefined);
+  const [hostDialog, setHostDialog] = createSignal<HTMLDialogElement | undefined>(undefined);
 
   let dialogRef: HTMLDialogElement | undefined;
+  let portalRootRef: HTMLDivElement | undefined;
   let wrapperRef: HTMLDivElement | undefined;
   let containerRef: HTMLDivElement | undefined;
   let lastFocused: HTMLElement | null = null;
   let releaseScrollLock: (() => void) | null = null;
+  let cleanupHostDialogWatch: (() => void) | null = null;
   let mouseDownOnBackdrop = false;
+  let wasOpen = untrack(() => Boolean(props.open));
   let enterRaf1: number | undefined;
   let enterRaf2: number | undefined;
   let afterOpenTimer: number | undefined;
   let disposed = false;
   let closeGen = 0;
+
+  const clearHostDialogWatch = () => {
+    cleanupHostDialogWatch?.();
+    cleanupHostDialogWatch = null;
+  };
+
+  const watchHostDialog = (dlg: HTMLDialogElement | undefined) => {
+    clearHostDialogWatch();
+    if (!dlg) {
+      setHostDialog(undefined);
+      return;
+    }
+    setHostDialog(dlg);
+    const onDialogGone = () => {
+      if (!dlg.isConnected || !dlg.open) {
+        clearHostDialogWatch();
+        setHostDialog(undefined);
+      }
+    };
+    dlg.addEventListener("close", onDialogGone);
+    let mo: MutationObserver | undefined;
+    if (typeof MutationObserver === "function" && dlg.parentNode) {
+      mo = new MutationObserver(onDialogGone);
+      mo.observe(dlg.parentNode, { childList: true });
+    }
+    cleanupHostDialogWatch = () => {
+      dlg.removeEventListener("close", onDialogGone);
+      mo?.disconnect();
+    };
+  };
 
   const cancelEnterTimers = () => {
     if (enterRaf1 !== undefined) {
@@ -257,33 +375,75 @@ export function ModalBase(props: ModalProps) {
     disposed = true;
     closeGen++;
     cancelEnterTimers();
+    clearHostDialogWatch();
+    hidePortalPopover(portalRootRef);
     unlockScroll();
     lastFocused = null;
   });
 
   const finishClose = () => {
-    if (disposed || props.open) return;
-    props.afterOpenChange?.(false);
-    props.afterClose?.();
-    const c = effectiveClosable();
+    if (disposed || untrack(() => props.open)) return;
+    setExiting(false);
+    hidePortalPopover(portalRootRef);
+    clearHostDialogWatch();
+    setHostDialog(undefined);
+    unlockScroll();
+    untrack(() => props.afterOpenChange)?.(false);
+    untrack(() => props.afterClose)?.();
+    const c = untrack(effectiveClosable);
     if (isObject(c)) c.afterClose?.();
-    props.onClose?.();
-    if (props.destroyOnHidden && !props.forceRender) {
+    untrack(() => props.onClose)?.();
+    if (untrack(() => (props.destroyOnHidden ?? props.destroyOnClose) && !props.forceRender)) {
       setRendered(false);
+      setDialogEl(undefined);
+      setPortalRootEl(undefined);
     }
     setTransformOrigin(undefined);
-    const shouldRestoreFocus =
-      props.focusable?.focusTriggerAfterClose ?? props.focusTriggerAfterClose ?? true;
+    const shouldRestoreFocus = untrack(
+      () => props.focusable?.focusTriggerAfterClose ?? props.focusTriggerAfterClose ?? true
+    );
     const prev = lastFocused;
     lastFocused = null;
     if (shouldRestoreFocus) prev?.focus?.();
   };
+
+  // Promote non-native portal Modal (e.g. mask={false} Nested Modal) into the Browser Top Layer
+  createEffect(
+    () => ({
+      open: Boolean(props.open),
+      promote: usePortalPopover(),
+      el: portalRootEl(),
+    }),
+    ({ open, promote, el }) => {
+      if (!isBrowser || !el) return;
+      if (open && promote) {
+        const parentDlg = untrack(() => parentModalDialog?.());
+        if (el.isConnected && (!parentDlg || parentDlg.open)) {
+          openPortalPopover(el);
+        }
+        queueMicrotask(() => {
+          if (
+            !disposed &&
+            el.isConnected &&
+            untrack(() => Boolean(props.open) && usePortalPopover())
+          ) {
+            openPortalPopover(el);
+          }
+        });
+      } else if (!promote) {
+        hidePortalPopover(el);
+        el.removeAttribute("popover");
+      }
+    }
+  );
 
   createEffect(
     () => ({ open: Boolean(props.open), native: useNativeDialog(), lock: shouldScrollLock() }),
     ({ open, native, lock }) => {
       if (!isBrowser) return;
       if (open) {
+        wasOpen = true;
+        setExiting(false);
         closeGen++;
         cancelEnterTimers();
         const propClickPos = untrack(() => props.mousePosition);
@@ -296,6 +456,15 @@ export function ModalBase(props: ModalProps) {
         if (!lastFocused) {
           lastFocused = isHTMLElement(document.activeElement) ? document.activeElement : null;
         }
+        if (!native && !untrack(isInlineContainer) && !untrack(isCustomContainer)) {
+          const parentDlg = untrack(() => parentModalDialog?.());
+          if (!parentDlg?.isConnected) {
+            watchHostDialog(findTopmostOpenDialog());
+          } else {
+            clearHostDialogWatch();
+            setHostDialog(undefined);
+          }
+        }
         setTransformOrigin(undefined);
         setEntering(true);
         setRendered(true);
@@ -305,7 +474,7 @@ export function ModalBase(props: ModalProps) {
             void (containerRef ?? dialogRef).offsetWidth;
           } else {
             queueMicrotask(() => {
-              if (!disposed && props.open && dialogRef) {
+              if (!disposed && untrack(() => props.open) && dialogRef) {
                 openNativeDialog(dialogRef);
                 void (containerRef ?? dialogRef).offsetWidth;
               }
@@ -317,10 +486,15 @@ export function ModalBase(props: ModalProps) {
           if (!untrack(() => Boolean(props.open))) return;
           if (native && dialogRef && !dialogRef.open) {
             openNativeDialog(dialogRef);
-          } else if (!native && containerRef && !containerRef.contains(document.activeElement)) {
-            const autoEl = containerRef.querySelector<HTMLElement>("[autofocus]");
-            if (autoEl) autoEl.focus({ preventScroll: true });
-            else containerRef.focus({ preventScroll: true });
+          } else if (!native) {
+            if (untrack(usePortalPopover) && portalRootRef?.isConnected) {
+              openPortalPopover(portalRootRef);
+            }
+            if (containerRef && !containerRef.contains(document.activeElement)) {
+              const autoEl = containerRef.querySelector<HTMLElement>("[autofocus]");
+              if (autoEl) autoEl.focus({ preventScroll: true });
+              else containerRef.focus({ preventScroll: true });
+            }
           }
           if (clickPos && containerRef && containerRef.offsetWidth > 0) {
             const rect = containerRef.getBoundingClientRect();
@@ -350,7 +524,7 @@ export function ModalBase(props: ModalProps) {
                 if (untrack(() => Boolean(props.open))) {
                   props.afterOpenChange?.(true);
                 }
-              }, 200);
+              }, 300);
             }
           });
         });
@@ -361,13 +535,19 @@ export function ModalBase(props: ModalProps) {
 
       cancelEnterTimers();
       setEntering(false);
-      unlockScroll();
+
+      if (!wasOpen) {
+        unlockScroll();
+        return;
+      }
+      wasOpen = false;
 
       if (native && dialogRef && dialogRef.open) {
         if (isFunc(dialogRef.close)) {
+          setExiting(true);
           const gen = ++closeGen;
           void closeTopLayer(dialogRef).then(() => {
-            if (disposed || gen !== closeGen || props.open) return;
+            if (disposed || gen !== closeGen || untrack(() => props.open)) return;
             finishClose();
           });
         } else {
@@ -375,8 +555,28 @@ export function ModalBase(props: ModalProps) {
           finishClose();
         }
       } else if (untrack(() => rendered())) {
+        const portalEl = portalRootRef;
+        if (portalEl && untrack(usePortalPopover) && isPopoverOpen(portalEl)) {
+          setExiting(true);
+          const gen = ++closeGen;
+          void closeTopLayerPopover(portalEl).then(() => {
+            if (disposed || gen !== closeGen || untrack(() => props.open)) return;
+            finishClose();
+          });
+          return;
+        }
+        const motionOff =
+          prefersReducedMotion() ||
+          Boolean((containerRef ?? wrapperRef ?? portalEl)?.closest('[data-motion="off"]'));
+        if (motionOff) {
+          finishClose();
+          return;
+        }
+        setExiting(true);
         const timer = window.setTimeout(finishClose, 200);
         return () => window.clearTimeout(timer);
+      } else {
+        unlockScroll();
       }
     }
   );
@@ -492,21 +692,24 @@ export function ModalBase(props: ModalProps) {
     </Button>
   );
 
-  const renderedFooter = () => {
-    const f = props.footer;
-    const defaultFooter = (
-      <>
-        <CancelBtn />
-        <OkBtn />
-      </>
-    );
-    if (f === null) return null;
-    if (f === undefined) return defaultFooter;
-    if (typeof f === "function") return f(defaultFooter, { OkBtn, CancelBtn });
-    return f;
-  };
-
   const renderContainer = () => {
+    const footerContent = createMemo(() => {
+      const f = props.footer;
+      if (f === null || f === false) return null;
+      const defaultFooter = (
+        <>
+          <CancelBtn />
+          <OkBtn />
+        </>
+      );
+      if (f === undefined) return defaultFooter;
+      if (typeof f === "function") {
+        const out = f(defaultFooter, { OkBtn, CancelBtn });
+        return out === null || out === undefined || out === false ? null : out;
+      }
+      return f;
+    });
+
     const innerContent = () => (
       <>
         <Show when={closable()}>
@@ -553,9 +756,9 @@ export function ModalBase(props: ModalProps) {
           </Show>
         </div>
 
-        <Show when={props.footer !== null}>
+        <Show when={footerContent() !== null}>
           <div class={semantic.cls("footer", `${prefix()}-footer`)} style={semantic.sty("footer")}>
-            {renderedFooter()}
+            {footerContent()}
           </div>
         </Show>
       </>
@@ -641,11 +844,19 @@ export function ModalBase(props: ModalProps) {
   });
 
   const isRtl = () => config().direction === "rtl";
+  const ariaDescribedBy = () =>
+    (props as ModalProps & { "aria-describedby"?: string })["aria-describedby"];
 
   const portalMount = () => {
     if (typeof props.getContainer === "function") return props.getContainer();
     if (props.getContainer) return props.getContainer;
-    return config().getPopupContainer?.();
+    const popupContainer = config().getPopupContainer?.();
+    if (popupContainer) return popupContainer;
+    const parentDlg = parentModalDialog?.();
+    if (parentDlg?.isConnected) return parentDlg;
+    const dlg = hostDialog();
+    if (dlg?.isConnected && dlg.open) return dlg;
+    return undefined;
   };
 
   return (
@@ -663,6 +874,7 @@ export function ModalBase(props: ModalProps) {
                   prefix(),
                   `${prefix()}-inline`,
                   props.open && `${prefix()}-open`,
+                  !props.open && !exiting() && `${prefix()}-hidden`,
                   !maskEnabled() && `${prefix()}-no-mask`,
                   isRtl() && `${prefix()}-rtl`,
                   props.rootClass
@@ -674,6 +886,7 @@ export function ModalBase(props: ModalProps) {
                 aria-labelledby={
                   props["aria-labelledby"] ?? (props.title !== undefined ? titleId : undefined)
                 }
+                aria-describedby={ariaDescribedBy()}
                 inert={!props.open ? true : undefined}
               >
                 {renderMaskAndWrapper()}
@@ -682,7 +895,12 @@ export function ModalBase(props: ModalProps) {
           >
             <Portal mount={portalMount()}>
               <div
+                ref={(el) => {
+                  portalRootRef = el;
+                  setPortalRootEl(el);
+                }}
                 {...getPortalScopeAttrs(config())}
+                popover={usePortalPopover() ? "manual" : undefined}
                 data-entering={entering() ? "" : undefined}
                 class={semantic.cls(
                   "root",
@@ -690,13 +908,19 @@ export function ModalBase(props: ModalProps) {
                   `${prefix()}-portal`,
                   isCustomContainer() && `${prefix()}-inline`,
                   props.open && `${prefix()}-open`,
+                  !props.open && !exiting() && `${prefix()}-hidden`,
                   !maskEnabled() && `${prefix()}-no-mask`,
                   isRtl() && `${prefix()}-rtl`,
                   props.rootClass
                 )}
                 style={mergePortalScopeStyle(
                   config(),
-                  semantic.sty("root", zStyle(), props.rootStyle)
+                  semantic.sty(
+                    "root",
+                    usePortalPopover() ? TOP_LAYER_POPOVER_STYLE : undefined,
+                    zStyle(),
+                    props.rootStyle
+                  )
                 )}
                 role="dialog"
                 aria-modal={maskEnabled() ? "true" : undefined}
@@ -704,6 +928,7 @@ export function ModalBase(props: ModalProps) {
                 aria-labelledby={
                   props["aria-labelledby"] ?? (props.title !== undefined ? titleId : undefined)
                 }
+                aria-describedby={ariaDescribedBy()}
                 inert={!props.open ? true : undefined}
               >
                 {renderMaskAndWrapper()}
@@ -715,6 +940,7 @@ export function ModalBase(props: ModalProps) {
         <dialog
           ref={(el) => {
             dialogRef = el;
+            setDialogEl(el);
           }}
           {...getPortalScopeAttrs(config())}
           data-entering={entering() ? "" : undefined}
@@ -733,9 +959,10 @@ export function ModalBase(props: ModalProps) {
           aria-labelledby={
             props["aria-labelledby"] ?? (props.title !== undefined ? titleId : undefined)
           }
+          aria-describedby={ariaDescribedBy()}
           onCancel={handleDialogCancel}
         >
-          {renderMaskAndWrapper()}
+          <ModalDialogContext value={dialogEl}>{renderMaskAndWrapper()}</ModalDialogContext>
         </dialog>
       </Show>
     </Show>

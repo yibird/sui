@@ -125,7 +125,9 @@ export function NoticeItem(props: NoticeItemProps) {
     return isObject(c) && Boolean(c.disabled);
   };
 
-  const [entering, setEntering] = createSignal(isBrowser && !prefersReducedMotion());
+  const [entering, setEntering] = createSignal(
+    isBrowser && !prefersReducedMotion() && !document.documentElement.closest('[data-motion="off"]')
+  );
   let cardRef: HTMLDivElement | undefined;
 
   onSettled(() => {
@@ -143,7 +145,11 @@ export function NoticeItem(props: NoticeItemProps) {
       unobserve = observeResize(cardRef, report);
     }
 
-    if (isBrowser && !prefersReducedMotion()) {
+    const motionOff =
+      prefersReducedMotion() ||
+      Boolean(cardRef?.closest('[data-motion="off"]')) ||
+      (isBrowser && Boolean(document.documentElement.closest('[data-motion="off"]')));
+    if (isBrowser && !motionOff) {
       raf1 = window.requestAnimationFrame(() => {
         raf1 = undefined;
         raf2 = window.requestAnimationFrame(() => {

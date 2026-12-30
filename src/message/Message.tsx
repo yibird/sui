@@ -8,6 +8,7 @@ import {
   isObject,
   isString,
   mergeStyle,
+  prefersReducedMotion,
   supportsPopover,
   toPx,
 } from "_utils/index";
@@ -17,7 +18,9 @@ import {
   getPortalScopeAttrs,
   mergePortalScopeStyle,
   type ConfigContextValue,
+  type DirectionType,
 } from "../config-provider/context";
+import { ConfigProvider, getReactiveGlobalConfig } from "../config-provider/ConfigProvider";
 import { MessageItem, resolveMessageMap, type InternalMessageNotice } from "./MessageItem";
 import type {
   MessageArgsProps,
@@ -162,19 +165,23 @@ function createMessageController(
     target.setEntering(false);
     target.setClosing(true);
     clearCloseTimer(id);
-    const t = window.setTimeout(() => {
-      closeTimers.delete(id);
-      if (disposed) return;
-      if (noticeMap.get(id) === target && target.closing()) {
-        noticeMap.delete(id);
-        setNotices((prev) => prev.filter((n) => n !== target));
-        target.onClose?.();
-        resolveNotice(id);
-        if (noticeMap.size === 0 && closeTimers.size === 0) {
-          onEmpty?.();
+    const motionOff = prefersReducedMotion() || Boolean(hostEl?.closest('[data-motion="off"]'));
+    const t = window.setTimeout(
+      () => {
+        closeTimers.delete(id);
+        if (disposed) return;
+        if (noticeMap.get(id) === target && target.closing()) {
+          noticeMap.delete(id);
+          setNotices((prev) => prev.filter((n) => n !== target));
+          target.onClose?.();
+          resolveNotice(id);
+          if (noticeMap.size === 0 && closeTimers.size === 0) {
+            onEmpty?.();
+          }
         }
-      }
-    }, 200);
+      },
+      motionOff ? 0 : 200
+    );
     closeTimers.set(id, t);
   };
 
@@ -227,7 +234,7 @@ function createMessageController(
   };
 
   const open = (args: MessageArgsProps): MessageTypeHandle => {
-    const opts = getOpts();
+    const opts = untrack(getOpts);
     const id = args.key !== undefined ? String(args.key) : `s-msg-${++noticeSeed}`;
     const type: MessageType = args.type ?? "info";
     const duration =
@@ -276,7 +283,12 @@ function createMessageController(
           | Partial<Record<MessageSlots, JSX.CSSProperties>>
           | undefined
       );
-      const [entering, setEntering] = createSignal(true);
+      const motionOff =
+        prefersReducedMotion() ||
+        Boolean(hostEl?.closest('[data-motion="off"]')) ||
+        opts.config?.portalAttrs?.["data-motion"] === "off" ||
+        (isBrowser && Boolean(document.documentElement.closest('[data-motion="off"]')));
+      const [entering, setEntering] = createSignal(isBrowser && !motionOff);
       const [closing, setClosing] = createSignal(false);
       const [height, setHeight] = createSignal(DEFAULT_ITEM_HEIGHT);
 
@@ -344,6 +356,7 @@ function createMessageController(
             clearTimer(dropped.id);
             clearCloseTimer(dropped.id);
             cancelEnterRafs(dropped);
+            dropped.onClose?.();
             resolveNotice(dropped.id);
             activeCount--;
           }
@@ -351,7 +364,7 @@ function createMessageController(
         return next;
       });
 
-      if (isBrowser) {
+      if (isBrowser && !motionOff) {
         nextNotice.enterRaf1 = window.requestAnimationFrame(() => {
           nextNotice.enterRaf1 = undefined;
           nextNotice.enterRaf2 = window.requestAnimationFrame(() => {
@@ -380,17 +393,19 @@ function createMessageController(
   const makeTyped = (type: MessageType) => {
     return (
       contentOrArgs: JSX.Element | MessageArgsProps,
-      duration?: number,
+      duration?: number | (() => void),
       onClose?: () => void
     ): MessageTypeHandle => {
       if (isObject(contentOrArgs) && "content" in contentOrArgs) {
         return open({ ...contentOrArgs, type });
       }
+      const resolvedDuration = isFunc(duration) ? undefined : duration;
+      const resolvedOnClose = isFunc(duration) ? duration : onClose;
       return open({
         content: contentOrArgs,
         type,
-        duration,
-        onClose,
+        duration: resolvedDuration,
+        onClose: resolvedOnClose,
       });
     };
   };
@@ -584,6 +599,7 @@ export function useMessage(
 }
 
 const staticConfig: MessageConfigOptions = { ...DEFAULT_CONFIG };
+const [staticConfigTick, setStaticConfigTick] = createSignal(0);
 let staticApi: MessageInstance | null = null;
 let staticMountEl: HTMLDivElement | null = null;
 let disposeStatic: (() => void) | null = null;
@@ -594,6 +610,14 @@ function teardownStaticApi() {
   staticMountEl?.remove();
   staticMountEl = null;
   staticApi = null;
+}
+
+function resolveStaticDirection(): DirectionType | undefined {
+  staticConfigTick();
+  const globalDir = getReactiveGlobalConfig().direction;
+  if (staticConfig.rtl === undefined) return globalDir;
+  if (staticConfig.rtl) return "rtl";
+  return globalDir === "rtl" ? "ltr" : undefined;
 }
 
 function ensureStaticApi(): MessageInstance {
@@ -619,23 +643,48 @@ function ensureStaticApi(): MessageInstance {
   container.appendChild(staticMountEl);
   let createdApi!: MessageInstance;
   disposeStatic = render(() => {
-    const [api, Holder] = createMessageController(
-      () => ({
-        prefixCls: staticConfig.prefixCls ?? "s-message",
+    let readContextConfig: (() => ConfigContextValue) | undefined;
+
+    const [api, InnerHolder] = createMessageController(() => {
+      staticConfigTick();
+      const globalCfg = getReactiveGlobalConfig();
+      const ctxCfg = readContextConfig?.();
+      const defaultPrefix = globalCfg.prefixCls ? `${globalCfg.prefixCls}-message` : "s-message";
+      const globalDir = globalCfg.direction;
+      return {
+        prefixCls: staticConfig.prefixCls ?? defaultPrefix,
         top: staticConfig.top ?? DEFAULT_CONFIG.top,
         duration: staticConfig.duration ?? DEFAULT_CONFIG.duration,
         maxCount: staticConfig.maxCount ?? DEFAULT_CONFIG.maxCount,
         pauseOnHover: staticConfig.pauseOnHover ?? DEFAULT_CONFIG.pauseOnHover,
-        rtl: staticConfig.rtl,
-        regionLabel: "Notifications",
-        closeLabel: "Dismiss notification",
+        rtl: staticConfig.rtl ?? globalDir === "rtl",
+        regionLabel: globalCfg.locale?.Message?.regionLabel ?? "Notifications",
+        closeLabel: globalCfg.locale?.Message?.close ?? "Dismiss notification",
         configClasses: staticConfig.classes,
         configStyles: staticConfig.styles,
-      }),
-      teardownStaticApi
-    );
+        config: ctxCfg,
+      };
+    }, teardownStaticApi);
     createdApi = api;
-    return <Holder />;
+
+    const StaticHolder = (): JSX.Element => {
+      readContextConfig = useConfig();
+      return <InnerHolder />;
+    };
+
+    const content = (
+      <ConfigProvider
+        prefixCls={getReactiveGlobalConfig().prefixCls}
+        iconPrefixCls={getReactiveGlobalConfig().iconPrefixCls}
+        theme={getReactiveGlobalConfig().theme}
+        locale={getReactiveGlobalConfig().locale}
+        direction={resolveStaticDirection()}
+      >
+        <StaticHolder />
+      </ConfigProvider>
+    );
+    const holderRender = untrack(() => getReactiveGlobalConfig().holderRender);
+    return holderRender ? holderRender(content) : content;
   }, staticMountEl);
   staticApi = createdApi;
   return createdApi;
@@ -657,6 +706,7 @@ export const message: MessageInstance & {
   },
   config: (options) => {
     Object.assign(staticConfig, options);
+    setStaticConfigTick((n) => n + 1);
   },
   useMessage,
 };

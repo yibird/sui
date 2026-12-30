@@ -8,12 +8,11 @@ import {
   isFunc,
   isNullish,
   isObject,
-  observeDocumentEvent,
   resolveSemantic,
   type AntdPresetColorKey,
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
-import { Popup, type PopupTrigger } from "../_internal/Popup";
+import { getPopupCloseReason, Popup, type PopupTrigger } from "../_internal/Popup";
 import type { PopoverProps } from "./types";
 import "./style/index.less";
 
@@ -72,32 +71,12 @@ export function Popover(props: PopoverProps) {
 
   const rawTitle = () => props.title;
   const rawContent = () => props.content;
-  const renderTitle = () => {
-    const t = rawTitle();
-    return isFunc(t) ? (t as () => JSX.Element)() : t;
-  };
-  const renderContent = () => {
-    const c = rawContent();
-    return isFunc(c) ? (c as () => JSX.Element)() : c;
-  };
-
-  const hasTitle = createMemo(() => {
-    const raw = rawTitle();
-    const t = isFunc(raw) ? (raw as () => JSX.Element)() : raw;
-    return !isNullish(t);
-  });
-  const hasContentBody = createMemo(() => {
-    const raw = rawContent();
-    const c = isFunc(raw) ? (raw as () => JSX.Element)() : raw;
-    return !isNullish(c);
-  });
 
   const hasContent = createMemo(() => {
     const rt = rawTitle();
-    const t = isFunc(rt) ? (rt as () => JSX.Element)() : rt;
     const rc = rawContent();
-    const c = isFunc(rc) ? (rc as () => JSX.Element)() : rc;
-    return isValidContent(t) || isValidContent(c);
+    if (isFunc(rt) || isFunc(rc)) return true;
+    return isValidContent(rt) || isValidContent(rc);
   });
 
   const resolvedTrigger = createMemo<PopoverProps["trigger"]>(
@@ -131,12 +110,13 @@ export function Popover(props: PopoverProps) {
     () => hasContent() && (clickOpen() || hoverOpen() || focusOpen())
   );
 
-  const isPopoverOpen = () =>
+  const isPopoverOpen = createMemo(() =>
     props.open !== undefined
       ? Boolean(props.open && hasContent())
       : isMultiTrigger()
         ? combinedOpen()
-        : hasContent() && singleOpen();
+        : hasContent() && singleOpen()
+  );
 
   const colorInfo = createMemo(() => {
     const c = props.color;
@@ -163,50 +143,10 @@ export function Popover(props: PopoverProps) {
     () => ({ next: combinedOpen(), multi: isMultiTrigger(), controlled: props.open !== undefined }),
     ({ next, multi, controlled }) => {
       if (multi && !controlled) {
-        props.onOpenChange?.(next);
-        if (props.afterOpenChange) {
-          clearAfterOpenTimer();
-          afterOpenTimer = window.setTimeout(() => {
-            afterOpenTimer = undefined;
-            if (!disposed) props.afterOpenChange?.(next);
-          }, 0);
-        }
+        untrack(() => props.onOpenChange)?.(next);
       }
     },
     { defer: true }
-  );
-
-  const handleOutsidePointerDown = (e: Event) => {
-    const target = e.target as Node | null;
-    if (!target) return;
-    const popupCls = config().getPrefixCls("popup");
-    const trigContainer = triggerRef?.closest(`.${popupCls}-trigger-wrap`) ?? triggerRef;
-    const overlayContainer = innerRef?.closest(`.${popupCls}`) ?? innerRef;
-    if (trigContainer?.contains(target) || overlayContainer?.contains(target)) return;
-    closeAllSources();
-  };
-
-  const handleMultiEscape = (e: KeyboardEvent) => {
-    if (e.key === "Escape") closeAllSources();
-  };
-
-  createEffect(
-    () => isMultiTrigger() && props.open === undefined && combinedOpen(),
-    (active) => {
-      if (!isBrowser || !active) return;
-      const unsubPointerDown = observeDocumentEvent("pointerdown", handleOutsidePointerDown, {
-        capture: true,
-      });
-      const unsubMouseDown = observeDocumentEvent("mousedown", handleOutsidePointerDown, {
-        capture: true,
-      });
-      const unsubKeyDown = observeDocumentEvent("keydown", handleMultiEscape);
-      return () => {
-        unsubPointerDown();
-        unsubMouseDown();
-        unsubKeyDown();
-      };
-    }
   );
 
   const reattachSharedNodes = () => {
@@ -221,6 +161,23 @@ export function Popover(props: PopoverProps) {
     }
   };
 
+  createEffect(
+    () => isPopoverOpen(),
+    (isOpen) => {
+      if (isOpen) reattachSharedNodes();
+      const cb = untrack(() => props.afterOpenChange);
+      if (cb && isBrowser) {
+        clearAfterOpenTimer();
+        afterOpenTimer = window.setTimeout(() => {
+          afterOpenTimer = undefined;
+          if (!disposed) cb(isOpen);
+        }, 0);
+        return () => clearAfterOpenTimer();
+      }
+    },
+    { defer: true }
+  );
+
   const handlePopupOpenChange = (next: boolean) => {
     if (next) reattachSharedNodes();
     if (!isMultiTrigger() || props.open !== undefined) {
@@ -228,27 +185,23 @@ export function Popover(props: PopoverProps) {
         setSingleOpen(next);
       }
       props.onOpenChange?.(next);
-      if (props.afterOpenChange) {
-        clearAfterOpenTimer();
-        afterOpenTimer = window.setTimeout(() => {
-          afterOpenTimer = undefined;
-          if (!disposed) props.afterOpenChange?.(next);
-        }, 0);
-      }
       return;
+    }
+    if (!next) {
+      const reason = getPopupCloseReason();
+      if (reason === "outside" || reason === "escape") {
+        closeAllSources();
+        return;
+      }
+      if (reason === "focus") {
+        setFocusOpen(false);
+        return;
+      }
     }
     if (hasHover()) {
       setHoverOpen(next);
     }
   };
-
-  createEffect(
-    () => Boolean(props.open ?? combinedOpen()),
-    (isOpen) => {
-      if (isOpen) reattachSharedNodes();
-    },
-    { defer: true }
-  );
 
   const triggerNode = () => (
     <Show when={isMultiTrigger()} fallback={props.children}>
@@ -325,6 +278,7 @@ export function Popover(props: PopoverProps) {
       arrowClass={semantic.cls("arrow", `${prefix()}-arrow`)}
       arrowStyle={normalizeArrowStyle(semantic.sty("arrow"))}
       arrowBg={colorInfo().bg ?? "var(--s-color-bg-elevated)"}
+      autoAdjustOverflow={props.autoAdjustOverflow}
       mouseEnterDelay={props.mouseEnterDelay ?? cfgPart()?.mouseEnterDelay ?? 0.1}
       mouseLeaveDelay={props.mouseLeaveDelay ?? cfgPart()?.mouseLeaveDelay ?? 0.1}
       destroyOnHidden={props.destroyOnHidden ?? props.destroyTooltipOnHide}
@@ -345,41 +299,51 @@ export function Popover(props: PopoverProps) {
         props.overlayClassName
       )}
       overlayStyle={semantic.sty("root", props.overlayStyle)}
-      overlay={() => (
-        <div
-          ref={(el) => {
-            innerRef = el;
-          }}
-          class={semantic.cls("container", `${prefix()}-inner`)}
-          style={semantic.sty(
-            "container",
-            colorInfo().bg ? { background: colorInfo().bg, color: colorInfo().fg } : undefined
-          )}
-        >
-          <Show when={hasTitle()}>
-            <div
-              ref={(el) => {
-                titleRef = el;
-              }}
-              class={semantic.cls("title", `${prefix()}-title`)}
-              style={semantic.sty("title")}
-            >
-              {renderTitle()}
-            </div>
-          </Show>
-          <Show when={hasContentBody()}>
-            <div
-              ref={(el) => {
-                contentRef = el;
-              }}
-              class={semantic.cls("content", `${prefix()}-inner-content`)}
-              style={semantic.sty("content")}
-            >
-              {renderContent()}
-            </div>
-          </Show>
-        </div>
-      )}
+      overlay={() => {
+        const titleValue = createMemo(() => {
+          const t = rawTitle();
+          return isFunc(t) ? (t as () => JSX.Element)() : t;
+        });
+        const contentValue = createMemo(() => {
+          const c = rawContent();
+          return isFunc(c) ? (c as () => JSX.Element)() : c;
+        });
+        return (
+          <div
+            ref={(el) => {
+              innerRef = el;
+            }}
+            class={semantic.cls("container", `${prefix()}-inner`)}
+            style={semantic.sty(
+              "container",
+              colorInfo().bg ? { background: colorInfo().bg, color: colorInfo().fg } : undefined
+            )}
+          >
+            <Show when={!isNullish(titleValue())}>
+              <div
+                ref={(el) => {
+                  titleRef = el;
+                }}
+                class={semantic.cls("title", `${prefix()}-title`)}
+                style={semantic.sty("title")}
+              >
+                {titleValue()}
+              </div>
+            </Show>
+            <Show when={!isNullish(contentValue())}>
+              <div
+                ref={(el) => {
+                  contentRef = el;
+                }}
+                class={semantic.cls("content", `${prefix()}-inner-content`)}
+                style={semantic.sty("content")}
+              >
+                {contentValue()}
+              </div>
+            </Show>
+          </div>
+        );
+      }}
     >
       {triggerNode()}
     </Popup>

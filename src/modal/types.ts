@@ -59,6 +59,7 @@ export interface ModalProps extends ParentProps, SemanticProps<ModalSlots, Modal
   keyboard?: boolean;
   loading?: boolean;
   destroyOnHidden?: boolean;
+  destroyOnClose?: boolean;
   forceRender?: boolean;
   scrollLock?: boolean;
   modalRender?: (node: JSX.Element) => JSX.Element;

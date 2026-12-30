@@ -1,5 +1,13 @@
-import { createEffect, createSignal, createUniqueId, onSettled, Show } from "solid-js";
-import { render } from "@solidjs/web";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
+import { render, type JSX } from "@solidjs/web";
 import { cx, isBrowser, isFunc, isPromiseLike } from "_utils/index";
 import {
   CheckCircleFilled,
@@ -9,7 +17,9 @@ import {
 } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
+import { ConfigProvider, getReactiveGlobalConfig } from "../config-provider/ConfigProvider";
 import { Button } from "../button";
+import type { ButtonProps } from "../button/types";
 import { getModalMousePosition, ModalBase } from "./Modal";
 import type {
   ModalConfigUpdate,
@@ -81,7 +91,7 @@ export function ConfirmDialog(props: {
 
   const cfg = () => props.config();
   const confirmType = (): ModalConfirmType => cfg().type ?? "confirm";
-  const prefix = () => globalConfig().getPrefixCls("modal");
+  const prefix = () => globalConfig().getPrefixCls("modal", cfg().prefixCls);
   const showCancel = () => cfg().okCancel ?? confirmType() === "confirm";
   const defaultOkText = () => (showCancel() ? locale().okText : locale().justOkText);
 
@@ -164,35 +174,51 @@ export function ConfirmDialog(props: {
     props.onClose(false);
   };
 
-  const renderIcon = () => {
+  const resolvedIcon = createMemo(() => {
     const ic = cfg().icon;
-    if (ic === null) return null;
+    if (ic === null || ic === false) return null;
     if (ic !== undefined) return ic;
     const mc = modalCfg();
     const type = confirmType();
-    if (type === "info" && mc?.infoIcon !== undefined) return mc.infoIcon;
-    if (type === "success" && mc?.successIcon !== undefined) return mc.successIcon;
-    if (type === "error" && mc?.errorIcon !== undefined) return mc.errorIcon;
-    if (
+    let cfgIcon: JSX.Element | undefined;
+    if (type === "info" && mc?.infoIcon !== undefined) cfgIcon = mc.infoIcon;
+    else if (type === "success" && mc?.successIcon !== undefined) cfgIcon = mc.successIcon;
+    else if (type === "error" && mc?.errorIcon !== undefined) cfgIcon = mc.errorIcon;
+    else if (
       (type === "warning" || type === "warn" || type === "confirm") &&
       mc?.warningIcon !== undefined
     ) {
-      return mc.warningIcon;
+      cfgIcon = mc.warningIcon;
+    }
+    if (cfgIcon !== undefined) {
+      return cfgIcon === null || cfgIcon === false ? null : cfgIcon;
     }
     return <ConfirmStatusIcon type={type} />;
-  };
+  });
+
+  const mergedCancelProps = (): ButtonProps => ({
+    ...(modalCfg()?.cancelButtonProps as ButtonProps | undefined),
+    ...cfg().cancelButtonProps,
+  });
+
+  const mergedOkProps = (): ButtonProps => ({
+    ...(modalCfg()?.okButtonProps as ButtonProps | undefined),
+    ...cfg().okButtonProps,
+  });
 
   const CancelBtn = () => (
     <Show when={showCancel()}>
       <Button
-        {...cfg().cancelButtonProps}
+        {...mergedCancelProps()}
         ref={(el) => {
           cancelBtnEl = el;
-          cfg().cancelButtonProps?.ref?.(el);
+          mergedCancelProps().ref?.(el);
         }}
-        loading={cancelLoading() || Boolean(cfg().cancelButtonProps?.loading)}
+        disabled={confirmLoading() || Boolean(mergedCancelProps().disabled)}
+        loading={cancelLoading() || Boolean(mergedCancelProps().loading)}
         onClick={(e) => {
-          callHandler(cfg().cancelButtonProps?.onClick, e);
+          if (confirmLoading() || cancelLoading()) return;
+          callHandler(mergedCancelProps().onClick, e);
           handleCancel(e);
         }}
       >
@@ -203,15 +229,17 @@ export function ConfirmDialog(props: {
 
   const OkBtn = () => (
     <Button
-      {...cfg().okButtonProps}
+      {...mergedOkProps()}
       ref={(el) => {
         okBtnEl = el;
-        cfg().okButtonProps?.ref?.(el);
+        mergedOkProps().ref?.(el);
       }}
-      type={cfg().okButtonProps?.type ?? cfg().okType ?? "primary"}
-      loading={confirmLoading() || Boolean(cfg().confirmLoading || cfg().okButtonProps?.loading)}
+      type={mergedOkProps().type ?? cfg().okType ?? "primary"}
+      disabled={cancelLoading() || Boolean(mergedOkProps().disabled)}
+      loading={confirmLoading() || Boolean(cfg().confirmLoading || mergedOkProps().loading)}
       onClick={(e) => {
-        callHandler(cfg().okButtonProps?.onClick, e);
+        if (confirmLoading() || cancelLoading()) return;
+        callHandler(mergedOkProps().onClick, e);
         handleOk(e);
       }}
     >
@@ -219,23 +247,27 @@ export function ConfirmDialog(props: {
     </Button>
   );
 
-  const renderedFooter = () => {
+  const resolvedFooter = createMemo(() => {
     const f = cfg().footer;
+    if (f === null || f === false) return null;
     const defaultBtns = (
       <>
         <CancelBtn />
         <OkBtn />
       </>
     );
-    if (f === null) return null;
     if (f === undefined) return defaultBtns;
-    if (typeof f === "function") return f(defaultBtns, { OkBtn, CancelBtn });
+    if (typeof f === "function") {
+      const out = f(defaultBtns, { OkBtn, CancelBtn });
+      return out === null || out === undefined || out === false ? null : out;
+    }
     return f;
-  };
+  });
 
   const modalProps = () => {
     const c = cfg();
     return {
+      prefixCls: c.prefixCls,
       open: props.open(),
       width: c.width ?? 416,
       centered: c.centered,
@@ -272,8 +304,8 @@ export function ConfirmDialog(props: {
     <ModalBase {...modalProps()}>
       <div class={`${prefix()}-confirm-body-wrapper`}>
         <div class={`${prefix()}-confirm-body`}>
-          <Show when={cfg().icon !== null}>
-            <span class={`${prefix()}-confirm-icon`}>{renderIcon()}</span>
+          <Show when={resolvedIcon() !== null}>
+            <span class={`${prefix()}-confirm-icon`}>{resolvedIcon()}</span>
           </Show>
           <div class={`${prefix()}-confirm-paragraph`}>
             <Show when={cfg().title !== undefined}>
@@ -286,8 +318,8 @@ export function ConfirmDialog(props: {
             </Show>
           </div>
         </div>
-        <Show when={cfg().footer !== null}>
-          <div class={`${prefix()}-confirm-btns`}>{renderedFooter()}</div>
+        <Show when={resolvedFooter() !== null}>
+          <div class={`${prefix()}-confirm-btns`}>{resolvedFooter()}</div>
         </Show>
       </div>
     </ModalBase>
@@ -364,10 +396,21 @@ export function confirm(config: ModalFuncProps): ModalInstance {
 
   destroyFns.push(destroy);
 
-  disposeRender = render(
-    () => <ConfirmDialog config={cfg} open={open} onClose={close} afterClose={cleanup} />,
-    container
-  );
+  disposeRender = render(() => {
+    const holderRender = untrack(() => getReactiveGlobalConfig().holderRender);
+    const content = (
+      <ConfigProvider
+        prefixCls={getReactiveGlobalConfig().prefixCls}
+        iconPrefixCls={getReactiveGlobalConfig().iconPrefixCls}
+        theme={getReactiveGlobalConfig().theme}
+        locale={getReactiveGlobalConfig().locale}
+        direction={getReactiveGlobalConfig().direction}
+      >
+        <ConfirmDialog config={cfg} open={open} onClose={close} afterClose={cleanup} />
+      </ConfigProvider>
+    );
+    return holderRender ? holderRender(content) : content;
+  }, container);
 
   return { destroy, update, then: promise.then.bind(promise) };
 }

@@ -170,8 +170,12 @@
     flex-direction: row;
     align-items: center;
     gap: 2px;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
+
+    &-stretch {
+      flex: 1 1 auto;
+    }
   }
 
   &-steps-item {
@@ -222,7 +226,7 @@
     }
 
     .@{prefix}-progress-text-inner:not(.@{prefix}-progress-text-inner-outer) {
-      color: var(--s-primary-fg);
+      color: #ffffff;
     }
 
     .@{prefix}-progress-text-inner-outer {
@@ -245,7 +249,7 @@
     }
 
     .@{prefix}-progress-text-inner:not(.@{prefix}-progress-text-inner-outer) {
-      color: var(--s-primary-fg);
+      color: #ffffff;
     }
 
     .@{prefix}-progress-text-inner-outer {

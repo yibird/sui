@@ -10,7 +10,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
-  ANTD_PRESET_COLOR_HEX,
+  ANTD_PRESET_COLORS,
   computeOverlayForeground,
   cx,
   isArray,
@@ -23,6 +23,7 @@ import {
 } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useControlledState } from "_hooks/useControlledState";
+import { useResolvedDarkFromTheme } from "_hooks/useTheme";
 import { isBrowser } from "_utils/dom";
 import { Popup, type PopupRef } from "../_internal/Popup";
 import type { TooltipProps, TooltipRef } from "./types";
@@ -57,6 +58,7 @@ function normalizeArrowStyle(raw: JSX.CSSProperties | undefined): JSX.CSSPropert
 function TooltipBase(props: TooltipProps) {
   const config = useConfig();
   const cfgPart = useComponentConfig("tooltip");
+  const isDark = useResolvedDarkFromTheme(() => config().theme);
   const uniqueCtx = useContext(UniqueTooltipContext);
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("tooltip", props.prefixCls);
@@ -85,7 +87,7 @@ function TooltipBase(props: TooltipProps) {
         get popupElement() {
           const popupEl = popupApi?.getElement();
           if (popupEl) return popupEl;
-          const popupCls = config().getPrefixCls("popup");
+          const popupCls = untrack(() => config().getPrefixCls("popup"));
           return (innerRef?.closest(`.${popupCls}`) as HTMLDivElement | null) ?? innerRef;
         },
       };
@@ -234,7 +236,10 @@ function TooltipBase(props: TooltipProps) {
   const colorInfo = createMemo(() => {
     const c = props.color;
     if (!c) return { bg: undefined, fg: undefined };
-    const hex = c in ANTD_PRESET_COLOR_HEX ? ANTD_PRESET_COLOR_HEX[c as AntdPresetColorKey] : c;
+    const hex =
+      c in ANTD_PRESET_COLORS
+        ? ANTD_PRESET_COLORS[c as AntdPresetColorKey][isDark() ? "dark" : "light"].solid
+        : c;
     const fg = computeOverlayForeground(hex);
     return { bg: hex, fg };
   });
@@ -244,6 +249,13 @@ function TooltipBase(props: TooltipProps) {
     if (!ws) return false;
     if (typeof ws === "string") return /(?:width|inline-size)\s*:\s*100%/i.test(ws);
     return ws.width === "100%" || ws["inline-size"] === "100%" || ws.inlineSize === "100%";
+  };
+
+  const isBlockWrapper = () => {
+    const ws = props.wrapperStyle as Record<string, unknown> | string | undefined;
+    if (!ws) return false;
+    if (typeof ws === "string") return /display\s*:\s*(?:block|flex|grid)\b/i.test(ws);
+    return ws.display === "block" || ws.display === "flex" || ws.display === "grid";
   };
 
   return (
@@ -260,6 +272,7 @@ function TooltipBase(props: TooltipProps) {
       arrowClass={semantic.cls("arrow", `${prefix()}-arrow`)}
       arrowStyle={normalizeArrowStyle(semantic.sty("arrow"))}
       arrowBg={colorInfo().bg ?? "var(--s-color-bg-spotlight)"}
+      autoAdjustOverflow={props.autoAdjustOverflow}
       mouseEnterDelay={props.mouseEnterDelay ?? cfgPart()?.mouseEnterDelay ?? 0.1}
       mouseLeaveDelay={props.mouseLeaveDelay ?? cfgPart()?.mouseLeaveDelay ?? 0.1}
       destroyOnHidden={props.destroyOnHidden ?? props.destroyTooltipOnHide}
@@ -312,11 +325,11 @@ function TooltipBase(props: TooltipProps) {
           triggerRef = el;
         }}
         style={{
-          display: "inline-flex",
+          display: isBlockWrapper() ? "flex" : "inline-flex",
           "align-items": "center",
           "max-width": "100%",
           "min-width": 0,
-          width: isFullWidth() ? "100%" : undefined,
+          width: isFullWidth() || isBlockWrapper() ? "100%" : undefined,
         }}
         aria-describedby={hasContent() ? tooltipId : undefined}
       >

@@ -73,7 +73,7 @@ export function Alert(props: AlertProps) {
   };
   const isClosable = () => {
     const c = effectiveClosable();
-    if (isObject(c)) return true;
+    if (isObject(c)) return c.closeIcon !== false;
     if (isBool(c)) {
       return c || Boolean(props.closeText);
     }
@@ -128,7 +128,7 @@ export function Alert(props: AlertProps) {
           closeTimer = window.setTimeout(() => {
             closeTimer = undefined;
             r();
-          }, 300);
+          }, 360);
         }),
       ]).then(finalize);
     });
@@ -192,9 +192,9 @@ export function Alert(props: AlertProps) {
           config().direction === "rtl" && `${prefix()}-rtl`
         )}
         style={semantic.sty("root")}
-        onClick={props.onClick}
-        onMouseEnter={props.onMouseEnter}
-        onMouseLeave={props.onMouseLeave}
+        onClick={(e) => props.onClick?.(e)}
+        onMouseEnter={(e) => props.onMouseEnter?.(e)}
+        onMouseLeave={(e) => props.onMouseLeave?.(e)}
       >
         <div class={`${prefix()}-inner`}>
           <div class={`${prefix()}-body`}>

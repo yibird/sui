@@ -78,7 +78,7 @@ export function TourMask(props: TourMaskProps) {
             height="100%"
             fill="transparent"
             style={{ "pointer-events": "auto" }}
-            onClick={props.onClose}
+            onClick={() => props.onClose?.()}
           />
         }
       >
@@ -91,7 +91,7 @@ export function TourMask(props: TourMaskProps) {
             height={Math.max(0, props.cutoutRect.y)}
             fill="transparent"
             style={{ "pointer-events": "auto" }}
-            onClick={props.onClose}
+            onClick={() => props.onClose?.()}
           />
           <rect
             class={`${props.prefix}-mask-hit`}
@@ -101,7 +101,7 @@ export function TourMask(props: TourMaskProps) {
             height="100%"
             fill="transparent"
             style={{ "pointer-events": "auto" }}
-            onClick={props.onClose}
+            onClick={() => props.onClose?.()}
           />
           <rect
             class={`${props.prefix}-mask-hit`}
@@ -111,7 +111,7 @@ export function TourMask(props: TourMaskProps) {
             height={props.cutoutRect.h}
             fill="transparent"
             style={{ "pointer-events": "auto" }}
-            onClick={props.onClose}
+            onClick={() => props.onClose?.()}
           />
           <rect
             class={`${props.prefix}-mask-hit`}
@@ -121,7 +121,7 @@ export function TourMask(props: TourMaskProps) {
             height={props.cutoutRect.h}
             fill="transparent"
             style={{ "pointer-events": "auto" }}
-            onClick={props.onClose}
+            onClick={() => props.onClose?.()}
           />
         </>
       </Show>
