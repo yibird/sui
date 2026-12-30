@@ -59,6 +59,7 @@ function AnchorBase(props: AnchorProps) {
   const cfgPart = useComponentConfig("anchor");
   const semantic = resolveSemantic(cfgPart, () => props);
   const prefix = () => config().getPrefixCls("anchor", props.prefixCls);
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
 
   const [activeLink, setActiveLink] = createSignal("");
   const [inkReady, setInkReady] = createSignal(false);
@@ -91,7 +92,7 @@ function AnchorBase(props: AnchorProps) {
     const lRect = el.getBoundingClientRect();
     let nextInk: JSX.CSSProperties;
     if (isHorizontal()) {
-      const tx = lRect.left - rRect.left;
+      const tx = lRect.left - rRect.left + rootRef.scrollLeft;
       nextInk = {
         opacity: 1,
         width: `${lRect.width}px`,
@@ -267,7 +268,10 @@ function AnchorBase(props: AnchorProps) {
           getScrollTop(container as HTMLElement) -
           offset;
 
-    const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
+    const behavior: ScrollBehavior =
+      prefersReducedMotion() || Boolean(rootRef?.closest('[data-motion="off"]'))
+        ? "auto"
+        : "smooth";
     container.scrollTo?.({ top: Math.max(0, top), behavior });
     if (animTimer !== undefined) window.clearTimeout(animTimer);
     animTimer = window.setTimeout(
@@ -355,9 +359,11 @@ function AnchorBase(props: AnchorProps) {
         )}
         style={semantic.sty(
           "root",
-          props.offsetTop !== undefined ? { top: `${props.offsetTop}px` } : undefined
+          props.affix !== false && props.offsetTop !== undefined
+            ? { top: `${props.offsetTop}px` }
+            : undefined
         )}
-        aria-label="Anchor navigation"
+        aria-label={isZh() ? "锚点导航" : "Anchor navigation"}
       >
         <div
           ref={(el) => {

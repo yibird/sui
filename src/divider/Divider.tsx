@@ -35,7 +35,8 @@ export function Divider(props: DividerProps) {
   };
   const variant = () =>
     props.dashed ? "dashed" : (props.variant ?? cfgPart()?.variant ?? "solid");
-  const size = () => (props.size ? normalizeSize(props.size) : "large");
+  const size = () =>
+    props.size ? normalizeSize(props.size) : layoutType() === "vertical" ? "middle" : "large";
   const hasChildren = () => {
     const c = kids();
     return c !== undefined && c !== null && c !== "" && c !== false;

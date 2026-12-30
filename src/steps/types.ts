@@ -39,6 +39,7 @@ export type StepsProgressDotRender = (
     index: number;
     status: StepStatus;
     title?: JSX.Element;
+    description?: JSX.Element;
     content?: JSX.Element;
   }
 ) => JSX.Element;

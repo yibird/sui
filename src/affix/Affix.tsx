@@ -83,7 +83,10 @@ export function Affix(props: AffixProps) {
 
     if (offsetTop !== undefined) {
       const fixedTop = targetRect.top + offsetTop;
-      if (placeholderRect.top <= fixedTop) {
+      const targetVisible =
+        targetNode === window ||
+        (targetRect.bottom > 0 && targetRect.top < window.innerHeight && fixedTop >= 0);
+      if (targetVisible && placeholderRect.top <= fixedTop) {
         nextAffixed = true;
         nextAffixStyle = {
           position: "fixed",
@@ -93,7 +96,6 @@ export function Affix(props: AffixProps) {
           height: `${placeholderRect.height}px`,
         };
         nextPlaceholderStyle = {
-          width: `${placeholderRect.width}px`,
           height: `${placeholderRect.height}px`,
         };
       }
@@ -112,7 +114,6 @@ export function Affix(props: AffixProps) {
           height: `${placeholderRect.height}px`,
         };
         nextPlaceholderStyle = {
-          width: `${placeholderRect.width}px`,
           height: `${placeholderRect.height}px`,
         };
       }

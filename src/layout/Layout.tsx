@@ -233,7 +233,8 @@ function Sider(props: SiderProps) {
     );
   };
   const resolvedTrigger = resolveChildren(() => props.trigger);
-  const showTrigger = () => Boolean(props.collapsible && resolvedTrigger() !== null);
+  const showTrigger = () =>
+    Boolean(props.collapsible && props.trigger !== null && resolvedTrigger() !== null);
   const isZh = () => config().locale?.locale?.toLowerCase().startsWith("zh");
   const triggerAriaLabel = () =>
     collapsed()
@@ -301,10 +302,14 @@ function Sider(props: SiderProps) {
         >
           {props.children}
         </div>
-        <Show when={showTrigger() && isZeroWidth()}>
+        <Show when={isZeroWidth() && props.trigger !== null && resolvedTrigger() !== null}>
           <button
             type="button"
-            class={semantic.cls("trigger", `${prefix()}-zero-width-trigger`)}
+            class={semantic.cls(
+              "trigger",
+              `${prefix()}-zero-width-trigger`,
+              props.reverseArrow && `${prefix()}-zero-width-trigger-right`
+            )}
             style={semantic.sty("trigger", props.zeroWidthTriggerStyle)}
             aria-expanded={!collapsed() ? "true" : "false"}
             aria-label={triggerAriaLabel()}

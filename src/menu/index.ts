@@ -14,7 +14,10 @@ export {
 } from "./context";
 export type {
   MenuProps,
+  MenuRef,
   MenuSlots,
+  MenuNestedClasses,
+  MenuNestedStyles,
   MenuMode,
   MenuTheme,
   MenuInfo,

@@ -118,9 +118,10 @@ export function Button(props: ButtonProps) {
         setLoadingIconPhase(loading ? "visible" : "hidden");
         return;
       }
+      const noMotion = prefersReducedMotion() || Boolean(btnRef?.closest('[data-motion="off"]'));
       if (loading) {
         if (prev === "visible") return;
-        if (prev === "leaving" || prefersReducedMotion()) {
+        if (prev === "leaving" || noMotion) {
           setLoadingIconPhase("visible");
           return;
         }
@@ -134,7 +135,8 @@ export function Button(props: ButtonProps) {
         });
       } else {
         if (prev === "hidden") return;
-        if (prefersReducedMotion()) {
+        if (noMotion) {
+          lastCustomLoadingIcon = undefined;
           setLoadingIconPhase("hidden");
           return;
         }

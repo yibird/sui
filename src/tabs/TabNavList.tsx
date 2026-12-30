@@ -1,7 +1,8 @@
-import { createMemo, For, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { type resolveSemantic } from "_utils/index";
+import { isBrowser, nextFrame, type resolveSemantic } from "_utils/index";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Close, Ellipsis, Plus } from "_icon";
+import { useConfig } from "_hooks/useConfig";
 import { observeResize } from "_hooks/useResizeObserver";
 import { Popover } from "../popover";
 import { getMorePlacement, isExtraPair, type OverflowState } from "./helpers";
@@ -36,26 +37,142 @@ export interface TabNavListProps {
   onScrollTabs: (dir: "prev" | "next") => void;
   onTabClick: (key: string, e: MouseEvent | KeyboardEvent) => void;
   onTabKeyDown: (key: string, e: KeyboardEvent) => void;
+  onTabRemove: (key: string) => void;
 }
 
+const DEFAULT_MORE_TRIGGER: Array<"hover" | "click"> = ["hover", "click"];
+
 export function TabNavList(p: TabNavListProps) {
+  const config = useConfig();
+  const isRtl = () => config().direction === "rtl";
+  const isZh = () => Boolean(config().locale?.locale?.toLowerCase().startsWith("zh"));
   const mergedMore = () => ({ ...p.cfgMore(), ...p.tabsProps.more });
+  const moreMenuId = createUniqueId();
+  let moreBtnRef: HTMLButtonElement | undefined;
+  let pendingKeyboardFocus = false;
+
   const moreMenuItems = createMemo(() => {
     const list = p.items();
     const hidden = p.overflowState().hiddenKeys;
+    const entries = list.map((item, index) => ({ item, index }));
     if (hidden.length > 0) {
       const hiddenSet = new Set(hidden);
-      return list.filter((item) => hiddenSet.has(item.key));
+      return entries.filter((entry) => hiddenSet.has(entry.item.key));
     }
-    return list;
+    return entries;
   });
+
+  const getEnabledMenuItems = (menuEl?: HTMLElement | null) => {
+    const container = menuEl ?? (isBrowser ? document.getElementById(moreMenuId) : null);
+    if (!container) return [];
+    return Array.from(
+      container.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+    ).filter((item) => !item.closest("[inert], [hidden]"));
+  };
+
+  const focusFirstMenuItem = () => {
+    const items = getEnabledMenuItems();
+    if (items.length === 0) return false;
+    items[0].focus({ preventScroll: true });
+    return isBrowser && document.activeElement === items[0];
+  };
+
+  createEffect(
+    () => p.moreOpen(),
+    (isOpen) => {
+      if (!isOpen) {
+        pendingKeyboardFocus = false;
+        return;
+      }
+      if (!pendingKeyboardFocus || !isBrowser) return;
+      if (focusFirstMenuItem()) {
+        pendingKeyboardFocus = false;
+        return;
+      }
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled || !pendingKeyboardFocus || !untrack(p.moreOpen)) return;
+        if (focusFirstMenuItem()) {
+          pendingKeyboardFocus = false;
+        }
+      });
+      const cancelFrames = nextFrame(() => {
+        if (cancelled || !pendingKeyboardFocus || !untrack(p.moreOpen)) return;
+        focusFirstMenuItem();
+        pendingKeyboardFocus = false;
+      }, 2);
+      return () => {
+        cancelled = true;
+        cancelFrames();
+      };
+    }
+  );
+
+  onSettled(() => () => {
+    moreBtnRef = undefined;
+  });
+
+  const handleMoreKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      pendingKeyboardFocus = true;
+      if (p.moreOpen()) {
+        if (focusFirstMenuItem()) pendingKeyboardFocus = false;
+      } else {
+        p.setMoreOpen(true);
+      }
+      return;
+    }
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (p.moreOpen()) {
+        pendingKeyboardFocus = false;
+        p.setMoreOpen(false);
+      } else {
+        pendingKeyboardFocus = true;
+        p.setMoreOpen(true);
+      }
+    }
+  };
+
+  const handleMenuKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      p.setMoreOpen(false);
+      moreBtnRef?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") {
+      return;
+    }
+    const items = getEnabledMenuItems(e.currentTarget as HTMLElement);
+    if (items.length === 0) return;
+    e.preventDefault();
+    const activeItem =
+      isBrowser && document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest<HTMLElement>('[role="menuitem"]')
+        : null;
+    const curIdx = activeItem ? items.indexOf(activeItem) : -1;
+    let nextIdx = 0;
+    if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = items.length - 1;
+    } else if (e.key === "ArrowDown") {
+      nextIdx = curIdx === -1 ? 0 : (curIdx + 1) % items.length;
+    } else {
+      nextIdx = curIdx === -1 ? items.length - 1 : (curIdx - 1 + items.length) % items.length;
+    }
+    items[nextIdx].focus({ preventScroll: true });
+  };
 
   const renderAddButton = () => (
     <Show when={p.tabType() === "editable-card" && !p.tabsProps.hideAdd}>
       <button
         type="button"
         class={`${p.prefix()}-nav-add`}
-        aria-label="Add tab"
+        aria-label={isZh() ? "添加标签页" : "Add tab"}
         onClick={(e) => p.tabsProps.onEdit?.(e, "add")}
       >
         <Show
@@ -94,10 +211,13 @@ export function TabNavList(p: TabNavListProps) {
           type="button"
           class={`${p.prefix()}-nav-scroll-btn ${p.prefix()}-nav-scroll-prev`}
           disabled={!p.overflowState().canScrollPrev}
-          aria-label="Scroll previous tabs"
+          aria-label={isZh() ? "向前滚动标签页" : "Scroll previous tabs"}
           onClick={() => p.onScrollTabs("prev")}
         >
-          <Show when={p.isVertical()} fallback={<ChevronLeft size={14} />}>
+          <Show
+            when={p.isVertical()}
+            fallback={isRtl() ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          >
             <ChevronUp size={14} />
           </Show>
         </button>
@@ -106,8 +226,8 @@ export function TabNavList(p: TabNavListProps) {
       <div
         ref={p.setNavWrapEl}
         class={`${p.prefix()}-nav-wrap`}
-        onScroll={p.onUpdateOverflow}
-        onWheel={p.onNavWheel}
+        onScroll={() => p.onUpdateOverflow()}
+        onWheel={(e) => p.onNavWheel(e)}
       >
         <div
           ref={p.setNavListEl}
@@ -188,10 +308,10 @@ export function TabNavList(p: TabNavListProps) {
                       class={p.semantic.cls("remove", `${p.prefix()}-tab-remove`)}
                       style={p.semantic.sty("remove")}
                       disabled={item().disabled}
-                      aria-label="Remove tab"
+                      aria-label={isZh() ? "移除标签页" : "Remove tab"}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!item().disabled) p.tabsProps.onEdit?.(item().key, "remove");
+                        if (!item().disabled) p.onTabRemove(item().key);
                       }}
                     >
                       <Show
@@ -232,10 +352,13 @@ export function TabNavList(p: TabNavListProps) {
           type="button"
           class={`${p.prefix()}-nav-scroll-btn ${p.prefix()}-nav-scroll-next`}
           disabled={!p.overflowState().canScrollNext}
-          aria-label="Scroll next tabs"
+          aria-label={isZh() ? "向后滚动标签页" : "Scroll next tabs"}
           onClick={() => p.onScrollTabs("next")}
         >
-          <Show when={p.isVertical()} fallback={<ChevronRight size={14} />}>
+          <Show
+            when={p.isVertical()}
+            fallback={isRtl() ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+          >
             <ChevronDown size={14} />
           </Show>
         </button>
@@ -243,7 +366,7 @@ export function TabNavList(p: TabNavListProps) {
         <Popover
           open={p.moreOpen()}
           onOpenChange={p.setMoreOpen}
-          trigger={mergedMore().trigger ?? "click"}
+          trigger={mergedMore().trigger ?? DEFAULT_MORE_TRIGGER}
           arrow={false}
           placement={getMorePlacement(p.placement())}
           overlayClassName={p.semantic.cls(
@@ -254,9 +377,15 @@ export function TabNavList(p: TabNavListProps) {
           overlayStyle={p.semantic.sty("popup", mergedMore().overlayStyle)}
           content={() => {
             const menuNode = (
-              <div role="menu" class={`${p.prefix()}-dropdown-menu`}>
-                <For each={moreMenuItems()} keyed={(item) => item.key}>
-                  {(item) => {
+              <div
+                id={moreMenuId}
+                role="menu"
+                class={`${p.prefix()}-dropdown-menu`}
+                onKeyDown={handleMenuKeyDown}
+              >
+                <For each={moreMenuItems()} keyed={(entry) => entry.item.key}>
+                  {(entry) => {
+                    const item = () => entry().item;
                     const isActive = () => item().key === p.activeKey();
                     const isClosable = () =>
                       p.tabType() === "editable-card" &&
@@ -275,7 +404,7 @@ export function TabNavList(p: TabNavListProps) {
                           p.setMoreOpen(false);
                         }}
                         onKeyDown={(e) => {
-                          if (item().disabled) return;
+                          if (e.target !== e.currentTarget || item().disabled) return;
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             p.onTabClick(item().key, e);
@@ -286,16 +415,20 @@ export function TabNavList(p: TabNavListProps) {
                         <Show when={item().icon !== undefined}>
                           <span class={`${p.prefix()}-tab-icon`}>{item().icon}</span>
                         </Show>
-                        <span class={`${p.prefix()}-dropdown-menu-label`}>{item().label}</span>
+                        <span class={`${p.prefix()}-dropdown-menu-label`}>
+                          {p.tabsProps.labelRender
+                            ? p.tabsProps.labelRender({ item: item(), index: entry().index })
+                            : item().label}
+                        </span>
                         <Show when={isClosable()}>
                           <button
                             type="button"
                             class={`${p.prefix()}-dropdown-menu-remove`}
                             disabled={item().disabled}
-                            aria-label="Remove tab"
+                            aria-label={isZh() ? "移除标签页" : "Remove tab"}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (!item().disabled) p.tabsProps.onEdit?.(item().key, "remove");
+                              if (!item().disabled) p.onTabRemove(item().key);
                             }}
                           >
                             <Show
@@ -318,18 +451,23 @@ export function TabNavList(p: TabNavListProps) {
             );
             return mergedMore().popupRender
               ? mergedMore().popupRender!(menuNode, {
-                  restTabs: moreMenuItems(),
+                  restTabs: moreMenuItems().map((entry) => entry.item),
                   onClose: () => p.setMoreOpen(false),
                 })
               : menuNode;
           }}
         >
           <button
+            ref={(el) => {
+              moreBtnRef = el;
+            }}
             type="button"
             class={`${p.prefix()}-nav-more`}
-            aria-label="More tabs"
+            aria-label={isZh() ? "更多标签页" : "More tabs"}
             aria-haspopup="menu"
             aria-expanded={p.moreOpen() ? "true" : "false"}
+            aria-controls={p.moreOpen() ? moreMenuId : undefined}
+            onKeyDown={handleMoreKeyDown}
           >
             <Show
               when={

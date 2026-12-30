@@ -4,6 +4,10 @@
 .@{prefix}-dropdown {
   .s-reset();
   z-index: var(--s-z-dropdown);
+
+  &-rtl {
+    direction: rtl;
+  }
 }
 
 // Never put position: relative on overlay/popup classes; keep it only on the inner menu element
@@ -48,7 +52,7 @@
 
     &:hover:not(.@{prefix}-dropdown-menu-item-disabled):not(
         .@{prefix}-dropdown-menu-submenu-disabled
-      ) {
+      ):not(.@{prefix}-dropdown-menu-item-selected) {
       background: var(--s-color-bg-text-hover);
     }
   }
@@ -56,6 +60,11 @@
   .@{prefix}-dropdown-menu-item-selected {
     background: var(--s-primary-bg);
     color: var(--s-primary);
+
+    &:hover:not(.@{prefix}-dropdown-menu-item-disabled) {
+      background: var(--s-primary-bg-hover);
+      color: var(--s-primary);
+    }
   }
 
   .@{prefix}-dropdown-menu-item-danger {
@@ -64,6 +73,19 @@
     &:hover:not(.@{prefix}-dropdown-menu-item-disabled) {
       background: var(--s-error) !important;
       color: #ffffff !important;
+    }
+  }
+
+  .@{prefix}-dropdown-menu-submenu-danger:not(.@{prefix}-dropdown-menu-submenu-disabled)
+    > .@{prefix}-dropdown-menu-submenu-title,
+  .@{prefix}-dropdown-menu-submenu-danger:not(.@{prefix}-dropdown-menu-submenu-disabled)
+    > .@{prefix}-popup-trigger-wrap
+    > .@{prefix}-dropdown-menu-submenu-title {
+    color: var(--s-error);
+
+    &:hover {
+      background: var(--s-error-bg);
+      color: var(--s-error);
     }
   }
 
@@ -118,10 +140,60 @@
   }
 
   .@{prefix}-dropdown-menu-submenu-arrow {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
     margin-inline-start: auto;
     color: var(--s-color-text-tertiary);
+    flex-shrink: 0;
+
+    &-custom {
+      width: auto;
+      height: auto;
+    }
+
+    &:not(&-custom) {
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 1.5px;
+        margin-top: -0.75px;
+        margin-left: -3px;
+        background-color: currentColor;
+        border-radius: 6px;
+      }
+    }
+
+    &-vertical {
+      transform: translateX(-1.5px);
+
+      &::before {
+        transform: rotate(45deg) translateY(-2.5px);
+      }
+
+      &::after {
+        transform: rotate(-45deg) translateY(2.5px);
+      }
+    }
+
+    &-vertical-rtl {
+      transform: translateX(1.5px);
+
+      &::before {
+        transform: rotate(-45deg) translateY(-2.5px);
+      }
+
+      &::after {
+        transform: rotate(45deg) translateY(2.5px);
+      }
+    }
   }
 
   &.@{prefix}-dropdown-menu-dark {
@@ -134,7 +206,7 @@
 
       &:hover:not(.@{prefix}-dropdown-menu-item-disabled):not(
           .@{prefix}-dropdown-menu-submenu-disabled
-        ) {
+        ):not(.@{prefix}-dropdown-menu-item-selected) {
         background: rgba(255, 255, 255, 0.1);
         color: #ffffff;
       }
@@ -143,10 +215,34 @@
     .@{prefix}-dropdown-menu-item-selected {
       background: var(--s-primary);
       color: #ffffff;
+
+      &:hover:not(.@{prefix}-dropdown-menu-item-disabled) {
+        background: var(--s-primary-hover);
+        color: #ffffff;
+      }
+    }
+
+    .@{prefix}-dropdown-menu-item-disabled,
+    .@{prefix}-dropdown-menu-submenu-disabled > .@{prefix}-dropdown-menu-submenu-title,
+    .@{prefix}-dropdown-menu-submenu-disabled
+      > .@{prefix}-popup-trigger-wrap
+      > .@{prefix}-dropdown-menu-submenu-title {
+      color: rgba(255, 255, 255, 0.25) !important;
+    }
+
+    .@{prefix}-dropdown-menu-item-group-title,
+    .@{prefix}-dropdown-menu-item-extra,
+    .@{prefix}-dropdown-menu-submenu-arrow {
+      color: rgba(255, 255, 255, 0.45);
     }
 
     .@{prefix}-dropdown-menu-item-divider {
       background: rgba(255, 255, 255, 0.12);
+
+      &-dashed {
+        background: transparent;
+        border-top-color: rgba(255, 255, 255, 0.16);
+      }
     }
   }
 }

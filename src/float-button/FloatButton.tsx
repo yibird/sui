@@ -70,7 +70,11 @@ const FloatButtonGroupContext = createContext<Accessor<GroupCtxValue>>(() => ({
   inGroup: false,
 }));
 
-function FloatButtonBase(props: FloatButtonProps) {
+function FloatButtonCore(
+  props: FloatButtonProps & {
+    onEl?: (el: HTMLButtonElement | HTMLAnchorElement | null) => void;
+  }
+) {
   const config = useConfig();
   const cfgPart = useComponentConfig("floatButton");
   const groupCtx = useContext(FloatButtonGroupContext);
@@ -90,6 +94,13 @@ function FloatButtonBase(props: FloatButtonProps) {
 
   const [hovered, setHovered] = createSignal(false);
   const [btnEl, setBtnEl] = createSignal<HTMLButtonElement | HTMLAnchorElement | null>(null);
+  const assignBtnEl = (el: HTMLButtonElement | HTMLAnchorElement | null) => {
+    setBtnEl(el);
+    props.onEl?.(el);
+  };
+  onSettled(() => () => {
+    props.onEl?.(null);
+  });
 
   const hasTip = () => Boolean(tipConfig()) && !isNullish(resolvedTip());
 
@@ -201,7 +212,7 @@ function FloatButtonBase(props: FloatButtonProps) {
         fallback={
           <button
             {...sharedProps()}
-            ref={setBtnEl}
+            ref={assignBtnEl}
             type={props.htmlType ?? "button"}
             disabled={props.disabled}
             onMouseEnter={(e) => {
@@ -228,16 +239,28 @@ function FloatButtonBase(props: FloatButtonProps) {
       >
         <a
           {...sharedProps()}
-          ref={setBtnEl}
+          ref={assignBtnEl}
           href={props.disabled ? undefined : props.href}
           target={props.target}
           rel={props.target === "_blank" ? "noopener noreferrer" : undefined}
           aria-disabled={props.disabled ? "true" : undefined}
           tabindex={props.disabled ? -1 : undefined}
-          onMouseEnter={showTooltip}
-          onMouseLeave={hideTooltip}
-          onFocus={showTooltip}
-          onBlur={hideTooltip}
+          onMouseEnter={(e) => {
+            showTooltip();
+            (props.onMouseEnter as ((ev: MouseEvent) => void) | undefined)?.(e);
+          }}
+          onMouseLeave={(e) => {
+            hideTooltip();
+            (props.onMouseLeave as ((ev: MouseEvent) => void) | undefined)?.(e);
+          }}
+          onFocus={(e) => {
+            showTooltip();
+            (props.onFocus as ((ev: FocusEvent) => void) | undefined)?.(e);
+          }}
+          onBlur={(e) => {
+            hideTooltip();
+            (props.onBlur as ((ev: FocusEvent) => void) | undefined)?.(e);
+          }}
           onClick={handleClick}
         >
           {renderInner()}
@@ -268,6 +291,10 @@ function FloatButtonBase(props: FloatButtonProps) {
       />
     </>
   );
+}
+
+function FloatButtonBase(props: FloatButtonProps) {
+  return <FloatButtonCore {...props} />;
 }
 
 function FloatButtonGroup(props: FloatButtonGroupProps) {
@@ -340,7 +367,11 @@ function FloatButtonGroup(props: FloatButtonGroupProps) {
         return;
       }
       if (!untrack(listMounted)) return;
-      if (prefersReducedMotion()) {
+      if (
+        prefersReducedMotion() ||
+        Boolean(groupRef?.closest('[data-motion="off"]')) ||
+        (isBrowser && Boolean(document.documentElement.closest('[data-motion="off"]')))
+      ) {
         setListClosing(false);
         setListMounted(false);
         return;
@@ -472,6 +503,7 @@ function BackTop(props: BackTopProps) {
   const [mounted, setMounted] = createSignal(false);
   const [closing, setClosing] = createSignal(false);
   let exitTimer: number | undefined;
+  let backTopEl: HTMLButtonElement | HTMLAnchorElement | null = null;
 
   const getTarget = () => (props.target ? props.target() : isBrowser ? window : undefined);
   const rest = omit(
@@ -550,7 +582,11 @@ function BackTop(props: BackTopProps) {
       return;
     }
     if (!untrack(mounted)) return;
-    if (prefersReducedMotion()) {
+    if (
+      prefersReducedMotion() ||
+      Boolean(backTopEl?.closest('[data-motion="off"]')) ||
+      (isBrowser && Boolean(document.documentElement.closest('[data-motion="off"]')))
+    ) {
       setClosing(false);
       setMounted(false);
       return;
@@ -590,8 +626,11 @@ function BackTop(props: BackTopProps) {
 
   return (
     <Show when={mounted()}>
-      <FloatButtonBase
+      <FloatButtonCore
         {...rest}
+        onEl={(el) => {
+          backTopEl = el;
+        }}
         class={cx(
           props.class,
           props.showProgress && `${config().getPrefixCls("float-btn", props.prefixCls)}-progress`,

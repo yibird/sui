@@ -125,6 +125,12 @@
     height: var(--s-control-height-sm);
   }
 
+  .@{prefix}-pagination-options-quick-jumper-button {
+    height: var(--s-control-height-sm);
+    padding: 0 7px;
+    border-radius: var(--s-radius-sm);
+  }
+
   .@{prefix}-pagination-simple-pager {
     height: var(--s-control-height-sm);
     line-height: var(--s-control-height-sm);
@@ -152,6 +158,12 @@
 
   .@{prefix}-pagination-options-quick-jumper input {
     height: var(--s-control-height-lg);
+  }
+
+  .@{prefix}-pagination-options-quick-jumper-button {
+    height: var(--s-control-height-lg);
+    padding: 0 15px;
+    border-radius: var(--s-radius-lg);
   }
 
   .@{prefix}-pagination-simple-pager {
@@ -227,6 +239,44 @@
   align-items: center;
 }
 
+.@{prefix}-pagination-options-quick-jumper-button {
+  .s-focus-ring();
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--s-control-height);
+  padding: 0 11px;
+  margin-inline-start: 8px;
+  border: 1px solid var(--s-color-border);
+  border-radius: var(--s-radius);
+  background: var(--s-color-bg-container);
+  color: var(--s-color-text);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--s-transition),
+    color var(--s-transition);
+
+  &:hover:not(:disabled) {
+    border-color: var(--s-primary-hover);
+    color: var(--s-primary-hover);
+  }
+
+  &:active:not(:disabled) {
+    border-color: var(--s-primary-active);
+    color: var(--s-primary-active);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    color: var(--s-color-text-disabled);
+    background: var(--s-color-bg-disabled);
+    border-color: var(--s-color-border);
+  }
+}
+
 .@{prefix}-pagination-simple-pager {
   display: inline-flex;
   align-items: center;
@@ -248,6 +298,18 @@
     background: var(--s-color-bg-container);
     color: var(--s-color-text);
     outline: none;
+    transition:
+      border-color var(--s-transition),
+      box-shadow var(--s-transition);
+
+    &:hover:not(:disabled):not([readonly]) {
+      border-color: var(--s-primary-hover);
+    }
+
+    &:focus:not([readonly]) {
+      border-color: var(--s-primary);
+      box-shadow: 0 0 0 2px var(--s-control-outline);
+    }
 
     &[readonly] {
       background: transparent;
@@ -262,7 +324,10 @@
   .@{prefix}-pagination-prev,
   .@{prefix}-pagination-next,
   .@{prefix}-pagination-jump-prev,
-  .@{prefix}-pagination-jump-next {
+  .@{prefix}-pagination-jump-next,
+  .@{prefix}-pagination-options-quick-jumper input,
+  .@{prefix}-pagination-options-quick-jumper-button,
+  .@{prefix}-pagination-simple-pager input {
     transition: none;
   }
 }
@@ -272,7 +337,10 @@
   .@{prefix}-pagination-prev,
   .@{prefix}-pagination-next,
   .@{prefix}-pagination-jump-prev,
-  .@{prefix}-pagination-jump-next {
+  .@{prefix}-pagination-jump-next,
+  .@{prefix}-pagination-options-quick-jumper input,
+  .@{prefix}-pagination-options-quick-jumper-button,
+  .@{prefix}-pagination-simple-pager input {
     transition: none;
   }
 }

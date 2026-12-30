@@ -156,6 +156,15 @@
       cursor: pointer;
       transition: background-color 0.3s ease;
 
+      &-right {
+        inset-inline-end: auto;
+        inset-inline-start: -40px;
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+        border-start-start-radius: var(--s-radius-lg);
+        border-end-start-radius: var(--s-radius-lg);
+      }
+
       &::after {
         content: "";
         position: absolute;

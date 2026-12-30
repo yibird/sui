@@ -22,6 +22,7 @@ export interface BreadcrumbItemType {
   class?: string;
   menu?: {
     items: BreadcrumbMenuItem[];
+    onClick?: (info: { key?: string | number; item: BreadcrumbMenuItem }) => void;
   };
   dropdownProps?: Record<string, any>;
   onClick?: (e: MouseEvent) => void;

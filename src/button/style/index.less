@@ -28,7 +28,7 @@
     box-shadow var(--s-transition),
     opacity var(--s-transition);
 
-  // Antd 5 exact heights: 24px / 32px / 40px (compact: 22px / 28px / 36px)
+  // Antd 5 exact heights: 24px / 32px / 40px (compact: 21px / 28px / 35px)
   &-small {
     height: var(--s-control-height-sm);
     padding: 0 7px;
@@ -271,7 +271,7 @@
 
     &.@{prefix}-btn-color-warning {
       background: var(--s-warning);
-      color: rgba(0, 0, 0, 0.88);
+      color: var(--s-warning-solid-fg, rgba(0, 0, 0, 0.88));
 
       &:hover:not(:disabled):not(.@{prefix}-btn-disabled):not(.@{prefix}-btn-loading) {
         background: var(--s-warning-hover);

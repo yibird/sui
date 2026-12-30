@@ -9,7 +9,7 @@ import {
   useContext,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isObject, resolveSemantic, startPointerDrag } from "_utils/index";
+import { isObject, prefersReducedMotion, resolveSemantic, startPointerDrag } from "_utils/index";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
 import { useResizeObserver } from "_hooks/useResizeObserver";
@@ -123,10 +123,11 @@ function SplitterBase(props: SplitterProps) {
     let prevSum = 0;
     for (let i = 0; i < cur.length; i++) prevSum += cur[i];
     const nextTotal = getContainerExtent();
-    if (prevSum <= 0 || nextTotal <= 0 || Math.abs(prevSum - nextTotal) < 1) {
+    if (prevSum <= 0) {
       initializeSizes(list);
       return;
     }
+    if (nextTotal <= 0 || Math.abs(prevSum - nextTotal) < 1) return;
     const ratio = nextTotal / prevSum;
     setSizes(cur.map((v) => v * ratio));
   });
@@ -200,9 +201,11 @@ function SplitterBase(props: SplitterProps) {
     const siblingIdx = side === "start" ? barIdx + 1 : barIdx;
     const saved = collapsedBefore()[targetIdx];
 
-    if (cur[targetIdx] <= 1 && saved !== undefined) {
-      const restore = Math.min(saved, cur[siblingIdx] + cur[targetIdx]);
+    if (cur[targetIdx] <= 1) {
       const pairTotal = cur[targetIdx] + cur[siblingIdx];
+      if (pairTotal <= 1) return;
+      const fallbackRestore = Math.max(1, Math.round(pairTotal / 2));
+      const restore = Math.min(saved ?? fallbackRestore, pairTotal);
       cur[targetIdx] = restore;
       cur[siblingIdx] = pairTotal - restore;
       setCollapsedBefore((prev) => {
@@ -210,20 +213,24 @@ function SplitterBase(props: SplitterProps) {
         delete copy[targetIdx];
         return copy;
       });
-    } else if (cur[targetIdx] > 1) {
+    } else {
       setCollapsedBefore((prev) => ({ ...prev, [targetIdx]: cur[targetIdx] }));
       cur[siblingIdx] += cur[targetIdx];
       cur[targetIdx] = 0;
-    } else {
-      return;
     }
-    if (props.collapsible?.motion !== false) {
+    const motionOff =
+      prefersReducedMotion() || Boolean(untrack(containerEl)?.closest('[data-motion="off"]'));
+    if (props.collapsible?.motion !== false && !motionOff) {
       if (collapseTimer !== undefined) window.clearTimeout(collapseTimer);
       setCollapsing(true);
       collapseTimer = window.setTimeout(() => {
         collapseTimer = undefined;
         setCollapsing(false);
       }, 300);
+    } else if (collapseTimer !== undefined) {
+      window.clearTimeout(collapseTimer);
+      collapseTimer = undefined;
+      setCollapsing(false);
     }
     setSizes(cur);
     props.onCollapse?.(
@@ -250,15 +257,21 @@ function SplitterBase(props: SplitterProps) {
   const isRtl = () => config().direction === "rtl";
   const isHoriz = () => layout() === "horizontal";
 
+  let lastClickBar = -1;
   const handlePointerDown = (barIdx: number, e: PointerEvent) => {
     if (!isResizable(barIdx)) return;
     if ((e.target as HTMLElement).closest(`.${prefix()}-bar-collapse`)) return;
 
-    // Antdv Next SplitBar guard: prevent drag start on the second click of a double-click
+    // Antdv Next SplitBar guard: prevent drag start on the second click of a double-click on the same bar
     const now = Date.now();
-    if (now - lastClickTime > 0 && now - lastClickTime < DOUBLE_CLICK_TIME_GAP) {
+    if (
+      lastClickBar === barIdx &&
+      now - lastClickTime > 0 &&
+      now - lastClickTime < DOUBLE_CLICK_TIME_GAP
+    ) {
       return;
     }
+    lastClickBar = barIdx;
     lastClickTime = now;
     e.preventDefault();
 
@@ -284,6 +297,7 @@ function SplitterBase(props: SplitterProps) {
       throttle: true,
       onMove: (ev) => {
         const delta = calcDelta(ev);
+        if (Math.abs(delta) > 2) lastClickBar = -1;
         const next = applyPairDelta(barIdx, startSizes, delta, panels(), cachedExtent);
         if (props.lazy) {
           setLazyOffset(next[barIdx] - startSizes[barIdx]);

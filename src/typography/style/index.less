@@ -5,6 +5,10 @@
   color: var(--s-color-text);
   word-break: break-word;
 
+  &-rtl {
+    direction: rtl;
+  }
+
   &-secondary {
     color: var(--s-color-text-tertiary);
   }
@@ -84,6 +88,9 @@
     color: transparent;
     animation: s-typography-shimmer 1.8s linear infinite;
 
+    &.@{prefix}-typography-link {
+      --s-typography-shimmer-color: var(--s-primary-text);
+    }
     &.@{prefix}-typography-secondary {
       --s-typography-shimmer-color: var(--s-color-text-secondary);
     }
@@ -244,10 +251,6 @@ div.@{prefix}-typography {
   align-items: flex-start;
   max-width: 100%;
   min-width: 0;
-
-  .@{prefix}-typography-actions {
-    margin-top: 2px;
-  }
 }
 
 .@{prefix}-typography-ellipsis-text-multi {
@@ -261,6 +264,16 @@ div.@{prefix}-typography {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+
+  &-start {
+    .@{prefix}-typography-copy,
+    .@{prefix}-typography-edit,
+    .@{prefix}-typography-expand,
+    .@{prefix}-typography-collapse {
+      margin-inline-start: 0;
+      margin-inline-end: 4px;
+    }
+  }
 }
 
 .@{prefix}-typography-copy,
@@ -283,8 +296,13 @@ div.@{prefix}-typography {
     all 0.3s,
     transform var(--s-motion-duration-fast) var(--s-motion-ease-out);
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--s-primary-text-hover);
+  }
+
+  &:disabled {
+    color: var(--s-color-text-disabled);
+    cursor: not-allowed;
   }
 }
 
@@ -309,7 +327,7 @@ div.@{prefix}-typography {
     animation: none;
     background: none;
     -webkit-text-fill-color: currentColor;
-    color: inherit;
+    color: var(--s-typography-shimmer-color);
   }
 }
 
@@ -326,20 +344,21 @@ div.@{prefix}-typography {
     animation: none;
     background: none;
     -webkit-text-fill-color: currentColor;
-    color: inherit;
+    color: var(--s-typography-shimmer-color);
   }
 }
 
 .@{prefix}-typography-edit-content {
   position: relative;
-  display: block;
+  display: flex;
   width: 100%;
 }
 
 .@{prefix}-typography-edit-textarea {
   .s-reset();
+  display: block;
   width: 100%;
-  min-height: 32px;
+  min-height: var(--s-control-height);
   padding-block: 4px;
   padding-inline: 11px 28px;
   background: var(--s-color-bg-container);

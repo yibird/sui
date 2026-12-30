@@ -35,6 +35,7 @@ import "./style/index.less";
 
 const OVERFLOW_KEY = "__menu_overflow__";
 const DEFAULT_OVERFLOW_WIDTH = 48;
+const EMPTY_KEY_SET: ReadonlySet<string> = new Set();
 
 function MenuBase(props: MenuProps) {
   const config = useConfig();
@@ -74,18 +75,33 @@ function MenuBase(props: MenuProps) {
 
   const [rootEl, setRootEl] = createSignal<HTMLUListElement | null>(null);
   let savedOpenKeys: string[] = [];
+  let prevCollapsedMemo = untrack(resolvedInlineCollapsed);
+  let preCollapseOpenKeys: ReadonlySet<string> = EMPTY_KEY_SET;
+  const [openedWhileCollapsed, setOpenedWhileCollapsed] =
+    createSignal<ReadonlySet<string>>(EMPTY_KEY_SET);
   const [visibleCount, setVisibleCount] = createSignal<number | null>(null);
   const [overflowOpen, setOverflowOpen] = createSignal(false);
   const itemWidths = new Map<string, number>();
+  let lastVisibleCount: number | null = null;
+  let overflowFollowUpRaf: number | undefined;
+
+  const cancelOverflowFollowUp = () => {
+    if (overflowFollowUpRaf !== undefined) {
+      window.cancelAnimationFrame(overflowFollowUpRaf);
+      overflowFollowUpRaf = undefined;
+    }
+  };
 
   const overflowEnabled = () =>
     resolvedMode() === "horizontal" &&
     !props.disabledOverflow &&
     Boolean(props.items && props.items.length > 0);
 
-  const measureOverflow = () => {
+  const measureOverflow = (isFollowUp = false) => {
     const el = untrack(rootEl);
     if (!isBrowser || !el || !untrack(overflowEnabled)) {
+      cancelOverflowFollowUp();
+      lastVisibleCount = null;
       setVisibleCount(null);
       setOverflowOpen(false);
       return;
@@ -93,6 +109,8 @@ function MenuBase(props: MenuProps) {
     const items = untrack(() => props.items ?? []);
     const containerWidth = el.clientWidth;
     if (containerWidth <= 0 || items.length === 0) {
+      cancelOverflowFollowUp();
+      lastVisibleCount = null;
       setVisibleCount(null);
       return;
     }
@@ -119,10 +137,14 @@ function MenuBase(props: MenuProps) {
       total += itemWidths.get(getMenuItemKey(items[i], i)) ?? 0;
     }
     if (total <= 0) {
+      cancelOverflowFollowUp();
+      lastVisibleCount = null;
       setVisibleCount(null);
       return;
     }
     if (total <= containerWidth + 0.5) {
+      cancelOverflowFollowUp();
+      lastVisibleCount = null;
       setVisibleCount(null);
       setOverflowOpen(false);
       return;
@@ -144,7 +166,16 @@ function MenuBase(props: MenuProps) {
         break;
       }
     }
+    const wasNull = lastVisibleCount === null;
+    lastVisibleCount = count;
     setVisibleCount(count);
+    if (wasNull && !isFollowUp && count < items.length) {
+      cancelOverflowFollowUp();
+      overflowFollowUpRaf = window.requestAnimationFrame(() => {
+        overflowFollowUpRaf = undefined;
+        measureOverflow(true);
+      });
+    }
   };
 
   createEffect(
@@ -155,17 +186,19 @@ function MenuBase(props: MenuProps) {
     }),
     ({ enabled }) => {
       if (!enabled) {
+        cancelOverflowFollowUp();
+        lastVisibleCount = null;
         setVisibleCount(null);
         setOverflowOpen(false);
         return;
       }
       if (!isBrowser) return;
-      const raf = window.requestAnimationFrame(measureOverflow);
+      const raf = window.requestAnimationFrame(() => measureOverflow());
       return () => window.cancelAnimationFrame(raf);
     }
   );
 
-  const scheduleMeasureOverflow = useRafFn(measureOverflow, { leading: true });
+  const scheduleMeasureOverflow = useRafFn(() => measureOverflow(), { leading: true });
 
   createEffect(
     () => (overflowEnabled() ? rootEl() : null),
@@ -180,6 +213,7 @@ function MenuBase(props: MenuProps) {
       focus: (options?: FocusOptions) => untrack(rootEl)?.focus(options),
     });
     return () => {
+      cancelOverflowFollowUp();
       scheduleMeasureOverflow.cancel();
       itemWidths.clear();
     };
@@ -190,10 +224,14 @@ function MenuBase(props: MenuProps) {
   createEffect(resolvedInlineCollapsed, (collapsed) => {
     if (collapsed && !prevCollapsed) {
       savedOpenKeys = untrack(openKeys);
+      setOpenedWhileCollapsed(EMPTY_KEY_SET);
       if (savedOpenKeys.length > 0) untrack(() => setOpenKeys([]));
-    } else if (!collapsed && prevCollapsed && savedOpenKeys.length > 0) {
-      untrack(() => setOpenKeys(savedOpenKeys));
-      savedOpenKeys = [];
+    } else if (!collapsed && prevCollapsed) {
+      setOpenedWhileCollapsed(EMPTY_KEY_SET);
+      if (savedOpenKeys.length > 0) {
+        untrack(() => setOpenKeys(savedOpenKeys));
+        savedOpenKeys = [];
+      }
     }
     prevCollapsed = collapsed;
   });
@@ -205,7 +243,7 @@ function MenuBase(props: MenuProps) {
     const isRtl = config().direction === "rtl";
     const items = Array.from(
       el.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-    ).filter((item) => item.offsetParent !== null);
+    ).filter((item) => item.offsetParent !== null && !item.closest("[inert], [hidden]"));
     if (items.length === 0) return;
 
     const idx = items.indexOf(document.activeElement as HTMLElement);
@@ -243,24 +281,53 @@ function MenuBase(props: MenuProps) {
     }
   };
 
+  const activeSuppressedKeys = createMemo<ReadonlySet<string>>(() => {
+    const collapsed = resolvedInlineCollapsed();
+    if (collapsed && !prevCollapsedMemo) {
+      const cur = untrack(openKeys);
+      preCollapseOpenKeys = cur.length > 0 ? new Set(cur) : EMPTY_KEY_SET;
+    } else if (!collapsed && prevCollapsedMemo) {
+      preCollapseOpenKeys = EMPTY_KEY_SET;
+    }
+    prevCollapsedMemo = collapsed;
+    if (!collapsed || preCollapseOpenKeys.size === 0) return EMPTY_KEY_SET;
+    const allowed = openedWhileCollapsed();
+    if (allowed.size === 0) return preCollapseOpenKeys;
+    const next = new Set<string>();
+    for (const k of preCollapseOpenKeys) {
+      if (!allowed.has(k)) next.add(k);
+    }
+    return next;
+  });
+
   const handleToggleOpen = (key: string, force?: boolean) => {
     if (key === OVERFLOW_KEY) {
       setOverflowOpen((prev) => (force !== undefined ? force : !prev));
       return;
     }
     const cur = openKeys();
-    const exists = openKeySet().has(key);
-    const shouldOpen = force !== undefined ? force : !exists;
-    if (shouldOpen && !exists) {
+    const isVisibleOpen = openKeySet().has(key);
+    const shouldOpen = force !== undefined ? force : !isVisibleOpen;
+    if (activeSuppressedKeys().has(key)) {
+      const nextAllowed = new Set(openedWhileCollapsed());
+      nextAllowed.add(key);
+      setOpenedWhileCollapsed(nextAllowed);
+    }
+    const inCur = cur.includes(key);
+    if (shouldOpen && !inCur) {
       setOpenKeys([...cur, key]);
-    } else if (!shouldOpen && exists) {
+    } else if (!shouldOpen && inCur) {
       setOpenKeys(cur.filter((k) => k !== key));
     }
   };
 
   const selectedKeySet = createMemo<ReadonlySet<string>>(() => new Set(selectedKeys()));
   const openKeySet = createMemo<ReadonlySet<string>>(() => {
-    const set = new Set(openKeys());
+    const suppressed = activeSuppressedKeys();
+    const set = new Set<string>();
+    for (const k of openKeys()) {
+      if (!suppressed.has(k)) set.add(k);
+    }
     if (overflowOpen()) set.add(OVERFLOW_KEY);
     return set;
   });
@@ -353,8 +420,8 @@ function MenuBase(props: MenuProps) {
     subMenuStyle: (extra) => semantic.sty("subMenu", extra),
     subMenuListCls: (extra) => semantic.cls("subMenu.list", extra),
     subMenuListStyle: (extra) => semantic.sty("subMenu.list", extra),
-    popupCls: () => semantic.cls("popup"),
-    popupStyle: () => semantic.sty("popup"),
+    popupCls: () => semantic.cls("popup.root"),
+    popupStyle: () => semantic.sty("popup.root"),
     onItemClick: handleItemClick,
     onToggleOpen: handleToggleOpen,
   }));

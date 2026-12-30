@@ -48,6 +48,8 @@ export interface DropdownButtonProps extends Omit<DropdownProps, "children"> {
   size?: SizeType;
   loading?: boolean;
   icon?: JSX.Element;
+  href?: string;
+  target?: string;
   htmlType?: "button" | "submit" | "reset";
   buttonsRender?: (buttons: [JSX.Element, JSX.Element]) => [JSX.Element, JSX.Element];
   onClick?: JSX.EventHandler<HTMLButtonElement | HTMLAnchorElement, MouseEvent>;

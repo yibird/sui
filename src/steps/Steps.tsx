@@ -109,14 +109,18 @@ export function Steps(props: StepsProps) {
       node = <span class={`${prefix()}-ellipsis-icon`}>•••</span>;
     } else if (props.progressDot || type() === "inline" || type() === "dot") {
       const dot = <span class={`${prefix()}-dot`} />;
-      node = isFunc(props.progressDot)
-        ? props.progressDot(dot, {
-            index: originIdx,
-            status,
-            title: item.title,
-            content: item.content ?? item.description,
-          })
-        : dot;
+      if (isFunc(props.progressDot)) {
+        const dotInfo = {
+          index: originIdx,
+          status,
+          title: item.title,
+          content: item.content ?? item.description,
+          description: item.description,
+        };
+        node = props.progressDot(dot, dotInfo);
+      } else {
+        node = dot;
+      }
     } else if (item.icon) {
       node = item.icon;
     } else if (status === "finish") {
@@ -181,10 +185,10 @@ export function Steps(props: StepsProps) {
           let iconRef: HTMLDivElement | undefined;
           const handleActivate = (e: MouseEvent | KeyboardEvent) => {
             if (!clickable()) return;
-            if (!config().wave?.disabled) {
+            if (!config().wave?.disabled && type() !== "panel") {
               triggerWave(iconRef, "var(--s-primary)", config().prefixCls);
             }
-            if (e instanceof MouseEvent) item().onClick?.(e);
+            item().onClick?.(e as unknown as MouseEvent);
             if (props.onChange) props.onChange(originIdx() + initial());
           };
 
@@ -272,6 +276,7 @@ export function Steps(props: StepsProps) {
                         stroke-dashoffset={
                           119.38 - (clamp(props.percent ?? 0, 0, 100) / 100) * 119.38
                         }
+                        stroke-opacity={clamp(props.percent ?? 0, 0, 100) <= 0 ? 0 : undefined}
                       />
                     </svg>
                   </Show>
@@ -348,6 +353,25 @@ export function Steps(props: StepsProps) {
                     <ChevronRight size={14} />
                   )}
                 </span>
+              </Show>
+              <Show when={type() === "panel" && !isLast()}>
+                <svg
+                  class={`${prefix()}-panel-arrow`}
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    class={`${prefix()}-panel-arrow-fill`}
+                    points="0,0 10,0 92,50 10,100 0,100"
+                  />
+                  <polyline
+                    class={`${prefix()}-panel-arrow-stroke`}
+                    points="10,-0.8 92,50 10,100.8"
+                    fill="none"
+                    vector-effect="non-scaling-stroke"
+                  />
+                </svg>
               </Show>
             </div>
           );

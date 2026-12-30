@@ -10,7 +10,15 @@ import {
   type ParentProps,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { cx, isElement, isNullish, isString, resolveSemantic } from "_utils/index";
+import {
+  cx,
+  isElement,
+  isNullish,
+  isString,
+  markOverlayEscapeHandled,
+  nextFrame,
+  resolveSemantic,
+} from "_utils/index";
 import { ChevronDown } from "_icon";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
 import { useLocale } from "_hooks/useLocale";
@@ -144,20 +152,23 @@ function BreadcrumbMenuNode(props: {
   dropdownIcon?: JSX.Element;
 }) {
   const [open, setOpen] = createSignal(false);
+  const isDropdownOpen = () => props.item.dropdownProps?.open ?? open();
   let triggerRef: HTMLSpanElement | undefined;
   let menuRef: HTMLUListElement | undefined;
-  let focusRafId: number | undefined;
+  let cancelFocus: (() => void) | undefined;
 
   onSettled(() => () => {
-    if (focusRafId !== undefined) {
-      window.cancelAnimationFrame(focusRafId);
-      focusRafId = undefined;
-    }
+    cancelFocus?.();
+    cancelFocus = undefined;
   });
 
   const handleMenuKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      markOverlayEscapeHandled();
       setOpen(false);
+      props.item.dropdownProps?.onOpenChange?.(false);
       triggerRef?.focus();
     } else if (
       e.key === "ArrowDown" ||
@@ -188,7 +199,7 @@ function BreadcrumbMenuNode(props: {
   return (
     <span class={`${props.prefix}-overlay-link`}>
       <Popup
-        open={props.item.dropdownProps?.open ?? open()}
+        open={isDropdownOpen()}
         onOpenChange={(next) => {
           setOpen(next);
           props.item.dropdownProps?.onOpenChange?.(next);
@@ -227,7 +238,9 @@ function BreadcrumbMenuNode(props: {
                         onClick={() => {
                           if (m.disabled) return;
                           m.onClick?.();
+                          props.item.menu?.onClick?.({ key: m.key, item: m });
                           setOpen(false);
+                          props.item.dropdownProps?.onOpenChange?.(false);
                         }}
                       >
                         {m.label}
@@ -240,7 +253,9 @@ function BreadcrumbMenuNode(props: {
                       class={`${props.prefix}-dropdown-item`}
                       onClick={() => {
                         m.onClick?.();
+                        props.item.menu?.onClick?.({ key: m.key, item: m });
                         setOpen(false);
+                        props.item.dropdownProps?.onOpenChange?.(false);
                       }}
                     >
                       {m.label}
@@ -259,16 +274,21 @@ function BreadcrumbMenuNode(props: {
           class={`${props.prefix}-overlay-trigger`}
           tabindex={0}
           aria-haspopup="menu"
-          aria-expanded={open() ? "true" : "false"}
+          aria-expanded={isDropdownOpen() ? "true" : "false"}
           onKeyDown={(e) => {
+            if (props.item.dropdownProps?.disabled) return;
             if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
               e.preventDefault();
+              const wasOpen = isDropdownOpen();
               setOpen(true);
-              if (focusRafId !== undefined) window.cancelAnimationFrame(focusRafId);
-              focusRafId = window.requestAnimationFrame(() => {
-                focusRafId = undefined;
+              if (!wasOpen) {
+                props.item.dropdownProps?.onOpenChange?.(true);
+              }
+              cancelFocus?.();
+              cancelFocus = nextFrame(() => {
+                cancelFocus = undefined;
                 menuRef?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
-              });
+              }, 2);
             }
           }}
         >
@@ -276,7 +296,7 @@ function BreadcrumbMenuNode(props: {
           <span
             class={cx(
               `${props.prefix}-overlay-caret`,
-              open() && `${props.prefix}-overlay-caret-open`
+              isDropdownOpen() && `${props.prefix}-overlay-caret-open`
             )}
             aria-hidden="true"
           >
@@ -369,12 +389,17 @@ function BreadcrumbBase(props: BreadcrumbProps) {
                         return props.itemRender(item, props.params ?? {}, items(), paths());
                       }
                       const href = resolvedHref();
-                      if (href && !isLast()) {
+                      if (href) {
                         return (
                           <a
                             href={href}
-                            class={semantic.cls("link", `${prefix()}-link`)}
+                            class={semantic.cls(
+                              "link",
+                              `${prefix()}-link`,
+                              isLast() && `${prefix()}-link-current`
+                            )}
                             style={semantic.sty("link")}
+                            aria-current={isLast() ? "page" : undefined}
                             onClick={(e) => {
                               item.onClick?.(e);
                               props.onClickItem?.(item, e);

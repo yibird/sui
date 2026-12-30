@@ -150,7 +150,8 @@ export function scrollTabIntoView(
   wrap: HTMLDivElement | null,
   el: HTMLElement | undefined,
   vertical: boolean,
-  pos: "auto" | "start" | "center" | "end" | number
+  pos: "auto" | "start" | "center" | "end" | number,
+  isRtl = false
 ): void {
   if (!wrap || !el || !isBrowser) return;
 
@@ -162,7 +163,8 @@ export function scrollTabIntoView(
     if (vertical) {
       wrap.scrollTo({ top: Math.max(0, el.offsetTop - pos), behavior });
     } else {
-      wrap.scrollTo({ left: Math.max(0, el.offsetLeft - pos), behavior });
+      const delta = isRtl ? elRect.right - wrapRect.right + pos : elRect.left - wrapRect.left - pos;
+      wrap.scrollTo({ left: wrap.scrollLeft + delta, behavior });
     }
     return;
   }
@@ -171,7 +173,8 @@ export function scrollTabIntoView(
     if (vertical) {
       wrap.scrollTo({ top: Math.max(0, el.offsetTop), behavior });
     } else {
-      wrap.scrollTo({ left: Math.max(0, el.offsetLeft), behavior });
+      const delta = isRtl ? elRect.right - wrapRect.right : elRect.left - wrapRect.left;
+      wrap.scrollTo({ left: wrap.scrollLeft + delta, behavior });
     }
     return;
   }
@@ -183,8 +186,9 @@ export function scrollTabIntoView(
         behavior,
       });
     } else {
+      const delta = elRect.left + elRect.width / 2 - (wrapRect.left + wrapRect.width / 2);
       wrap.scrollTo({
-        left: Math.max(0, el.offsetLeft - (wrap.clientWidth - el.offsetWidth) / 2),
+        left: wrap.scrollLeft + delta,
         behavior,
       });
     }
@@ -198,8 +202,9 @@ export function scrollTabIntoView(
         behavior,
       });
     } else {
+      const delta = isRtl ? elRect.left - wrapRect.left : elRect.right - wrapRect.right;
       wrap.scrollTo({
-        left: Math.max(0, el.offsetLeft + el.offsetWidth - wrap.clientWidth),
+        left: wrap.scrollLeft + delta,
         behavior,
       });
     }
@@ -215,6 +220,18 @@ export function scrollTabIntoView(
     } else if (elRect.bottom > wrapRect.bottom) {
       wrap.scrollTo({
         top: wrap.scrollTop + (elRect.bottom - wrapRect.bottom),
+        behavior,
+      });
+    }
+  } else if (isRtl) {
+    if (elRect.right > wrapRect.right) {
+      wrap.scrollTo({
+        left: wrap.scrollLeft + (elRect.right - wrapRect.right),
+        behavior,
+      });
+    } else if (elRect.left < wrapRect.left) {
+      wrap.scrollTo({
+        left: wrap.scrollLeft - (wrapRect.left - elRect.left),
         behavior,
       });
     }
@@ -249,6 +266,8 @@ export function scrollTabStrip(
     const rtlSign = isRtl ? -1 : 1;
     const delta = (dir === "prev" ? -step : step) * rtlSign;
     wrap.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    onTabScroll?.({ direction: dir === "prev" ? "left" : "right" });
+    onTabScroll?.({
+      direction: dir === "prev" ? (isRtl ? "right" : "left") : isRtl ? "left" : "right",
+    });
   }
 }

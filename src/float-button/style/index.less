@@ -52,17 +52,16 @@
   }
 
   &:not(&-primary):not(&-in-group) {
-    border: 1px solid var(--s-color-border);
+    border: 0;
+    box-shadow: var(--s-shadow-secondary);
 
     &:hover:not(:disabled):not(.@{prefix}-float-btn-disabled) {
-      background: var(--s-color-bg-elevated);
-      border-color: var(--s-primary-hover);
+      background: color-mix(in srgb, var(--s-color-bg-elevated) 94%, var(--s-color-text));
       color: var(--s-primary-hover);
     }
 
     &:active:not(:disabled):not(.@{prefix}-float-btn-disabled) {
-      background: var(--s-color-bg-elevated);
-      border-color: var(--s-primary-active);
+      background: color-mix(in srgb, var(--s-color-bg-elevated) 88%, var(--s-color-text));
       color: var(--s-primary-active);
     }
   }
@@ -244,7 +243,7 @@
     font-size: 12px;
     line-height: 1.4;
     border-radius: var(--s-radius);
-    background: var(--s-color-bg-spotlight);
+    background: var(--s-tooltip-bg, var(--s-color-bg-spotlight));
     color: #ffffff;
     box-shadow: var(--s-shadow-secondary);
     pointer-events: none;
@@ -255,7 +254,7 @@
     border: 0 !important;
 
     &::before {
-      background: var(--s-color-bg-spotlight);
+      background: var(--s-tooltip-bg, var(--s-color-bg-spotlight));
     }
 
     &::after {

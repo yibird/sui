@@ -165,6 +165,8 @@ function TabsBase(props: TabsProps) {
   let lastInkVertical = untrack(isVertical);
   let lastInkDir = untrack(() => config().direction);
   let inkAnimUntil = 0;
+  let pendingRemovedActiveKey: string | null = null;
+  let pendingRemoveResetRaf: number | undefined;
 
   const [overflowState, setOverflowState] = createSignal<OverflowState>({
     hasOverflow: false,
@@ -261,28 +263,81 @@ function TabsBase(props: TabsProps) {
       () =>
         (props.scrollPosition ?? cfgPart()?.scrollPosition ?? "auto") as TabsProps["scrollPosition"]
     );
-    scrollTabIntoView(untrack(navWrapEl), tabRefs.get(key), untrack(isVertical), pos ?? "auto");
+    scrollTabIntoView(
+      untrack(navWrapEl),
+      tabRefs.get(key),
+      untrack(isVertical),
+      pos ?? "auto",
+      untrack(isRtl)
+    );
   };
 
   const scrollTabs = (dir: "prev" | "next") => {
     scrollTabStrip(untrack(navWrapEl), dir, untrack(isVertical), untrack(isRtl), props.onTabScroll);
   };
 
+  const focusTabElement = (key: string) => {
+    const targetEl = tabRefs.get(key);
+    const focusEl =
+      targetEl?.querySelector<HTMLElement>('[role="tab"]') ??
+      targetEl ??
+      (typeof document !== "undefined" ? document.getElementById(tabId(key)) : null);
+    focusEl?.focus();
+  };
+
+  const handleTabRemove = (key: string) => {
+    const currentActive = untrack(activeKey);
+    const removedEl = tabRefs.get(key);
+    const activeEl = typeof document !== "undefined" ? document.activeElement : null;
+    const focusWasInside = Boolean(removedEl && activeEl && removedEl.contains(activeEl));
+    if (key === currentActive && focusWasInside) {
+      pendingRemovedActiveKey = key;
+      if (pendingRemoveResetRaf !== undefined) {
+        window.cancelAnimationFrame(pendingRemoveResetRaf);
+      }
+      if (typeof window !== "undefined") {
+        pendingRemoveResetRaf = window.requestAnimationFrame(() => {
+          pendingRemoveResetRaf = undefined;
+          pendingRemovedActiveKey = null;
+        });
+      }
+    }
+    props.onEdit?.(key, "remove");
+  };
+
   createEffect(
-    () => ({
-      key: activeKey(),
-      keys: itemKeysSig(),
-      placement: placement(),
-      type: tabType(),
-      size: size(),
-      centered: props.centered,
-      gutter: props.tabBarGutter,
-      dir: config().direction,
-      indAlign: props.indicator?.align,
-      indSize: props.indicator?.size,
-      indSizeProp: props.indicatorSize,
-    }),
+    () => {
+      const cfg = cfgPart();
+      const indicator = props.indicator ?? cfg?.indicator;
+      const indicatorSize = props.indicatorSize ?? cfg?.indicatorSize;
+      return {
+        key: activeKey(),
+        keys: itemKeysSig(),
+        placement: placement(),
+        type: tabType(),
+        size: size(),
+        centered: props.centered,
+        gutter: props.tabBarGutter,
+        dir: config().direction,
+        indAlign: indicator?.align,
+        indSize: indicator?.size,
+        indSizeProp: indicatorSize,
+      };
+    },
     ({ key }) => {
+      if (
+        pendingRemovedActiveKey !== null &&
+        key &&
+        key !== pendingRemovedActiveKey &&
+        !untrack(itemsByKey).has(pendingRemovedActiveKey)
+      ) {
+        pendingRemovedActiveKey = null;
+        if (pendingRemoveResetRaf !== undefined) {
+          window.cancelAnimationFrame(pendingRemoveResetRaf);
+          pendingRemoveResetRaf = undefined;
+        }
+        focusTabElement(key);
+      }
       updateInkBar(key);
       updateOverflow();
       const raf = requestAnimationFrame(() => {
@@ -317,7 +372,14 @@ function TabsBase(props: TabsProps) {
     props.ref?.({ nativeElement: rootRef });
     updateInkBar(undefined, true);
     updateOverflow();
-    return () => tabRefs.clear();
+    return () => {
+      if (pendingRemoveResetRaf !== undefined) {
+        window.cancelAnimationFrame(pendingRemoveResetRaf);
+        pendingRemoveResetRaf = undefined;
+      }
+      pendingRemovedActiveKey = null;
+      tabRefs.clear();
+    };
   });
 
   const handleTabClick = (key: string, e: MouseEvent | KeyboardEvent) => {
@@ -388,11 +450,19 @@ function TabsBase(props: TabsProps) {
 
   const handleNavWheel = (e: WheelEvent) => {
     const wrap = navWrapEl();
-    if (!wrap || !overflowState().hasOverflow || isVertical()) return;
+    if (!wrap || !overflowState().hasOverflow) return;
     const absX = Math.abs(e.deltaX);
     const absY = Math.abs(e.deltaY);
     if (absY <= absX || absY === 0) return;
     e.preventDefault();
+    if (isVertical()) {
+      wrap.scrollTop += e.deltaY;
+      props.onTabScroll?.({
+        direction: e.deltaY > 0 ? "bottom" : "top",
+      });
+      scheduleUpdateOverflow();
+      return;
+    }
     const rtl = isRtl();
     wrap.scrollLeft += rtl ? -e.deltaY : e.deltaY;
     props.onTabScroll?.({
@@ -459,6 +529,7 @@ function TabsBase(props: TabsProps) {
       onScrollTabs={scrollTabs}
       onTabClick={handleTabClick}
       onTabKeyDown={handleTabKeyDown}
+      onTabRemove={handleTabRemove}
     />
   );
 

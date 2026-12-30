@@ -1,25 +1,20 @@
 import {
+  createContext,
   createEffect,
   createMemo,
+  createSignal,
   createUniqueId,
   For,
   Match,
   omit,
+  onSettled,
   Show,
   Switch,
+  untrack,
   useContext,
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import {
-  cx,
-  isBrowser,
-  isFunc,
-  isObject,
-  isString,
-  mergeStyle,
-  observeWindowEvent,
-} from "_utils/index";
-import { ChevronDown, ChevronLeft, ChevronRight } from "_icon";
+import { cx, isBrowser, isFunc, isObject, mergeStyle, observeWindowEvent } from "_utils/index";
 import { useRafFn } from "_hooks/useRafFn";
 import { Popup } from "../_internal/Popup";
 import { Tooltip } from "../tooltip";
@@ -44,15 +39,44 @@ import type {
 
 const getLeafItemKey = (item: MenuItemType) => String(item.key);
 const getLeafTooltipTitle = (item: MenuItemType) => item.title ?? item.label;
+interface MenuPathContextValue {
+  path: () => string[];
+  registerDescendant: (key: string) => () => void;
+}
 
-function focusFirstPopupItem(listId: string) {
-  if (!isBrowser) return;
-  window.requestAnimationFrame(() => {
-    const first = document
-      .getElementById(listId)
-      ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
-    first?.focus();
+const MenuPathContext = createContext<MenuPathContextValue>({
+  path: () => [],
+  registerDescendant: () => () => {},
+});
+
+function focusFirstPopupItem(listId: string, isStillOpen?: () => boolean): () => void {
+  if (!isBrowser) return () => {};
+  let raf1: number | undefined;
+  let raf2: number | undefined;
+  let cancelled = false;
+  raf1 = window.requestAnimationFrame(() => {
+    raf1 = undefined;
+    if (cancelled) return;
+    raf2 = window.requestAnimationFrame(() => {
+      raf2 = undefined;
+      if (cancelled || (isStillOpen && !isStillOpen())) return;
+      const first = document
+        .getElementById(listId)
+        ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])');
+      first?.focus();
+    });
   });
+  return () => {
+    cancelled = true;
+    if (raf1 !== undefined) {
+      window.cancelAnimationFrame(raf1);
+      raf1 = undefined;
+    }
+    if (raf2 !== undefined) {
+      window.cancelAnimationFrame(raf2);
+      raf2 = undefined;
+    }
+  };
 }
 
 function handleSubMenuPopupKeyDown(
@@ -70,7 +94,12 @@ function handleSubMenuPopupKeyDown(
   }
   const items = Array.from(
     listEl.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-  ).filter((item) => item.closest('[role="menu"]') === listEl && item.offsetParent !== null);
+  ).filter(
+    (item) =>
+      item.closest('[role="menu"]') === listEl &&
+      item.offsetParent !== null &&
+      !item.closest("[inert], [hidden]")
+  );
   if (items.length === 0) return;
   const idx = items.indexOf(document.activeElement as HTMLElement);
   const nextIdx = getNextMenuFocusIndex(idx, items.length, e.key, false, isRtl);
@@ -148,14 +177,11 @@ export function MenuItemsRenderer(props: {
                 role="menuitem"
                 tabindex={(entry().item as MenuItemType).disabled ? -1 : 0}
                 aria-disabled={(entry().item as MenuItemType).disabled ? "true" : undefined}
-                aria-selected={ctx().selectable ? (isSelected() ? "true" : "false") : undefined}
+                aria-current={ctx().selectable && isSelected() ? "page" : undefined}
                 title={
-                  ctx().tooltip === false
+                  ctx().tooltip === false || showCollapsedTooltip()
                     ? undefined
-                    : ((entry().item as MenuItemType).title ??
-                      (ctx().inlineCollapsed && isString((entry().item as MenuItemType).label)
-                        ? ((entry().item as MenuItemType).label as string)
-                        : undefined))
+                    : (entry().item as MenuItemType).title
                 }
                 data-menu-key={getLeafItemKey(entry().item as MenuItemType)}
                 class={ctx().itemCls(
@@ -225,7 +251,7 @@ export function MenuItemsRenderer(props: {
               <Show when={showCollapsedTooltip()} fallback={itemNode()}>
                 <Tooltip
                   title={getLeafTooltipTitle(entry().item as MenuItemType)}
-                  placement={ttCfg()?.placement ?? (ctx().isRtl ? "left" : "right")}
+                  placement={ttCfg()?.placement ?? "right"}
                   color={ttCfg()?.color}
                   mouseEnterDelay={ttCfg()?.mouseEnterDelay}
                   mouseLeaveDelay={ttCfg()?.mouseLeaveDelay}
@@ -251,23 +277,32 @@ export function MenuItemsRenderer(props: {
             )}
           </Match>
           <Match when={isGroup(entry().item) ? (entry().item as MenuItemGroupType) : undefined}>
-            {(grp) => (
-              <li
-                role="presentation"
-                class={cx(`${ctx().prefixCls}-item-group`, grp().class)}
-                style={grp().style}
-              >
-                <div class={`${ctx().prefixCls}-item-group-title`}>{grp().label}</div>
-                <ul role="group" class={`${ctx().prefixCls}-item-group-list`}>
-                  <MenuItemsRenderer
-                    items={grp().children ?? []}
-                    level={props.level}
-                    keyPath={props.keyPath}
-                    inPopup={props.inPopup}
-                  />
-                </ul>
-              </li>
-            )}
+            {(grp) => {
+              const groupTitleId = `${createUniqueId()}-group-title`;
+              return (
+                <li
+                  role="presentation"
+                  class={cx(`${ctx().prefixCls}-item-group`, grp().class)}
+                  style={grp().style}
+                >
+                  <div id={groupTitleId} class={`${ctx().prefixCls}-item-group-title`}>
+                    {grp().label}
+                  </div>
+                  <ul
+                    role="group"
+                    aria-labelledby={groupTitleId}
+                    class={`${ctx().prefixCls}-item-group-list`}
+                  >
+                    <MenuItemsRenderer
+                      items={grp().children ?? []}
+                      level={props.level}
+                      keyPath={props.keyPath}
+                      inPopup={props.inPopup}
+                    />
+                  </ul>
+                </li>
+              );
+            }}
           </Match>
           <Match when={isSubMenu(entry().item) ? (entry().item as SubMenuType) : undefined}>
             {(sub) => (
@@ -296,12 +331,31 @@ export function SubMenuNode(props: {
 
   let triggerItemRef: HTMLLIElement | undefined;
   let titleRef: HTMLDivElement | undefined;
+  let cancelFocus: (() => void) | undefined;
   const subListId = `${createUniqueId()}-popup`;
   const subKey = () => String(props.item.key);
   const path = () => [subKey(), ...props.keyPath];
   const isInline = () => ctx().mode === "inline" && !ctx().inlineCollapsed && !props.inPopup;
   const isHorizTop = () => ctx().mode === "horizontal" && props.level === 0 && !props.inPopup;
   const isOpen = createMemo(() => ctx().openKeySet.has(subKey()));
+
+  const cancelPendingFocus = () => {
+    cancelFocus?.();
+    cancelFocus = undefined;
+  };
+
+  createEffect(
+    () => isOpen(),
+    (open) => {
+      if (!open) cancelPendingFocus();
+    }
+  );
+
+  onSettled(() => () => {
+    cancelPendingFocus();
+    triggerItemRef = undefined;
+    titleRef = undefined;
+  });
   const subTheme = () => props.item.theme ?? ctx().theme;
   const inSub = () => props.level > 0 || props.inPopup || Boolean(ctx().inSubMenu);
   const inlineSubCtx = createMemo<MenuContextValue>(() => ({
@@ -353,20 +407,13 @@ export function SubMenuNode(props: {
     return undefined;
   };
 
-  const renderExpandIcon = () => {
+  const hasCustomExpandIcon = () => ctx().expandIcon !== undefined;
+  const renderCustomExpandIcon = () => {
     const custom = ctx().expandIcon;
-    if (typeof custom === "function") return custom({ isOpen: isOpen(), isSubMenu: true });
-    if (custom !== undefined) return custom;
-    if (isInline()) {
-      return <ChevronDown size={13} />;
-    }
-    if (isHorizTop()) {
-      return <ChevronDown size={12} />;
-    }
-    return ctx().isRtl ? <ChevronLeft size={13} /> : <ChevronRight size={13} />;
+    return typeof custom === "function" ? custom({ isOpen: isOpen(), isSubMenu: true }) : custom;
   };
 
-  const titleNode = (onClickHandler?: (e: MouseEvent) => void) => (
+  const titleNode = () => (
     <div
       ref={(el) => {
         titleRef = el;
@@ -384,8 +431,6 @@ export function SubMenuNode(props: {
         props.item.onTitleClick?.({ key: subKey(), domEvent: e });
         if (isInline()) {
           ctx().onToggleOpen(subKey());
-        } else {
-          onClickHandler?.(e);
         }
       }}
       onKeyDown={(e) => {
@@ -399,34 +444,48 @@ export function SubMenuNode(props: {
         );
         if (action === "toggle") {
           e.preventDefault();
+          if (isOpen()) cancelPendingFocus();
           ctx().onToggleOpen(subKey());
         } else if (action === "open-focus") {
           e.preventDefault();
           e.stopPropagation();
+          cancelPendingFocus();
           ctx().onToggleOpen(subKey(), true);
-          focusFirstPopupItem(subListId);
+          cancelFocus = focusFirstPopupItem(subListId, () => untrack(isOpen));
         } else if (action === "close") {
           e.preventDefault();
           e.stopPropagation();
+          cancelPendingFocus();
           ctx().onToggleOpen(subKey(), false);
         }
       }}
     >
-      <Show when={props.item.icon !== undefined}>
+      <Show when={ctx().iconRender !== undefined || props.item.icon !== undefined}>
         <span class={ctx().itemIconCls(inSub())} style={ctx().itemIconStyle(inSub())}>
-          {props.item.icon}
+          {ctx().iconRender ? ctx().iconRender!(props.item) : props.item.icon}
         </span>
       </Show>
       <span class={ctx().itemContentCls(inSub())} style={ctx().itemContentStyle(inSub())}>
-        {props.item.label}
+        {ctx().labelRender ? ctx().labelRender!(props.item) : props.item.label}
       </span>
+      <Show when={ctx().extraRender !== undefined}>
+        <span class={`${ctx().prefixCls}-item-extra`}>{ctx().extraRender!(props.item)}</span>
+      </Show>
       <span
         class={cx(
           `${ctx().prefixCls}-submenu-arrow`,
-          isInline() && isOpen() && `${ctx().prefixCls}-submenu-arrow-open`
+          hasCustomExpandIcon()
+            ? `${ctx().prefixCls}-submenu-arrow-custom`
+            : isInline() || isHorizTop()
+              ? `${ctx().prefixCls}-submenu-arrow-inline`
+              : ctx().isRtl
+                ? `${ctx().prefixCls}-submenu-arrow-vertical-rtl`
+                : `${ctx().prefixCls}-submenu-arrow-vertical`,
+          (isInline() || isHorizTop()) && isOpen() && `${ctx().prefixCls}-submenu-arrow-open`
         )}
+        aria-hidden={hasCustomExpandIcon() ? undefined : "true"}
       >
-        {renderExpandIcon()}
+        <Show when={hasCustomExpandIcon()}>{renderCustomExpandIcon()}</Show>
       </span>
     </div>
   );
@@ -446,6 +505,7 @@ export function SubMenuNode(props: {
         style={mergeStyle(ctx().subMenuListStyle(), ctx().popupStyle())}
         onKeyDown={(e) =>
           handleSubMenuPopupKeyDown(e, e.currentTarget, Boolean(ctx().isRtl), () => {
+            cancelPendingFocus();
             ctx().onToggleOpen(subKey(), false);
             titleRef?.focus();
           })
@@ -488,17 +548,12 @@ export function SubMenuNode(props: {
         >
           <Popup
             open={isOpen()}
-            onOpenChange={(next) => ctx().onToggleOpen(subKey(), next)}
+            onOpenChange={(next) => {
+              if (!next) cancelPendingFocus();
+              ctx().onToggleOpen(subKey(), next);
+            }}
             motion="slide"
-            placement={
-              isHorizTop()
-                ? ctx().isRtl
-                  ? "bottomRight"
-                  : "bottomLeft"
-                : ctx().isRtl
-                  ? "leftTop"
-                  : "rightTop"
-            }
+            placement={isHorizTop() ? "bottomLeft" : "rightTop"}
             trigger={ctx().triggerSubMenuAction}
             mouseEnterDelay={ctx().subMenuOpenDelay}
             mouseLeaveDelay={ctx().subMenuCloseDelay}
@@ -506,8 +561,9 @@ export function SubMenuNode(props: {
             offset={
               isHorizTop()
                 ? (props.item.popupOffset?.[1] ?? 4)
-                : (props.item.popupOffset?.[0] ?? 16)
+                : (props.item.popupOffset?.[0] ?? (props.inPopup || ctx().inPopup ? 4 : 8))
             }
+            forceRender={ctx().forceSubMenuRender}
             destroyOnHidden={ctx().forceSubMenuRender ? false : undefined}
             getPopupContainer={props.item.getPopupContainer ?? ctx().getPopupContainer}
             overlayClass={props.item.rootClass}
@@ -528,6 +584,7 @@ export function SubMenuNode(props: {
             selectedDescendant() && `${ctx().prefixCls}-submenu-selected`,
             props.item.disabled && `${ctx().prefixCls}-submenu-disabled`,
             props.item.danger && `${ctx().prefixCls}-submenu-danger`,
+            props.item.rootClass,
             props.item.class
           )
         )}
@@ -545,7 +602,13 @@ export function SubMenuNode(props: {
             <ul
               id={subListId}
               role="menu"
-              class={ctx().subMenuListCls(`${ctx().prefixCls}-sub`)}
+              class={ctx().subMenuListCls(
+                cx(
+                  `${ctx().prefixCls}-sub`,
+                  props.item.theme === "dark" && `${ctx().prefixCls}-dark`,
+                  props.item.theme === "light" && `${ctx().prefixCls}-light`
+                )
+              )}
               style={ctx().subMenuListStyle()}
             >
               <MenuItemsRenderer
@@ -565,24 +628,36 @@ export function SubMenuNode(props: {
 export function MenuItem(props: MenuItemType & { children?: JSX.Element }) {
   const ctx = useContext(MenuContext);
   if (!ctx) return null;
+  const parentPathCtx = useContext(MenuPathContext);
   const itemKey = () => String(props.key);
+  createEffect(itemKey, (k) => parentPathCtx.registerDescendant(k));
   const isSelected = () => ctx().selectedKeySet.has(itemKey());
   const inSub = () => Boolean(ctx().inSubMenu);
   const showCollapsedTooltip = () => ctx().inlineCollapsed && !inSub() && ctx().tooltip !== false;
   const ttCfg = () =>
     isObject(ctx().tooltip) ? (ctx().tooltip as Record<string, any>) : undefined;
+  const itemDescriptor = (): MenuItemType => ({
+    key: itemKey(),
+    label: props.children ?? props.label,
+    icon: props.icon,
+    extra: props.extra,
+    disabled: props.disabled,
+    danger: props.danger,
+    title: props.title,
+  });
   const handleSelect = (domEvent: MouseEvent | KeyboardEvent) => {
     if (props.disabled) return;
     const k = itemKey();
-    ctx().onItemClick({ key: k, keyPath: [k], domEvent }, props.onClick);
+    ctx().onItemClick({ key: k, keyPath: [k, ...parentPathCtx.path()], domEvent }, props.onClick);
   };
   const itemNode = () => (
     <li
       role="menuitem"
       tabindex={props.disabled ? -1 : 0}
       aria-disabled={props.disabled ? "true" : undefined}
-      aria-selected={ctx().selectable ? (isSelected() ? "true" : "false") : undefined}
-      title={ctx().tooltip === false ? undefined : props.title}
+      aria-current={ctx().selectable && isSelected() ? "page" : undefined}
+      title={ctx().tooltip === false || showCollapsedTooltip() ? undefined : props.title}
+      data-menu-key={itemKey()}
       class={ctx().itemCls(
         cx(
           `${ctx().prefixCls}-item`,
@@ -607,9 +682,17 @@ export function MenuItem(props: MenuItemType & { children?: JSX.Element }) {
         }
       }}
     >
-      <Show when={props.icon !== undefined}>
+      <Show
+        when={
+          ctx().iconRender !== undefined || ctx().itemIcon !== undefined || props.icon !== undefined
+        }
+      >
         <span class={ctx().itemIconCls(inSub())} style={ctx().itemIconStyle(inSub())}>
-          {props.icon}
+          {ctx().iconRender
+            ? ctx().iconRender!(itemDescriptor())
+            : isFunc(ctx().itemIcon)
+              ? (ctx().itemIcon as (it: ItemType) => JSX.Element)(itemDescriptor())
+              : (props.icon ?? (ctx().itemIcon as JSX.Element | undefined))}
         </span>
       </Show>
       <span
@@ -619,15 +702,20 @@ export function MenuItem(props: MenuItemType & { children?: JSX.Element }) {
           ctx().itemTitleStyle(undefined, inSub())
         )}
       >
-        {props.children ?? props.label}
+        {ctx().labelRender ? ctx().labelRender!(itemDescriptor()) : (props.children ?? props.label)}
       </span>
+      <Show when={ctx().extraRender !== undefined || props.extra !== undefined}>
+        <span class={`${ctx().prefixCls}-item-extra`}>
+          {ctx().extraRender ? ctx().extraRender!(itemDescriptor()) : props.extra}
+        </span>
+      </Show>
     </li>
   );
   return (
     <Show when={showCollapsedTooltip()} fallback={itemNode()}>
       <Tooltip
         title={props.title ?? props.children ?? props.label}
-        placement={ttCfg()?.placement ?? (ctx().isRtl ? "left" : "right")}
+        placement={ttCfg()?.placement ?? "right"}
         color={ttCfg()?.color}
         mouseEnterDelay={ttCfg()?.mouseEnterDelay}
         mouseLeaveDelay={ttCfg()?.mouseLeaveDelay}
@@ -644,14 +732,86 @@ export function MenuSubMenu(
 ) {
   const ctx = useContext(MenuContext);
   if (!ctx) return null;
+  const parentPathCtx = useContext(MenuPathContext);
   let triggerItemRef: HTMLLIElement | undefined;
   let titleRef: HTMLDivElement | undefined;
+  let cancelFocus: (() => void) | undefined;
   const subListId = `${createUniqueId()}-popup`;
   const subKey = () => String(props.key);
+  const path = () => [subKey(), ...parentPathCtx.path()];
+  const subDescriptor = (): SubMenuType => ({
+    key: subKey(),
+    label: props.title ?? props.label,
+    icon: props.icon,
+    disabled: props.disabled,
+    danger: props.danger,
+    theme: props.theme,
+  });
   const level = () => ctx().depth ?? 0;
   const isInline = () => ctx().mode === "inline" && !ctx().inlineCollapsed && !ctx().inPopup;
   const isHorizTop = () => ctx().mode === "horizontal" && level() === 0 && !ctx().inPopup;
   const isOpen = createMemo(() => ctx().openKeySet.has(subKey()));
+
+  const cancelPendingFocus = () => {
+    cancelFocus?.();
+    cancelFocus = undefined;
+  };
+
+  createEffect(
+    () => isOpen(),
+    (open) => {
+      if (!open) cancelPendingFocus();
+    }
+  );
+
+  onSettled(() => () => {
+    cancelPendingFocus();
+    triggerItemRef = undefined;
+    titleRef = undefined;
+  });
+
+  const descendantCounts = new Map<string, number>();
+  let cachedDescendants: ReadonlySet<string> = new Set();
+  const [descendantVersion, setDescendantVersion] = createSignal(0);
+
+  const registerDescendant = (key: string) => {
+    descendantCounts.set(key, (descendantCounts.get(key) ?? 0) + 1);
+    cachedDescendants = new Set(descendantCounts.keys());
+    setDescendantVersion((v) => v + 1);
+    const unregParent = parentPathCtx.registerDescendant(key);
+    return () => {
+      const next = (descendantCounts.get(key) ?? 1) - 1;
+      if (next <= 0) descendantCounts.delete(key);
+      else descendantCounts.set(key, next);
+      if (untrack(isInline) || untrack(isOpen)) {
+        cachedDescendants = new Set(descendantCounts.keys());
+      }
+      setDescendantVersion((v) => v + 1);
+      unregParent();
+    };
+  };
+
+  const selectedDescendant = createMemo(() => {
+    descendantVersion();
+    const selected = ctx().selectedKeySet;
+    if (selected.size === 0) return false;
+    const activeKeys: ReadonlyMap<string, number> | ReadonlySet<string> =
+      descendantCounts.size > 0
+        ? descendantCounts
+        : !isInline() && !isOpen()
+          ? cachedDescendants
+          : descendantCounts;
+    if (activeKeys.size === 0) return false;
+    for (const k of selected) {
+      if (activeKeys.has(k)) return true;
+    }
+    return false;
+  });
+
+  const pathCtxValue: MenuPathContextValue = {
+    path,
+    registerDescendant,
+  };
   const subTheme = () => props.theme ?? ctx().theme;
   const inSub = () => level() > 0 || Boolean(ctx().inPopup) || Boolean(ctx().inSubMenu);
   const inlineSubCtx = createMemo<MenuContextValue>(() => ({
@@ -698,13 +858,10 @@ export function MenuSubMenu(
     return undefined;
   };
 
-  const renderExpandIcon = () => {
+  const hasCustomExpandIcon = () => ctx().expandIcon !== undefined;
+  const renderCustomExpandIcon = () => {
     const custom = ctx().expandIcon;
-    if (typeof custom === "function") return custom({ isOpen: isOpen(), isSubMenu: true });
-    if (custom !== undefined) return custom;
-    if (isInline()) return <ChevronDown size={13} />;
-    if (isHorizTop()) return <ChevronDown size={12} />;
-    return ctx().isRtl ? <ChevronLeft size={13} /> : <ChevronRight size={13} />;
+    return typeof custom === "function" ? custom({ isOpen: isOpen(), isSubMenu: true }) : custom;
   };
 
   const titleNode = () => (
@@ -736,34 +893,48 @@ export function MenuSubMenu(
         );
         if (action === "toggle") {
           e.preventDefault();
+          if (isOpen()) cancelPendingFocus();
           ctx().onToggleOpen(subKey());
         } else if (action === "open-focus") {
           e.preventDefault();
           e.stopPropagation();
+          cancelPendingFocus();
           ctx().onToggleOpen(subKey(), true);
-          focusFirstPopupItem(subListId);
+          cancelFocus = focusFirstPopupItem(subListId, () => untrack(isOpen));
         } else if (action === "close") {
           e.preventDefault();
           e.stopPropagation();
+          cancelPendingFocus();
           ctx().onToggleOpen(subKey(), false);
         }
       }}
     >
-      <Show when={props.icon !== undefined}>
+      <Show when={ctx().iconRender !== undefined || props.icon !== undefined}>
         <span class={ctx().itemIconCls(inSub())} style={ctx().itemIconStyle(inSub())}>
-          {props.icon}
+          {ctx().iconRender ? ctx().iconRender!(subDescriptor()) : props.icon}
         </span>
       </Show>
       <span class={ctx().itemContentCls(inSub())} style={ctx().itemContentStyle(inSub())}>
-        {props.title ?? props.label}
+        {ctx().labelRender ? ctx().labelRender!(subDescriptor()) : (props.title ?? props.label)}
       </span>
+      <Show when={ctx().extraRender !== undefined}>
+        <span class={`${ctx().prefixCls}-item-extra`}>{ctx().extraRender!(subDescriptor())}</span>
+      </Show>
       <span
         class={cx(
           `${ctx().prefixCls}-submenu-arrow`,
-          isInline() && isOpen() && `${ctx().prefixCls}-submenu-arrow-open`
+          hasCustomExpandIcon()
+            ? `${ctx().prefixCls}-submenu-arrow-custom`
+            : isInline() || isHorizTop()
+              ? `${ctx().prefixCls}-submenu-arrow-inline`
+              : ctx().isRtl
+                ? `${ctx().prefixCls}-submenu-arrow-vertical-rtl`
+                : `${ctx().prefixCls}-submenu-arrow-vertical`,
+          (isInline() || isHorizTop()) && isOpen() && `${ctx().prefixCls}-submenu-arrow-open`
         )}
+        aria-hidden={hasCustomExpandIcon() ? undefined : "true"}
       >
-        {renderExpandIcon()}
+        <Show when={hasCustomExpandIcon()}>{renderCustomExpandIcon()}</Show>
       </span>
     </div>
   );
@@ -783,16 +954,19 @@ export function MenuSubMenu(
         style={mergeStyle(ctx().subMenuListStyle(), ctx().popupStyle())}
         onKeyDown={(e) =>
           handleSubMenuPopupKeyDown(e, e.currentTarget, Boolean(ctx().isRtl), () => {
+            cancelPendingFocus();
             ctx().onToggleOpen(subKey(), false);
             titleRef?.focus();
           })
         }
       >
-        <MenuContext value={popupSubCtx}>{props.children}</MenuContext>
+        <MenuContext value={popupSubCtx}>
+          <MenuPathContext value={pathCtxValue}>{props.children}</MenuPathContext>
+        </MenuContext>
       </ul>
     );
     const renderer = props.popupRender ?? ctx().popupRender;
-    return renderer ? renderer(list, { item: omit(props, "children"), keys: [subKey()] }) : list;
+    return renderer ? renderer(list, { item: omit(props, "children"), keys: path() }) : list;
   };
 
   return (
@@ -808,8 +982,10 @@ export function MenuSubMenu(
             cx(
               `${ctx().prefixCls}-submenu`,
               isOpen() && `${ctx().prefixCls}-submenu-open`,
+              selectedDescendant() && `${ctx().prefixCls}-submenu-selected`,
               props.disabled && `${ctx().prefixCls}-submenu-disabled`,
               props.danger && `${ctx().prefixCls}-submenu-danger`,
+              props.rootClass,
               props.class
             )
           )}
@@ -817,22 +993,22 @@ export function MenuSubMenu(
         >
           <Popup
             open={isOpen()}
-            onOpenChange={(next) => ctx().onToggleOpen(subKey(), next)}
+            onOpenChange={(next) => {
+              if (!next) cancelPendingFocus();
+              ctx().onToggleOpen(subKey(), next);
+            }}
             motion="slide"
-            placement={
-              isHorizTop()
-                ? ctx().isRtl
-                  ? "bottomRight"
-                  : "bottomLeft"
-                : ctx().isRtl
-                  ? "leftTop"
-                  : "rightTop"
-            }
+            placement={isHorizTop() ? "bottomLeft" : "rightTop"}
             trigger={ctx().triggerSubMenuAction}
             mouseEnterDelay={ctx().subMenuOpenDelay}
             mouseLeaveDelay={ctx().subMenuCloseDelay}
             disabled={props.disabled}
-            offset={isHorizTop() ? (props.popupOffset?.[1] ?? 4) : (props.popupOffset?.[0] ?? 16)}
+            offset={
+              isHorizTop()
+                ? (props.popupOffset?.[1] ?? 4)
+                : (props.popupOffset?.[0] ?? (ctx().inPopup ? 4 : 8))
+            }
+            forceRender={ctx().forceSubMenuRender}
             destroyOnHidden={ctx().forceSubMenuRender ? false : undefined}
             getPopupContainer={props.getPopupContainer ?? ctx().getPopupContainer}
             overlayClass={props.rootClass}
@@ -850,6 +1026,7 @@ export function MenuSubMenu(
           cx(
             `${ctx().prefixCls}-submenu`,
             isOpen() && `${ctx().prefixCls}-submenu-open`,
+            selectedDescendant() && `${ctx().prefixCls}-submenu-selected`,
             props.disabled && `${ctx().prefixCls}-submenu-disabled`,
             props.danger && `${ctx().prefixCls}-submenu-danger`,
             props.rootClass,
@@ -867,20 +1044,22 @@ export function MenuSubMenu(
           inert={!isOpen() || undefined}
         >
           <MenuContext value={inlineSubCtx}>
-            <ul
-              id={subListId}
-              role="menu"
-              class={ctx().subMenuListCls(
-                cx(
-                  `${ctx().prefixCls}-sub`,
-                  props.theme === "dark" && `${ctx().prefixCls}-dark`,
-                  props.theme === "light" && `${ctx().prefixCls}-light`
-                )
-              )}
-              style={ctx().subMenuListStyle()}
-            >
-              {props.children}
-            </ul>
+            <MenuPathContext value={pathCtxValue}>
+              <ul
+                id={subListId}
+                role="menu"
+                class={ctx().subMenuListCls(
+                  cx(
+                    `${ctx().prefixCls}-sub`,
+                    props.theme === "dark" && `${ctx().prefixCls}-dark`,
+                    props.theme === "light" && `${ctx().prefixCls}-light`
+                  )
+                )}
+                style={ctx().subMenuListStyle()}
+              >
+                {props.children}
+              </ul>
+            </MenuPathContext>
           </MenuContext>
         </div>
       </li>
@@ -896,14 +1075,17 @@ export function MenuItemGroup(
 ) {
   const ctx = useContext(MenuContext);
   if (!ctx) return null;
+  const groupTitleId = `${createUniqueId()}-group-title`;
   return (
     <li
       role="presentation"
       class={cx(`${ctx().prefixCls}-item-group`, props.class)}
       style={props.style}
     >
-      <div class={`${ctx().prefixCls}-item-group-title`}>{props.title ?? props.label}</div>
-      <ul role="group" class={`${ctx().prefixCls}-item-group-list`}>
+      <div id={groupTitleId} class={`${ctx().prefixCls}-item-group-title`}>
+        {props.title ?? props.label}
+      </div>
+      <ul role="group" aria-labelledby={groupTitleId} class={`${ctx().prefixCls}-item-group-list`}>
         {props.children}
       </ul>
     </li>

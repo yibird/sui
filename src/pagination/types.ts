@@ -35,7 +35,7 @@ export interface PaginationProps extends SemanticProps<PaginationSlots, Paginati
   pageSizeOptions?: Array<string | number>;
   showSizeChanger?: boolean | Record<string, any>;
   totalBoundaryShowSizeChanger?: number;
-  showQuickJumper?: boolean | { goButton?: JSX.Element };
+  showQuickJumper?: boolean | { goButton?: boolean | JSX.Element };
   showTotal?: (total: number, range: [number, number]) => JSX.Element;
   showLessItems?: boolean;
   responsive?: boolean;

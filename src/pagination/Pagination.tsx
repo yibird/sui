@@ -1,14 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { Dynamic, type JSX } from "@solidjs/web";
-import {
-  clamp,
-  isBrowser,
-  isFiniteNumber,
-  isObject,
-  observeDocumentEvent,
-  resolveSemantic,
-  triggerWave,
-} from "_utils/index";
+import { clamp, isFiniteNumber, isObject, resolveSemantic, triggerWave } from "_utils/index";
 import { ChevronLeft, ChevronRight, DoubleLeft, DoubleRight, Ellipsis } from "_icon";
 import { useBreakpoint } from "_hooks/useBreakpoint";
 import { useComponentConfig, useConfig } from "_hooks/useConfig";
@@ -74,21 +66,7 @@ export function Pagination(props: PaginationProps) {
   const hasQuickJumper = () => Boolean(props.showQuickJumper);
   const quickJumperGoButton = () =>
     isObject(props.showQuickJumper) ? props.showQuickJumper.goButton : undefined;
-
-  const handleSizeEscape = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setSizeOpen(false);
-    }
-  };
-
-  // Ensure showSizeChanger Select always closes cleanly on Escape
-  createEffect(
-    () => sizeOpen() && !props.disabled,
-    (isOpen) => {
-      if (!isBrowser || !isOpen) return;
-      return observeDocumentEvent("keydown", handleSizeEscape, { capture: true });
-    }
-  );
+  const isDisabled = () => Boolean(props.disabled ?? config().componentDisabled);
 
   const total = () => Math.max(0, props.total ?? 0);
   const totalPages = createMemo(() => Math.max(1, Math.ceil(total() / Math.max(1, pageSize()))));
@@ -112,7 +90,7 @@ export function Pagination(props: PaginationProps) {
   });
 
   const goPage = (p: number) => {
-    if (props.disabled) return;
+    if (isDisabled()) return;
     const target = clamp(p, 1, totalPages());
     if (target === safeCurrent()) return;
     setCurrent(target);
@@ -120,7 +98,7 @@ export function Pagination(props: PaginationProps) {
   };
 
   const changeSize = (nextSize: number) => {
-    if (props.disabled) return;
+    if (isDisabled()) return;
     const prevSize = pageSize();
     const prevPage = safeCurrent();
     const newTotalPages = Math.max(1, Math.ceil(total() / nextSize));
@@ -137,19 +115,23 @@ export function Pagination(props: PaginationProps) {
   };
 
   const pageTokens = createMemo<Array<number | "jump-prev" | "jump-next">>(() => {
+    if (total() === 0) return [];
     const tp = totalPages();
     const cur = safeCurrent();
     const buffer = props.showLessItems ? 1 : 2;
     if (tp <= 7) {
       return Array.from({ length: tp }, (_, i) => i + 1);
     }
-    const items: Array<number | "jump-prev" | "jump-next"> = [1];
-    const left = Math.max(2, cur - buffer);
-    const right = Math.min(tp - 1, cur + buffer);
+    let left = Math.max(1, cur - buffer);
+    let right = Math.min(tp, cur + buffer);
+    if (cur - 1 <= buffer) right = Math.min(tp, 1 + buffer * 2);
+    if (tp - cur <= buffer) left = Math.max(1, tp - buffer * 2);
+    const items: Array<number | "jump-prev" | "jump-next"> = [];
+    if (left > 1) items.push(1);
     if (left > 2) items.push("jump-prev");
     for (let i = left; i <= right; i++) items.push(i);
     if (right < tp - 1) items.push("jump-next");
-    items.push(tp);
+    if (right < tp) items.push(tp);
     return items;
   });
 
@@ -201,7 +183,7 @@ export function Pagination(props: PaginationProps) {
             normalizedSize() === "small" && `${prefix()}-small`,
             normalizedSize() === "large" && `${prefix()}-large`,
             isSimple() && `${prefix()}-simple`,
-            props.disabled && `${prefix()}-disabled`,
+            isDisabled() && `${prefix()}-disabled`,
             isRtl() && `${prefix()}-rtl`
           )}
           style={semantic.sty("root")}
@@ -215,11 +197,11 @@ export function Pagination(props: PaginationProps) {
               type="button"
               class={semantic.cls("item", `${prefix()}-prev`)}
               style={semantic.sty("item")}
-              disabled={props.disabled || safeCurrent() <= 1}
+              disabled={isDisabled() || safeCurrent() <= 1}
               aria-label={locale().prevPage}
               title={props.showTitle !== false ? locale().prevPage : undefined}
               onClick={(e) => {
-                if (!props.disabled && safeCurrent() > 1 && !config().wave?.disabled) {
+                if (!isDisabled() && safeCurrent() > 1 && !config().wave?.disabled) {
                   triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                 }
                 goPage(safeCurrent() - 1);
@@ -245,7 +227,7 @@ export function Pagination(props: PaginationProps) {
                   inputmode="numeric"
                   value={simpleDraft()}
                   readonly={simpleReadOnly()}
-                  disabled={props.disabled}
+                  disabled={isDisabled()}
                   aria-label={locale().page}
                   onInput={(e) => {
                     if (!simpleReadOnly()) setSimpleDraft(e.currentTarget.value);
@@ -278,7 +260,7 @@ export function Pagination(props: PaginationProps) {
                     <li>
                       <button
                         type="button"
-                        disabled={props.disabled}
+                        disabled={isDisabled()}
                         class={semantic.cls("item", `${prefix()}-jump-prev`)}
                         style={semantic.sty("item")}
                         aria-label={locale().prev5}
@@ -288,9 +270,10 @@ export function Pagination(props: PaginationProps) {
                         onFocus={() => setHoverPrev5(true)}
                         onBlur={() => setHoverPrev5(false)}
                         onClick={(e) => {
-                          if (!props.disabled && !config().wave?.disabled) {
+                          if (!isDisabled() && !config().wave?.disabled) {
                             triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                           }
+                          setHoverPrev5(false);
                           goPage(safeCurrent() - 5);
                         }}
                       >
@@ -313,7 +296,7 @@ export function Pagination(props: PaginationProps) {
                     <li>
                       <button
                         type="button"
-                        disabled={props.disabled}
+                        disabled={isDisabled()}
                         class={semantic.cls("item", `${prefix()}-jump-next`)}
                         style={semantic.sty("item")}
                         aria-label={locale().next5}
@@ -323,9 +306,10 @@ export function Pagination(props: PaginationProps) {
                         onFocus={() => setHoverNext5(true)}
                         onBlur={() => setHoverNext5(false)}
                         onClick={(e) => {
-                          if (!props.disabled && !config().wave?.disabled) {
+                          if (!isDisabled() && !config().wave?.disabled) {
                             triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                           }
+                          setHoverNext5(false);
                           goPage(safeCurrent() + 5);
                         }}
                       >
@@ -348,7 +332,7 @@ export function Pagination(props: PaginationProps) {
                   <li>
                     <button
                       type="button"
-                      disabled={props.disabled}
+                      disabled={isDisabled()}
                       class={semantic.cls(
                         "item",
                         `${prefix()}-item`,
@@ -358,7 +342,7 @@ export function Pagination(props: PaginationProps) {
                       title={props.showTitle !== false ? String(tok) : undefined}
                       aria-current={active() ? "page" : undefined}
                       onClick={(e) => {
-                        if (!props.disabled && !config().wave?.disabled) {
+                        if (!isDisabled() && !config().wave?.disabled) {
                           triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                         }
                         goPage(tok);
@@ -377,11 +361,11 @@ export function Pagination(props: PaginationProps) {
               type="button"
               class={semantic.cls("item", `${prefix()}-next`)}
               style={semantic.sty("item")}
-              disabled={props.disabled || safeCurrent() >= totalPages()}
+              disabled={isDisabled() || safeCurrent() >= totalPages()}
               aria-label={locale().nextPage}
               title={props.showTitle !== false ? locale().nextPage : undefined}
               onClick={(e) => {
-                if (!props.disabled && safeCurrent() < totalPages() && !config().wave?.disabled) {
+                if (!isDisabled() && safeCurrent() < totalPages() && !config().wave?.disabled) {
                   triggerWave(e.currentTarget, "var(--s-primary)", config().prefixCls);
                 }
                 goPage(safeCurrent() + 1);
@@ -413,8 +397,8 @@ export function Pagination(props: PaginationProps) {
                               ? "large"
                               : "middle"
                         }
-                        disabled={props.disabled}
-                        open={sizeOpen() && !props.disabled}
+                        disabled={isDisabled()}
+                        open={sizeOpen() && !isDisabled()}
                         onOpenChange={setSizeOpen}
                         value={pageSize()}
                         options={sizeOptions()}
@@ -427,7 +411,7 @@ export function Pagination(props: PaginationProps) {
                       <Dynamic
                         component={CustomSizeChanger()}
                         value={pageSize()}
-                        disabled={props.disabled}
+                        disabled={isDisabled()}
                         size={
                           normalizedSize() === "small"
                             ? "small"
@@ -450,10 +434,12 @@ export function Pagination(props: PaginationProps) {
                     inputmode="numeric"
                     aria-label={locale().page}
                     value={jumpInput()}
-                    disabled={props.disabled}
+                    disabled={isDisabled()}
                     onInput={(e) => setJumpInput(e.currentTarget.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.isComposing) commitJump(e.currentTarget.value);
+                      if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+                        commitJump(e.currentTarget.value);
+                      }
                     }}
                     onBlur={(e) => {
                       if (!quickJumperGoButton() && e.currentTarget.value) {
@@ -467,10 +453,22 @@ export function Pagination(props: PaginationProps) {
                       <span
                         class={`${prefix()}-options-quick-jumper-go`}
                         onClick={() => {
-                          if (!props.disabled) commitJump(jumpInput());
+                          if (!isDisabled()) commitJump(jumpInput());
                         }}
                       >
-                        {btn()}
+                        {btn() === true ? (
+                          <button
+                            type="button"
+                            disabled={isDisabled()}
+                            class={`${prefix()}-options-quick-jumper-button`}
+                          >
+                            {config().locale?.locale?.toLowerCase().startsWith("zh")
+                              ? "确定"
+                              : "Go"}
+                          </button>
+                        ) : (
+                          btn()
+                        )}
                       </span>
                     )}
                   </Show>

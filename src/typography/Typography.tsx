@@ -81,7 +81,7 @@ function BaseBlock(
   let copyTimer: number | undefined;
   let focusRafId: number | undefined;
   let disposed = false;
-  let textareaRef: HTMLTextAreaElement | undefined;
+  const [textareaEl, setTextareaEl] = createSignal<HTMLTextAreaElement | undefined>(undefined);
   const [rootEl, setRootEl] = createSignal<HTMLElement | null>(null);
   let textRef: HTMLSpanElement | undefined;
   let headRef: HTMLSpanElement | undefined;
@@ -97,6 +97,30 @@ function BaseBlock(
     Boolean(
       props.editable && (editCfg().editing !== undefined ? editCfg().editing : editingInner())
     );
+
+  // Sync draft, reset editSettled, and focus textarea when editing enters controlled or uncontrolled
+  let prevEditing = false;
+  createEffect(
+    () => isEditing(),
+    (editing) => {
+      if (editing && !prevEditing) {
+        editSettled = false;
+        setDraft(untrack(() => editCfg().text ?? getPlainText()));
+        if (typeof window !== "undefined") {
+          if (focusRafId !== undefined) window.cancelAnimationFrame(focusRafId);
+          focusRafId = window.requestAnimationFrame(() => {
+            focusRafId = undefined;
+            const el = untrack(textareaEl);
+            el?.focus();
+            el?.select();
+          });
+        }
+      } else if (!editing && prevEditing) {
+        setTextareaEl(undefined);
+      }
+      prevEditing = editing;
+    }
+  );
 
   const [expanded, setExpanded] = useControlledState<boolean>({
     value: () => ellipsisCfg().expanded,
@@ -120,8 +144,9 @@ function BaseBlock(
     if (focusRafId !== undefined) window.cancelAnimationFrame(focusRafId);
     focusRafId = window.requestAnimationFrame(() => {
       focusRafId = undefined;
-      textareaRef?.focus();
-      textareaRef?.select();
+      const el = untrack(textareaEl);
+      el?.focus();
+      el?.select();
     });
   };
 
@@ -143,6 +168,7 @@ function BaseBlock(
 
   const handleCopy = async (e: MouseEvent) => {
     e.stopPropagation();
+    if (props.disabled) return;
     const raw = copyCfg().text;
     let text = "";
     if (isFunc(raw)) {
@@ -181,19 +207,24 @@ function BaseBlock(
   };
 
   createEffect(
-    () => ({ editing: isEditing(), text: draft(), autoSize: editCfg().autoSize }),
-    ({ editing, autoSize }) => {
-      if (!editing || !textareaRef) return;
+    () => ({
+      editing: isEditing(),
+      el: textareaEl(),
+      text: draft(),
+      autoSize: editCfg().autoSize,
+    }),
+    ({ editing, el, autoSize }) => {
+      if (!editing || !el) return;
       if (autoSize === false) {
-        textareaRef.style.height = "";
-        textareaRef.style.minHeight = "";
-        textareaRef.style.maxHeight = "";
-        textareaRef.style.overflowY = "auto";
+        el.style.height = "";
+        el.style.minHeight = "";
+        el.style.maxHeight = "";
+        el.style.overflowY = "auto";
         return;
       }
 
       const { lineHeight, borderY, boxExtra, isBorderBox } = getTextareaMetrics(
-        textareaRef,
+        el,
         undefined,
         true
       );
@@ -205,30 +236,30 @@ function BaseBlock(
       const maxHeight =
         maxRows !== undefined ? Math.round(maxRows * lineHeight + boxExtra) : undefined;
 
-      textareaRef.style.height = "auto";
-      let nextHeight = textareaRef.scrollHeight;
+      el.style.height = "auto";
+      let nextHeight = el.scrollHeight;
       if (isBorderBox) {
         nextHeight += borderY;
       }
       if (minHeight !== undefined) {
-        textareaRef.style.minHeight = `${minHeight}px`;
+        el.style.minHeight = `${minHeight}px`;
         nextHeight = Math.max(nextHeight, minHeight);
       } else {
-        textareaRef.style.minHeight = "";
+        el.style.minHeight = "";
       }
       if (maxHeight !== undefined) {
-        textareaRef.style.maxHeight = `${maxHeight}px`;
+        el.style.maxHeight = `${maxHeight}px`;
         if (nextHeight > maxHeight) {
           nextHeight = maxHeight;
-          textareaRef.style.overflowY = "auto";
+          el.style.overflowY = "auto";
         } else {
-          textareaRef.style.overflowY = "hidden";
+          el.style.overflowY = "hidden";
         }
       } else {
-        textareaRef.style.maxHeight = "";
-        textareaRef.style.overflowY = "hidden";
+        el.style.maxHeight = "";
+        el.style.overflowY = "hidden";
       }
-      textareaRef.style.height = `${nextHeight}px`;
+      el.style.height = `${nextHeight}px`;
     }
   );
 
@@ -289,6 +320,7 @@ function BaseBlock(
         window.clearTimeout(copyTimer);
         copyTimer = undefined;
       }
+      setTextareaEl(undefined);
     };
   });
 
@@ -337,11 +369,19 @@ function BaseBlock(
   });
 
   const actionsNode = () => (
-    <span class={semantic.cls("actions", `${prefix()}-actions`)} style={semantic.sty("actions")}>
+    <span
+      class={semantic.cls(
+        "actions",
+        `${prefix()}-actions`,
+        props.actions?.placement === "start" && `${prefix()}-actions-start`
+      )}
+      style={semantic.sty("actions")}
+    >
       <Show when={props.editable && triggers().includes("icon")}>
         <Tooltip title={editTooltipTitle()}>
           <button
             type="button"
+            disabled={props.disabled}
             tabindex={editCfg().tabIndex}
             class={semantic.cls("edit", semantic.cls("action", `${prefix()}-edit`))}
             style={semantic.sty("edit", semantic.sty("action"))}
@@ -359,6 +399,7 @@ function BaseBlock(
         <Tooltip title={copyTooltipTitle()}>
           <button
             type="button"
+            disabled={props.disabled}
             tabindex={copyCfg().tabIndex}
             class={semantic.cls(
               "copy",
@@ -426,7 +467,7 @@ function BaseBlock(
           fallback={
             <>
               {wrapDecorations(props.children, props)}
-              <Show when={ellipsisCfg().suffix && !expanded()}>{ellipsisCfg().suffix}</Show>
+              <Show when={ellipsisCfg().suffix}>{ellipsisCfg().suffix}</Show>
             </>
           }
         >
@@ -449,10 +490,10 @@ function BaseBlock(
     <Show
       when={!isEditing()}
       fallback={
-        <div class={`${prefix()}-edit-content`}>
+        <div class={`${prefix()}-edit-content${dir() === "rtl" ? ` ${prefix()}-rtl` : ""}`}>
           <textarea
             ref={(el) => {
-              textareaRef = el;
+              setTextareaEl(el);
             }}
             rows={
               isObject(editCfg().autoSize)
